@@ -51,7 +51,7 @@ Internet → Cloudflare → tunnel → cloudflared → Authentik (server:9000) �
 2. **Google** (facultatif) : identifiants OAuth pour « Se connecter avec Google ».
 3. **Cloudflare** : un tunnel, route `*.super-nono.cc` et `super-nono.cc` → `http://server:9000`.
 4. **Proxmox** : un LXC Debian 13 (nesting + keyctl, 2 cœurs, 4 Go, 16 Go).
-5. **Installer** : `sudo ./installer.sh` (crée `.env` avec des secrets, démarre, configure Authentik).
+5. **Installer** : `sudo ./installer.sh`, qui pose les questions une par une (rien à modifier à la main), démarre et configure Authentik.
 6. **Premier essai** : connexion au hub avec ton compte admin.
 7. **BotPanel** : notification `hub_demande` avec boutons Accepter / Refuser.
 8. **Tes sites** : les ajouter dans le hub, puis fermer leur pare-feu (seule la passerelle entre).
@@ -65,7 +65,7 @@ Ensuite, à chaque changement : `./mettre-a-jour.sh`.
 |---|---|
 | `compose.yml` | Postgres, Authentik 2026.8 (server + worker), hub, cloudflared |
 | `.env.example` | tous les réglages, commentés |
-| `installer.sh` | installe Docker, crée `.env`, démarre et configure Authentik |
+| `installer.sh` | pose les questions (domaine, jeton du tunnel, Google, Brevo, BotPanel), écrit `.env`, installe Docker, démarre et configure Authentik ; `--reglages` pour changer une réponse |
 | `mettre-a-jour.sh` | sauvegarde la base, met à jour, reconfigure |
 | `hub/` | l'application Flask du hub |
 | `hub/hub/configurer.py` | configuration d'Authentik par son API (relançable sans risque) |
