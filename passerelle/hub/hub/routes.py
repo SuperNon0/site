@@ -115,6 +115,14 @@ def manifeste():
                                mimetype="application/manifest+json")
 
 
+@bp.get("/apple-touch-icon.png")
+@bp.get("/apple-touch-icon-precomposed.png")
+@bp.get("/favicon.ico")
+def icone_racine():
+    """iPhone et certains navigateurs cherchent l'icône à la racine, sans cookie de connexion."""
+    return send_from_directory(current_app.static_folder, "icone-192.png", mimetype="image/png")
+
+
 @bp.get("/sw.js")
 def service_worker():
     resp = send_from_directory(current_app.static_folder, "sw.js", mimetype="text/javascript")

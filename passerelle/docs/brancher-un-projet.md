@@ -178,6 +178,10 @@ Claude ──POST /api/mcp + Authorization: Bearer ra_…──▶ site : vérif
 1. Chemins publics dans le hub (valeurs par défaut des nouveaux sites) :
    `/api/mcp$`, `/api/mcp/oauth/inscription`, `/api/mcp/oauth/jeton`,
    `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`.
+   En plus, sur **tous** les sites, le hub ouvre toujours le manifeste et les icônes
+   (`/manifest.webmanifest`, `/apple-touch-icon.png`, `/favicon.ico`, `/icon….png`,
+   `/icones/…`, `/static/icone….png`) : un téléphone les lit sans cookie, sinon le
+   raccourci sur l'écran d'accueil prend l'icône de la page de connexion.
    Le `$` final veut dire « ce chemin exactement » : `/api/mcp/oauth/autoriser` reste protégé.
 2. Code :
 

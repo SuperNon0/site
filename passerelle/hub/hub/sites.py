@@ -20,6 +20,7 @@ SKIP_HUB = "\n".join([
     r"^/static/.*$",
     r"^/api/botpanel/.*$",
     r"^/manifest\.webmanifest$",
+    r"^/(apple-touch-icon(-precomposed)?\.png|favicon\.ico)$",
     r"^/sw\.js$",
     r"^/sante$",
 ])
@@ -28,6 +29,16 @@ SKIP_HUB = "\n".join([
 # /api/mcp/oauth/autoriser reste derrière Authentik, c'est là que la personne se connecte.
 CHEMINS_PUBLICS_DEFAUT = ("/api/notify\n/api/mcp$\n/api/mcp/oauth/inscription\n/api/mcp/oauth/jeton\n"
                           "/.well-known/oauth-protected-resource\n/.well-known/oauth-authorization-server")
+
+# Toujours ouverts sur chaque site, ajoutés par le hub (pas besoin de les écrire) : quand on met un
+# site sur l'écran d'accueil, le téléphone lit le manifeste et les icônes SANS cookie de connexion.
+# Sans ça, le raccourci prend l'icône de la page de connexion au lieu de celle du site.
+SKIP_APPLI = "\n".join([
+    r"^/(manifest|site)\.(webmanifest|json)$",
+    r"^/(apple-touch-icon|apple-icon|icon|icone|favicon)[^/]*\.(png|ico|svg|webp)$",
+    r"^/(icones|icons)/[^/]+\.(png|ico|svg|webp)$",
+    r"^/static/(icones/|icons/)?(apple-touch-icon|apple-icon|icon|icone|favicon)[^/]*\.(png|ico|svg|webp)$",
+])
 
 SOUS_DOMAINES_RESERVES = {"auth", "www", "hub"}
 
@@ -173,6 +184,11 @@ def lire_formulaire(form, domaine: str) -> Site:
     return s
 
 
+def skip_site(chemins_publics: str) -> str:
+    """Les chemins ouverts d'un site : ceux écrits dans le hub + manifeste et icônes (SKIP_APPLI)."""
+    return "\n".join(x for x in (regex_chemins(chemins_publics), SKIP_APPLI) if x)
+
+
 def regex_chemins(chemins_publics: str) -> str:
     """« /api/notify » → « ^/api/notify(/.*)?$ » (le chemin et tout ce qui est dessous).
 
@@ -238,7 +254,7 @@ class Synchro:
             "external_host": f"https://{s.sous_domaine}.{self.domaine}",
             "internal_host": s.cible,
             "internal_host_ssl_validation": False,
-            "skip_path_regex": regex_chemins(s.chemins_publics),
+            "skip_path_regex": skip_site(s.chemins_publics),
             "access_token_validity": self.duree_session,
             "intercept_header_auth": True,
             "property_mappings": mappings_proxy(self.ak),

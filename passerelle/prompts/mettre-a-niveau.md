@@ -21,6 +21,8 @@ DESIGN (seulement l'apparence : aucune fonctionnalité ni donnée ne change)
 3. Ordre dans le <head> : script d'apparence, polices.css, encre.css, verre.css, la feuille propre au site, encre.js en defer.
 4. Applique le design à toutes les pages comme _base.html : menu de gauche sur ordinateur, barre d'onglets flottante (.tabbar) sur téléphone, feuille « Plus », recherche rapide. Coche la liste de la section 11 du LISEZMOI. Toutes les couleurs par les jetons de :root (n'en invente aucune), variantes :root[data-style="verre"] dans la feuille du site quand il faut, jamais d'alert(), confirm() ou prompt() du navigateur.
 
+4 bis. Appli sur l'écran d'accueil : un manifeste /manifest.webmanifest, les icônes dans /icones/ (192, 512, maskable 512) et /apple-touch-icon.png (180 px) à la racine, liés dans le <head>. Dans Réglages, une entrée « Ajouter à l'écran d'accueil » (marche à suivre iPhone et Android, comme reglages.html du hub). Le hub laisse toujours passer ces adresses sans connexion (le téléphone les lit sans cookie) : garde exactement ces chemins, sinon le raccourci prend l'icône de la page de connexion.
+
 CONNEXION, COMPTES, ACCÈS
 5. Retire la connexion propre au site : vérification du JWT Cloudflare, page de login, mot de passe, Cloudflare Access. Copie passerelle_auth.py (ou passerelle-auth.ts) tel quel et lis l'identité seulement avec utilisateur() / lireUtilisateur().
 6. Comptes : garde la table existante et ses données. Retrouve le compte par e-mail (en minuscules) à chaque visite et crée-le s'il manque, comme exemple_comptes.py. Ne supprime aucun compte ni aucune donnée. Si des comptes n'ont pas d'e-mail, liste-les et demande-moi.

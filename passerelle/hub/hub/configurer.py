@@ -32,7 +32,7 @@ from pathlib import Path
 
 from .authentik import Authentik, AuthentikErreur
 from .config import Config
-from .sites import MAPPING_SECRET, SKIP_HUB, mappings_proxy
+from .sites import MAPPING_SECRET, SKIP_HUB, mappings_proxy, skip_site
 
 # Droits du compte de service « hub » : rien d'autre.
 PERMISSIONS_HUB = [
@@ -325,6 +325,28 @@ class Configurateur:
         ok("le hub et les sites peuvent vérifier que la personne est vraiment connectée"
            + (f" ({n} site(s) mis à jour)" if n else ""))
 
+    def chemins_sites(self) -> None:
+        """Remet à jour les chemins ouverts des sites déjà créés (ex. manifeste et icônes ajoutés)."""
+        import sqlite3
+        base = Path(self.cfg.DATA_DIR) / "hub.db"
+        if not base.exists():
+            return
+        db = sqlite3.connect(base)
+        db.row_factory = sqlite3.Row
+        try:
+            lignes = db.execute("SELECT nom, cible, chemins_publics, ak_provider FROM sites "
+                                "WHERE type = 'protege' AND ak_provider IS NOT NULL").fetchall()
+        finally:
+            db.close()
+        for l in lignes:
+            try:
+                self.ak.patch(f"/providers/proxy/{l['ak_provider']}/", {
+                    "internal_host": l["cible"], "skip_path_regex": skip_site(l["chemins_publics"])})
+            except AuthentikErreur as exc:
+                print(f"  ! {l['nom']} : {exc}")
+        if lignes:
+            ok(f"chemins ouverts de {len(lignes)} site(s) (manifeste et icônes compris)")
+
     def application_hub(self) -> None:
         etape(f"Application « Hub » sur https://{self.cfg.DOMAINE}")
         mappings = mappings_proxy(self.ak)
@@ -384,6 +406,7 @@ class Configurateur:
         self.compte_service()
         self.entete_secret()
         self.application_hub()
+        self.chemins_sites()
         mdp = self.compte_admin()
         print("\n✅ Authentik est prêt pour le hub.")
         if mdp:

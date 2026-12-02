@@ -382,6 +382,7 @@ apt remove -y cloudflared</pre><button class="copier" type="button">Copier</butt
     <div class="etape-corps"><ul>
       <li><b>Plusieurs comptes :</b> chaque personne a son compte dans chaque site, reconnu par son e-mail et créé à sa première visite. Pas de mot de passe dans les sites (exemple pour les projets : <code>exemple_comptes.py</code> dans <span class="chemin">Plus → Brancher un projet</span>).</li>
       <li><b>Un compte sur certains sites seulement :</b> mets la personne dans un groupe Authentik, puis réserve les sites à ce groupe dans le hub. Sans groupe, tout compte accepté entre : mets-en un sur les sites sensibles.</li>
+      <li><b>Raccourci sur l'écran d'accueil :</b> pour chaque site, le hub laisse toujours passer sans connexion le manifeste et les icônes (<code>/manifest.webmanifest</code>, <code>/apple-touch-icon.png</code>, <code>/favicon.ico</code>, <code>/icones/…</code>). Le raccourci prend donc l'icône du site, pas celle de la page de connexion. Pour le hub lui-même : <span class="chemin">Réglages → Sur le téléphone</span>.</li>
       <li><b>Pages ouvertes à tous</b> (ex. salons de jeu rejoints par QR code) : ajoute leurs chemins aux chemins publics du site (<code>/salon</code>, <code>/ws</code>, <code>/static</code>…). Les WebSockets passent, le panel admin reste protégé.</li>
     </ul></div></div>
 

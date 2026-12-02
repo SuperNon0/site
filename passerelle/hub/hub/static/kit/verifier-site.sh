@@ -61,6 +61,15 @@ for chemin in $CHEMINS; do
   fi
 done
 
+read -r code redir <<<"$(code_de "$URL/manifest.webmanifest")"
+if [[ "$redir" == *"auth.$DOMAINE"* || "$redir" == *"/outpost.goauthentik.io/"* ]]; then
+  mauvais "/manifest.webmanifest renvoie vers la connexion : relance ./mettre-a-jour.sh (le hub ouvre manifeste et icônes)"
+elif [ "$code" = "200" ]; then
+  bon "manifeste joignable sans connexion : le raccourci sur l'écran d'accueil aura l'icône du site"
+else
+  info "/manifest.webmanifest → $code : l'app n'a pas encore de manifeste (raccourci sans icône)"
+fi
+
 if [ "$MCP" = 1 ]; then
   echo; echo "1 bis. MCP : le guichet OAuth du site (docs/mcp-oauth.md)"
   www="$(curl -s -o /dev/null -D - --max-time 10 -X POST "$URL/api/mcp" 2>/dev/null | tr -d '\r' | grep -i '^www-authenticate:' || true)"

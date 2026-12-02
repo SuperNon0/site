@@ -23,6 +23,8 @@ DESIGN
 4. Une page Réglages → Apparence comme reglages.html : style Encre ou Verre, cinq couleurs d'accent, thème Automatique, Clair ou Sombre.
 5. Coche la liste de la section 11 du LISEZMOI. Toutes les couleurs passent par les jetons de :root du kit : n'en invente aucune. Le CSS propre au site va dans sa propre feuille, avec les variantes :root[data-style="verre"] quand il faut. Jamais d'alert(), confirm() ou prompt() du navigateur : utilise les feuilles et confirmations d'encre.js.
 
+5 bis. Appli sur l'écran d'accueil : un manifeste /manifest.webmanifest (nom, couleurs du thème, start_url "/", display "standalone"), les icônes dans /icones/ (192, 512, maskable 512) et /apple-touch-icon.png (180 px) à la racine, liés dans le <head> (manifest, apple-touch-icon, theme-color). Dans Réglages, une entrée « Ajouter à l'écran d'accueil » avec la marche à suivre sur iPhone et Android, comme le panneau « Sur le téléphone » de reglages.html du hub. Le hub laisse toujours passer ces adresses sans connexion (le téléphone les lit sans cookie) : garde exactement ces chemins, sinon le raccourci prend l'icône de la page de connexion.
+
 CONNEXION ET COMPTES
 6. Pas de page de connexion, pas de mot de passe, pas de Cloudflare Access : Authentik connecte les personnes avant le site. N'utilise pas l'ancien « site de base » (JWT Cloudflare, panel/).
 7. Copie passerelle_auth.py (ou passerelle-auth.ts) tel quel, sans le réécrire. L'identité se lit seulement avec utilisateur() / lireUtilisateur(), jamais en lisant X-Authentik-* à la main.

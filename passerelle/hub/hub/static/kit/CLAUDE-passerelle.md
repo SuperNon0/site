@@ -36,6 +36,11 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
 - **Pages ouvertes à tous** (ex. salon de jeu par QR code, WebSocket) : chemins
   publics déclarés dans le hub, aucune lecture d'identité Authentik dessus,
   actions limitées, jamais d'action d'admin.
+- **Appli sur l'écran d'accueil** : `/manifest.webmanifest`, icônes dans `/icones/`,
+  `/apple-touch-icon.png` à la racine, entrée « Ajouter à l'écran d'accueil » dans
+  Réglages. Le hub laisse toujours passer ces chemins sans connexion (le téléphone
+  les lit sans cookie) : ne les déplace pas, sinon le raccourci prend l'icône de la
+  page de connexion.
 - Lien « Se déconnecter » : `/outpost.goauthentik.io/sign_out`.
   Lien « Mon compte » : `https://auth.super-nono.cc/if/user/`.
 - Tout nouveau chemin public doit être ajouté dans le hub (Sites → le site →
