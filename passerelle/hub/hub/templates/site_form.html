@@ -61,7 +61,7 @@
     <div class="hub-champ" data-champ="chemins_publics">
       <label class="lbl" for="f-chemins_publics">Chemins ouverts sans connexion <button type="button" class="q" aria-label="Explication" data-t="Chemins ouverts sans connexion" data-d="Pour les appels de machines (Home Assistant, Claude, Proxmox…) qui ne peuvent pas se connecter. Exemple : /api/notify ouvre /api/notify et tout ce qui est dessous. Laisse vide si le site n'en a pas besoin.">?</button></label>
       <textarea class="input mono" id="f-chemins_publics" name="chemins_publics" rows="6" placeholder="/api/notify&#10;/api/mcp$" spellcheck="false">{{ site.chemins_publics }}</textarea>
-      <p class="hub-aide">Un chemin par ligne : il ouvre aussi tout ce qui est dessous, sauf s'il finit par « $ ». Par défaut : /api/notify, le MCP avec sa connexion Claude (/api/mcp, son inscription, son jeton et ses deux fiches /.well-known). Toujours ouverts en plus, sans rien écrire : le manifeste et les icônes (/manifest.webmanifest, /apple-touch-icon.png, /favicon.ico, /icones/…), pour que le raccourci sur l'écran d'accueil prenne l'icône du site.</p>
+      <p class="hub-aide">Un chemin par ligne : il ouvre aussi tout ce qui est dessous, sauf s'il finit par « $ ». Par défaut, les mêmes pour tous les sites : /api/notify, le MCP avec sa connexion Claude (/api/mcp, son inscription, son jeton et ses deux fiches /.well-known), et /mcp, l'ancienne adresse MCP des sites pas encore mis à niveau. Toujours ouverts en plus, sans rien écrire : le manifeste et les icônes (/manifest.webmanifest, /apple-touch-icon.png, /favicon.ico, /icones/…), pour que le raccourci sur l'écran d'accueil prenne l'icône du site.</p>
       <p class="hub-err" hidden></p>
     </div>
   </section>

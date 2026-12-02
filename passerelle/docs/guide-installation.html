@@ -332,7 +332,7 @@ cd /opt/site/passerelle</pre><button class="copier" type="button">Copier</button
       <tr><td>Sous-domaine</td><td><code>recettes</code> pour <code>recettes.super-nono.cc</code></td></tr>
       <tr><td>Adresse</td><td>l'IP et le port du LXC, par exemple <code>192.168.1.60:3000</code> (bouton <span class="chemin">Tester</span> pour vérifier)</td></tr>
       <tr><td>Accès</td><td>« Membres » ou « Admins seulement », ou <b>Réservé à certains groupes</b> (ex. <code>famille</code>) : crée d'abord le groupe dans Authentik (<span class="chemin">Annuaire → Groupes</span>) et mets-y les personnes. Le hub ne montre à chacun que les sites qu'il peut ouvrir</td></tr>
-      <tr><td>Chemins publics</td><td><code>/api/notify</code> et les adresses du guichet MCP (<code>/api/mcp$</code>, <code>/api/mcp/oauth/inscription</code>, <code>/api/mcp/oauth/jeton</code>, les deux <code>/.well-known/oauth-…</code>) par défaut : joignables sans passer par la page de connexion. Un <code>$</code> final veut dire « ce chemin exactement ». La page « Autoriser Claude ? » reste derrière la connexion.</td></tr>
+      <tr><td>Chemins publics</td><td><code>/api/notify</code> et les adresses du guichet MCP (<code>/api/mcp$</code>, <code>/api/mcp/oauth/inscription</code>, <code>/api/mcp/oauth/jeton</code>, les deux <code>/.well-known/oauth-…</code>) et <code>/mcp</code> (l'ancienne adresse MCP des sites pas encore mis à niveau) par défaut, les mêmes pour tous les sites : joignables sans passer par la page de connexion, c'est le site qui vérifie le jeton. Un <code>$</code> final veut dire « ce chemin exactement ». La page « Autoriser Claude ? » reste derrière la connexion.</td></tr>
     </table></div>
     <p>Le hub crée tout seul la protection dans Authentik. Un site peut aussi être un simple lien externe.</p></div></div>
 
@@ -366,6 +366,16 @@ cd /opt/site/passerelle</pre><button class="copier" type="button">Copier</button
       <li>Zero Trust → <span class="chemin">Access → Applications</span> : supprime l'application de ce site.</li>
       <li>Ouvre le site : la connexion de la passerelle apparaît, puis le site.</li>
     </ol></div></div>
+
+  <div class="etape" data-id="mig-claude"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Reconnecter Claude (si le site a un MCP)</h3></div>
+    <div class="etape-corps">
+    <p>Tant que le site n'a pas basculé, ses connecteurs Claude continuent de marcher comme avant. Après la mise à niveau, tous les sites ont le même MCP : adresse <code>https://&lt;site&gt;.super-nono.cc/api/mcp</code>, connexion par ton compte de la passerelle. Il faut donc le reconnecter <b>une fois</b> :</p>
+    <ol>
+      <li>claude.ai → <span class="chemin">Paramètres → Connecteurs</span> → le connecteur du site → <b>Supprimer</b>.</li>
+      <li><span class="chemin">Ajouter un connecteur personnalisé</span> → adresse <code>https://&lt;site&gt;.super-nono.cc/api/mcp</code>, <b>Client ID et secret vides</b> → <b>Se connecter</b>.</li>
+      <li>Connexion de la passerelle (rien si tu l'es déjà), puis « Autoriser Claude ? » → <b>Autoriser</b>.</li>
+    </ol>
+    <p class="note">Dans Claude Code : <code>claude mcp remove &lt;nom&gt;</code>, puis <code>claude mcp add --transport http &lt;nom&gt; https://&lt;site&gt;.super-nono.cc/api/mcp</code> et <code>/mcp</code> → Authenticate. Les machines (Home Assistant, scripts) gardent leur jeton : rien à changer pour elles.</p></div></div>
 
   <div class="etape" data-id="mig-tunnel"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Supprimer l'ancien tunnel du site</h3></div>
     <div class="etape-corps"><ol>

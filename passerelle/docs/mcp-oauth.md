@@ -51,12 +51,16 @@ Ce sont les valeurs par défaut de tout nouveau site dans le hub :
 /api/mcp/oauth/jeton
 /.well-known/oauth-protected-resource
 /.well-known/oauth-authorization-server
+/mcp
 ```
 
 - Un `$` à la fin veut dire « ce chemin exactement, sans ce qui est dessous ».
   `/api/mcp$` ouvre `/api/mcp` mais **pas** `/api/mcp/oauth/autoriser`.
 - **`/api/mcp/oauth/autoriser` ne doit jamais être public** : c'est là
   qu'Authentik connecte la personne. `/api/mcp/oauth/deconnecter` non plus.
+- `/mcp` reste ouvert pour l'ancienne adresse MCP des sites pas encore mis à
+  niveau : leurs connecteurs Claude marchent jusqu'à la mise à niveau. Ensuite,
+  reconnecter une fois le connecteur sur `/api/mcp` (Client ID et secret vides).
 - Un site déjà créé avec les anciens chemins (`/mcp`, `/.well-known`, `/oauth`) :
   remplacer la liste par celle-ci dans le hub.
 
