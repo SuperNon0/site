@@ -27,8 +27,10 @@ SKIP_HUB = "\n".join([
 
 # Le MCP et son guichet OAuth (docs/mcp-oauth.md). « $ » à la fin = ce chemin exactement, sans ce qui est dessous :
 # /api/mcp/oauth/autoriser reste derrière Authentik, c'est là que la personne se connecte.
+# Les mêmes pour tous les sites : le site vérifie lui-même le jeton sur ces chemins.
+# /mcp : l'ancienne adresse MCP des sites pas encore mis à niveau (clé ou jeton propre au site).
 CHEMINS_PUBLICS_DEFAUT = ("/api/notify\n/api/mcp$\n/api/mcp/oauth/inscription\n/api/mcp/oauth/jeton\n"
-                          "/.well-known/oauth-protected-resource\n/.well-known/oauth-authorization-server")
+                          "/.well-known/oauth-protected-resource\n/.well-known/oauth-authorization-server\n/mcp")
 
 # Toujours ouverts sur chaque site, ajoutés par le hub (pas besoin de les écrire) : quand on met un
 # site sur l'écran d'accueil, le téléphone lit le manifeste et les icônes SANS cookie de connexion.
