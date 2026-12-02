@@ -114,7 +114,7 @@ html { scroll-behavior: smooth; }
                        Authentik laisse passer ▼ les personnes connectées
                  recettes.super-nono.cc ─▶ LXC du site (IP:port)
                  botpanel.super-nono.cc ─▶ LXC du site (IP:port)</pre></div>
-  <p class="lead">Compte environ 1 h 30 en tout, dont une bonne partie à attendre Google ou les DNS. Garde un bloc-notes ouvert pour coller les valeurs à reporter dans le fichier <code>.env</code>.</p>
+  <p class="lead">Compte environ 1 h 30 en tout, dont une bonne partie à attendre Google ou les DNS. Garde un bloc-notes ouvert pour noter les valeurs (jeton, identifiants) : l'installation te les demandera une par une.</p>
 </header>
 
 <nav class="barre" aria-label="Progression">
@@ -231,26 +231,23 @@ git clone https://github.com/SuperNon0/site.git /opt/site
 cd /opt/site/passerelle</pre><button class="copier" type="button">Copier</button></div>
     <p class="note">Si le dépôt est privé, Git demande un identifiant et un mot de passe : mets ton pseudo GitHub et un jeton (GitHub → <span class="chemin">Settings → Developer settings → Personal access tokens → Fine-grained</span>, accès en lecture seule au contenu du dépôt <code>site</code>).</p></div></div>
 
-  <div class="etape" data-id="inst-env"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Remplir le fichier .env</h3></div>
-    <div class="etape-corps">
-    <div class="cmd"><pre>cp .env.example .env
-nano .env</pre><button class="copier" type="button">Copier</button></div>
-    <p>Remplis ces lignes avec les valeurs notées plus haut. Laisse la section « secrets » vide : le script la remplit tout seul.</p>
-    <div class="tablo"><table class="valeurs">
-      <tr><td>ADMIN_EMAIL</td><td>ton adresse (Gmail si tu veux le bouton Google)</td></tr>
-      <tr><td>CLOUDFLARE_TUNNEL_TOKEN</td><td>phase 3</td></tr>
-      <tr><td>GOOGLE_CLIENT_ID / _SECRET</td><td>phase 2, ou vide</td></tr>
-      <tr><td>SMTP_USER / SMTP_PASSWORD</td><td>phase 1</td></tr>
-      <tr><td>BOTPANEL_URL</td><td>adresse locale de BotPanel, par exemple <code>http://192.168.1.50:8080</code></td></tr>
-    </table></div>
-    <p>Pour enregistrer dans nano : <code>Ctrl</code> + <code>O</code>, <code>Entrée</code>, puis <code>Ctrl</code> + <code>X</code>.</p></div></div>
-
-  <div class="etape" data-id="inst-lancer"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Lancer l'installation</h3></div>
+  <div class="etape" data-id="inst-lancer"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Lancer l'installation : elle te pose les questions</h3></div>
     <div class="etape-corps">
     <div class="cmd"><pre>./installer.sh</pre><button class="copier" type="button">Copier</button></div>
-    <p>Le script installe Docker, génère les mots de passe internes, télécharge Authentik (quelques minutes), le démarre, puis le configure : page de connexion aux couleurs du hub, Google, invitations, compte de service du hub.</p>
+    <p>Pas de fichier à modifier à la main : le script te demande chaque réglage, puis l'enregistre tout seul (avec les mots de passe internes, qu'il invente). <b>Entrée</b> garde la valeur proposée entre crochets ; un réglage facultatif se passe avec Entrée.</p>
+    <div class="tablo"><table class="valeurs">
+      <tr><td>Domaine principal</td><td><code>super-nono.cc</code> (déjà proposé)</td></tr>
+      <tr><td>Nom affiché du hub</td><td><code>Super Nono</code> (déjà proposé)</td></tr>
+      <tr><td>Ton adresse e-mail</td><td>celle de ton compte Google si tu veux le bouton Google</td></tr>
+      <tr><td>Jeton du tunnel</td><td>phase 3 (il ne s'affiche pas quand tu le colles, c'est normal)</td></tr>
+      <tr><td>Google : ID et code secret</td><td>phase 2, ou Entrée pour passer</td></tr>
+      <tr><td>Brevo : identifiant et clé SMTP</td><td>phase 1, ou Entrée pour passer</td></tr>
+      <tr><td>Expéditeur des e-mails</td><td><code>Super Nono &lt;acces@super-nono.cc&gt;</code> (déjà proposé)</td></tr>
+      <tr><td>BotPanel : adresse locale et secret webhook</td><td>par exemple <code>http://192.168.1.50:8080</code> ; le secret en phase 7, ou Entrée pour plus tard</td></tr>
+    </table></div>
+    <p>Ensuite il installe Docker, télécharge Authentik (quelques minutes), le démarre, puis le configure : page de connexion aux couleurs du hub, Google, invitations, compte de service du hub.</p>
     <p class="note att"><b>À la fin, un cadre affiche ton mot de passe provisoire.</b> Note-le : il ne sera plus jamais affiché.</p>
-    <p class="note">Le script peut être relancé sans risque : il ne refait que ce qui manque.</p></div></div>
+    <p class="note">Pour changer un réglage plus tard (ajouter Google, Brevo, le secret BotPanel…) : <code>./installer.sh --reglages</code> repose toutes les questions, avec tes réponses actuelles proposées. Le script peut être relancé sans risque : il ne refait que ce qui manque.</p></div></div>
 </section>
 
 <!-- ============================================================ 6 -->
@@ -301,9 +298,8 @@ nano .env</pre><button class="copier" type="button">Copier</button></div>
       <li>BotPanel → <span class="chemin">Paramètres → Intégrations</span> → copie le <b>secret webhook</b>.</li>
       <li>Dans la console de la passerelle :</li>
     </ol>
-    <div class="cmd"><pre>cd /opt/site/passerelle
-nano .env            # BOTPANEL_WEBHOOK_SECRET=le secret
-docker compose up -d</pre><button class="copier" type="button">Copier</button></div>
+    <div class="cmd"><pre>cd /opt/site/passerelle && ./installer.sh --reglages</pre><button class="copier" type="button">Copier</button></div>
+    <p>Entrée pour garder chaque réponse, et colle le secret à la question « Secret webhook de BotPanel ».</p>
     <p class="note">Sans ce secret, le hub refuse les clics (« Signature BotPanel invalide »). C'est ce qui empêche n'importe qui d'accepter une demande à ta place.</p></div></div>
 
   <div class="etape" data-id="bp-test"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Faire un essai complet</h3></div>
@@ -317,7 +313,17 @@ docker compose up -d</pre><button class="copier" type="button">Copier</button></
 
 <!-- ============================================================ 8 -->
 <section class="phase" id="sites" data-nom="Sites">
-  <div class="phase-tete"><span class="eyebrow">Phase 8 · tes sites</span><div class="meta"><h2>Ajouter les sites et fermer les portes</h2><span class="duree">≈ 5 min par site</span></div></div>
+  <div class="phase-tete"><span class="eyebrow">Phase 8 · tes sites</span><div class="meta"><h2>Ajouter les sites et fermer les portes</h2><span class="duree">≈ 5 min par site</span></div>
+  <p class="lead"><b>L'ordre :</b> d'abord la passerelle (phases 1 à 7, testée), ensuite les sites, un par un. Ajouter un site dans le hub ne change rien tant que son ancienne adresse Cloudflare existe : la bascule se fait en phase 9, juste après avoir mis le site à jour.</p></div>
+
+  <div class="etape" data-id="site-comment"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Comprendre : comment un site est relié à la passerelle</h3></div>
+    <div class="etape-corps"><ol>
+      <li>Quelqu'un ouvre <code>recettes.super-nono.cc</code> : Cloudflare l'envoie par le tunnel à la passerelle.</li>
+      <li>Authentik vérifie la connexion (sinon, page de connexion), puis transmet la page au site sur son adresse locale <code>IP:port</code>, celle que tu as mise dans le hub.</li>
+      <li>Au passage, il ajoute qui est connecté (<code>X-Authentik-Email</code>, nom, groupes) et la clé secrète <code>X-Passerelle-Cle</code>.</li>
+      <li>Le site croit ces informations seulement si la clé est la bonne (même <code>PASSERELLE_CLE</code> dans son <code>.env</code>), et le pare-feu Proxmox empêche quiconque d'autre de joindre son IP.</li>
+    </ol>
+    <p class="note">Le site n'a donc plus de page de connexion, ni de Cloudflare à lui : c'est le kit (<span class="chemin">Plus → Brancher un projet</span>) qui fait la lecture, et le prompt « mettre à niveau » qui l'installe dans le site.</p></div></div>
 
   <div class="etape" data-id="site-ajout"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Ajouter un site dans le hub</h3></div>
     <div class="etape-corps"><p>Hub → <span class="chemin">Sites → Ajouter</span> :</p>
@@ -332,6 +338,7 @@ docker compose up -d</pre><button class="copier" type="button">Copier</button></
 
   <div class="etape" data-id="site-pf"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Pare-feu Proxmox : seule la passerelle entre</h3></div>
     <div class="etape-corps">
+    <p class="note">Pour un site déjà en ligne : fais cette étape <b>après</b> sa bascule (phase 9) si son ancien tunnel Cloudflare tourne sur une autre machine que le site, sinon il serait coupé avant l'heure.</p>
     <p class="note att"><b>Une seule fois, avant tout :</b> <span class="chemin">Centre de données → Pare-feu</span> → ajoute deux règles « Entrée, ACCEPT » depuis ton réseau (source <code>192.168.1.0/24</code>), ports <code>8006</code> et <code>22</code>. Ensuite seulement <span class="chemin">Options → Pare-feu : Oui</span>. Sinon tu risques de perdre l'accès à Proxmox.</p>
     <p>Puis pour chaque LXC de site :</p><ol>
       <li>Le CT → <span class="chemin">Pare-feu → Ajouter</span> : Entrée, ACCEPT, source <code>192.168.1.40</code> (IP de la passerelle), port de destination = port du site.</li>
@@ -346,6 +353,12 @@ docker compose up -d</pre><button class="copier" type="button">Copier</button></
   <div class="phase-tete"><span class="eyebrow">Phase 9 · ménage</span><div class="meta"><h2>Retirer l'ancien Cloudflare Access, site par site</h2><span class="duree">≈ 10 min par site</span></div>
   <p class="lead">Fais un site à la fois, dans cet ordre, et passe au suivant seulement quand le premier marche.</p></div>
 
+  <div class="etape" data-id="mig-app"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>D'abord, mettre le site à jour</h3></div>
+    <div class="etape-corps"><p>Le site doit lire l'identité donnée par la passerelle au lieu du jeton Cloudflare (BotPanel avec <code>cloudflare_access.py</code>, RecipeLogs avec <code>cloudflare.ts</code>…). Dans Claude Code, sur le dépôt du site, colle le prompt <b>« mettre un site à niveau »</b> : <code>passerelle/prompts/mettre-a-niveau.md</code> du dépôt <code>site</code>. Il fait aussi le design et le MCP, sur une branche, et attend ton accord.</p>
+    <p>Il te faudra la clé de la passerelle pour le <code>.env</code> du site :</p>
+    <div class="cmd"><pre>grep PASSERELLE_CLE /opt/site/passerelle/.env</pre><button class="copier" type="button">Copier</button></div>
+    <p class="note att">Une fois à jour, le site attend la passerelle : déploie-le, puis fais tout de suite l'étape suivante.</p></div></div>
+
   <div class="etape" data-id="mig-dns"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Basculer le site sur la passerelle</h3></div>
     <div class="etape-corps"><ol>
       <li>Ajoute le site dans le hub (phase 8), avec le même sous-domaine qu'aujourd'hui.</li>
@@ -353,11 +366,6 @@ docker compose up -d</pre><button class="copier" type="button">Copier</button></
       <li>Zero Trust → <span class="chemin">Access → Applications</span> : supprime l'application de ce site.</li>
       <li>Ouvre le site : la connexion de la passerelle apparaît, puis le site.</li>
     </ol></div></div>
-
-  <div class="etape" data-id="mig-app"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Faire lire la nouvelle identité au site</h3></div>
-    <div class="etape-corps"><p>Les sites qui lisaient le jeton Cloudflare (BotPanel avec <code>cloudflare_access.py</code>, RecipeLogs avec <code>cloudflare.ts</code>) doivent maintenant lire l'en-tête <code>X-Authentik-Email</code>, et seulement si l'en-tête <code>X-Passerelle-Cle</code> vaut le secret <code>PASSERELLE_CLE</code> du <code>.env</code> de la passerelle. Le code prêt à copier (Python et TypeScript) est dans <code>passerelle/docs/migrer-un-site.md</code>. Pour l'afficher :</p>
-    <div class="cmd"><pre>grep PASSERELLE_CLE /opt/site/passerelle/.env</pre><button class="copier" type="button">Copier</button></div>
-    <p class="note">Tant que le site n'est pas modifié, il peut te redemander de te connecter « à l'ancienne ». Demande-moi la modification dans le fil du site concerné.</p></div></div>
 
   <div class="etape" data-id="mig-tunnel"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Supprimer l'ancien tunnel du site</h3></div>
     <div class="etape-corps"><ol>
@@ -373,7 +381,7 @@ apt remove -y cloudflared</pre><button class="copier" type="button">Copier</butt
 <section class="phase" id="quotidien" data-nom="Au quotidien">
   <div class="phase-tete"><span class="eyebrow">Ensuite</span><div class="meta"><h2>Au quotidien</h2></div></div>
 
-  <div class="etape" data-id="q-maj"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Mettre à jour (et après chaque changement du .env)</h3></div>
+  <div class="etape" data-id="q-maj"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Mettre à jour</h3></div>
     <div class="etape-corps">
     <div class="cmd"><pre>cd /opt/site/passerelle && ./mettre-a-jour.sh</pre><button class="copier" type="button">Copier</button></div>
     <p>Sauvegarde la base d'Authentik (les 7 dernières dans <code>data/sauvegardes/</code>), récupère le nouveau code, redémarre et reconfigure. Le numéro de version est visible dans <span class="chemin">Réglages</span>.</p></div></div>

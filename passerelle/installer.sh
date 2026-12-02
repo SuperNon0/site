@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installe (ou réinstalle sans rien casser) la passerelle dans ce LXC :
 #   Docker, le fichier .env (secrets aléatoires), Authentik + hub + tunnel, puis la configuration d'Authentik.
-# Usage :  sudo ./installer.sh
+# Usage :  sudo ./installer.sh             (pose les questions, puis installe)
+#          sudo ./installer.sh --reglages  (repose toutes les questions, puis applique)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -24,7 +25,8 @@ vert "  ✓ $(docker --version)"
 
 # ------------------------------------------------------------------ .env
 etape "Réglages (.env)"
-[ -f .env ] || { cp .env.example .env; vert "  ✓ .env créé à partir de .env.example"; }
+PREMIERE=0
+[ -f .env ] || { cp .env.example .env; PREMIERE=1; vert "  ✓ .env créé à partir de .env.example"; }
 chmod 600 .env
 
 lire() { grep -E "^$1=" .env | tail -n1 | cut -d= -f2- || true; }
@@ -50,25 +52,59 @@ for cle in PG_PASS:36:32 AUTHENTIK_SECRET_KEY:60:60 AUTHENTIK_BOOTSTRAP_TOKEN:48
   if [ -z "$(lire "$nom")" ]; then ecrire "$nom" "$(aleatoire "$octets" "$long")"; vert "  ✓ $nom généré"; fi
 done
 
-demander() {  # demander CLE "question"
-  local cle="$1" question="$2" val
-  if [ -z "$(lire "$cle")" ] && [ -t 0 ]; then
-    read -r -p "  $question : " val
-    [ -n "$val" ] && ecrire "$cle" "$val"
+# Les questions : Entrée garde la valeur proposée [entre crochets]. Au premier lancement tout est
+# demandé ; ensuite seulement ce qui manque. « ./installer.sh --reglages » repose toutes les questions.
+TOUT=0; [ "${1:-}" = "--reglages" ] && TOUT=1
+demander() {  # demander CLE "question" [défaut] [secret|facultatif]
+  local cle="$1" question="$2" defaut="${3:-}" genre="${4:-}" actuel val montre
+  actuel="$(lire "$cle")"
+  [ -t 0 ] || return 0
+  if [ -n "$actuel" ] && [ "$TOUT" = 0 ] && [ "$PREMIERE" = 0 ]; then return 0; fi
+  [ -n "$actuel" ] && defaut="$actuel"
+  montre="$defaut"; [ "$genre" = secret ] && [ -n "$defaut" ] && montre="déjà rempli"
+  if [ "$genre" = secret ]; then
+    read -r -s -p "  $question${montre:+ [$montre]} : " val; echo
+  else
+    read -r -p "  $question${montre:+ [$montre]} : " val
   fi
+  val="${val:-$defaut}"
+  val="$(printf '%s' "$val" | tr -d '\r\n')"
+  [ "$val" = "-" ] && val=""   # « - » vide le réglage
+  ecrire "$cle" "$val"
 }
-demander ADMIN_EMAIL "Ton adresse e-mail (ton compte administrateur)"
-demander CLOUDFLARE_TUNNEL_TOKEN "Jeton du tunnel Cloudflare"
-demander SMTP_USER "Brevo : identifiant SMTP (laisser vide pour plus tard)"
-demander SMTP_PASSWORD "Brevo : clé SMTP (laisser vide pour plus tard)"
+titre() { [ -t 0 ] && printf '\n  \033[1m%s\033[0m\n' "$*"; return 0; }
+
+if [ -t 0 ] && { [ "$PREMIERE" = 1 ] || [ "$TOUT" = 1 ]; }; then
+  echo "  Réponds aux questions (Entrée = garder la valeur entre crochets, « - » = laisser vide)."
+fi
+titre "Ton domaine"
+demander DOMAINE "Domaine principal (le hub y sera)" "super-nono.cc"
+demander NOM_SITE "Nom affiché du hub" "Super Nono"
+titre "Ton compte administrateur"
+demander ADMIN_EMAIL "Ton adresse e-mail (celle de Google si tu veux le bouton Google)"
+demander ADMIN_NOM "Ton prénom et nom" "Noë"
+titre "Cloudflare (phase 3 du guide)"
+demander CLOUDFLARE_TUNNEL_TOKEN "Jeton du tunnel (la longue valeur après --token)" "" secret
+titre "Google (facultatif, phase 2 : Entrée pour passer)"
+demander GOOGLE_CLIENT_ID "ID client Google"
+[ -n "$(lire GOOGLE_CLIENT_ID)" ] && demander GOOGLE_CLIENT_SECRET "Code secret du client Google" "" secret
+titre "E-mails avec Brevo (phase 1 : Entrée pour passer)"
+demander SMTP_USER "Identifiant SMTP Brevo (souvent xxx@smtp-brevo.com)"
+[ -n "$(lire SMTP_USER)" ] && demander SMTP_PASSWORD "Clé SMTP Brevo" "" secret
+DOM="$(lire DOMAINE)"; [ "$PREMIERE" = 1 ] && ecrire SMTP_FROM "$(lire NOM_SITE) <acces@${DOM}>"
+demander SMTP_FROM "Expéditeur des e-mails" "$(lire NOM_SITE) <acces@${DOM}>"
+titre "BotPanel (phase 7 : Entrée pour passer)"
+demander BOTPANEL_URL "Adresse locale de BotPanel, sans / à la fin" "http://192.168.1.50:8080"
+demander BOTPANEL_WEBHOOK_SECRET "Secret webhook de BotPanel (Paramètres → Intégrations)" "" secret
+echo
 
 [ -n "$(lire AUTHENTIK_BOOTSTRAP_EMAIL)" ] || ecrire AUTHENTIK_BOOTSTRAP_EMAIL "akadmin@localhost"
 if [ -z "$(lire CLOUDFLARE_TUNNEL_TOKEN)" ]; then
-  rouge "CLOUDFLARE_TUNNEL_TOKEN est vide dans .env : remplis-le (nano .env) puis relance ./installer.sh"
+  rouge "Il faut le jeton du tunnel Cloudflare : relance ./installer.sh et colle-le quand il est demandé."
   exit 1
 fi
-[ -n "$(lire SMTP_PASSWORD)" ] || jaune "  · Pas de réglages Brevo : les e-mails ne partiront pas (à remplir plus tard dans .env)."
-[ -n "$(lire GOOGLE_CLIENT_ID)" ] || jaune "  · Pas de Google : connexion par e-mail + mot de passe seulement (à remplir plus tard dans .env)."
+[ -n "$(lire SMTP_PASSWORD)" ] || jaune "  · Pas de réglages Brevo : les e-mails ne partiront pas (plus tard : ./installer.sh --reglages)."
+[ -n "$(lire GOOGLE_CLIENT_ID)" ] || jaune "  · Pas de Google : connexion par e-mail + mot de passe seulement (plus tard : ./installer.sh --reglages)."
 
 # ------------------------------------------------------------------ dossiers
 etape "Dossiers de données"
