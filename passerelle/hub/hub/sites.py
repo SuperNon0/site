@@ -21,6 +21,7 @@ SKIP_HUB = "\n".join([
     r"^/api/botpanel/.*$",
     r"^/manifest\.webmanifest$",
     r"^/(apple-touch-icon(-precomposed)?\.png|favicon\.ico)$",
+    r"^/marque/[a-z0-9-]+\.png$",
     r"^/sw\.js$",
     r"^/sante$",
 ])

@@ -34,6 +34,7 @@ from pathlib import Path
 from .authentik import Authentik, AuthentikErreur
 from . import reglages_hub
 from .config import Config
+from .marque import empreinte
 from .sites import MAPPING_SECRET, SKIP_HUB, mappings_proxy, skip_site
 
 # Droits du compte de service « hub » : rien d'autre.
@@ -280,8 +281,9 @@ class Configurateur:
         brand = self.ak.premier("/core/brands/", default=True) or self.ak.liste("/core/brands/")[0]
         self.ak.patch(f"/core/brands/{brand['brand_uuid']}/", {
             "branding_title": self.cfg.NOM_SITE,
-            "branding_logo": f"{self.cfg.HUB_URL}/static/logo-texte.png",
-            "branding_favicon": f"{self.cfg.HUB_URL}/static/icone-192.png",
+            # dessinés par le hub avec le nom (marque.py) ; ?v= change avec le nom
+            "branding_logo": f"{self.cfg.HUB_URL}/marque/logo-texte.png?v={empreinte(self.cfg.NOM_SITE)}",
+            "branding_favicon": f"{self.cfg.HUB_URL}/marque/icone-192.png?v={empreinte(self.cfg.NOM_SITE)}",
             "branding_custom_css": css,
             "branding_default_flow_background": f"{self.cfg.HUB_URL}/static/fond-connexion.jpg",
             "flow_recovery": self.flux_recuperation_pk,
@@ -293,6 +295,48 @@ class Configurateur:
         reglages["default_user_change_username"] = False
         self.ak.put("/admin/settings/", reglages)
         ok("nom, logo, style Encre et lien « Demander un accès » sous le formulaire")
+
+    # Titres et champs des flux créés par Authentik lui-même : ce sont des données, pas des textes de
+    # l'interface, donc Authentik les laisse en anglais. On les traduit s'ils existent.
+    FLUX_FR = {
+        "default-password-change": "Changer de mot de passe",
+        "default-user-settings-flow": "Mes informations",
+        "default-source-enrollment": "Choisis un nom d'utilisateur",
+        "default-source-authentication": "Connexion",
+        "default-invalidation-flow": "Déconnexion",
+        "default-provider-invalidation-flow": "Déconnexion",
+        "default-provider-authorization-explicit-consent": "Redirection vers %(app)s",
+        "default-provider-authorization-implicit-consent": "Redirection vers %(app)s",
+        "default-authenticator-totp-setup": "Configurer une application d'authentification",
+        "default-authenticator-static-setup": "Codes de secours",
+        "default-authenticator-webauthn-setup": "Configurer une clé de sécurité",
+    }
+    CHAMPS_FR = {
+        "default-password-change-field-password": ("Mot de passe", "Nouveau mot de passe"),
+        "default-password-change-field-password-repeat": ("Encore une fois", "Le même mot de passe"),
+        "default-user-settings-field-username": ("Nom d'utilisateur", "Nom d'utilisateur"),
+        "default-user-settings-field-name": ("Nom", "Prénom et nom"),
+        "default-user-settings-field-email": ("Adresse e-mail", "Adresse e-mail"),
+        "default-user-settings-field-locale": ("Langue", "Langue"),
+        "default-source-enrollment-field-username": ("Nom d'utilisateur", "Nom d'utilisateur"),
+    }
+
+    def textes_en_francais(self) -> None:
+        etape("Textes d'Authentik en français")
+        n = 0
+        for slug, titre in self.FLUX_FR.items():
+            if self.ak.premier("/flows/instances/", slug=slug):
+                self.ak.patch(f"/flows/instances/{slug}/", {"title": titre})
+                n += 1
+        for nom, (libelle, aide) in self.CHAMPS_FR.items():
+            champ = self.ak.premier("/stages/prompt/prompts/", name=nom)
+            if champ:
+                donnees = {"label": libelle}
+                if not champ.get("placeholder_expression"):
+                    donnees["placeholder"] = aide
+                self.ak.patch(f"/stages/prompt/prompts/{champ['pk']}/", donnees)
+                n += 1
+        ok(f"{n} titres et champs traduits")
 
     def compte_service(self) -> str:
         etape("Compte de service « hub » (droits limités)")
@@ -425,6 +469,7 @@ class Configurateur:
         self.flux_google_inconnu()
         sources = self.google()
         self.page_connexion(sources)
+        self.textes_en_francais()
 
     def tout(self) -> None:
         self.connexion_et_emails()
