@@ -28,6 +28,7 @@ import os
 import secrets
 import string
 import sys
+from email.utils import parseaddr
 from pathlib import Path
 
 from .authentik import Authentik, AuthentikErreur
@@ -213,11 +214,17 @@ class Configurateur:
         """Les réglages Brevo posés dans l'étape e-mail elle-même : ils suivent ceux du hub
         (Réglages → Connexions) sans redémarrer Authentik."""
         c = self.cfg
-        if not (c.SMTP_HOST and c.SMTP_FROM):
+        env = getattr(c, "_env_reglages", {})
+        change_dans_le_hub = any(getattr(c, k) != env.get(k, getattr(c, k))
+                                 for k in ("SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"))
+        if not (c.SMTP_HOST and c.SMTP_FROM) or not change_dans_le_hub:
+            # Réglages du .env (lus par Authentik au démarrage) : ils gardent le nom « Nom <adresse> ».
             return {"use_global_settings": True}
+        # Changés dans le hub : posés dans l'étape (Authentik n'y accepte que l'adresse seule).
+        adresse = parseaddr(c.SMTP_FROM)[1] or c.SMTP_FROM
         return {"use_global_settings": False, "host": c.SMTP_HOST, "port": c.SMTP_PORT,
                 "username": c.SMTP_USER, "password": c.SMTP_PASSWORD, "use_tls": c.SMTP_TLS,
-                "use_ssl": c.SMTP_SSL, "timeout": 15, "from_address": c.SMTP_FROM}
+                "use_ssl": c.SMTP_SSL, "timeout": 15, "from_address": adresse}
 
     def flux_google_inconnu(self) -> None:
         etape("Flux « compte Google sans accès » → formulaire de demande")
