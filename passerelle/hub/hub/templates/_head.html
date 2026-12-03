@@ -5,10 +5,9 @@
   <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
   <meta name="robots" content="noindex, nofollow">
   <script>
-    /* Avant l'affichage : style, accent et thème gardés sur cet appareil (rien ne clignote). */
+    /* Avant l'affichage : accent et thème gardés sur cet appareil (rien ne clignote). */
     try {
       var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}"), h = document.documentElement;
-      if (p.style === "verre") h.dataset.style = "verre";
       if (p.accent) h.dataset.accent = p.accent;
       if (p.theme === "sombre") h.dataset.theme = "dark";
       else if (p.theme === "clair") h.dataset.theme = "light";
@@ -18,7 +17,6 @@
   <link rel="preload" href="{{ url_for('static', filename='encre/polices/archivo-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='encre/polices.css') }}?v={{ version }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='encre/encre.css') }}?v={{ version }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='encre/verre.css') }}?v={{ version }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='hub.css') }}?v={{ version }}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/marque/icone-192.png?v={{ marque_v }}" type="image/png">

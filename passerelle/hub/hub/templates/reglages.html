@@ -8,7 +8,7 @@
     <div>
       <div class="reg-g">Mon compte</div>
       <div class="liste-r">
-        <a class="li" href="#apparence" data-reg="apparence"><span class="li-ic acc">{{ ic("palette") }}</span><span class="tx">Apparence<small>Style, couleur, thème</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#apparence" data-reg="apparence"><span class="li-ic acc">{{ ic("palette") }}</span><span class="tx">Apparence<small>Couleur, thème</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#compte" data-reg="compte"><span class="li-ic">{{ ic("user") }}</span><span class="tx">Mon compte<small>{{ v.email }}</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#installer" data-reg="installer"><span class="li-ic">{{ ic("download") }}</span><span class="tx">Sur le téléphone<small>Ajouter à l'écran d'accueil</small></span>{{ ic("chev", "s18 muted") }}</a>
       </div>
@@ -34,13 +34,6 @@
     <section class="carte reg-panneau" data-panneau="apparence">
       <h2>{{ ic("palette", "s22 acc") }}Apparence</h2>
       <p class="intro">Tout s'enregistre dès que tu changes un réglage, sur cet appareil.</p>
-      <div class="reg-sec">
-        <div class="lbl-mono">Style</div>
-        <div class="style-choix" data-encre-style role="radiogroup" aria-label="Style">
-          <button type="button" class="style-carte st-encre" data-v="encre" role="radio"><span class="style-ap" aria-hidden="true"><i></i><b></b><b></b><b></b></span><span class="style-nom">Encre</span><span class="style-sous">Net et sobre, couleur d'encre</span></button>
-          <button type="button" class="style-carte st-verre" data-v="verre" role="radio"><span class="style-ap" aria-hidden="true"><i></i><b></b><b></b><b></b></span><span class="style-nom">Verre</span><span class="style-sous">Verre dépoli, reflets et lumière</span></button>
-        </div>
-      </div>
       <div class="reg-sec">
         <div class="lbl-mono">Couleur d'accent</div>
         <div class="pastilles" data-encre-accent role="radiogroup" aria-label="Couleur d'accent">

@@ -4,7 +4,6 @@
 /* ---------------------------------------------------------------- marque */
 .marque { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: var(--ink); display: grid; place-items: center; font: italic 400 22px/1 var(--f-title); flex: none; padding-bottom: 3px; }
 .marque.grand { width: 44px; height: 44px; border-radius: 12px; font-size: 32px; }
-:root[data-style="verre"] .marque { border-radius: 50%; background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .55), transparent 55%), var(--accent); box-shadow: var(--v-reflet), 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
 
 /* ---------------------------------------------------------------- accueil */
 .hub-filtre { margin: 0 0 14px; }
@@ -30,13 +29,6 @@
 .hub-site .tx b { display: block; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hub-site .tx small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
 .hub-cadenas { color: var(--muted); display: grid; }
-:root[data-style="verre"] .hub-site {
-  background: var(--v-carte);
-  border: 1px solid var(--v-bord-bas); border-top-color: var(--v-bord-haut);
-  -webkit-backdrop-filter: var(--v-flou); backdrop-filter: var(--v-flou);
-  box-shadow: var(--v-reflet), var(--shadow-s);
-}
-:root[data-style="verre"] .hub-site .li-ic { border-radius: 50%; }
 
 .hub-bandeau { margin: 0 0 14px; color: var(--text); align-items: center; background: var(--acc-dim); border-color: var(--acc-line); }
 .hub-bandeau svg.i { color: var(--accent); margin-top: 0; }
@@ -100,13 +92,11 @@
 .hub-suffixe > span { display: flex; align-items: center; padding: 0 12px 0 2px; color: var(--muted); font: 500 13px var(--f-mono); white-space: nowrap; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
 .hub-suffixe.bouton { padding-right: 5px; align-items: center; }
 .hub-champ.erreur .hub-suffixe { border-color: var(--danger); }
-:root[data-style="verre"] .hub-suffixe { border-radius: 99px; padding-left: 6px; }
 
 .hub-icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .hub-icone { height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--soft); background: var(--surface); border: 1px solid var(--line); transition: background .15s, color .15s, border-color .15s; }
 .hub-icone:hover { color: var(--text); border-color: var(--line2); }
 .hub-icone.on { background: var(--acc-dim); color: var(--accent); border-color: var(--acc-line); }
-:root[data-style="verre"] .hub-icone { border-radius: 50%; }
 
 .hub-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-bottom, 0px)); z-index: 5; padding: 10px; margin: 0 -10px; border-radius: var(--r-lg); background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
 .hub-actions .esp { flex: 1; }
