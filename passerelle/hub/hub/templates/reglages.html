@@ -18,6 +18,7 @@
       <div class="reg-g">Administration</div>
       <div class="liste-r">
         <a class="li" href="#connexions" data-reg="connexions"><span class="li-ic acc">{{ ic("key") }}</span><span class="tx">Connexions<small>Nom, Google, e-mails, BotPanel</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#maj" data-reg="maj"><span class="li-ic">{{ ic("download") }}</span><span class="tx">Mise à jour<small id="maj-resume">{% if maj.dispo.etat == "nouveau" %}{{ maj.dispo.nombre }} nouveauté{{ "s" if maj.dispo.nombre != 1 }} disponible{{ "s" if maj.dispo.nombre != 1 }}{% elif maj.version.id %}Version {{ maj.version.id }}{% else %}Version du hub{% endif %}</small></span>{% if maj.dispo.etat == "nouveau" %}<span class="statut ok">Nouveau</span>{% endif %}{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#avance" data-reg="avance"><span class="li-ic">{{ ic("wrench") }}</span><span class="tx">Avancé<small>Authentik, BotPanel, e-mails</small></span>{{ ic("chev", "s18 muted") }}</a>
       </div>
     </div>
@@ -92,6 +93,22 @@
       </form>
       <p class="hub-aide" style="margin-top: 14px">Restent dans la passerelle (<code>./installer.sh --reglages</code>) : le domaine, le jeton du tunnel Cloudflare et le compte administrateur.</p>
     </section>
+    <section class="carte reg-panneau" data-panneau="maj" hidden id="maj">
+      <h2>{{ ic("download", "s22 acc") }}Mise à jour</h2>
+      <p class="intro">La passerelle (hub et Authentik) se met à jour depuis GitHub. Le hub redémarre pendant une minute ou deux : la page attend toute seule.</p>
+      <div class="reg-l"><div class="tx"><b>Version en place</b><span id="maj-version">…</span></div></div>
+      <div class="reg-l"><div class="tx"><b>Statut</b><span id="maj-statut-texte">…</span></div><span class="statut" id="maj-statut">…</span></div>
+      <div id="maj-nouveautes" hidden>
+        <div class="lbl-mono" style="margin-top: 18px">Nouveautés</div>
+        <ul class="maj-liste" id="maj-liste"></ul>
+      </div>
+      <pre class="maj-journal" id="maj-journal" hidden></pre>
+      <div class="ligne" style="margin-top: 16px">
+        <button type="button" class="btn pri" id="maj-lancer">{{ ic("download", "s18") }}Mettre à jour</button>
+        <button type="button" class="btn" id="maj-verifier">{{ ic("refresh", "s18") }}Vérifier</button>
+      </div>
+      <p class="hub-aide" id="maj-sans-service" hidden style="margin-top: 14px">Le service de mise à jour n'est pas encore installé dans le conteneur. Lance une fois <code>cd /opt/site/passerelle &amp;&amp; ./mettre-a-jour.sh</code> : ensuite tout se fait d'ici.</p>
+    </section>
     <section class="carte reg-panneau" data-panneau="avance" hidden>
       <h2>{{ ic("wrench", "s22 acc") }}Avancé</h2>
       <p class="intro">Ce que le hub utilise. Nom, Google, e-mails et BotPanel se changent dans « Connexions ».</p>
@@ -100,7 +117,6 @@
       <div class="reg-l"><div class="tx"><b>BotPanel</b><span>{{ cfg.BOTPANEL_URL or "pas configuré" }} · notification « {{ cfg.BOTPANEL_SLUG_DEMANDE }} »</span></div>{% if cfg.BOTPANEL_URL and cfg.BOTPANEL_WEBHOOK_SECRET %}<span class="statut ok">Prêt</span>{% else %}<span class="statut">À régler</span>{% endif %}</div>
       <div class="reg-l"><div class="tx"><b>Webhook des boutons Discord</b><span>{{ cfg.HUB_URL }}/api/botpanel/decision</span></div><button type="button" class="btn sm" data-copier="{{ cfg.HUB_URL }}/api/botpanel/decision">{{ ic("copy", "s16") }}Copier</button></div>
       <div class="reg-l"><div class="tx"><b>E-mails</b><span>{{ cfg.SMTP_FROM or "pas configurés" }}</span></div>{% if cfg.smtp_pret %}<span class="statut ok">Prêt</span>{% else %}<span class="statut">À régler</span>{% endif %}</div>
-      <div class="reg-l"><div class="tx"><b>Version du hub</b><span>{{ version }}</span></div></div>
     </section>
     {% endif %}
   </div>
