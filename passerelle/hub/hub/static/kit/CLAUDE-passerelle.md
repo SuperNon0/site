@@ -26,7 +26,7 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
     `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`.
     `/api/mcp/oauth/autoriser` et `/deconnecter` restent derrière Authentik.
   - `.env` : `PASSERELLE_URL_SITE=https://<site>.super-nono.cc`,
-    `PASSERELLE_MCP_SECRET` (32+ caractères, propre au site), `PASSERELLE_MCP_POUR`
+    `PASSERELLE_MCP_SECRET` (facultatif : vide = clé tirée de `PASSERELLE_CLE` et de l'adresse du site ; ne le demande pas à Noë), `PASSERELLE_MCP_POUR`
     (`admins` par défaut, `tous` ou un groupe), `PASSERELLE_MCP_FICHIER` (dossier sauvegardé).
   - Bouton « Déconnecter Claude » dans l'admin : `POST /api/mcp/oauth/deconnecter`.
   - Dans Claude : adresse `https://<site>.super-nono.cc/api/mcp`, Client ID et secret vides.

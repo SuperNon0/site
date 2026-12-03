@@ -36,7 +36,7 @@ CONNEXION ET COMPTES
 13. MCP pour Claude, si le site en a un : suis mcp-oauth.md à la lettre (brancher_mcp + @mcp_requis, ou guichetMcp + accesMcp), serveur sur /api/mcp, bouton « Déconnecter Claude » dans l'admin.
 
 PROJET
-14. L'app écoute sur 0.0.0.0:<port> (LXC Proxmox). .env.example avec : PASSERELLE_CLE, PASSERELLE_URL_SITE=https://[nom].super-nono.cc, SERVICE_JETONS, BOTPANEL_URL et, avec un MCP, PASSERELLE_MCP_SECRET, PASSERELLE_MCP_POUR, PASSERELLE_MCP_FICHIER. Les données dans un dossier data/ sauvegardé.
+14. L'app écoute sur 0.0.0.0:<port> (LXC Proxmox). .env.example avec : PASSERELLE_CLE, PASSERELLE_URL_SITE=https://[nom].super-nono.cc, SERVICE_JETONS, BOTPANEL_URL et, avec un MCP, PASSERELLE_MCP_SECRET (facultatif, laissé vide : la clé est tirée de PASSERELLE_CLE ; ne me demande pas de le générer), PASSERELLE_MCP_POUR, PASSERELLE_MCP_FICHIER. Les données dans un dossier data/ sauvegardé.
 15. Dev local : PASSERELLE_CLE vide + PASSERELLE_DEV_EMAIL (+ PASSERELLE_DEV_ADMIN=1).
 16. Crée le CLAUDE.md du projet avec le contenu de CLAUDE-passerelle.md, plus une partie « Design » qui reprend les règles 1 à 5.
 
