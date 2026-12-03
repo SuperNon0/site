@@ -215,7 +215,7 @@ html { scroll-behavior: smooth; }
       <tr><td>CT ID, nom</td><td>le prochain numéro libre, <code>passerelle</code></td></tr>
       <tr><td>Cœurs, mémoire, disque</td><td>2, 4096 Mo, 16 Go</td></tr>
       <tr><td>Stockage, pont</td><td><code>local-lvm</code>, <code>vmbr0</code></td></tr>
-      <tr><td>IP</td><td>une IP fixe avec le masque, ex. <code>192.168.1.40/24</code>, puis l'IP de ta box. <b>Note cette IP</b>, elle sert au pare-feu des sites.</td></tr>
+      <tr><td>IP</td><td>une IP fixe libre de ton réseau, déjà proposée (ex. <code>192.168.0.40/24</code> si ton node est en 192.168.0.x), puis l'IP de ta box, proposée aussi. <b>Note cette IP</b>, elle sert au pare-feu des sites.</td></tr>
       <tr><td>Mot de passe root</td><td>le tien, ou Entrée pour qu'elle en invente un (affiché à la fin)</td></tr>
     </table></div>
     <p>Elle télécharge Debian si besoin, crée le conteneur (non privilégié, <b>nesting</b> et <b>keyctl</b> cochés, démarrage au boot), attend le réseau, récupère le code dans <code>/opt/site</code>, puis enchaîne sur les questions de la passerelle (phase 5).</p>
