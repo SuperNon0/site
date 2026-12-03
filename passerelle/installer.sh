@@ -91,8 +91,12 @@ demander GOOGLE_CLIENT_ID "ID client Google"
 titre "E-mails avec Brevo (phase 1 : Entrée pour passer)"
 demander SMTP_USER "Identifiant SMTP Brevo (souvent xxx@smtp-brevo.com)"
 [ -n "$(lire SMTP_USER)" ] && demander SMTP_PASSWORD "Clé SMTP Brevo" "" secret
-DOM="$(lire DOMAINE)"; [ "$PREMIERE" = 1 ] && ecrire SMTP_FROM "$(lire NOM_SITE) <acces@${DOM}>"
-demander SMTP_FROM "Expéditeur des e-mails" "$(lire NOM_SITE) <acces@${DOM}>"
+DOM="$(lire DOMAINE)"; [ "$PREMIERE" = 1 ] && ecrire SMTP_FROM "$(lire NOM_SITE) <noreply@${DOM}>"
+demander SMTP_FROM "Expéditeur des e-mails (Nom <adresse>)" "$(lire NOM_SITE) <noreply@${DOM}>"
+while [ -t 0 ] && [ -n "$(lire SMTP_FROM)" ] && ! lire SMTP_FROM | grep -qE '@[^@ >]+\.[^@ >]+'; do
+  jaune "  Il faut une adresse, par exemple : $(lire NOM_SITE) <noreply@${DOM}>"
+  TOUT=1 demander SMTP_FROM "Expéditeur des e-mails (Nom <adresse>)" "$(lire NOM_SITE) <noreply@${DOM}>"
+done
 titre "BotPanel (phase 7 : Entrée pour passer)"
 demander BOTPANEL_URL "Adresse locale de BotPanel, sans / à la fin" "http://192.168.1.50:8080"
 demander BOTPANEL_WEBHOOK_SECRET "Secret webhook de BotPanel (Paramètres → Intégrations)" "" secret

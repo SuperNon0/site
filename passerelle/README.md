@@ -47,7 +47,7 @@ Internet → Cloudflare → tunnel → cloudflared → Authentik (server:9000) �
 
 ## Ordre d'installation (résumé du guide)
 
-1. **Brevo** : authentifier `super-nono.cc`, créer une clé SMTP (expéditeur `acces@super-nono.cc`).
+1. **Brevo** : authentifier `super-nono.cc`, créer une clé SMTP (expéditeur `noreply@super-nono.cc`).
 2. **Google** (facultatif) : identifiants OAuth pour « Se connecter avec Google ».
 3. **Cloudflare** : un tunnel, route `*.super-nono.cc` et `super-nono.cc` → `http://server:9000`.
 4. **Proxmox** : dans le shell du node, une commande crée le LXC (Debian, nesting + keyctl, 2 cœurs, 4 Go, 16 Go) et lance l'installation :
