@@ -204,38 +204,31 @@ html { scroll-behavior: smooth; }
 
 <!-- ============================================================ 4 -->
 <section class="phase" id="lxc" data-nom="Proxmox">
-  <div class="phase-tete"><span class="eyebrow">Phase 4 · machine</span><div class="meta"><h2>Proxmox : créer le LXC « passerelle »</h2><span class="duree">≈ 10 min</span></div></div>
+  <div class="phase-tete"><span class="eyebrow">Phase 4 · machine</span><div class="meta"><h2>Proxmox : une commande crée le LXC et installe</h2><span class="duree">≈ 5 min</span></div>
+  <p class="lead">Une seule commande, dans le shell du node Proxmox : elle crée le conteneur avec les bons réglages, récupère le code, puis lance l'installation de la phase 5.</p></div>
 
-  <div class="etape" data-id="lxc-creer"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Créer le conteneur</h3></div>
-    <div class="etape-corps"><p><span class="chemin">Créer un CT</span>, avec ces réglages :</p>
+  <div class="etape" data-id="lxc-creer"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Lancer la commande sur le node</h3></div>
+    <div class="etape-corps"><p>Proxmox → ton node (ex. <code>pve</code>) → <span class="chemin">Shell</span>, puis colle :</p>
+    <div class="cmd"><pre>bash -c "$(curl -fsSL https://raw.githubusercontent.com/SuperNon0/site/main/passerelle/proxmox.sh)"</pre><button class="copier" type="button">Copier</button></div>
+    <p>Elle te demande, avec une réponse déjà proposée (Entrée pour la garder) :</p>
     <div class="tablo"><table class="valeurs">
-      <tr><td>Nom</td><td><code>passerelle</code>, non privilégié (case cochée)</td></tr>
-      <tr><td>Modèle</td><td>Debian 13 (ou 12) standard</td></tr>
-      <tr><td>Disque</td><td>16 Go</td></tr>
-      <tr><td>Processeur</td><td>2 cœurs</td></tr>
-      <tr><td>Mémoire</td><td>4096 Mo, swap 512 Mo</td></tr>
-      <tr><td>Réseau</td><td>IP fixe, par exemple <code>192.168.1.40/24</code>, passerelle de ta box. <b>Note cette IP</b>, elle sert au pare-feu des sites.</td></tr>
-    </table></div></div></div>
-
-  <div class="etape" data-id="lxc-options"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Autoriser Docker dans le conteneur</h3></div>
-    <div class="etape-corps"><p>Avant de le démarrer : le CT → <span class="chemin">Options → Fonctionnalités</span> → coche <b>Imbrication</b> (nesting) et <b>keyctl</b>. Coche aussi <span class="chemin">Options → Démarrer au boot</span>. Puis démarre-le.</p></div></div>
+      <tr><td>CT ID, nom</td><td>le prochain numéro libre, <code>passerelle</code></td></tr>
+      <tr><td>Cœurs, mémoire, disque</td><td>2, 4096 Mo, 16 Go</td></tr>
+      <tr><td>Stockage, pont</td><td><code>local-lvm</code>, <code>vmbr0</code></td></tr>
+      <tr><td>IP</td><td>une IP fixe avec le masque, ex. <code>192.168.1.40/24</code>, puis l'IP de ta box. <b>Note cette IP</b>, elle sert au pare-feu des sites.</td></tr>
+      <tr><td>Mot de passe root</td><td>le tien, ou Entrée pour qu'elle en invente un (affiché à la fin)</td></tr>
+    </table></div>
+    <p>Elle télécharge Debian si besoin, crée le conteneur (non privilégié, <b>nesting</b> et <b>keyctl</b> cochés, démarrage au boot), attend le réseau, récupère le code dans <code>/opt/site</code>, puis enchaîne sur les questions de la passerelle (phase 5).</p>
+    <p class="note">Si elle dit que le terminal ne permet pas de répondre aux questions, le conteneur est quand même prêt : tape <code>pct enter</code> suivi du numéro, puis <code>cd /opt/site/passerelle &amp;&amp; ./installer.sh</code>.</p></div></div>
 </section>
 
 <!-- ============================================================ 5 -->
 <section class="phase" id="installer" data-nom="Installation">
-  <div class="phase-tete"><span class="eyebrow">Phase 5 · installation</span><div class="meta"><h2>Installer la passerelle</h2><span class="duree">≈ 15 min</span></div>
-  <p class="lead">Le code est prêt sur la branche <code>main</code> du dépôt. Tout se passe dans la console du LXC (Proxmox → le CT → <span class="chemin">Console</span>), en root.</p></div>
+  <div class="phase-tete"><span class="eyebrow">Phase 5 · installation</span><div class="meta"><h2>Répondre aux questions de la passerelle</h2><span class="duree">≈ 15 min</span></div>
+  <p class="lead">Elles arrivent toutes seules à la fin de la phase 4. Pour relancer plus tard : <code>pct enter</code> + numéro du CT, puis <code>cd /opt/site/passerelle</code>.</p></div>
 
-  <div class="etape" data-id="inst-code"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Récupérer le code</h3></div>
+  <div class="etape" data-id="inst-lancer"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Les questions, une par une</h3></div>
     <div class="etape-corps">
-    <div class="cmd"><pre>apt update && apt install -y git curl
-git clone https://github.com/SuperNon0/site.git /opt/site
-cd /opt/site/passerelle</pre><button class="copier" type="button">Copier</button></div>
-    <p class="note">Si le dépôt est privé, Git demande un identifiant et un mot de passe : mets ton pseudo GitHub et un jeton (GitHub → <span class="chemin">Settings → Developer settings → Personal access tokens → Fine-grained</span>, accès en lecture seule au contenu du dépôt <code>site</code>).</p></div></div>
-
-  <div class="etape" data-id="inst-lancer"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Lancer l'installation : elle te pose les questions</h3></div>
-    <div class="etape-corps">
-    <div class="cmd"><pre>./installer.sh</pre><button class="copier" type="button">Copier</button></div>
     <p>Pas de fichier à modifier à la main : le script te demande chaque réglage, puis l'enregistre tout seul (avec les mots de passe internes, qu'il invente). <b>Entrée</b> garde la valeur proposée entre crochets ; un réglage facultatif se passe avec Entrée.</p>
     <div class="tablo"><table class="valeurs">
       <tr><td>Domaine principal</td><td><code>super-nono.cc</code> (déjà proposé)</td></tr>
