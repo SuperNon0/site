@@ -185,11 +185,13 @@ html { scroll-behavior: smooth; }
     <div class="tablo"><table class="valeurs"><tr><td>CLOUDFLARE_TUNNEL_TOKEN</td><td>la valeur après <code>--token</code></td></tr></table></div></div></div>
 
   <div class="etape" data-id="cf-routes"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Ajouter les deux routes</h3></div>
-    <div class="etape-corps"><p>Étape suivante du tunnel, <span class="chemin">Noms d'hôte publics</span> (ou <span class="chemin">Routes d'application publiées</span>) :</p>
+    <div class="etape-corps"><p>Le tunnel → <span class="chemin">Published application routes</span> (ou <span class="chemin">Routes d'application publiées</span>) → <span class="chemin">Add a published application route</span>. Fais-le deux fois, une par ligne :</p>
     <div class="tablo"><table class="valeurs">
-      <tr><td>1</td><td>Sous-domaine <b>vide</b>, domaine <code>super-nono.cc</code>, service <code>HTTP</code> → <code>server:9000</code></td></tr>
-      <tr><td>2</td><td>Sous-domaine <code>*</code>, domaine <code>super-nono.cc</code>, service <code>HTTP</code> → <code>server:9000</code></td></tr>
+      <tr><td>Route 1</td><td>Subdomain <b>vide</b>, Domain <code>super-nono.cc</code>, Path vide, Service URL <code>http://server:9000</code> : c'est le hub</td></tr>
+      <tr><td>Route 2</td><td>Subdomain <code>*</code>, Domain <code>super-nono.cc</code>, Path vide, Service URL <code>http://server:9000</code> : <code>auth.</code> et tous tes sites</td></tr>
     </table></div>
+    <div class="cmd"><pre>http://server:9000</pre><button class="copier" type="button">Copier</button></div>
+    <p class="note">Bien <code>http</code>, pas <code>https</code>, et <code>server</code> tel quel, sans IP : c'est Authentik, à l'intérieur de la passerelle. Sur l'ancienne fenêtre de Cloudflare, il y a deux champs : type <code>HTTP</code> et URL <code>server:9000</code>.</p>
     <p class="note att"><b>Si Cloudflare refuse</b> parce qu'un enregistrement DNS existe déjà (souvent un <code>A</code> sur la racine), supprime cet enregistrement dans <span class="chemin">DNS</span> puis recommence. Ne supprime pas encore les CNAME de tes sites actuels : ils continuent de marcher comme avant jusqu'à leur migration (phase 9).</p></div></div>
 
   <div class="etape" data-id="cf-verif"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Vérifier le DNS et Access</h3></div>
