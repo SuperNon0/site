@@ -1,145 +1,284 @@
-/* Page de connexion d'Authentik habillée en « Encre » (sombre, accent lavande).
-   Envoyée dans Authentik par configurer.py (Marque → CSS personnalisé).
-   {{HUB_URL}} est remplacé par l'adresse du hub au moment de la configuration.
-   Les couleurs reprennent les jetons du kit (encre.css, thème sombre). */
+/* Pages d'Authentik (connexion, « Mes applications », administration) au design « Encre »,
+   repris de la plateforme RecipeLog (plateforme/authentik/blueprints/recipelog.yaml), accent lavande.
+   Envoyé dans Authentik par configurer.py (Marque → CSS personnalisé), qui remplace :
+     {{HUB_URL}} par l'adresse du hub (polices), {{ICONE}} par l'icône dessinée avec le nom,
+     {{MOT1}} et {{MOT2}} par le nom affiché (« passerelle », ou « super » + « nono »).
+   Authentik applique ce CSS à chacun de ses composants ; la copie qu'il met dans la page elle-même
+   est abîmée, donc rien d'important n'est posé sur html ou body. */
 
-@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url({{HUB_URL}}/static/encre/polices/archivo-latin.woff2) format("woff2"); }
-@font-face { font-family: "DM Serif Display"; font-style: normal; font-weight: 400; font-display: swap;
-  src: url({{HUB_URL}}/static/encre/polices/dm-serif-display-latin.woff2) format("woff2"); }
-@font-face { font-family: "DM Mono"; font-style: normal; font-weight: 500; font-display: swap;
-  src: url({{HUB_URL}}/static/encre/polices/dm-mono-500-latin.woff2) format("woff2"); }
+@font-face { font-family: "Archivo"; src: url("{{HUB_URL}}/static/encre/polices/archivo-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "DM Serif Display"; src: url("{{HUB_URL}}/static/encre/polices/dm-serif-display-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "DM Serif Display"; src: url("{{HUB_URL}}/static/encre/polices/dm-serif-display-italic-latin.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("{{HUB_URL}}/static/encre/polices/dm-mono-500-latin.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 
+/* ------------------------------------------------------------ jetons */
 :root, :host {
-  --e-bg: #0b0f17; --e-surface: #0f1520; --e-card: #141b28; --e-pop: #182131;
-  --e-line: #1e2737; --e-line2: #2b3549; --e-text: #e7ebf3; --e-soft: #aab3c5; --e-muted: #8a94aa;
-  --e-accent: #a99bff; --e-ink: #120d2e; --e-acc-dim: rgba(169, 155, 255, .14); --e-acc-line: rgba(169, 155, 255, .45);
+  --e-bg: #0b0f17;
+  --e-surface: #0f1520;
+  --e-card: #141b28;
+  --e-line: #1e2737;
+  --e-line2: #2b3549;
+  --e-text: #e7ebf3;
+  --e-soft: #aab3c5;
+  --e-muted: #8a94aa;
+  --e-accent: #a99bff;
+  --e-ink: #120d2e;
   --e-danger: #ef7d6b;
+  --e-ok: #4fc0ad;
+  --e-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  --e-title: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --e-body: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --e-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root, :host {
+    --e-bg: #f5f3ee;
+    --e-surface: #ffffff;
+    --e-card: #ffffff;
+    --e-line: #e7e2d7;
+    --e-line2: #d5cfc1;
+    --e-text: #1b1d22;
+    --e-soft: #454a55;
+    --e-muted: #666b77;
+    --e-accent: #5a48d0;
+    --e-ink: #ffffff;
+    --e-danger: #bf3f2c;
+    --e-ok: #17725f;
+    --e-shadow: 0 18px 50px rgba(40, 34, 20, 0.16);
+  }
+}
 
-  --pf-global--FontFamily--sans-serif: "Archivo", system-ui, sans-serif;
-  --pf-global--FontFamily--heading--sans-serif: "DM Serif Display", Georgia, serif;
-  --pf-global--BackgroundColor--100: var(--e-card);
-  --pf-global--BackgroundColor--200: var(--e-bg);
-  --pf-global--BackgroundColor--light-100: var(--e-card);
+/* Les variables de PatternFly (la base d'Authentik) prennent nos couleurs. */
+:root, :host, :host([theme="dark"]), :host([theme="light"]) {
+  --pf-global--FontFamily--sans-serif: var(--e-body);
+  --pf-global--FontFamily--heading--sans-serif: var(--e-title);
+  --pf-global--FontFamily--redhatfont--sans-serif: var(--e-body);
+  --pf-global--FontFamily--redhatfont--heading--sans-serif: var(--e-title);
   --pf-global--Color--100: var(--e-text);
   --pf-global--Color--200: var(--e-soft);
-  --pf-global--Color--dark-100: var(--e-text);
-  --pf-global--Color--dark-200: var(--e-soft);
+  --pf-global--BackgroundColor--100: var(--e-card);
+  --pf-global--BackgroundColor--200: var(--e-surface);
   --pf-global--BorderColor--100: var(--e-line2);
-  --pf-global--BorderColor--200: var(--e-line2);
-  --pf-global--BorderColor--300: var(--e-line);
   --pf-global--primary-color--100: var(--e-accent);
   --pf-global--primary-color--200: var(--e-accent);
   --pf-global--link--Color: var(--e-accent);
-  --pf-global--link--Color--hover: var(--e-text);
+  --pf-global--link--Color--hover: var(--e-accent);
   --pf-global--danger-color--100: var(--e-danger);
-  --pf-c-button--m-primary--BackgroundColor: var(--e-accent);
-  --pf-c-button--m-primary--hover--BackgroundColor: var(--e-accent);
-  --pf-c-button--m-primary--focus--BackgroundColor: var(--e-accent);
-  --pf-c-button--m-primary--active--BackgroundColor: var(--e-accent);
-  --pf-c-button--m-primary--Color: var(--e-ink);
-  --pf-c-button--m-primary--hover--Color: var(--e-ink);
-  --pf-c-button--m-primary--focus--Color: var(--e-ink);
-  --pf-c-button--m-primary--active--Color: var(--e-ink);
-  --pf-c-button--BorderRadius: 10px;
+  --pf-global--danger-color--200: var(--e-danger);
+  --pf-global--success-color--100: var(--e-ok);
+  --pf-c-login__main--BackgroundColor: var(--e-card);
+  --pf-c-form__label--Color: var(--e-soft);
   --pf-c-form-control--BackgroundColor: var(--e-surface);
   --pf-c-form-control--Color: var(--e-text);
-  --pf-c-form-control--BorderTopColor: var(--e-line2);
-  --pf-c-form-control--BorderRightColor: var(--e-line2);
-  --pf-c-form-control--BorderBottomColor: var(--e-line2);
-  --pf-c-form-control--BorderLeftColor: var(--e-line2);
-  --pf-c-form-control--hover--BorderBottomColor: var(--e-acc-line);
-  --pf-c-form-control--focus--BorderBottomColor: var(--e-accent);
-  --pf-c-form-control--focus--BorderBottomWidth: 1px;
-  --pf-c-form-control--FontSize: 16px;
-  --pf-c-form__label--Color: var(--e-soft);
-  --pf-c-login__main--BackgroundColor: var(--e-card);
-  --pf-c-title--m-3xl--FontSize: 28px;
+  --pf-c-button--m-primary--BackgroundColor: var(--e-accent);
+  --pf-c-button--m-primary--Color: var(--e-ink);
+  --pf-c-button--m-primary--hover--BackgroundColor: var(--e-accent);
+  --pf-c-button--m-primary--hover--Color: var(--e-ink);
+  --pf-c-button--m-primary--focus--BackgroundColor: var(--e-accent);
+  --pf-c-button--m-primary--focus--Color: var(--e-ink);
+  --pf-c-button--m-primary--active--BackgroundColor: var(--e-accent);
+  --pf-c-button--m-primary--active--Color: var(--e-ink);
+  --ak-dark-background: var(--e-bg);
+  --ak-dark-background-light: var(--e-card);
+  --ak-dark-foreground: var(--e-text);
+  --ak-accent: var(--e-accent);
+  --ak-flow-background: none;
+  color-scheme: dark light;
 }
 
-/* Le fond : celui du kit (halos + étoiles), image servie par le hub. */
-html, body, .pf-c-login, [part="login"] { background: var(--e-bg) url({{HUB_URL}}/static/fond-connexion.jpg) center / cover no-repeat fixed !important; color: var(--e-text); }
-body, input, button, select, textarea { font-family: "Archivo", system-ui, sans-serif; }
+/* ------------------------------------------------------------ la page */
+/* Le fond : un halo lavande en haut sur l'encre, plus de photo de forêt.
+   (Posé sur le cadre de la page de connexion : Authentik 2025.10 abîme ce CSS
+   quand il le recopie dans la page elle-même.) */
+.pf-c-background-image { display: none !important; }
+.pf-c-page__drawer {
+  min-height: 100vh; min-height: 100dvh;
+  background: radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--e-accent) 16%, transparent), transparent 70%), var(--e-bg) !important;
+  color: var(--e-text);
+}
+.pf-c-login, .pf-c-drawer, .pf-c-drawer__main, .pf-c-drawer__content, .pf-c-drawer__body { background: transparent !important; }
+.pf-c-login { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+.pf-c-login__container { width: 100%; max-width: 420px; padding: 0; margin: 0 auto; }
 
-/* La carte */
-.pf-c-login__main, [part="main"] {
+/* La carte de connexion. */
+.pf-c-login__main {
   background: var(--e-card) !important;
-  border: 1px solid var(--e-line) !important;
-  border-radius: 22px !important;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .45) !important;
-  color: var(--e-text) !important;
+  border: 1px solid var(--e-line2);
+  border-radius: 22px;
+  box-shadow: var(--e-shadow);
   overflow: hidden;
 }
-@media (max-width: 575px) {
-  .pf-c-login__main, [part="main"] { margin: 0 12px !important; border-radius: 22px !important; }
-  .pf-c-login__container { padding: 0 !important; }
-}
-.pf-c-login__main-header.pf-c-brand { padding-top: 28px !important; }
-.branding-logo { max-height: 46px !important; width: auto !important; }
 
-.pf-c-title, h1.pf-c-title {
-  font-family: "DM Serif Display", Georgia, serif !important;
-  font-weight: 400 !important; letter-spacing: 0 !important; color: var(--e-text) !important;
+/* Le nom du site au lieu du logo d'Authentik : l'icône, puis le premier mot et la suite en italique lavande. */
+.pf-c-login__main-header.pf-c-brand { display: flex; gap: 0; justify-content: center; align-items: center; padding-top: 30px; padding-bottom: 4px; }
+.pf-c-login__main-header.pf-c-brand img { display: none !important; }
+.pf-c-login__main-header.pf-c-brand::before {
+  content: "{{MOT1}}";
+  display: inline-block;
+  padding-left: 52px; line-height: 40px; min-height: 40px;
+  background: url("{{ICONE}}") left center / 40px 40px no-repeat;
+  font: 400 31.5px/40px var(--e-title);
+  color: var(--e-text);
 }
-.pf-c-login__main-body, .pf-c-login__main-header, p, .pf-c-form__helper-text { color: var(--e-soft); }
-.pf-c-form__label, .pf-c-form__label-text { color: var(--e-soft) !important; font-weight: 500 !important; font-size: 13px !important; }
-.pf-c-form__label-required { color: var(--e-accent) !important; }
+.pf-c-login__main-header.pf-c-brand::after {
+  content: "{{MOT2}}";
+  font: italic 400 31.5px/40px var(--e-title);
+  color: var(--e-accent);
+}
 
-/* Les champs */
-.pf-c-form-control {
-  min-height: 48px !important; border-radius: 12px !important;
-  background: var(--e-surface) !important; color: var(--e-text) !important;
-  border: 1px solid var(--e-line2) !important; font-size: 16px !important;
+/* Titre de l'étape (« Connexion », « Choisis ton mot de passe »…). */
+.pf-c-login__main-header:not(.pf-c-brand) { text-align: center; padding-top: 10px; }
+.pf-c-title, .pf-c-title.pf-m-3xl, .pf-c-login__main-header h1 {
+  font-family: var(--e-title) !important;
+  font-weight: 400 !important;
+  font-size: 27px !important;
+  line-height: 1.1;
+  color: var(--e-text);
 }
-.pf-c-form-control:focus { border-color: var(--e-acc-line) !important; box-shadow: 0 0 0 3px var(--e-acc-dim) !important; outline: 0 !important; }
-.pf-c-form-control::placeholder { color: var(--e-muted) !important; font-style: normal !important; }
-.pf-c-form-control[readonly] { color: var(--e-soft) !important; background: var(--e-bg) !important; }
-.pf-c-input-group { border-radius: 12px; }
-.pf-c-input-group .pf-c-button { border-radius: 0 12px 12px 0 !important; color: var(--e-muted) !important; }
+.pf-c-login__main-header-desc, p { color: var(--e-soft); }
 
-/* Les boutons */
-.pf-c-button.pf-m-primary {
-  min-height: 48px; border-radius: 10px !important; font-weight: 700 !important;
-  background: var(--e-accent) !important; color: var(--e-ink) !important; border: 0 !important;
+/* Champs : 48 px, fond un cran plus bas, bord discret, anneau lavande au focus. */
+.pf-c-form__label, .pf-c-form__label-text { color: var(--e-soft); font-size: 13.5px; font-weight: 500; }
+.pf-c-form-control, input.pf-c-form-control, select.pf-c-form-control {
+  min-height: 48px;
+  border-radius: 12px !important;
+  border: 1px solid var(--e-line2) !important;
+  background: var(--e-surface) !important;
+  color: var(--e-text) !important;
+  font: 400 16px/1.5 var(--e-body) !important;
+  padding: 0 14px !important;
+  transition: border-color .2s, box-shadow .2s;
 }
+.pf-c-form-control:focus, .pf-c-form-control:focus-within {
+  border-color: color-mix(in srgb, var(--e-accent) 45%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--e-accent) 14%, transparent) !important;
+  outline: 0;
+}
+.pf-c-form-control::after, .pf-c-form-control::before { display: none !important; }
+.pf-c-form-control[aria-invalid="true"] { border-color: var(--e-danger) !important; }
+.pf-c-form__helper-text.pf-m-error, .pf-m-error { color: var(--e-danger); }
+
+/* Boutons : 48 px, coins de 10 px, accent plein pour le principal. */
+.pf-c-button {
+  min-height: 48px;
+  border-radius: 10px !important;
+  font: 600 15px/1.2 var(--e-body) !important;
+  transition: transform .15s, filter .15s;
+}
+.pf-c-button::after { border: 0 !important; }
+.pf-c-button:active { transform: scale(.97); }
+.pf-c-button.pf-m-primary { background: var(--e-accent) !important; color: var(--e-ink) !important; border: 0 !important; }
 .pf-c-button.pf-m-primary:hover { filter: brightness(1.06); }
-.pf-c-button.pf-m-primary::after { border: 0 !important; }
 .pf-c-button.pf-m-secondary, .pf-c-button.pf-m-tertiary {
-  min-height: 44px; border-radius: 10px !important; color: var(--e-text) !important;
-  background: var(--e-pop) !important; border: 1px solid var(--e-line2) !important;
+  background: var(--e-card) !important; color: var(--e-text) !important;
+  border: 1px solid var(--e-line2) !important;
 }
-.pf-c-button.pf-m-secondary::after, .pf-c-button.pf-m-tertiary::after { border: 0 !important; }
+.pf-c-button.pf-m-link, a { color: var(--e-accent); }
+:focus-visible { outline: 2px solid var(--e-accent); outline-offset: 2px; }
 
-/* Le bouton Google et les autres sources */
-.pf-c-login__main-footer-links-item .pf-c-button, .pf-c-login__main-footer-links-item a,
+/* Bas de la carte : « Mot de passe oublié ? », « Google ». */
+.pf-c-login__main-footer-band { background: transparent !important; border-top: 1px solid var(--e-line); }
+.pf-c-login__main-footer-band-item, .pf-c-login__main-footer-links-item { color: var(--e-muted); font-size: 13.5px; }
+
+/* Pas d'astérisque rouge : tous les champs sont obligatoires. */
+.pf-c-form__label-required { display: none !important; }
+.pf-c-form__label[aria-required="true"] .pf-c-form__label-text::after { content: none !important; }
+.pf-c-form__group.pf-m-action { margin-top: 6px; }
+.pf-c-login__main-footer-band { padding-top: 14px !important; padding-bottom: 16px !important; }
+.pf-c-login__main-footer-band-item a, .pf-c-login__main-footer-band-item .pf-c-button { color: var(--e-soft) !important; font-size: 13.5px !important; min-height: 0; }
+
+/* Messages d'erreur et d'information. */
+.pf-c-alert { border-radius: 10px; font-family: var(--e-body); }
+
+/* Pied de page : pas de « Powered by authentik », seulement nos liens discrets. */
+:host(.pf-c-login__footer) .pf-c-list, :host(.pf-c-login__footer) .pf-c-list a { color: var(--e-muted) !important; font: 500 11px/1.4 var(--e-mono); letter-spacing: .08em; text-transform: uppercase; }
+:host(.pf-c-login__footer) .pf-c-list li:has(span:only-child) { display: none; }
+
+/* Téléphone : la carte occupe la largeur, sans coller aux bords. */
+@media (max-width: 600px) {
+  .pf-c-login__main { border-radius: 20px; }
+  .pf-c-login__main-header.pf-c-brand::before, .pf-c-login__main-header.pf-c-brand::after { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* Toute la page en Archivo (Authentik remet sa police par endroits), indications droites. */
+.pf-c-form__label, .pf-c-form__label-text, .pf-c-login__main-footer-band-item, .pf-c-alert, .pf-c-form__helper-text, .pf-c-login__main-body, ak-form-static { font-family: var(--e-body) !important; }
+.pf-c-form-control::placeholder { font-style: normal !important; color: var(--e-muted) !important; opacity: 1; }
+
+/* Erreur (« Échec d'authentification. ») : fond teinté, comme dans l'appli. */
+.pf-c-alert, .pf-c-alert.pf-m-danger, .pf-c-alert.pf-m-inline {
+  --pf-c-alert--BoxShadow: none; --pf-c-alert--BorderTopWidth: 0;
+  background: color-mix(in srgb, var(--e-danger) 12%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--e-danger) 40%, transparent) !important;
+  border-radius: 10px !important; box-shadow: none !important;
+}
+.pf-c-alert::before { display: none !important; }
+.pf-c-alert__title, .pf-c-alert__icon { color: var(--e-danger) !important; font-weight: 500 !important; }
+.pf-c-login__main { width: 100%; max-width: 420px; margin-left: auto; margin-right: auto; }
+
+/* Bouton « Google » : un vrai bouton, pleine largeur, sous « Se connecter ». */
+.pf-c-login__main-footer-links { display: grid; gap: 10px; padding: 0 var(--pf-c-login__main-body--PaddingRight, 24px) 20px; margin: 0; }
+.pf-c-login__main-footer-links-item { width: 100%; margin: 0; }
+.pf-c-login__main-footer-links-item .pf-c-button {
+  width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  background: var(--e-card) !important; color: var(--e-text) !important;
+  border: 1px solid var(--e-line2) !important;
+}
+.pf-c-login__main-footer-links-item .pf-c-button img, .pf-c-login__main-footer-links-item .pf-c-button svg { width: 20px; height: 20px; }
+
+/* ---------------------------------------------- page « Mes applications »
+   (auth.<domaine> une fois connecté) : même habit que l'appli. */
+.pf-c-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pf-c-button.pf-m-small { min-height: 36px; line-height: 34px !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 14px; padding-right: 14px; font-size: 13.5px !important; }
+.pf-c-page { background: transparent !important; }
+.pf-c-page__main .pf-c-page__header { background: transparent !important; border: 0 !important; backdrop-filter: none !important; }
+header.pf-c-page__header {
+  background: color-mix(in srgb, var(--e-bg) 86%, transparent) !important;
+  border-bottom: 1px solid var(--e-line);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.background-wrapper, .background-default-slant { background: radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--e-accent) 16%, transparent), transparent 70%), var(--e-bg) !important; }
+.pf-c-page__header-brand-link { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.pf-c-page__header-brand-link img.pf-c-brand { width: 34px; height: 34px; }
+.pf-c-page__header-brand-link::after { content: "{{MOT1}}"; font: 400 23px/1 var(--e-title); color: var(--e-text); }
+.pf-c-page__header-brand::after { content: "{{MOT2}}"; font: italic 400 23px/1 var(--e-title); color: var(--e-accent); }
+.pf-c-page__header-brand { display: flex; align-items: center; }
+.pf-c-page__title, .pf-c-content h1 { font-family: var(--e-title) !important; font-weight: 400 !important; font-size: 28px !important; color: var(--e-text); }
+.pf-c-card {
+  background: var(--e-card) !important;
+  border: 1px solid var(--e-line) !important;
+  border-radius: 14px !important; box-shadow: none !important;
+  transition: border-color .15s, transform .15s;
+}
+.pf-c-card.pf-m-hoverable:hover { border-color: color-mix(in srgb, var(--e-accent) 45%, transparent) !important; transform: translateY(-2px); }
+.pf-c-card__title { font: 600 14px/1.3 var(--e-body) !important; color: var(--e-text); }
+.pf-c-avatar { color: var(--e-ink); background: var(--e-accent); font-family: var(--e-body); }
+.pf-c-dropdown__toggle, .pf-c-dropdown__toggle-text { color: var(--e-muted); }
+.pf-c-dropdown__menu { background: var(--e-card) !important; border: 1px solid var(--e-line2); border-radius: 12px; box-shadow: var(--e-shadow); }
+
+/* ---------------------------------------------- interface d'administration */
+.pf-c-page__sidebar { background: var(--e-surface) !important; border-right: 1px solid var(--e-line); }
+.pf-c-nav { background: transparent !important; }
+.pf-c-nav__link { font-family: var(--e-body); border-radius: 10px; }
+.pf-c-nav__link.pf-m-current, .pf-c-nav__link.pf-m-current:hover {
+  background: color-mix(in srgb, var(--e-accent) 14%, transparent) !important;
+  color: var(--e-text) !important;
+}
+.pf-c-nav__link.pf-m-current::after, .pf-c-nav__link::after { border-color: var(--e-accent) !important; }
+.pf-c-nav__item, .pf-c-nav__section { border-color: var(--e-line) !important; }
+.pf-c-table, .pf-c-table tr, .pf-c-table td, .pf-c-table th { background-color: transparent !important; border-color: var(--e-line) !important; }
+.pf-c-modal-box { background: var(--e-card) !important; border: 1px solid var(--e-line2); border-radius: 20px !important; }
+
+/* ---------------------------------------------- Authentik 2026 (parties nommées)
+   Les mêmes réglages pour les composants qui exposent des « part ». */
+[part="login"] { background: radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--e-accent) 16%, transparent), transparent 70%), var(--e-bg) !important; }
+[part="main"] { background: var(--e-card) !important; border: 1px solid var(--e-line2) !important; border-radius: 22px !important; box-shadow: var(--e-shadow) !important; overflow: hidden; }
 .ak-c-source-button, [part="source-button"] {
-  border-radius: 10px !important; background: var(--e-pop) !important; color: var(--e-text) !important;
-  border: 1px solid var(--e-line2) !important; min-height: 44px;
+  width: 100%; min-height: 48px; border-radius: 10px !important;
+  background: var(--e-card) !important; color: var(--e-text) !important; border: 1px solid var(--e-line2) !important;
 }
-
-/* Liens */
-a, .pf-c-button.pf-m-link { color: var(--e-accent) !important; }
-a:hover { color: var(--e-text) !important; }
-.pf-c-login__main-footer-band { background: transparent !important; border-top: 1px solid var(--e-line) !important; color: var(--e-soft) !important; }
-
-/* Messages d'erreur et alertes */
-.pf-c-form__helper-text.pf-m-error, .pf-m-error { color: var(--e-danger) !important; }
-.pf-c-alert { border-radius: 12px !important; background: var(--e-pop) !important; color: var(--e-text) !important; }
-
-/* Le pied : « Demander un accès » bien visible, « Powered by » discret */
-.pf-c-login__footer, [part="footer"] { color: var(--e-soft) !important; }
-.pf-c-login__footer .pf-c-list a, [part="list-item-link"] {
-  color: var(--e-text) !important; font-weight: 600;
-  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
-  border-radius: 99px; border: 1px solid var(--e-acc-line); background: var(--e-acc-dim);
-  text-decoration: none !important; white-space: nowrap;
-}
-.pf-c-login__footer .pf-c-list, [part="list"] { justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; flex-direction: column; }
-.pf-c-login__footer, [part="footer"] { justify-content: center; text-align: center; }
-.pf-c-login__footer .pf-c-list li:last-child, [part="list-item"]:last-child { opacity: .55; font-size: 12px; }
-
-/* Sélecteur de langue discret */
+[part="list-item-link"] { color: var(--e-muted) !important; font: 500 11px/1.4 var(--e-mono); letter-spacing: .08em; text-transform: uppercase; }
 ak-locale-select, [part="locale-select"] { opacity: .7; }
-
-/* Écrans de l'interface utilisateur (Mon compte) : même fond */
-.pf-c-page { --pf-c-page--BackgroundColor: var(--e-bg); }
