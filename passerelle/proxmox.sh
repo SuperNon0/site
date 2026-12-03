@@ -46,15 +46,44 @@ etape "Le réseau"
 pont_defaut="$(ip -o link show 2>/dev/null | awk -F': ' '$2 ~ /^vmbr/ {print $2; exit}' || true)"
 demander PONT "Pont réseau" "${pont_defaut:-vmbr0}"
 passerelle_defaut="$(ip route 2>/dev/null | awk '/^default/ {print $3; exit}' || true)"
-echo "  Mets une IP fixe : elle servira au pare-feu de tes sites (seule cette IP entrera)."
+ip_node="$(ip -4 -o addr show dev "$PONT" 2>/dev/null | awk '{print $4; exit}' || true)"   # ex. 192.168.0.12/24
+en_entier() { local IFS=.; set -- $1; echo $(( ($1<<24) + ($2<<16) + ($3<<8) + $4 )); }
+meme_reseau() {  # meme_reseau 192.168.0.40/24 192.168.0.1
+  local ip="${1%/*}" masque="${1#*/}" m
+  m=$(( (0xFFFFFFFF << (32 - masque)) & 0xFFFFFFFF ))
+  [ $(( $(en_entier "$ip") & m )) -eq $(( $(en_entier "$2") & m )) ]
+}
+ip_libre() { ! ping -c1 -W1 "$1" >/dev/null 2>&1; }
+ip_proposee=""
+if [ -n "$ip_node" ]; then
+  base="${ip_node%/*}"; base="${base%.*}"; masque_node="${ip_node#*/}"
+  for n in 40 41 42 43 44 45 46 47 48 49 50; do
+    if ip_libre "$base.$n"; then ip_proposee="$base.$n/$masque_node"; break; fi
+  done
+  echo "  Ton node est en ${ip_node} : le conteneur doit être dans le même réseau."
+fi
+echo "  Mets une IP fixe libre : elle servira au pare-feu de tes sites (seule cette IP entrera)."
 while :; do
-  demander IP "IP du LXC avec le masque, ex. 192.168.1.40/24 (ou « dhcp »)" ""
-  [[ "$IP" == dhcp || "$IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[0-9]+$ ]] && break
-  jaune "  Format attendu : 192.168.1.40/24, ou dhcp."
+  demander IP "IP du LXC avec le masque (ou « dhcp »)" "$ip_proposee"
+  if [ "$IP" = dhcp ]; then break; fi
+  if ! [[ "$IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[0-9]+$ ]]; then
+    jaune "  Format attendu : ${ip_proposee:-192.168.0.40/24} (avec le /24), ou dhcp."; continue
+  fi
+  if [ -n "$ip_node" ] && ! meme_reseau "$IP" "${ip_node%/*}"; then
+    jaune "  $IP n'est pas dans le réseau de ton node ($ip_node). Choisis une IP comme ${ip_proposee:-celle du node}."; continue
+  fi
+  if ! ip_libre "${IP%/*}"; then
+    jaune "  ${IP%/*} répond déjà : elle est prise par une autre machine. Choisis-en une autre."; continue
+  fi
+  break
 done
 GW=""
 if [ "$IP" != dhcp ]; then
-  while [ -z "$GW" ]; do demander GW "Passerelle réseau (l'IP de ta box, ex. 192.168.1.1)" "$passerelle_defaut"; done
+  while :; do
+    demander GW "Passerelle réseau (l'IP de ta box)" "$passerelle_defaut"
+    [ -n "$GW" ] && meme_reseau "$IP" "$GW" && break
+    jaune "  La passerelle doit être dans le même réseau que $IP (souvent ${IP%.*}.1)."; GW=""
+  done
 fi
 
 etape "Mot de passe root du conteneur"
