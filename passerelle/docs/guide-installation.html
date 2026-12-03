@@ -140,14 +140,14 @@ html { scroll-behavior: smooth; }
     <p class="note">S'il existe déjà un enregistrement <code>_dmarc</code> sur le domaine, garde-en un seul.</p></div></div>
 
   <div class="etape" data-id="brevo-exp"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Créer l'expéditeur</h3></div>
-    <div class="etape-corps"><p>Onglet <span class="chemin">Expéditeurs</span> → <span class="chemin">Ajouter un expéditeur</span> : nom <code>Super Nono</code>, adresse <code>noreply@super-nono.cc</code>. Comme le domaine est authentifié, pas besoin de boîte de réception réelle.</p></div></div>
+    <div class="etape-corps"><p>Onglet <span class="chemin">Expéditeurs</span> → <span class="chemin">Ajouter un expéditeur</span> : nom <code>Passerelle</code>, adresse <code>noreply@super-nono.cc</code>. Comme le domaine est authentifié, pas besoin de boîte de réception réelle.</p></div></div>
 
   <div class="etape" data-id="brevo-cle"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Générer une clé SMTP dédiée</h3></div>
     <div class="etape-corps"><ol>
       <li>Ton nom → <span class="chemin">SMTP et API</span> → onglet <span class="chemin">SMTP</span> → <span class="chemin">Générer une nouvelle clé SMTP</span>, nom <code>passerelle</code>.</li>
       <li>Copie la clé tout de suite (elle ne sera plus affichée) et note aussi l'<b>identifiant</b> affiché sur la même page (il ressemble à <code>xxxx@smtp-brevo.com</code>).</li>
     </ol>
-    <div class="tablo"><table class="valeurs"><tr><td>SMTP_USER</td><td>l'identifiant SMTP</td></tr><tr><td>SMTP_PASSWORD</td><td>la clé que tu viens de créer</td></tr><tr><td>SMTP_FROM</td><td><code>Super Nono &lt;noreply@super-nono.cc&gt;</code> (déjà rempli)</td></tr></table></div></div></div>
+    <div class="tablo"><table class="valeurs"><tr><td>SMTP_USER</td><td>l'identifiant SMTP</td></tr><tr><td>SMTP_PASSWORD</td><td>la clé que tu viens de créer</td></tr><tr><td>SMTP_FROM</td><td><code>Passerelle &lt;noreply@super-nono.cc&gt;</code> (déjà rempli)</td></tr></table></div></div></div>
 </section>
 
 <!-- ============================================================ 2 -->
@@ -158,7 +158,7 @@ html { scroll-behavior: smooth; }
   <div class="etape" data-id="google-projet"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Créer le projet et l'écran de consentement</h3></div>
     <div class="etape-corps"><ol>
       <li>Va sur <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a>, menu du haut → <span class="chemin">Nouveau projet</span>, nom <code>Passerelle</code>.</li>
-      <li>Menu → <span class="chemin">Google Auth Platform</span> (ou <span class="chemin">API et services → Écran de consentement OAuth</span>) → <span class="chemin">Commencer</span> : nom de l'application <code>Super Nono</code>, ton e-mail d'assistance, public <b>Externe</b>.</li>
+      <li>Menu → <span class="chemin">Google Auth Platform</span> (ou <span class="chemin">API et services → Écran de consentement OAuth</span>) → <span class="chemin">Commencer</span> : nom de l'application <code>Passerelle</code>, ton e-mail d'assistance, public <b>Externe</b>.</li>
       <li>Onglet <span class="chemin">Audience</span> → <span class="chemin">Publier l'application</span> (« En production »). Sans ça, seuls les testeurs que tu ajoutes pourraient se connecter. Les données demandées (e-mail, nom) ne nécessitent aucune validation de Google.</li>
     </ol></div></div>
 
@@ -232,12 +232,12 @@ html { scroll-behavior: smooth; }
     <p>Pas de fichier à modifier à la main : le script te demande chaque réglage, puis l'enregistre tout seul (avec les mots de passe internes, qu'il invente). <b>Entrée</b> garde la valeur proposée entre crochets ; un réglage facultatif se passe avec Entrée.</p>
     <div class="tablo"><table class="valeurs">
       <tr><td>Domaine principal</td><td><code>super-nono.cc</code> (déjà proposé)</td></tr>
-      <tr><td>Nom affiché du hub</td><td><code>Super Nono</code> (déjà proposé)</td></tr>
+      <tr><td>Nom affiché du hub</td><td><code>Passerelle</code> (déjà proposé)</td></tr>
       <tr><td>Ton adresse e-mail</td><td>celle de ton compte Google si tu veux le bouton Google</td></tr>
       <tr><td>Jeton du tunnel</td><td>phase 3 (il ne s'affiche pas quand tu le colles, c'est normal)</td></tr>
       <tr><td>Google : ID et code secret</td><td>phase 2, ou Entrée pour passer</td></tr>
       <tr><td>Brevo : identifiant et clé SMTP</td><td>phase 1, ou Entrée pour passer</td></tr>
-      <tr><td>Expéditeur des e-mails</td><td><code>Super Nono &lt;noreply@super-nono.cc&gt;</code> (déjà proposé)</td></tr>
+      <tr><td>Expéditeur des e-mails</td><td><code>Passerelle &lt;noreply@super-nono.cc&gt;</code> (déjà proposé)</td></tr>
       <tr><td>BotPanel : adresse locale et secret webhook</td><td>par exemple <code>http://192.168.1.50:8080</code> ; le secret en phase 7, ou Entrée pour plus tard</td></tr>
     </table></div>
     <p>Ensuite il installe Docker, télécharge Authentik (quelques minutes), le démarre, puis le configure : page de connexion aux couleurs du hub, Google, invitations, compte de service du hub.</p>

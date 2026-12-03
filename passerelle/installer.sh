@@ -81,7 +81,7 @@ if [ -t 0 ] && { [ "$PREMIERE" = 1 ] || [ "$TOUT" = 1 ]; }; then
 fi
 titre "Ton domaine"
 demander DOMAINE "Domaine principal (le hub y sera)" "super-nono.cc"
-demander NOM_SITE "Nom affiché du hub" "Super Nono"
+demander NOM_SITE "Nom affiché du hub" "Passerelle"
 titre "Ton compte administrateur"
 demander ADMIN_EMAIL "Ton adresse e-mail (celle de Google si tu veux le bouton Google)"
 demander ADMIN_NOM "Ton prénom et nom" "Noë"

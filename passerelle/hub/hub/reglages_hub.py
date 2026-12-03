@@ -38,7 +38,7 @@ CHAMPS = [
     ("GOOGLE_CLIENT_SECRET", "Code secret du client Google", True, ""),
     ("SMTP_USER", "Identifiant SMTP Brevo", False, "Souvent xxx@smtp-brevo.com (Brevo → SMTP et API)."),
     ("SMTP_PASSWORD", "Clé SMTP Brevo", True, ""),
-    ("SMTP_FROM", "Expéditeur des e-mails", False, "Nom et adresse, ex. Super Nono <noreply@super-nono.cc>."),
+    ("SMTP_FROM", "Expéditeur des e-mails", False, "Nom et adresse, ex. Passerelle <noreply@super-nono.cc>."),
     ("BOTPANEL_URL", "Adresse locale de BotPanel", False, "Ex. http://192.168.0.170:8080, sans / à la fin."),
     ("BOTPANEL_WEBHOOK_SECRET", "Secret webhook de BotPanel", True, "BotPanel → Paramètres → Intégrations."),
 ]
@@ -102,7 +102,7 @@ def valider(form: dict, cfg) -> tuple[dict[str, str], dict[str, str]]:
     if exp:
         _, adresse = parseaddr(exp)
         if not re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+", adresse or ""):
-            erreurs["SMTP_FROM"] = "Il faut une adresse, ex. Super Nono <noreply@super-nono.cc>."
+            erreurs["SMTP_FROM"] = "Il faut une adresse, ex. Passerelle <noreply@super-nono.cc>."
     url = valeurs.get("BOTPANEL_URL")
     if url and not re.match(r"^https?://[^\s/]+", url):
         erreurs["BOTPANEL_URL"] = "Commence par http:// (ex. http://192.168.0.170:8080)."

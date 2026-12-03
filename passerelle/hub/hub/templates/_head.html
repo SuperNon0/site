@@ -21,8 +21,9 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='encre/verre.css') }}?v={{ version }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='hub.css') }}?v={{ version }}">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="{{ url_for('static', filename='icone-192.png') }}" type="image/png">
-  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icone-192.png') }}">
+  <link rel="icon" href="/marque/icone-192.png?v={{ marque_v }}" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v={{ marque_v }}">
+  <meta name="apple-mobile-web-app-title" content="{{ cfg.NOM_SITE }}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script defer src="{{ url_for('static', filename='encre/encre.js') }}?v={{ version }}"></script>

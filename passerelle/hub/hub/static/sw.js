@@ -1,9 +1,9 @@
 /* Service worker du hub : l'appli s'installe sur l'écran d'accueil.
    Réseau d'abord (le hub dépend de la session Authentik), fichiers du design en cache.
    Change VERSION à chaque mise en ligne qui touche aux fichiers statiques. */
-const VERSION = "hub-1";
+const VERSION = "hub-2";
 const STATIQUES = ["/static/encre/encre.css", "/static/encre/verre.css", "/static/encre/encre.js",
-  "/static/encre/polices.css", "/static/hub.css", "/static/hub.js", "/static/icone-192.png"];
+  "/static/encre/polices.css", "/static/hub.css", "/static/hub.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(STATIQUES)).catch(() => {}));

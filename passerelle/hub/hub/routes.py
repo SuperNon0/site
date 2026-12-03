@@ -10,10 +10,11 @@ from itertools import groupby
 import requests
 import urllib3
 from flask import (Blueprint, abort, current_app, jsonify, redirect, render_template, request,
-                   send_from_directory, url_for)
+                   send_file, send_from_directory, url_for)
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from . import demandes as D
+from . import marque
 from . import maj as M
 from . import reglages_hub as R
 from .authentik import Authentik, AuthentikErreur
@@ -63,7 +64,7 @@ def contexte():
             n = 0
     c = cfg()
     return {"v": v, "cfg": c, "nb_demandes": n, "version": current_app.config["VERSION"],
-            "domaine": c.DOMAINE, "raccourcis": _raccourcis(v) if v else []}
+            "domaine": c.DOMAINE, "marque_v": marque.empreinte(c.NOM_SITE), "raccourcis": _raccourcis(v) if v else []}
 
 
 def _raccourcis(v) -> list[dict]:
@@ -113,8 +114,34 @@ def sante():
 
 @bp.get("/manifest.webmanifest")
 def manifeste():
-    return send_from_directory(current_app.static_folder, "manifest.webmanifest",
-                               mimetype="application/manifest+json")
+    nom, v = cfg().NOM_SITE, marque.empreinte(cfg().NOM_SITE)
+    resp = jsonify({
+        "name": nom, "short_name": nom, "description": "Tous les sites, en un seul endroit.",
+        "lang": "fr", "start_url": "/", "scope": "/", "display": "standalone",
+        "background_color": "#0b0f17", "theme_color": "#0b0f17",
+        "icons": [
+            {"src": f"/marque/icone-192.png?v={v}", "sizes": "192x192", "type": "image/png"},
+            {"src": f"/marque/icone-512.png?v={v}", "sizes": "512x512", "type": "image/png"},
+            {"src": f"/marque/icone-maskable.png?v={v}", "sizes": "512x512", "type": "image/png",
+             "purpose": "maskable"},
+        ],
+    })
+    resp.mimetype = "application/manifest+json"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@bp.get("/marque/<fichier>.png")
+def image_marque(fichier):
+    """Logo et icônes dessinés avec le nom du hub (marque.py). Ouverts sans connexion."""
+    try:
+        p = marque.chemin(cfg(), fichier)
+    except KeyError:
+        abort(404)
+    resp = send_file(p, mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    resp.headers["Access-Control-Allow-Origin"] = "*"   # lu aussi par la page de connexion d'Authentik
+    return resp
 
 
 @bp.get("/apple-touch-icon.png")
@@ -122,7 +149,9 @@ def manifeste():
 @bp.get("/favicon.ico")
 def icone_racine():
     """iPhone et certains navigateurs cherchent l'icône à la racine, sans cookie de connexion."""
-    return send_from_directory(current_app.static_folder, "icone-192.png", mimetype="image/png")
+    resp = send_file(marque.chemin(cfg(), "icone-180"), mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
 
 
 @bp.get("/sw.js")

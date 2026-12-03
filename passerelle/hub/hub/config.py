@@ -25,7 +25,7 @@ class Config:
         self.AUTH_URL = _s("AUTH_URL", f"https://{self.AUTH_HOTE}").rstrip("/")
         self.HUB_URL = _s("HUB_URL", f"https://{self.DOMAINE}").rstrip("/")
         self.HUB_INTERNE = _s("HUB_INTERNE", "http://hub:8000")
-        self.NOM_SITE = _s("NOM_SITE", "Super Nono")
+        self.NOM_SITE = _s("NOM_SITE", "Passerelle")
 
         self.AUTHENTIK_URL_INTERNE = _s("AUTHENTIK_URL_INTERNE", "http://server:9000")
         self.DATA_DIR = _s("DATA_DIR", "/data")
