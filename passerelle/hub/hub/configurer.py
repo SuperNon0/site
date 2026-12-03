@@ -435,6 +435,29 @@ class Configurateur:
             print("  └──────────────────────────────────────────────────────────")
 
 
+FLUX_DE_BASE = ["default-authentication-flow", "default-source-authentication",
+                "default-provider-authorization-implicit-consent", "default-provider-invalidation-flow"]
+
+
+def attendre_flux_de_base(ak: Authentik, minutes: int = 6) -> bool:
+    """Au tout premier démarrage, le worker d'Authentik crée ses flux par défaut pendant
+    quelques minutes : on attend qu'ils soient tous là avant de configurer."""
+    import time
+    fin = time.monotonic() + minutes * 60
+    deja_dit = False
+    while True:
+        manquants = [s for s in FLUX_DE_BASE if not ak.premier("/flows/instances/", slug=s)]
+        if not manquants:
+            return True
+        if time.monotonic() > fin:
+            print(f"  ✗ Toujours pas prêts : {', '.join(manquants)}")
+            return False
+        if not deja_dit:
+            print("  · Authentik finit de créer ses réglages de départ (premier démarrage), on attend…")
+            deja_dit = True
+        time.sleep(10)
+
+
 def main() -> int:
     cfg = Config()
     # Les réglages changés dans le hub (Réglages → Connexions) passent avant le .env.
@@ -449,6 +472,9 @@ def main() -> int:
     ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60)
     if not ak.joignable():
         print(f"Authentik ne répond pas sur {cfg.AUTHENTIK_URL_INTERNE}. Attends une minute et relance.")
+        return 1
+    if not attendre_flux_de_base(ak):
+        print("Authentik n'a pas fini de démarrer. Attends deux minutes et relance : ./installer.sh")
         return 1
     try:
         Configurateur(ak, cfg).tout()
