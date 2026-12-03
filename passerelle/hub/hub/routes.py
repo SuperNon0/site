@@ -64,7 +64,8 @@ def contexte():
             n = 0
     c = cfg()
     return {"v": v, "cfg": c, "nb_demandes": n, "version": current_app.config["VERSION"],
-            "domaine": c.DOMAINE, "marque_v": marque.empreinte(c.NOM_SITE), "raccourcis": _raccourcis(v) if v else []}
+            "domaine": c.DOMAINE, "marque_v": marque.empreinte(c.NOM_SITE),
+            "marque_lettre": marque.lettre(c.NOM_SITE), "marque_mots": marque.mots(c.NOM_SITE), "raccourcis": _raccourcis(v) if v else []}
 
 
 def _raccourcis(v) -> list[dict]:

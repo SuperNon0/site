@@ -1,7 +1,6 @@
 {% from "_macros.html" import ic %}
-{%- set mots = cfg.NOM_SITE.split(" ", 1) -%}
 {%- macro marque(grand=false) -%}
-<span class="marque{{ ' grand' if grand }}" aria-hidden="true">{{ cfg.NOM_SITE[:1]|lower }}</span><span class="wm">{{ mots[0]|lower }}{% if mots|length > 1 %}<b>{{ mots[1]|lower }}</b>{% endif %}</span>
+<span class="marque{{ ' grand' if grand }}" aria-hidden="true">{{ marque_lettre }}</span><span class="wm">{{ marque_mots[0] }}{% if marque_mots[1] %}<b>{{ marque_mots[1] }}</b>{% endif %}</span>
 {%- endmacro -%}
 <!doctype html>
 <html lang="fr" data-accent-defaut="lavande">

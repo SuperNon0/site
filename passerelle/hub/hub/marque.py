@@ -26,11 +26,25 @@ def _police(italique: bool, taille: int) -> ImageFont.FreeTypeFont:
 
 
 def empreinte(nom: str) -> str:
-    return hashlib.sha1(f"v2|{nom}".encode()).hexdigest()[:10]
+    return hashlib.sha1(f"v3|{nom}".encode()).hexdigest()[:10]
 
 
-def _lettre(nom: str) -> str:
-    return (nom.strip()[:1] or "p").lower()
+def lettre(nom: str) -> str:
+    """La lettre de la pastille : la première du nom, en majuscule."""
+    return ((nom or "").strip()[:1] or "P").upper()
+
+
+def mots(nom: str) -> tuple[str, str]:
+    """Le nom en deux morceaux : le premier en clair, le second en italique couleur accent.
+    « Super Nono » → (« Super », « Nono ») ; un seul mot est coupé en deux : « Passe » + « relle »."""
+    n = (nom or "").strip() or "Passerelle"
+    if " " in n:
+        a, b = n.split(" ", 1)
+        return a, b.strip()
+    if len(n) <= 4:
+        return n, ""
+    k = (len(n) + 1) // 2
+    return n[:k], n[k:]
 
 
 def _icone(nom: str, taille: int, plein: bool) -> Image.Image:
@@ -44,27 +58,27 @@ def _icone(nom: str, taille: int, plein: bool) -> Image.Image:
     else:
         d.rounded_rectangle((0, 0, t - 1, t - 1), radius=int(t * 0.22), fill=ACCENT)
     f = _police(True, int(t * (0.46 if plein else 0.62)))
-    d.text((t / 2, t / 2), _lettre(nom), font=f, fill=ENCRE, anchor="mm")
+    d.text((t / 2, t / 2), lettre(nom), font=f, fill=ENCRE, anchor="mm")
     return im.resize((taille, taille), Image.LANCZOS)
 
 
 def _logo_texte(nom: str) -> Image.Image:
     k = 2
     h = 112 * k
-    mots = nom.strip().lower().split(" ", 1) or ["passerelle"]
+    m1, m2 = mots(nom)
     f_droit, f_ital = _police(False, int(h * 0.72)), _police(True, int(h * 0.72))
     pastille = _icone(nom, h, False)
     ecart = int(h * 0.22)
-    l1 = int(f_droit.getlength(mots[0]))
-    l2 = int(f_ital.getlength(mots[1])) if len(mots) > 1 else 0
+    l1 = int(f_droit.getlength(m1))
+    l2 = int(f_ital.getlength(m2)) if m2 else 0
     largeur = h + ecart + l1 + l2 + int(h * 0.12)
     im = Image.new("RGBA", (largeur, h), (0, 0, 0, 0))
     im.alpha_composite(pastille)
     d = ImageDraw.Draw(im)
     y = int(h * 0.56)
-    d.text((h + ecart, y), mots[0], font=f_droit, fill=TEXTE, anchor="ls")
-    if len(mots) > 1:
-        d.text((h + ecart + l1, y), mots[1], font=f_ital, fill=ACCENT, anchor="ls")
+    d.text((h + ecart, y), m1, font=f_droit, fill=TEXTE, anchor="ls")
+    if m2:
+        d.text((h + ecart + l1, y), m2, font=f_ital, fill=ACCENT, anchor="ls")
     return im.resize((largeur // k, h // k), Image.LANCZOS)
 
 
