@@ -82,8 +82,8 @@ def _raccourcis(v) -> list[dict]:
              "href": cfg().lien_admin_authentik},
         ]
     r += [
-        {"titre": "Apparence", "sous": "Style, couleur, thème", "icone": "palette",
-         "mots": "couleur theme sombre clair verre", "href": "/reglages#apparence"},
+        {"titre": "Apparence", "sous": "Couleur, thème", "icone": "palette",
+         "mots": "couleur theme sombre clair", "href": "/reglages#apparence"},
         {"titre": "Mon compte", "sous": "Mot de passe, Google", "icone": "user", "href": cfg().lien_mon_compte},
         {"titre": "Se déconnecter", "icone": "logout", "href": "/deconnexion"},
     ]

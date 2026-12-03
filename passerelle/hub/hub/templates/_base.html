@@ -4,7 +4,7 @@
 <span class="marque{{ ' grand' if grand }}" aria-hidden="true">{{ cfg.NOM_SITE[:1]|lower }}</span><span class="wm">{{ mots[0]|lower }}{% if mots|length > 1 %}<b>{{ mots[1]|lower }}</b>{% endif %}</span>
 {%- endmacro -%}
 <!doctype html>
-<html lang="fr" data-accent-defaut="lavande" data-style-defaut="encre">
+<html lang="fr" data-accent-defaut="lavande">
 <head>
 {% include "_head.html" %}
   <title>{% block titre %}{{ cfg.NOM_SITE }}{% endblock %}</title>

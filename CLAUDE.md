@@ -10,7 +10,7 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
   relançable : `passerelle/hub/hub/configurer.py`.
 - Kit pour les sites : `passerelle/hub/hub/static/kit/` (règles pour Claude dans
   `CLAUDE-passerelle.md`).
-- Design « Encre & Verre » 1.1 : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
+- Design « Encre » 1.2 (plus de style « Verre », retiré à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
 - MCP : `passerelle/docs/mcp-oauth.md` (chaque site est son propre guichet OAuth).
 - Prompts à copier : `passerelle/prompts/`.
 
