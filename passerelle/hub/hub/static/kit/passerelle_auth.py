@@ -194,8 +194,8 @@ def signature_valide(corps: bytes, horodatage: str, signature: str, secret: str,
 #   /api/mcp/oauth/autoriser                        page « Autoriser Claude ? »            DERRIÈRE AUTHENTIK
 #   /api/mcp/oauth/jeton                            code ou renouvellement → jeton         public
 #
-# Variables : PASSERELLE_URL_SITE (obligatoire en vrai), PASSERELLE_MCP_SECRET (32 caractères ou plus,
-# propre au site ; à défaut, clé tirée de PASSERELLE_CLE et de l'adresse du site),
+# Variables : PASSERELLE_URL_SITE (obligatoire en vrai), PASSERELLE_MCP_SECRET (FACULTATIF, à laisser vide :
+# la clé est alors tirée de PASSERELLE_CLE et de l'adresse du site ; sinon 32 caractères ou plus),
 # PASSERELLE_MCP_POUR (« admins » par défaut, « tous », ou le nom d'un groupe Authentik),
 # PASSERELLE_MCP_FICHIER (compteur, défaut « mcp-oauth.json » dans le dossier courant).
 CHEMIN_MCP = "/api/mcp"
