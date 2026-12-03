@@ -157,7 +157,7 @@ export function baseSite(entetes: Entetes): string {
 
 function cleOauth(base: string): Buffer {
   const secret = (process.env.PASSERELLE_MCP_SECRET ?? "").trim() || (process.env.PASSERELLE_CLE ?? "").trim();
-  if (secret.length < 32) throw new Error("PASSERELLE_MCP_SECRET (32 caractères ou plus) manque dans le .env du site.");
+  if (secret.length < 32) throw new Error("PASSERELLE_CLE (ou PASSERELLE_MCP_SECRET, 32 caractères ou plus) manque dans le .env du site.");
   // L'adresse du site entre dans la clé : un jeton d'un site ne vaut rien sur un autre.
   return createHmac("sha256", secret).update(`mcp-oauth-v1|${base}`).digest();
 }

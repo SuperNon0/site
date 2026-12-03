@@ -105,7 +105,7 @@ Règles tenues par le kit (ne pas les affaiblir) :
 ```
 PASSERELLE_CLE=…                      # hub → « Brancher un projet »
 PASSERELLE_URL_SITE=https://recettes.super-nono.cc
-PASSERELLE_MCP_SECRET=…               # 32 caractères ou plus, propre à CE site (openssl rand -hex 32)
+PASSERELLE_MCP_SECRET=                # FACULTATIF : vide = clé tirée de PASSERELLE_CLE et de l'adresse du site
 PASSERELLE_MCP_POUR=admins            # admins | tous | <groupe>
 PASSERELLE_MCP_FICHIER=data/mcp-oauth.json   # compteur « tout déconnecter », dans un dossier sauvegardé
 SERVICE_JETONS=homeassistant:…        # facultatif : machines qui appellent /api/mcp sans OAuth
@@ -114,6 +114,12 @@ SERVICE_JETONS=homeassistant:…        # facultatif : machines qui appellent /a
 `PASSERELLE_URL_SITE` est obligatoire : derrière la passerelle, l'adresse vue par
 l'app (`http://IP:port`) n'est pas celle que Claude doit utiliser. Changer
 `PASSERELLE_MCP_SECRET` déconnecte aussi tout le monde.
+
+`PASSERELLE_MCP_SECRET` est **facultatif**, comme dans RecipeLog où rien n'est à
+ajouter : vide, le kit tire la clé de `PASSERELLE_CLE` et de l'adresse du site,
+donc un jeton d'un site ne marche jamais sur un autre. Le remplir
+(`openssl rand -hex 32`) sert seulement à pouvoir changer la clé d'un site sans
+toucher aux autres.
 
 ## 6. Intégrer dans le code
 
@@ -242,8 +248,8 @@ Le bloc complet (passerelle + MCP) est dans le kit :
   `/api/mcp$`, `/api/mcp/oauth/inscription`, `/api/mcp/oauth/jeton`,
   `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`.
   `/api/mcp/oauth/autoriser` reste derrière Authentik.
-- `.env` : `PASSERELLE_URL_SITE`, `PASSERELLE_MCP_SECRET` (32+ caractères,
-  propre au site), `PASSERELLE_MCP_POUR`, `PASSERELLE_MCP_FICHIER` (dossier sauvegardé).
+- `.env` : `PASSERELLE_URL_SITE`, `PASSERELLE_MCP_SECRET` (facultatif : vide = clé tirée
+  de `PASSERELLE_CLE`), `PASSERELLE_MCP_POUR`, `PASSERELLE_MCP_FICHIER` (dossier sauvegardé).
 - Bouton « Déconnecter Claude » (admins) : `POST /api/mcp/oauth/deconnecter`.
 - Avant de livrer : `verifier-site.sh <site> <ip:port>` tout vert, puis test
   réel « Se connecter » depuis claude.ai.

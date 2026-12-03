@@ -30,7 +30,7 @@ CONNEXION, COMPTES, ACCÈS
 8. Chemins appelés par des machines ou ouverts à tous (API, webhooks, QR code, WebSocket…) : garde-les, protège-les par jeton SERVICE_JETONS, signature, ou rien pour les pages vraiment publiques (aucune lecture d'identité, aucune action d'admin dessus). Liste-les-moi : je les déclarerai dans le hub.
 9. Notifications : par BotPanel (POST {BOTPANEL_URL}/api/notify), jamais Discord en direct.
 10. MCP : remplace l'ancienne vérification (clé dans l'URL, en-tête, JWT) par le guichet OAuth de mcp-oauth.md (brancher_mcp + @mcp_requis, ou guichetMcp + accesMcp), serveur sur /api/mcp, bouton « Déconnecter Claude » dans l'admin. Dis-moi la nouvelle adresse du connecteur à remettre dans Claude.
-11. .env.example : ajoute PASSERELLE_CLE, PASSERELLE_URL_SITE=https://[nom].super-nono.cc, SERVICE_JETONS et, avec un MCP, PASSERELLE_MCP_SECRET, PASSERELLE_MCP_POUR, PASSERELLE_MCP_FICHIER ; retire les variables Cloudflare devenues inutiles.
+11. .env.example : ajoute PASSERELLE_CLE, PASSERELLE_URL_SITE=https://[nom].super-nono.cc, SERVICE_JETONS et, avec un MCP, PASSERELLE_MCP_SECRET (facultatif, laissé vide : la clé est tirée de PASSERELLE_CLE ; ne me demande pas de le générer), PASSERELLE_MCP_POUR, PASSERELLE_MCP_FICHIER ; retire les variables Cloudflare devenues inutiles.
 12. Mets le CLAUDE.md du projet à jour avec CLAUDE-passerelle.md, plus une partie « Design » qui reprend les règles 1 à 4.
 
 VÉRIFIER ET LIVRER

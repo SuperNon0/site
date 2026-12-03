@@ -200,7 +200,7 @@ def mcp():
    En TypeScript : `guichetMcp(req, "Recettes")` en tête du routeur et
    `accesMcp(req)` dans la route `/api/mcp` (exemples Next.js et Express en bas du fichier).
 3. `.env` : `PASSERELLE_URL_SITE=https://recettes.super-nono.cc`,
-   `PASSERELLE_MCP_SECRET=` (`openssl rand -hex 32`), et si besoin
+   `PASSERELLE_MCP_SECRET=` (facultatif, vide = clé tirée de `PASSERELLE_CLE`), et si besoin
    `PASSERELLE_MCP_POUR=tous` (par défaut seuls les admins peuvent brancher Claude).
 
 ## À savoir : comptes, groupes et pages ouvertes à tous
