@@ -59,7 +59,7 @@ Internet → Cloudflare → tunnel → cloudflared → Authentik (server:9000) �
 8. **Tes sites** : les ajouter dans le hub, puis fermer leur pare-feu (seule la passerelle entre).
 9. **Ménage** : retirer l'ancien Cloudflare Access, site par site.
 
-Ensuite, à chaque changement : `./mettre-a-jour.sh`.
+Ensuite, pour mettre à jour : dans le hub, **Réglages → Mise à jour** (nouveautés, bouton, statut), ou `./mettre-a-jour.sh` dans le conteneur.
 
 ## Ce qu'il y a dans ce dossier
 
@@ -70,6 +70,7 @@ Ensuite, à chaque changement : `./mettre-a-jour.sh`.
 | `proxmox.sh` | à lancer sur le node Proxmox : crée le LXC puis lance `installer.sh` dedans |
 | `installer.sh` | pose les questions (domaine, jeton du tunnel, Google, Brevo, BotPanel), écrit `.env`, installe Docker, démarre et configure Authentik ; `--reglages` pour changer une réponse |
 | `mettre-a-jour.sh` | sauvegarde la base, met à jour, reconfigure |
+| `maj/` | le service systemd qui lance la mise à jour demandée depuis le hub (`agent.sh`, `installer-service.sh`) |
 | `hub/` | l'application Flask du hub |
 | `hub/hub/configurer.py` | configuration d'Authentik par son API (relançable sans risque) |
 | `hub/hub/static/kit/` | **le kit des projets** : `passerelle_auth.py`, `passerelle-auth.ts`, `exemple_comptes.py`, `verifier-site.sh`, `CLAUDE-passerelle.md` |

@@ -386,8 +386,9 @@ apt remove -y cloudflared</pre><button class="copier" type="button">Copier</butt
 
   <div class="etape" data-id="q-maj"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Mettre à jour</h3></div>
     <div class="etape-corps">
-    <div class="cmd"><pre>cd /opt/site/passerelle && ./mettre-a-jour.sh</pre><button class="copier" type="button">Copier</button></div>
-    <p>Sauvegarde la base d'Authentik (les 7 dernières dans <code>data/sauvegardes/</code>), récupère le nouveau code, redémarre et reconfigure. Le numéro de version est visible dans <span class="chemin">Réglages</span>.</p></div></div>
+    <p>Dans le hub : <span class="chemin">Réglages → Mise à jour</span>. Tu y vois la version en place et les nouveautés (vérifiées toutes les 6 heures, ou avec <b>Vérifier</b>). <b>Mettre à jour</b> sauvegarde la base d'Authentik (les 7 dernières dans <code>data/sauvegardes/</code>), récupère le nouveau code, redémarre et reconfigure ; la page attend que le hub revienne et affiche le journal en cas d'échec.</p>
+    <p>Depuis la console du conteneur, c'est la même chose :</p>
+    <div class="cmd"><pre>cd /opt/site/passerelle && ./mettre-a-jour.sh</pre><button class="copier" type="button">Copier</button></div></div></div>
 
   <div class="etape" data-id="q-savoir"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>À savoir : comptes, groupes, pages ouvertes à tous</h3></div>
     <div class="etape-corps"><ul>

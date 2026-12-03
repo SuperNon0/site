@@ -135,3 +135,12 @@
 #jeton-res { display: grid; gap: 0; }
 #jeton-res[hidden] { display: none; }
 #jeton-res .reg-l { border-top: 0; padding-bottom: 0; min-height: 0; padding-top: 14px; }
+
+/* Réglages → Mise à jour */
+.statut.warn { color: var(--warn, #c98a2b); }
+.maj-liste { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.maj-liste li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.maj-liste li b { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.maj-liste li span { font-size: 12px; color: var(--muted); }
+.maj-journal { margin: 14px 0 0; padding: 10px 12px; max-height: 260px; overflow: auto; font: 12px/1.5 var(--f-mono, ui-monospace, monospace);
+  background: var(--surface, rgba(0,0,0,.04)); border: 1px solid var(--line); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -14,6 +14,7 @@ from flask import (Blueprint, abort, current_app, jsonify, redirect, render_temp
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from . import demandes as D
+from . import maj as M
 from . import reglages_hub as R
 from .authentik import Authentik, AuthentikErreur
 from .botpanel import signature_valide
@@ -211,7 +212,8 @@ def accueil():
 @connecte
 def reglages():
     return render_template("reglages.html", page="reglages",
-                           connexions=R.etat(cfg()) if visiteur().admin else [])
+                           connexions=R.etat(cfg()) if visiteur().admin else [],
+                           maj=M.etat(cfg()) if visiteur().admin else {})
 
 
 @bp.post("/api/reglages")
@@ -231,6 +233,35 @@ def api_reglages():
         R.reconfigurer_authentik(current_app._get_current_object(), _qui())
         message = "Enregistré. Authentik se met à jour (quelques secondes, voir le journal)."
     return jsonify({"ok": True, "message": message})
+
+
+@bp.get("/api/maj")
+@admin
+def api_maj():
+    return jsonify({"ok": True, **M.etat(cfg())})
+
+
+@bp.post("/api/maj/verifier")
+@admin
+def api_maj_verifier():
+    e = M.etat(cfg())
+    if not e["service"]:
+        return json_err("Le service de mise à jour n'est pas installé : lance une fois ./mettre-a-jour.sh dans le conteneur.", 409)
+    M.demander(cfg(), "verif")
+    return jsonify({"ok": True, "message": "Vérification lancée."})
+
+
+@bp.post("/api/maj/lancer")
+@admin
+def api_maj_lancer():
+    e = M.etat(cfg())
+    if not e["service"]:
+        return json_err("Le service de mise à jour n'est pas installé : lance une fois ./mettre-a-jour.sh dans le conteneur.", 409)
+    if e["maj"]["etat"] in ("en_attente", "en_cours"):
+        return json_err("Une mise à jour est déjà en cours.", 409)
+    M.demander(cfg(), "maj")
+    journaliser(_qui(), "Mise à jour lancée depuis le hub")
+    return jsonify({"ok": True, "message": "Mise à jour lancée. Le hub va redémarrer pendant quelques instants."})
 
 
 @bp.get("/admin/sites")

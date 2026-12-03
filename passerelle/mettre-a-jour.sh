@@ -26,4 +26,6 @@ for i in $(seq 1 90); do
 done
 docker compose run --rm hub python -m hub.configurer
 docker compose restart hub >/dev/null
+echo "→ Bouton « Mettre à jour » du hub"
+./maj/installer-service.sh || echo "  · service de mise à jour pas installé (pas grave)"
 echo "✅ À jour."
