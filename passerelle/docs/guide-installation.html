@@ -198,7 +198,7 @@ html { scroll-behavior: smooth; }
     <div class="etape-corps"><ul>
       <li><span class="chemin">super-nono.cc → DNS</span> : tu dois voir <code>super-nono.cc</code> et <code>*</code> en CNAME vers <code>…cfargotunnel.com</code>, nuage <b>orange</b>.</li>
       <li>Aucun enregistrement ne doit exister pour <code>auth</code> : c'est le joker <code>*</code> qui l'attrape.</li>
-      <li>Zero Trust → <span class="chemin">Access → Applications</span> : s'il y a une application sur <code>super-nono.cc</code> ou <code>*.super-nono.cc</code>, supprime-la, sinon tu aurais deux connexions à la suite.</li>
+      <li>Zero Trust → <span class="chemin">Access → Applications</span> : une application qui protège <code>super-nono.cc</code> ou <code>*.super-nono.cc</code> doit libérer ces deux adresses, sinon tu aurais deux connexions à la suite. <b>Si elle protège aussi tes sites actuels</b> (ligne <code>*</code>), ne la supprime pas : ajoute d'abord chaque site en ligne séparée (<span class="chemin">Add public hostname</span> : <code>botpanel</code>, <code>recipe</code>…), puis retire les lignes vide et <code>*</code>, et enregistre. Tu retireras la ligne de chaque site à sa bascule (phase 9).</li>
     </ul></div></div>
 </section>
 
