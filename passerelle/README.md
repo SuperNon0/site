@@ -50,8 +50,9 @@ Internet → Cloudflare → tunnel → cloudflared → Authentik (server:9000) �
 1. **Brevo** : authentifier `super-nono.cc`, créer une clé SMTP (expéditeur `acces@super-nono.cc`).
 2. **Google** (facultatif) : identifiants OAuth pour « Se connecter avec Google ».
 3. **Cloudflare** : un tunnel, route `*.super-nono.cc` et `super-nono.cc` → `http://server:9000`.
-4. **Proxmox** : un LXC Debian 13 (nesting + keyctl, 2 cœurs, 4 Go, 16 Go).
-5. **Installer** : `sudo ./installer.sh`, qui pose les questions une par une (rien à modifier à la main), démarre et configure Authentik.
+4. **Proxmox** : dans le shell du node, une commande crée le LXC (Debian, nesting + keyctl, 2 cœurs, 4 Go, 16 Go) et lance l'installation :
+   `bash -c "$(curl -fsSL https://raw.githubusercontent.com/SuperNon0/site/main/passerelle/proxmox.sh)"`
+5. **Installer** : `installer.sh` pose les questions une par une (rien à modifier à la main), démarre et configure Authentik.
 6. **Premier essai** : connexion au hub avec ton compte admin.
 7. **BotPanel** : notification `hub_demande` avec boutons Accepter / Refuser.
 8. **Tes sites** : les ajouter dans le hub, puis fermer leur pare-feu (seule la passerelle entre).
@@ -65,6 +66,7 @@ Ensuite, à chaque changement : `./mettre-a-jour.sh`.
 |---|---|
 | `compose.yml` | Postgres, Authentik 2026.8 (server + worker), hub, cloudflared |
 | `.env.example` | tous les réglages, commentés |
+| `proxmox.sh` | à lancer sur le node Proxmox : crée le LXC puis lance `installer.sh` dedans |
 | `installer.sh` | pose les questions (domaine, jeton du tunnel, Google, Brevo, BotPanel), écrit `.env`, installe Docker, démarre et configure Authentik ; `--reglages` pour changer une réponse |
 | `mettre-a-jour.sh` | sauvegarde la base, met à jour, reconfigure |
 | `hub/` | l'application Flask du hub |
