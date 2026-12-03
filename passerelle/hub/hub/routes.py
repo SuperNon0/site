@@ -14,6 +14,7 @@ from flask import (Blueprint, abort, current_app, jsonify, redirect, render_temp
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from . import demandes as D
+from . import reglages_hub as R
 from .authentik import Authentik, AuthentikErreur
 from .botpanel import signature_valide
 from .db import get_db, journaliser
@@ -209,7 +210,27 @@ def accueil():
 @bp.get("/reglages")
 @connecte
 def reglages():
-    return render_template("reglages.html", page="reglages")
+    return render_template("reglages.html", page="reglages",
+                           connexions=R.etat(cfg()) if visiteur().admin else [])
+
+
+@bp.post("/api/reglages")
+@admin
+def api_reglages():
+    valeurs, erreurs = R.valider(request.get_json(silent=True) or {}, cfg())
+    if erreurs:
+        return json_err("Un réglage n'est pas bon.", 422, erreurs=erreurs)
+    changees = R.enregistrer(get_db(), valeurs)
+    if not changees:
+        return jsonify({"ok": True, "message": "Rien n'a changé."})
+    R.appliquer(cfg(), R.lire(get_db()))
+    noms = ", ".join(lib for k, lib, _s, _a in R.CHAMPS if k in changees)
+    journaliser(_qui(), f"Réglages modifiés : {noms}")
+    message = "Enregistré."
+    if set(changees) & R.POUR_AUTHENTIK:
+        R.reconfigurer_authentik(current_app._get_current_object(), _qui())
+        message = "Enregistré. Authentik se met à jour (quelques secondes, voir le journal)."
+    return jsonify({"ok": True, "message": message})
 
 
 @bp.get("/admin/sites")

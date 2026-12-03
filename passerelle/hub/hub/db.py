@@ -74,8 +74,10 @@ def fermer_db(_exc=None) -> None:
 
 
 def init_db() -> None:
+    from .reglages_hub import SCHEMA as SCHEMA_REGLAGES
     db = get_db()
     db.executescript(SCHEMA)
+    db.executescript(SCHEMA_REGLAGES)
     colonnes = {c["name"] for c in db.execute("PRAGMA table_info(sites)")}
     if "groupes" not in colonnes:  # base créée avant l'accès par groupes
         db.execute("ALTER TABLE sites ADD COLUMN groupes TEXT NOT NULL DEFAULT ''")

@@ -1,5 +1,5 @@
 {% extends "_base.html" %}
-{% from "_macros.html" import ic %}
+{% from "_macros.html" import ic, champ %}
 {% block titre %}Réglages · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h"><h1 class="page-t">Réglages</h1></div>
@@ -17,6 +17,7 @@
     <div>
       <div class="reg-g">Administration</div>
       <div class="liste-r">
+        <a class="li" href="#connexions" data-reg="connexions"><span class="li-ic acc">{{ ic("key") }}</span><span class="tx">Connexions<small>Nom, Google, e-mails, BotPanel</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#avance" data-reg="avance"><span class="li-ic">{{ ic("wrench") }}</span><span class="tx">Avancé<small>Authentik, BotPanel, e-mails</small></span>{{ ic("chev", "s18 muted") }}</a>
       </div>
     </div>
@@ -75,9 +76,25 @@
       <button type="button" class="btn pri" id="installer-pwa" hidden style="margin-top: 14px">{{ ic("download", "s18") }}Installer maintenant</button>
     </section>
     {% if v.admin %}
+    <section class="carte reg-panneau" data-panneau="connexions" hidden>
+      <h2>{{ ic("key", "s22 acc") }}Connexions</h2>
+      <p class="intro">Les réponses de l'installation, modifiables ici. Un code secret déjà rempli reste caché : laisse le champ vide pour le garder, tape « - » pour l'effacer.</p>
+      <form id="form-reglages" novalidate>
+        {% for c in connexions %}
+        {% if c.cle == "NOM_SITE" %}<div class="lbl-mono" style="margin-top: 8px">Le hub</div>{% elif c.cle == "GOOGLE_CLIENT_ID" %}<div class="lbl-mono" style="margin-top: 22px">Google</div>{% elif c.cle == "SMTP_USER" %}<div class="lbl-mono" style="margin-top: 22px">E-mails (Brevo)</div>{% elif c.cle == "BOTPANEL_URL" %}<div class="lbl-mono" style="margin-top: 22px">BotPanel</div>{% endif %}
+        {% if c.secret %}
+        {{ champ(c.cle, c.libelle, "", type="password", aide=c.aide, placeholder=("déjà rempli : laisse vide pour garder" if c.rempli else "pas encore rempli"), attrs='autocomplete="off"') }}
+        {% else %}
+        {{ champ(c.cle, c.libelle, c.valeur, aide=c.aide, attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+        {% endif %}
+        {% endfor %}
+        <div class="ligne" style="margin-top: 14px"><button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button></div>
+      </form>
+      <p class="hub-aide" style="margin-top: 14px">Restent dans la passerelle (<code>./installer.sh --reglages</code>) : le domaine, le jeton du tunnel Cloudflare et le compte administrateur.</p>
+    </section>
     <section class="carte reg-panneau" data-panneau="avance" hidden>
       <h2>{{ ic("wrench", "s22 acc") }}Avancé</h2>
-      <p class="intro">Ce que le hub utilise. Ces réglages se changent dans le fichier .env de la passerelle.</p>
+      <p class="intro">Ce que le hub utilise. Nom, Google, e-mails et BotPanel se changent dans « Connexions ».</p>
       <div class="reg-l"><div class="tx"><b>Authentik</b><span>{{ cfg.AUTH_URL }}</span></div><a class="btn sm" href="{{ cfg.lien_admin_authentik }}" target="_blank" rel="noopener">{{ ic("external", "s16") }}Ouvrir</a></div>
       <div class="reg-l"><div class="tx"><b>Formulaire de demande</b><span>{{ cfg.HUB_URL }}/demande</span></div><button type="button" class="btn sm" data-copier="{{ cfg.HUB_URL }}/demande">{{ ic("copy", "s16") }}Copier</button></div>
       <div class="reg-l"><div class="tx"><b>BotPanel</b><span>{{ cfg.BOTPANEL_URL or "pas configuré" }} · notification « {{ cfg.BOTPANEL_SLUG_DEMANDE }} »</span></div>{% if cfg.BOTPANEL_URL and cfg.BOTPANEL_WEBHOOK_SECRET %}<span class="statut ok">Prêt</span>{% else %}<span class="statut">À régler</span>{% endif %}</div>

@@ -31,6 +31,7 @@ import sys
 from pathlib import Path
 
 from .authentik import Authentik, AuthentikErreur
+from . import reglages_hub
 from .config import Config
 from .sites import MAPPING_SECRET, SKIP_HUB, mappings_proxy, skip_site
 
@@ -193,7 +194,7 @@ class Configurateur:
                               "case_insensitive_matching": True, "pretend_user_exists": True,
                               "show_matched_user": False})
         mail = self.assurer("/stages/email/", {"name": "hub-recuperation-email"},
-                            {"name": "hub-recuperation-email", "use_global_settings": True,
+                            {"name": "hub-recuperation-email", **self.reglages_smtp(),
                              "template": "email/password_reset.html",
                              "subject": f"{self.cfg.NOM_SITE} : changer ton mot de passe",
                              "token_expiry": "minutes=30", "activate_user_on_success": False})
@@ -207,6 +208,16 @@ class Configurateur:
             self.lier(f["pk"], st["pk"], ordre)
         self.flux_recuperation_pk = f["pk"]
         ok(f"flux « {SLUG_RECUPERATION} »")
+
+    def reglages_smtp(self) -> dict:
+        """Les réglages Brevo posés dans l'étape e-mail elle-même : ils suivent ceux du hub
+        (Réglages → Connexions) sans redémarrer Authentik."""
+        c = self.cfg
+        if not (c.SMTP_HOST and c.SMTP_FROM):
+            return {"use_global_settings": True}
+        return {"use_global_settings": False, "host": c.SMTP_HOST, "port": c.SMTP_PORT,
+                "username": c.SMTP_USER, "password": c.SMTP_PASSWORD, "use_tls": c.SMTP_TLS,
+                "use_ssl": c.SMTP_SSL, "timeout": 15, "from_address": c.SMTP_FROM}
 
     def flux_google_inconnu(self) -> None:
         etape("Flux « compte Google sans accès » → formulaire de demande")
@@ -223,8 +234,10 @@ class Configurateur:
         etape("Connexion Google")
         if not (self.cfg.GOOGLE_CLIENT_ID and self.cfg.GOOGLE_CLIENT_SECRET):
             src = self.ak.premier("/sources/oauth/", slug="google")
-            print("  · GOOGLE_CLIENT_ID vide : connexion Google pas configurée (tu pourras relancer plus tard).")
-            return [src["pk"]] if src else []
+            if src and src.get("enabled"):
+                self.ak.patch(f"/sources/oauth/{src['slug']}/", {"enabled": False})
+            print("  · Google pas rempli : pas de bouton Google (tu pourras l'ajouter plus tard).")
+            return []
         auth_flux = self.ak.flux_pk("default-source-authentication")
         src = self.assurer("/sources/oauth/", {"slug": "google"}, {
             "name": "Google", "slug": "google", "provider_type": "google", "enabled": True,
@@ -395,7 +408,8 @@ class Configurateur:
         return mot_de_passe
 
     # ------------------------------------------------------------ tout
-    def tout(self) -> None:
+    def connexion_et_emails(self) -> None:
+        """Nom, page de connexion, Google et e-mails (relancé aussi par le hub depuis ses Réglages)."""
         self.groupes()
         self.mdp_pol = self.politique_mdp()
         self.flux_invitation()
@@ -403,6 +417,9 @@ class Configurateur:
         self.flux_google_inconnu()
         sources = self.google()
         self.page_connexion(sources)
+
+    def tout(self) -> None:
+        self.connexion_et_emails()
         self.compte_service()
         self.entete_secret()
         self.application_hub()
@@ -420,6 +437,8 @@ class Configurateur:
 
 def main() -> int:
     cfg = Config()
+    # Les réglages changés dans le hub (Réglages → Connexions) passent avant le .env.
+    reglages_hub.charger(cfg, Path(cfg.DATA_DIR) / "hub.db")
     jeton = os.environ.get("AUTHENTIK_BOOTSTRAP_TOKEN", "").strip()
     if not jeton:
         print("AUTHENTIK_BOOTSTRAP_TOKEN est vide : impossible de configurer Authentik.\n"

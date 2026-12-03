@@ -76,6 +76,8 @@ titre() { [ -t 0 ] && printf '\n  \033[1m%s\033[0m\n' "$*"; return 0; }
 
 if [ -t 0 ] && { [ "$PREMIERE" = 1 ] || [ "$TOUT" = 1 ]; }; then
   echo "  Réponds aux questions (Entrée = garder la valeur entre crochets, « - » = laisser vide)."
+  echo "  Nom, Google, Brevo et BotPanel se changent aussi plus tard dans le hub : Réglages → Connexions."
+  echo "  (Ce qui est réglé dans le hub passe avant ce fichier.)"
 fi
 titre "Ton domaine"
 demander DOMAINE "Domaine principal (le hub y sera)" "super-nono.cc"
