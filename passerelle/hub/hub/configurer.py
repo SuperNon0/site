@@ -274,19 +274,29 @@ class Configurateur:
                       {"title": "Connexion"})
         ok("e-mail + mot de passe sur la même page, Google, « Mot de passe oublié ? »")
 
+        v = empreinte(self.cfg.NOM_SITE)
+        icone = f"{self.cfg.HUB_URL}/marque/icone-192.png?v={v}"
         css = ""
         chemin_css = Path(__file__).with_name("authentik.css")
         if chemin_css.exists():
-            css = chemin_css.read_text(encoding="utf-8").replace("{{HUB_URL}}", self.cfg.HUB_URL)
+            mots = (self.cfg.NOM_SITE or "Passerelle").strip().lower().split(" ", 1)
+            texte_css = lambda t: t.replace("\\", "").replace('"', "")  # noqa: E731 — dans content: "…"
+            css = (chemin_css.read_text(encoding="utf-8")
+                   .replace("{{HUB_URL}}", self.cfg.HUB_URL).replace("{{ICONE}}", icone)
+                   .replace("{{MOT1}}", texte_css(mots[0]))
+                   .replace("{{MOT2}}", texte_css(mots[1] if len(mots) > 1 else "")))
         brand = self.ak.premier("/core/brands/", default=True) or self.ak.liste("/core/brands/")[0]
+        attributs = dict(brand.get("attributes") or {})
+        attributs["settings"] = {**(attributs.get("settings") or {}), "locale": "fr"}
         self.ak.patch(f"/core/brands/{brand['brand_uuid']}/", {
             "branding_title": self.cfg.NOM_SITE,
-            # dessinés par le hub avec le nom (marque.py) ; ?v= change avec le nom
-            "branding_logo": f"{self.cfg.HUB_URL}/marque/logo-texte.png?v={empreinte(self.cfg.NOM_SITE)}",
-            "branding_favicon": f"{self.cfg.HUB_URL}/marque/icone-192.png?v={empreinte(self.cfg.NOM_SITE)}",
+            # l'icône dessinée par le hub avec le nom (marque.py) ; le nom lui-même est écrit par le CSS
+            "branding_logo": icone,
+            "branding_favicon": icone,
             "branding_custom_css": css,
             "branding_default_flow_background": f"{self.cfg.HUB_URL}/static/fond-connexion.jpg",
             "flow_recovery": self.flux_recuperation_pk,
+            "attributes": attributs,  # Authentik en français par défaut
         })
         reglages = self.ak.get("/admin/settings/")
         reglages["footer_links"] = [{"name": "Demander un accès", "href": f"{self.cfg.HUB_URL}/demande"}]
