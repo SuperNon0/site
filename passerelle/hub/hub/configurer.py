@@ -34,7 +34,7 @@ from pathlib import Path
 from .authentik import Authentik, AuthentikErreur
 from . import reglages_hub
 from .config import Config
-from .marque import empreinte
+from .marque import empreinte, mots
 from .sites import MAPPING_SECRET, SKIP_HUB, mappings_proxy, skip_site
 
 # Droits du compte de service « hub » : rien d'autre.
@@ -279,12 +279,12 @@ class Configurateur:
         css = ""
         chemin_css = Path(__file__).with_name("authentik.css")
         if chemin_css.exists():
-            mots = (self.cfg.NOM_SITE or "Passerelle").strip().lower().split(" ", 1)
+            mot1, mot2 = mots(self.cfg.NOM_SITE)
             texte_css = lambda t: t.replace("\\", "").replace('"', "")  # noqa: E731 — dans content: "…"
             css = (chemin_css.read_text(encoding="utf-8")
                    .replace("{{HUB_URL}}", self.cfg.HUB_URL).replace("{{ICONE}}", icone)
-                   .replace("{{MOT1}}", texte_css(mots[0]))
-                   .replace("{{MOT2}}", texte_css(mots[1] if len(mots) > 1 else "")))
+                   .replace("{{MOT1}}", texte_css(mot1))
+                   .replace("{{MOT2}}", texte_css(mot2)))
         brand = self.ak.premier("/core/brands/", default=True) or self.ak.liste("/core/brands/")[0]
         attributs = dict(brand.get("attributes") or {})
         attributs["settings"] = {**(attributs.get("settings") or {}), "locale": "fr"}
