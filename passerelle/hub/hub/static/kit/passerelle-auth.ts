@@ -126,7 +126,7 @@ export function signatureValide(corps: string | Buffer, horodatage: string, sign
  *
  * Tout est en Request/Response standard : Next.js (route handlers), Hono, Remix… ; avec Express,
  * voir l'adaptateur en bas de fichier. Variables : PASSERELLE_URL_SITE, PASSERELLE_MCP_SECRET
- * (32 caractères ou plus ; à défaut clé tirée de PASSERELLE_CLE et de l'adresse du site),
+ * (FACULTATIF, à laisser vide : clé tirée de PASSERELLE_CLE et de l'adresse du site),
  * PASSERELLE_MCP_POUR (admins par défaut | tous | nom d'un groupe), PASSERELLE_MCP_FICHIER.
  */
 export const CHEMIN_MCP = "/api/mcp";
