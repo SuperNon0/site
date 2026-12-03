@@ -42,6 +42,7 @@ Internet → Cloudflare → tunnel → cloudflared → Authentik (server:9000) �
   ouvrir.
 - **Chemins ouverts sans connexion** par site : notifications, webhooks, MCP,
   pages publiques (salons de jeu par QR code, WebSockets compris).
+- **Réglages dans le hub** : nom, Google, Brevo et BotPanel se changent dans **Réglages → Connexions**, sans toucher au conteneur.
 - **Kit pour les projets** : le code prêt à copier pour qu'un site lise
   l'identité, gère ses comptes, accepte des machines et un MCP par OAuth.
 

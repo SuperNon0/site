@@ -242,7 +242,7 @@ html { scroll-behavior: smooth; }
     </table></div>
     <p>Ensuite il installe Docker, télécharge Authentik (quelques minutes), le démarre, puis le configure : page de connexion aux couleurs du hub, Google, invitations, compte de service du hub.</p>
     <p class="note att"><b>À la fin, un cadre affiche ton mot de passe provisoire.</b> Note-le : il ne sera plus jamais affiché.</p>
-    <p class="note">Pour changer un réglage plus tard (ajouter Google, Brevo, le secret BotPanel…) : <code>./installer.sh --reglages</code> repose toutes les questions, avec tes réponses actuelles proposées. Le script peut être relancé sans risque : il ne refait que ce qui manque.</p></div></div>
+    <p class="note">Pour changer un réglage plus tard (nom, Google, Brevo, BotPanel) : dans le hub, <span class="chemin">Réglages → Connexions</span>, sans toucher au conteneur. Le domaine et le jeton du tunnel se changent avec <code>./installer.sh --reglages</code>, qui repose les questions avec tes réponses actuelles proposées. Le script peut être relancé sans risque : il ne refait que ce qui manque.</p></div></div>
 </section>
 
 <!-- ============================================================ 6 -->
@@ -291,10 +291,8 @@ html { scroll-behavior: smooth; }
   <div class="etape" data-id="bp-secret"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Partager le secret de signature</h3></div>
     <div class="etape-corps"><ol>
       <li>BotPanel → <span class="chemin">Paramètres → Intégrations</span> → copie le <b>secret webhook</b>.</li>
-      <li>Dans la console de la passerelle :</li>
+      <li>Dans le hub : <span class="chemin">Réglages → Connexions</span> → colle-le dans « Secret webhook de BotPanel » → <b>Enregistrer</b>.</li>
     </ol>
-    <div class="cmd"><pre>cd /opt/site/passerelle && ./installer.sh --reglages</pre><button class="copier" type="button">Copier</button></div>
-    <p>Entrée pour garder chaque réponse, et colle le secret à la question « Secret webhook de BotPanel ».</p>
     <p class="note">Sans ce secret, le hub refuse les clics (« Signature BotPanel invalide »). C'est ce qui empêche n'importe qui d'accepter une demande à ta place.</p></div></div>
 
   <div class="etape" data-id="bp-test"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Faire un essai complet</h3></div>

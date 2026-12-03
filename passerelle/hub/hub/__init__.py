@@ -58,6 +58,19 @@ def create_app(config: Config | None = None) -> Flask:
     with app.app_context():
         db.init_db()
 
+    from .reglages_hub import appliquer, lire
+
+    @app.before_request
+    def reglages_du_hub():
+        # Les réglages changés dans Réglages → Connexions passent avant le .env (relus à chaque fois :
+        # plusieurs processus gunicorn tournent en parallèle).
+        if request.path.startswith("/static/") or request.path == "/sante":
+            return
+        try:
+            appliquer(cfg, lire(db.get_db()))
+        except Exception:  # noqa: BLE001 — sans ses réglages, le hub garde ceux du .env
+            app.logger.exception("Réglages du hub illisibles")
+
     from .routes import bp
     app.register_blueprint(bp)
     app.add_template_filter(date_fr, "date_fr")
