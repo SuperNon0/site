@@ -118,7 +118,7 @@ def manifeste():
     nom, v = cfg().NOM_SITE, marque.empreinte(cfg().NOM_SITE)
     resp = jsonify({
         "name": nom, "short_name": nom, "description": "Tous les sites, en un seul endroit.",
-        "lang": "fr", "start_url": "/", "scope": "/", "display": "standalone",
+        "id": "/", "lang": "fr", "start_url": "/", "scope": "/", "display": "standalone",
         "background_color": "#0b0f17", "theme_color": "#0b0f17",
         "icons": [
             {"src": f"/marque/icone-192.png?v={v}", "sizes": "192x192", "type": "image/png"},
