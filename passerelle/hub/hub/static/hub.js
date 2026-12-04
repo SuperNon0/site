@@ -172,7 +172,7 @@
         if (enCours && ++injoignable < 200) {
           el("maj-statut-texte").textContent = "Le hub redémarre… la page reprend toute seule.";
           planifier(3000);
-        } else { Encre.toastErr(err); }
+        } else { el("maj-statut-texte").textContent = "Statut illisible : " + err.message; Encre.toastErr(err); }
       }
     }
     function planifier(ms) { clearTimeout(minuterie); if (ms) minuterie = setTimeout(charger, ms); }

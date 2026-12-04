@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
-import subprocess
 
 from flask import Flask, request
 
@@ -15,14 +15,26 @@ VERSION = "1.0"
 
 
 def _version() -> str:
+    """Empreinte des fichiers statiques : change dès qu'un fichier change.
+    Sert au « ?v= » des CSS/JS : sans ça, le navigateur (et Cloudflare) gardaient un vieux hub.js.
+    L'image Docker n'a pas .git, donc on ne peut pas compter sur le numéro de commit."""
     v = os.environ.get("HUB_VERSION", "").strip()
     if v:
         return v
-    try:
-        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL,
-                                       cwd=os.path.dirname(__file__), timeout=2).decode().strip()
-    except (OSError, subprocess.SubprocessError):
-        return VERSION
+    h = hashlib.sha1()
+    racine = os.path.join(os.path.dirname(__file__), "static")
+    for dossier, sous, fichiers in sorted(os.walk(racine)):
+        sous.sort()
+        for nom in sorted(fichiers):
+            if nom.endswith((".css", ".js", ".woff2", ".png", ".svg", ".webmanifest")):
+                chemin = os.path.join(dossier, nom)
+                h.update(os.path.relpath(chemin, racine).encode())
+                try:
+                    with open(chemin, "rb") as f:
+                        h.update(f.read())
+                except OSError:
+                    pass
+    return h.hexdigest()[:10] or VERSION
 
 
 MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
@@ -83,6 +95,12 @@ def create_app(config: Config | None = None) -> Flask:
         if request.path.startswith("/static/"):
             # Polices et images lues aussi par la page de connexion d'Authentik (autre sous-domaine).
             resp.headers["Access-Control-Allow-Origin"] = "*"
+            # Avec « ?v=<empreinte> » le fichier ne change jamais : cache long. Sans : toujours revérifier
+            # (sinon Cloudflare et le navigateur gardent une vieille version).
+            if request.args.get("v") == app.config["VERSION"]:
+                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            else:
+                resp.headers["Cache-Control"] = "no-cache"
         if request.path.startswith("/api/") or request.path.startswith("/admin") or request.path == "/":
             resp.headers["Cache-Control"] = "no-store"
         return resp

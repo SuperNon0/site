@@ -89,8 +89,8 @@
     <section class="carte reg-panneau" data-panneau="maj" hidden id="maj">
       <h2>{{ ic("download", "s22 acc") }}Mise à jour</h2>
       <p class="intro">La passerelle (hub et Authentik) se met à jour depuis GitHub. Le hub redémarre pendant une minute ou deux : la page attend toute seule.</p>
-      <div class="reg-l"><div class="tx"><b>Version en place</b><span id="maj-version">…</span></div></div>
-      <div class="reg-l"><div class="tx"><b>Statut</b><span id="maj-statut-texte">…</span></div><span class="statut" id="maj-statut">…</span></div>
+      <div class="reg-l"><div class="tx"><b>Version en place</b><span id="maj-version">{% if maj.version.id %}{{ maj.version.id }}{% if maj.version.titre %} · {{ maj.version.titre }}{% endif %}{% else %}inconnue{% endif %}</span></div></div>
+      <div class="reg-l"><div class="tx"><b>Statut</b><span id="maj-statut-texte">Chargement… (si ça reste ainsi, recharge la page avec Ctrl+F5)</span></div><span class="statut" id="maj-statut">…</span></div>
       <div id="maj-nouveautes" hidden>
         <div class="lbl-mono" style="margin-top: 18px">Nouveautés</div>
         <ul class="maj-liste" id="maj-liste"></ul>

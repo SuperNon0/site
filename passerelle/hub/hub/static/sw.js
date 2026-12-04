@@ -1,7 +1,7 @@
 /* Service worker du hub : l'appli s'installe sur l'écran d'accueil.
-   Réseau d'abord (le hub dépend de la session Authentik), fichiers du design en cache.
-   Change VERSION à chaque mise en ligne qui touche aux fichiers statiques. */
-const VERSION = "hub-3";
+   Toujours le réseau d'abord, même pour les fichiers du design : le cache ne sert que hors ligne.
+   (Avant, le cache passait en premier et une vieille copie de hub.js cassait les pages après une mise à jour.) */
+const VERSION = "hub-4";
 const STATIQUES = ["/static/encre/encre.css", "/static/encre/encre.js",
   "/static/encre/polices.css", "/static/hub.css", "/static/hub.js"];
 
@@ -18,12 +18,9 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   if (!url.pathname.startsWith("/static/")) return;   // pages et /api : toujours le réseau
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((enCache) => {
-      const reseau = fetch(e.request).then((r) => {
-        if (r.ok) caches.open(VERSION).then((c) => c.put(e.request, r.clone()));
-        return r;
-      }).catch(() => enCache);
-      return enCache || reseau;
-    })
+    fetch(e.request).then((r) => {
+      if (r.ok) { const copie = r.clone(); caches.open(VERSION).then((c) => c.put(url.pathname, copie)); }
+      return r;
+    }).catch(() => caches.match(url.pathname).then((enCache) => enCache || Response.error()))
   );
 });
