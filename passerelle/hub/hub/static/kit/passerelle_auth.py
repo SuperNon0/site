@@ -396,13 +396,16 @@ def lire_fiche_cimd(adresse: str) -> dict | None:
         u = urlsplit(adresse)
         if u.scheme == "https" and u.hostname and (u.port in (None, 443)) and not _adresse_privee(u.hostname):
             ouvreur = urllib.request.build_opener(_SansRedirection, urllib.request.ProxyHandler({}))
-            with ouvreur.open(urllib.request.Request(adresse, headers={"Accept": "application/json"}), timeout=5) as r:
+            with ouvreur.open(urllib.request.Request(adresse, headers={"Accept": "application/json", "User-Agent": "Passerelle-MCP/1.0"}), timeout=5) as r:
                 brut = r.read(20 * 1024 + 1)
             if len(brut) <= 20 * 1024:
                 fiche = json.loads(brut)
     except (OSError, ValueError, urllib.error.URLError):
         fiche = None
-    _fiches_cimd[adresse] = (time.time() + 600, fiche if isinstance(fiche, dict) else None)
+    # User-Agent explicite : claude.ai (Cloudflare) refuse celui de Python par défaut (403).
+    # Un échec n'est gardé que 30 s, pour qu'un nouvel essai marche vite.
+    fiche = fiche if isinstance(fiche, dict) else None
+    _fiches_cimd[adresse] = (time.time() + (600 if fiche else 30), fiche)
     return _fiches_cimd[adresse][1]
 
 

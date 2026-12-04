@@ -277,12 +277,12 @@ export async function lireFicheCimd(adresse: string): Promise<Record<string, unk
   try {
     const u = new URL(adresse);
     if (u.protocol === "https:" && (u.port === "" || u.port === "443") && !(await adressePrivee(u.hostname.replace(/^\[|\]$/g, "")))) {
-      const r = await fetch(adresse, { redirect: "manual", signal: AbortSignal.timeout(5000), headers: { accept: "application/json" } });
+      const r = await fetch(adresse, { redirect: "manual", signal: AbortSignal.timeout(5000), headers: { accept: "application/json", "user-agent": "Passerelle-MCP/1.0" } });
       const texte = r.ok ? await r.text() : "";
       if (texte && texte.length <= 20 * 1024) { const v = JSON.parse(texte); if (v && typeof v === "object") fiche = v; }
     }
   } catch { fiche = null; }
-  fichesCimd.set(adresse, { expire: Date.now() + 600_000, fiche });
+  fichesCimd.set(adresse, { expire: Date.now() + (fiche ? 600_000 : 30_000), fiche }); // échec gardé 30 s seulement
   return fiche;
 }
 
