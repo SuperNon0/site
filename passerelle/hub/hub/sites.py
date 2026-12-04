@@ -43,6 +43,10 @@ SKIP_APPLI = "\n".join([
     r"^/static/(icones/|icons/)?(apple-touch-icon|apple-icon|icon|icone|favicon)[^/]*\.(png|ico|svg|webp)$",
 ])
 
+# Site entièrement ouvert, sans connexion (ex. : le lien invités de Jeux, à côté du lien hôte protégé).
+# Stocké tel quel dans chemins_publics : une seule ligne « * ».
+OUVERT_A_TOUS = "*"
+
 SOUS_DOMAINES_RESERVES = {"auth", "www", "hub"}
 
 # Icônes proposées pour un site (celles du sprite du design « encre »).
@@ -87,8 +91,15 @@ class Site:
             "categorie", "acces", "groupes", "chemins_publics", "type", "ordre")})
 
     @property
+    def ouvert_a_tous(self) -> bool:
+        """Site entièrement public (ligne « * ») : Authentik le sert sans jamais demander de connexion."""
+        return self.chemins_publics.strip() == OUVERT_A_TOUS
+
+    @property
     def ouverts(self) -> str:
         """Les chemins ouverts sans connexion (lignes normales)."""
+        if self.ouvert_a_tous:
+            return CHEMINS_PUBLICS_DEFAUT
         return "\n".join(l for l in self.chemins_publics.splitlines() if not l.startswith("!"))
 
     @property
@@ -187,7 +198,12 @@ def lire_formulaire(form, domaine: str) -> Site:
                 s.erreurs["chemins_publics"] = "Un chemin par ligne, qui commence par « / » (ex. : /api/notify, ou /api/mcp$ pour ce chemin seul)."
                 break
             chemins.append(ligne)
-        if form.get("seulement_proteges") in (True, "1", "on", "true"):
+        if form.get("ouvert_a_tous") in (True, "1", "on", "true"):
+            # Tout est ouvert : pas de chemins, pas de règle d'accès (Authentik ne demandera jamais rien).
+            for cle in ("chemins_publics", "groupes"):
+                s.erreurs.pop(cle, None)
+            chemins, s.acces, s.groupes = [OUVERT_A_TOUS], "membres", ""
+        elif form.get("seulement_proteges") in (True, "1", "on", "true"):
             proteges = []
             for ligne in str(form.get("chemins_proteges") or "").splitlines():
                 ligne = ligne.strip().rstrip("/")
@@ -252,6 +268,8 @@ def regex_chemins(chemins_publics: str) -> str:
     « /api/mcp$ » → « ^/api/mcp$ » (ce chemin seulement).
     « !/admin » (mode « seulement ces chemins ») → tout le reste est ouvert.
     """
+    if (chemins_publics or "").strip() == OUVERT_A_TOUS:
+        return "^/.*$"
     lignes = []
     proteges = [l.strip()[1:] for l in (chemins_publics or "").splitlines() if l.strip().startswith("!")]
     if proteges:

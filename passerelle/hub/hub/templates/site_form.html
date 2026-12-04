@@ -56,6 +56,8 @@
 
   <section class="carte hub-bloc" data-pour="protege">
     <div class="lbl-mono">Accès</div>
+    <div class="reg-l"><div class="tx"><b>Ouvert à tous, sans connexion</b><span>Personne ne doit se connecter, même pas toi : Authentik laisse tout passer. Pour une adresse publique, comme le lien invités d'un jeu à côté de son lien hôte protégé. Le site ne reçoit alors aucune identité.</span></div><input type="checkbox" class="sw" name="ouvert_a_tous" id="f-ouvert_a_tous" {{ 'checked' if site.ouvert_a_tous }} aria-label="Ouvert à tous, sans connexion"></div>
+    <div data-sauf-public>
     <div class="reg-l"><div class="tx"><b>Réservé aux administrateurs</b><span>Sinon, tous les membres acceptés peuvent l'ouvrir.</span></div><input type="checkbox" class="sw" name="acces_admins" {{ 'checked' if site.acces == 'admins' }} aria-label="Réservé aux administrateurs"></div>
     {{ champ("groupes", "Réservé à certains groupes (facultatif)", site.groupes, placeholder="Ex. : famille, amis", aide="Seuls ces groupes Authentik (et les admins) pourront ouvrir le site, et le verront dans le hub. Crée d'abord le groupe dans Authentik (Annuaire → Groupes) et mets-y les personnes. Vide = tous les membres.", attrs='maxlength="300" autocomplete="off"') }}
     <div class="hub-champ" data-champ="chemins_publics">
@@ -70,6 +72,7 @@
       <textarea class="input mono" id="f-chemins_proteges" name="chemins_proteges" rows="3" placeholder="/admin" spellcheck="false">{{ site.proteges }}</textarea>
       <p class="hub-aide">Un chemin par ligne : il protège aussi tout ce qui est dessous (/admin protège /admin/diagnostics). Tout le reste du site est ouvert à tous : n'utilise cette option que pour une appli qui demande déjà son propre mot de passe. Les chemins ouverts ci-dessus ne servent plus dans ce mode.</p>
       <p class="hub-err" hidden></p>
+    </div>
     </div>
   </section>
 

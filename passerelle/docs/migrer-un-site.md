@@ -81,3 +81,18 @@ Le lien « Se déconnecter » d'un site doit pointer vers
    désinstalle `cloudflared` dans son LXC (`systemctl disable --now cloudflared`).
 
 Ne touche jamais au tunnel de la **passerelle**.
+
+## Un site à deux adresses (une protégée, une publique)
+
+Exemple : Jeux, une seule appli sur le port 3000, avec un lien hôte
+(`hote-jeux`) réservé aux comptes et un lien invités (`jouer`) ouvert à tous.
+Dans le hub, ajoute **deux sites** qui pointent vers la même adresse IP:port :
+
+- le lien hôte, en « Protégé par Authentik » comme d'habitude ;
+- le lien invités, en « Protégé par Authentik » avec **« Ouvert à tous, sans
+  connexion »** coché : Authentik laisse tout passer (WebSockets compris) et
+  n'envoie aucune identité.
+
+L'appli reconnaît l'adresse avec l'en-tête `Host` (ou `X-Forwarded-Host`), qui
+garde le sous-domaine tapé. Sur le lien protégé, elle vérifie en plus l'identité
+avec le kit (`X-Passerelle-Cle` + `X-Authentik-Email`), jamais l'adresse seule.

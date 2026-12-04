@@ -229,6 +229,10 @@
     $$(".hub-type [data-type]", form).forEach((b) => b.addEventListener("click", () => { type.value = b.dataset.type; majType(); }));
     const seul = $("#f-seulement_proteges", form), blocProt = $("#bloc-proteges", form);
     seul?.addEventListener("change", () => { blocProt.hidden = !seul.checked; if (seul.checked) $("#f-chemins_proteges", form).focus(); });
+    const public_ = $("#f-ouvert_a_tous", form);
+    const majPublic = () => { $$("[data-sauf-public]", form).forEach((el) => { el.hidden = !!public_?.checked; }); };
+    public_?.addEventListener("change", majPublic);
+    majPublic();
     majType();
 
     $$(".hub-icone", form).forEach((b) => b.addEventListener("click", () => {
@@ -282,7 +286,7 @@
         sous_domaine: f.sous_domaine.value, cible: f.cible.value, lien: f.lien.value,
         icone: f.icone.value, categorie: f.categorie.value, ordre: f.ordre.value,
         acces: f.acces_admins.checked ? "admins" : "membres", groupes: f.groupes.value, chemins_publics: f.chemins_publics.value,
-        seulement_proteges: f.seulement_proteges.checked, chemins_proteges: f.chemins_proteges.value,
+        ouvert_a_tous: f.ouvert_a_tous.checked, seulement_proteges: f.seulement_proteges.checked, chemins_proteges: f.chemins_proteges.value,
       };
       Encre.occupe(bouton, async () => {
         try {
