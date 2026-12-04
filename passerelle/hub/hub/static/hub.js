@@ -80,11 +80,27 @@
     montrer();
     $(".reg-retour", reg)?.addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname); montrer(); });
 
-    // Installation sur l'écran d'accueil (Android / Chrome).
+    // Installation comme appli (téléphone et ordinateur).
     let invite = null;
-    const bouton = $("#installer-pwa");
-    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; if (bouton) bouton.hidden = false; });
-    bouton?.addEventListener("click", async () => { if (!invite) return; invite.prompt(); await invite.userChoice; invite = null; bouton.hidden = true; });
+    const bouton = $("#installer-pwa"), etat = $("#pwa-etat");
+    const dire = (t) => { if (etat) etat.textContent = t; };
+    const installe = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (installe()) dire("Le hub est installé sur cet appareil.");
+    else if (ios) dire("Sur iPhone et iPad, l'installation se fait depuis Safari : touche Partager, puis « Sur l'écran d'accueil ».");
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault(); invite = e;
+      if (bouton) bouton.hidden = false;
+      dire("Ton navigateur peut installer le hub : touche « Installer ».");
+    });
+    addEventListener("appinstalled", () => { invite = null; if (bouton) bouton.hidden = true; dire("C'est installé : le hub a maintenant son icône."); });
+    bouton?.addEventListener("click", async () => {
+      if (!invite) return;
+      invite.prompt();
+      const choix = await invite.userChoice;
+      invite = null; bouton.hidden = true;
+      if (choix && choix.outcome === "accepted") dire("C'est installé : le hub a maintenant son icône.");
+    });
   }
 
   /* ------------------------------------------------------------ réglages : connexions */

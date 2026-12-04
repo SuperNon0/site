@@ -10,7 +10,7 @@
       <div class="liste-r">
         <a class="li" href="#apparence" data-reg="apparence"><span class="li-ic acc">{{ ic("palette") }}</span><span class="tx">Apparence<small>Couleur, thème</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#compte" data-reg="compte"><span class="li-ic">{{ ic("user") }}</span><span class="tx">Mon compte<small>{{ v.email }}</small></span>{{ ic("chev", "s18 muted") }}</a>
-        <a class="li" href="#installer" data-reg="installer"><span class="li-ic">{{ ic("download") }}</span><span class="tx">Sur le téléphone<small>Ajouter à l'écran d'accueil</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#installer" data-reg="installer"><span class="li-ic">{{ ic("download") }}</span><span class="tx">Sur le téléphone<small>Installer sur le téléphone ou l'ordinateur</small></span>{{ ic("chev", "s18 muted") }}</a>
       </div>
     </div>
     {% if v.admin %}
@@ -62,12 +62,20 @@
     </section>
     <section class="carte reg-panneau" data-panneau="installer" hidden>
       <h2>{{ ic("download", "s22 acc") }}Sur le téléphone</h2>
-      <p class="intro">Le hub s'installe comme une appli, sans store.</p>
-      <div class="faq">
-        <details open><summary>{{ ic("help") }}Sur iPhone (Safari){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Touche le bouton Partager, puis « Sur l'écran d'accueil ».</p></div></details>
-        <details><summary>{{ ic("help") }}Sur Android (Chrome){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Touche les trois points en haut à droite, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p></div></details>
+      <p class="intro">Le hub s'installe comme une appli, sans store : sur le téléphone et sur l'ordinateur.</p>
+      <h3 class="pwa-t">Icône et installation</h3>
+      <div class="pwa">
+        <figure class="pwa-ic"><img src="/marque/icone-192.png?v={{ marque_v }}" width="64" height="64" alt=""><figcaption>{{ cfg.NOM_SITE }}</figcaption></figure>
+        <div class="pwa-tx">
+          <p id="pwa-etat">Utilise l'icône d'installation dans la barre d'adresse, ou le menu du navigateur.</p>
+          <button type="button" class="btn pri" id="installer-pwa" hidden>{{ ic("download", "s18") }}Installer</button>
+        </div>
       </div>
-      <button type="button" class="btn pri" id="installer-pwa" hidden style="margin-top: 14px">{{ ic("download", "s18") }}Installer maintenant</button>
+      <div class="faq">
+        <details><summary>{{ ic("help") }}Sur iPhone (Safari){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Ouvre le hub dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil » et « Ajouter ».</p></div></details>
+        <details><summary>{{ ic("help") }}Sur Android (Chrome){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Touche le bouton « Installer » ci-dessus. S'il n'apparaît pas : les trois points en haut à droite, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p></div></details>
+        <details><summary>{{ ic("help") }}Sur l'ordinateur (Chrome ou Edge){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Clique « Installer » ci-dessus, ou l'icône d'installation au bout de la barre d'adresse (un écran avec une flèche). Sinon : menu ⋮ → « Caster, enregistrer et partager » → « Installer la page en tant qu'application » (Chrome), ou menu … → « Applications » → « Installer ce site en tant qu'application » (Edge). Le hub s'ouvre alors dans sa propre fenêtre, avec son icône dans la barre des tâches.</p></div></details>
+      </div>
     </section>
     {% if v.admin %}
     <section class="carte reg-panneau" data-panneau="connexions" hidden>
