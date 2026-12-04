@@ -87,6 +87,16 @@ class Site:
             "categorie", "acces", "groupes", "chemins_publics", "type", "ordre")})
 
     @property
+    def ouverts(self) -> str:
+        """Les chemins ouverts sans connexion (lignes normales)."""
+        return "\n".join(l for l in self.chemins_publics.splitlines() if not l.startswith("!"))
+
+    @property
+    def proteges(self) -> str:
+        """Mode « seulement ces chemins » : les chemins protégés (lignes « !/admin »)."""
+        return "\n".join(l[1:] for l in self.chemins_publics.splitlines() if l.startswith("!"))
+
+    @property
     def liste_groupes(self) -> list[str]:
         return liste_groupes(self.groupes)
 
@@ -177,6 +187,19 @@ def lire_formulaire(form, domaine: str) -> Site:
                 s.erreurs["chemins_publics"] = "Un chemin par ligne, qui commence par « / » (ex. : /api/notify, ou /api/mcp$ pour ce chemin seul)."
                 break
             chemins.append(ligne)
+        if form.get("seulement_proteges") in (True, "1", "on", "true"):
+            proteges = []
+            for ligne in str(form.get("chemins_proteges") or "").splitlines():
+                ligne = ligne.strip().rstrip("/")
+                if not ligne:
+                    continue
+                if not re.fullmatch(r"/[A-Za-z0-9._~/-]+", ligne):
+                    s.erreurs["chemins_proteges"] = "Un chemin par ligne, qui commence par « / », lettres, chiffres, - _ . ~ seulement (ex. : /admin)."
+                    break
+                proteges.append("!" + ligne)
+            if not proteges and "chemins_proteges" not in s.erreurs:
+                s.erreurs["chemins_proteges"] = "Écris au moins un chemin à protéger (ex. : /admin), ou décoche l'option."
+            chemins += proteges
         s.chemins_publics = "\n".join(chemins)
     else:
         s.cible, s.chemins_publics, s.acces, s.groupes = "", "", "membres", ""
@@ -192,12 +215,47 @@ def skip_site(chemins_publics: str) -> str:
     return "\n".join(x for x in (regex_chemins(chemins_publics), SKIP_APPLI) if x)
 
 
+def regex_sauf(proteges: list[str]) -> str:
+    """Une regex qui ouvre TOUT sauf ces chemins (et ce qui est dessous).
+
+    Authentik lit ces regex en Go (RE2, sans « (?!…) ») : on construit donc le contraire à la main,
+    lettre par lettre. « /admin » → tout ce qui ne vaut pas /admin ni ne commence par /admin/.
+    """
+    arbre: dict = {}
+    for p in proteges:
+        n = arbre
+        for c in p:
+            n = n.setdefault(c, {})
+        n[""] = {}            # fin d'un chemin protégé
+
+    def classe(lettres) -> str:
+        return "".join("\\" + c if c in "\\]^-[" else c for c in sorted(lettres))
+
+    def sauf(n: dict) -> str:
+        fin = "" in n
+        enfants = {c: e for c, e in n.items() if c}
+        interdits = set(enfants) | ({"/"} if fin else set())
+        alts = [] if fin else ["$"]
+        alts.append(f"[^{classe(interdits)}].*$" if interdits else ".+$")
+        for c, e in sorted(enfants.items()):
+            if fin and c == "/":
+                continue      # sous un chemin protégé : protégé aussi
+            alts.append(re.escape(c) + "(?:" + sauf(e) + ")")
+        return "|".join(alts)
+
+    return "^(?:" + sauf(arbre) + ")"
+
+
 def regex_chemins(chemins_publics: str) -> str:
     """« /api/notify » → « ^/api/notify(/.*)?$ » (le chemin et tout ce qui est dessous).
 
     « /api/mcp$ » → « ^/api/mcp$ » (ce chemin seulement).
+    « !/admin » (mode « seulement ces chemins ») → tout le reste est ouvert.
     """
     lignes = []
+    proteges = [l.strip()[1:] for l in (chemins_publics or "").splitlines() if l.strip().startswith("!")]
+    if proteges:
+        return regex_sauf(proteges)
     for ch in (chemins_publics or "").splitlines():
         ch = ch.strip()
         exact = ch.endswith("$")
