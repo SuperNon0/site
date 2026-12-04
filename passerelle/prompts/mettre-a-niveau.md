@@ -9,7 +9,7 @@ RÉFÉRENCES, dans le dépôt GitHub SuperNon0/site, branche main. Si tu n'as pa
 - passerelle/docs/brancher-un-projet.md et passerelle/docs/migrer-un-site.md : à lire en entier avant de commencer.
 - passerelle/docs/mcp-oauth.md : à lire en entier si le site a un MCP.
 - passerelle/hub/hub/static/kit/ : passerelle_auth.py, passerelle-auth.ts, exemple_comptes.py, CLAUDE-passerelle.md, verifier-site.sh.
-- passerelle/hub/hub/static/encre/ : le kit de design complet à jour, version 1.2 (LISEZMOI.md, demo.html, modele.html, polices.css, polices/, encre.css, encre.js, icones.svg, tailwind/). L'ancien kit 1.0 du dépôt Biblioth-que-de-filme est périmé : ne l'utilise plus.
+- passerelle/hub/hub/static/encre/ : le kit de design complet à jour, version 1.3 (LISEZMOI.md, demo.html, modele.html, polices.css, polices/, encre.css, encre.js, icones.svg, tailwind/). L'ancien kit 1.0 du dépôt Biblioth-que-de-filme est périmé : ne l'utilise plus.
 - passerelle/hub/hub/templates/ (_head.html, _base.html, reglages.html) et passerelle/hub/hub/static/hub.css : un site qui applique déjà tout ça, à prendre comme modèle.
 
 ÉTAPE 0 : FAIS L'ÉTAT DES LIEUX AVANT DE TOUCHER À QUOI QUE CE SOIT
@@ -17,7 +17,7 @@ Liste-moi dans la pull request : comment le site connecte les gens aujourd'hui (
 
 DESIGN (seulement l'apparence : aucune fonctionnalité ni donnée ne change)
 1. Remplace (ou crée) le dossier design-encre/ par le contenu de passerelle/hub/hub/static/encre/, sans le modifier. Si un ancien design-encre/ existe, compare et garde seulement ce que le site a ajouté dans sa propre feuille. Lis design-encre/LISEZMOI.md en entier (surtout les sections 2, 6 bis, 7, 10 et 11), puis regarde demo.html et modele.html. Pour un site Next.js + Tailwind, suis la partie « Next.js + Tailwind » de la section 10.
-2. Le style « Verre » n'existe plus (section 6 bis du LISEZMOI) : si le site l'a, retire verre.css, data-style et data-style-defaut, le choix « Style » de Réglages → Apparence et toutes les règles :root[data-style="verre"]. Le script du <head> pose accent et thème avant l'affichage, et toujours data-theme, même en automatique (copie celui de _head.html, clé localStorage « encre-apparence ») ; data-accent-defaut sur <html> ; Réglages → Apparence garde l'accent et le thème. Aucun thème vert : jamais vert par défaut (lavande par défaut), et retire tout ancien thème ou mode vert propre au site.
+2. Plus aucun effet verre (section 6 bis du LISEZMOI) : aucun backdrop-filter ni fond transparent sur les barres, feuilles et messages. Si le site a le style « Verre », retire verre.css, data-style et data-style-defaut, le choix « Style » de Réglages → Apparence et toutes les règles :root[data-style="verre"]. Le script du <head> pose accent et thème avant l'affichage, et toujours data-theme, même en automatique (copie celui de _head.html, clé localStorage « encre-apparence ») ; data-accent-defaut sur <html> ; Réglages → Apparence garde l'accent et le thème. Aucun thème vert : jamais vert par défaut (lavande par défaut), et retire tout ancien thème ou mode vert propre au site.
 3. Ordre dans le <head> : script d'apparence, polices.css, encre.css, la feuille propre au site, encre.js en defer.
 4. Applique le design à toutes les pages comme _base.html : menu de gauche sur ordinateur, barre d'onglets flottante (.tabbar) sur téléphone, feuille « Plus », recherche rapide. Coche la liste de la section 11 du LISEZMOI. Toutes les couleurs par les jetons de :root (n'en invente aucune), jamais d'alert(), confirm() ou prompt() du navigateur.
 

@@ -1,15 +1,16 @@
 # Design « encre » — le dossier
 
 Le style de cinéthèque (version 29), rangé dans un dossier pour le réutiliser
-sur n'importe quel site. Version du dossier : **1.2** (3 décembre 2026) : la 1.1
-sans le style « Verre », retiré à la demande de Noë (voir la section 6 bis).
+sur n'importe quel site. Version du dossier : **1.3** (4 décembre 2026) : plus aucun effet verre, ni le
+style « Verre » (retiré en 1.2) ni le flou des barres (retiré en 1.3), à la
+demande de Noë (voir la section 6 bis).
 
 **En deux phrases.** « encre » n'est pas un thème tout fait trouvé sur
 internet : c'est le style fait sur mesure pour cinéthèque pendant la refonte, à
 partir de tes réponses (le nom vient du fond couleur d'encre). Ce dossier en
 garde tout ce qui n'est pas propre aux films, pour que n'importe quel site, le
 tien ou celui qu'un Claude construit pour toi, prenne exactement le même look,
-avec la barre de navigation flottante en verre flouté.
+avec la barre de navigation flottante.
 
 ## Sommaire
 
@@ -19,7 +20,7 @@ avec la barre de navigation flottante en verre flouté.
 4. [Les polices et les tailles](#4-les-polices-et-les-tailles)
 5. [Formes, espaces, ombres, mouvements](#5-formes-espaces-ombres-mouvements)
 6. [La barre de navigation flottante](#6-la-barre-de-navigation-flottante)
-   - [6 bis. Le style « Verre » : retiré en 1.2](#6-bis-le-style--verre--retiré-en-12)
+   - [6 bis. Plus d'effet verre](#6-bis-plus-deffet-verre--style--verre--retiré-en-12-flou-retiré-en-13)
 7. [Les briques](#7-les-briques)
 8. [Le comportement (encre.js)](#8-le-comportement-encrejs)
 9. [Tous les écrans](#9-tous-les-écrans)
@@ -74,9 +75,8 @@ les respecte tous.
 
 ### La navigation
 
-8. **Barre de navigation flottante en verre flouté** en bas, sur téléphone et
-   tablette : elle ne touche pas les bords, le contenu défile dessous, adouci
-   par le flou. 3 ou 4 onglets + « Plus » (5 cases au maximum).
+8. **Barre de navigation flottante** en bas, sur téléphone et
+   tablette : elle ne touche pas les bords, fond plein, aucun flou. 3 ou 4 onglets + « Plus » (5 cases au maximum).
 9. Elle **se cache** quand une feuille, un menu ou la sélection multiple est
    ouvert, et revient à la fermeture.
 10. **Sur ordinateur** (1000 px et plus), un **menu à gauche** remplace la
@@ -166,7 +166,7 @@ En automatique, il pose quand même `data-theme` d'après l'appareil (avec
 | `--text` | texte | `#e7ebf3` | `#1b1d22` |
 | `--soft` | texte secondaire | `#aab3c5` | `#454a55` |
 | `--muted` | texte discret | `#8a94aa` | `#666b77` |
-| `--glass` | verre des barres flottantes | `rgba(24, 28, 40, .74)` | `rgba(255, 255, 255, .8)` |
+| `--glass` | fond des barres flottantes (plein) | `var(--pop)` | `var(--pop)` |
 | `--scrim` | voile derrière les feuilles | `rgba(3, 5, 9, .62)` | `rgba(20, 18, 12, .42)` |
 
 Le clair n'est pas l'inverse du sombre : c'est un papier chaud (crème),
@@ -258,9 +258,8 @@ ce seul jeton agrandit ou réduit tous les titres d'un coup.
 ## 6. La barre de navigation flottante
 
 La pièce que tu aimes beaucoup. Elle flotte à 14 px au-dessus du bas de
-l'écran et à 12 px des côtés, avec des coins de 26 px. Son fond est à moitié
-transparent et **floute ce qui passe dessous** : en faisant défiler, les images
-et les cartes glissent derrière elle, adoucies.
+l'écran et à 12 px des côtés, avec des coins de 26 px. Son fond est **plein**
+(`--glass`, égal à `--pop`) : aucun flou ni transparence, plus d'effet verre.
 
 Le HTML :
 
@@ -292,11 +291,9 @@ La recette de l'effet (déjà dans `encre.css`, montrée ici pour comprendre) :
   right: max(12px, env(safe-area-inset-right, 0px));
   bottom: calc(14px + env(safe-area-inset-bottom, 0px)); /* au-dessus de la barre de l'iPhone */
   height: var(--tab-h);                                  /* 62 px */
-  background: var(--glass);                              /* fond à moitié transparent */
+  background: var(--glass);                              /* fond plein (= --pop) */
   border: 1px solid var(--line2); border-radius: 26px;
-  box-shadow: var(--sh-tab);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5);     /* le flou (Safari) */
-  backdrop-filter: blur(16px) saturate(1.5);             /* le flou */
+  box-shadow: var(--sh-tab);                             /* pas de backdrop-filter : aucun flou */
 }
 .tab.on { color: var(--accent); }                        /* onglet actif */
 .tab.on .ti { background: var(--acc-dim); }              /* + pilule teintée derrière l'icône */
@@ -315,20 +312,21 @@ Ce qui va avec :
 - **Onglet actif** : `encre.js` met `class="on"` sur l'onglet de la page en
   cours (d'après l'adresse `#page`, ou `<body data-page="…">`). « Plus »
   s'allume pour une page qui n'a pas d'onglet à elle.
-- **La barre du haut** (`.top`, téléphone et tablette) est en verre elle aussi
-  (flou 14 px) et prend un trait fin dès qu'on fait défiler.
+- **La barre du haut** (`.top`, téléphone et tablette) a le fond de la page
+  et prend un trait fin dès qu'on fait défiler.
 - **Les messages** se posent juste au-dessus de la barre ; la **barre d'actions**
-  de la sélection (`.barre-act`) prend sa place, en verre elle aussi.
-- **Régler le flou** : plus de pixels dans `blur(16px)` = plus flou ; l'opacité
-  de `--glass` (0,74 en sombre, 0,8 en clair) : plus bas = plus transparent.
+  de la sélection (`.barre-act`) prend sa place, avec le même fond plein.
+- **Pas de flou** : n'ajoute jamais de `backdrop-filter` ni de fond transparent
+  sur une barre, une feuille ou un message (Noë ne veut plus d'effet verre).
 
 ---
 
-## 6 bis. Le style « Verre » : retiré en 1.2
+## 6 bis. Plus d'effet verre : style « Verre » retiré en 1.2, flou retiré en 1.3
 
 Noë ne veut plus du style « Verre » (verre dépoli, reflets, pastilles rondes),
-ni comme choix ni par défaut : il n'y a plus qu'un style, Encre. La barre de
-navigation flottante en verre flouté (section 6) fait partie d'Encre : elle reste.
+ni comme choix ni par défaut : il n'y a plus qu'un style, Encre. Depuis la 1.3,
+plus aucun flou non plus : barres, messages et barre d'actions ont un fond plein.
+Retire tout `backdrop-filter` et tout fond semi-transparent de ces éléments.
 
 Pour un site qui avait le style Verre (kit 1.1), retire :
 
@@ -374,7 +372,7 @@ montre toutes, avec leur HTML.
 | Recherche rapide | `side-search` (bouton du menu de gauche) ; `palette`, `pal-g`, `pal-it` | faite par `encre.js` |
 | Feuilles, menus | `voile`, `feuille` (`feuille-t`, `feuille-c`), `pop` > `mi`, `q-tuiles` > `qt`, `q-ext` | faits par `encre.js` |
 | Messages | `toasts` > `toast` (`err`) | faits par `encre.js` |
-| Sélection | `barre-act sel` | en verre |
+| Sélection | `barre-act sel` | fond plein |
 | Bulle | `q` (le bouton « ? »), `bulle` | |
 | Mise en page | `app`, `side`, `main`, `top`, `pages`, `page` (+ `on`), `tabbar`, `pied` | |
 | Icônes | `<svg class="i s18"><use href="#i-nom"/></svg>` ; tailles `s16`, `s18`, `s22` ; couleurs `acc`, `muted` | |
@@ -609,7 +607,7 @@ Copie `modele.html` et les fichiers à côté, puis remplace les pages.
 ## 11. Vérifier que c'est réussi
 
 - [ ] Sur téléphone, la barre flotte en bas, détachée des bords, et le contenu
-      passe dessous, flouté.
+      passe dessous ; son fond est plein, sans flou.
 - [ ] Elle disparaît quand une feuille ou un menu s'ouvre, et revient ensuite.
 - [ ] Le bouton retour du téléphone referme la feuille sans quitter la page.
 - [ ] Sur ordinateur, le menu de gauche remplace les deux barres.
@@ -620,7 +618,7 @@ Copie `modele.html` et les fichiers à côté, puis remplace les pages.
 - [ ] Aucune couleur écrite en dur en dehors des jetons de `encre.css`.
 - [ ] Le zoom marche, et toucher un champ ne zoome pas tout seul.
 - [ ] Les textes restent lisibles en clair comme en sombre.
-- [ ] Plus de style Verre : ni `verre.css`, ni `data-style`, ni choix « Style » dans Réglages.
+- [ ] Plus d'effet verre : ni `verre.css`, ni `data-style`, ni choix « Style » dans Réglages, ni `backdrop-filter`.
 - [ ] Aucune erreur dans la console du navigateur.
 
 ---
@@ -634,7 +632,7 @@ projet du site (par exemple dans un dossier `design-encre/` du dépôt) avec :
 > `design-encre/` : lis d'abord `LISEZMOI.md`, puis regarde `demo.html` et
 > `modele.html`. Garde toutes les fonctions du site telles quelles, ne change
 > que l'apparence et la navigation. Je veux la barre de navigation flottante en
-> verre flouté en bas sur téléphone, le menu à gauche sur ordinateur, le choix
+> en bas sur téléphone (fond plein, sans flou), le menu à gauche sur ordinateur, le choix
 > de la couleur (lavande par défaut) et le thème
 > automatique dans Réglages → Apparence. Respecte les règles de la section 2, coche la liste de la
 > section 11, et montre-moi des captures téléphone et ordinateur avant de

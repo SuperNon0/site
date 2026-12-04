@@ -74,7 +74,7 @@ Ensuite, pour mettre à jour : dans le hub, **Réglages → Mise à jour** (nouv
 | `hub/` | l'application Flask du hub |
 | `hub/hub/configurer.py` | configuration d'Authentik par son API (relançable sans risque) |
 | `hub/hub/static/kit/` | **le kit des projets** : `passerelle_auth.py`, `passerelle-auth.ts`, `exemple_comptes.py`, `verifier-site.sh`, `CLAUDE-passerelle.md` |
-| `hub/hub/static/encre/` | **le design Encre 1.2** complet : `LISEZMOI.md`, `demo.html`, `modele.html`, `encre.css`, `encre.js`, `icones.svg`, polices, Tailwind |
+| `hub/hub/static/encre/` | **le design Encre 1.3** complet : `LISEZMOI.md`, `demo.html`, `modele.html`, `encre.css`, `encre.js`, `icones.svg`, polices, Tailwind |
 | `docs/` | le guide d'installation et les documents ci-dessus |
 | `prompts/` | les deux prompts à copier dans Claude Code |
 
