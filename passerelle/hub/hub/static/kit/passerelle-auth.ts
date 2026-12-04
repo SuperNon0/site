@@ -54,9 +54,18 @@ function egal(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/** PASSERELLE_CLE du .env, nettoyée : guillemets, espaces et un « PASSERELLE_CLE= » collé deux fois
+ *  (la ligne copiée depuis le hub, collée après « PASSERELLE_CLE= ») sont retirés. */
+function clePasserelle(): string {
+  const net = (v: string) => v.trim().replace(/^["']+|["']+$/g, "").trim();
+  let cle = net(process.env.PASSERELLE_CLE ?? "");
+  while (cle.startsWith("PASSERELLE_CLE=")) cle = net(cle.slice("PASSERELLE_CLE=".length));
+  return cle;
+}
+
 /** La personne connectée par Authentik, ou null (requête anonyme, directe ou forgée). */
 export function lireUtilisateur(entetes: Entetes): Utilisateur | null {
-  const cle = (process.env.PASSERELLE_CLE ?? "").trim();
+  const cle = clePasserelle();
   const groupeAdmins = process.env.PASSERELLE_GROUPE_ADMINS ?? "authentik Admins";
   if (!cle) {
     const dev = (process.env.PASSERELLE_DEV_EMAIL ?? "").trim();
@@ -156,7 +165,7 @@ export function baseSite(entetes: Entetes): string {
 }
 
 function cleOauth(base: string): Buffer {
-  const secret = (process.env.PASSERELLE_MCP_SECRET ?? "").trim() || (process.env.PASSERELLE_CLE ?? "").trim();
+  const secret = (process.env.PASSERELLE_MCP_SECRET ?? "").trim() || clePasserelle();
   if (secret.length < 32) throw new Error("PASSERELLE_CLE (ou PASSERELLE_MCP_SECRET, 32 caractères ou plus) manque dans le .env du site.");
   // L'adresse du site entre dans la clé : un jeton d'un site ne vaut rien sur un autre.
   return createHmac("sha256", secret).update(`mcp-oauth-v1|${base}`).digest();

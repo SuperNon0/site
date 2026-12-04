@@ -113,10 +113,19 @@ def _jetons() -> dict[str, str]:
     return out
 
 
+def _cle_passerelle() -> str:
+    """PASSERELLE_CLE du .env, nettoyée : guillemets, espaces et un « PASSERELLE_CLE= » collé
+    deux fois (la ligne copiée depuis le hub, collée après « PASSERELLE_CLE= ») sont retirés."""
+    cle = os.environ.get("PASSERELLE_CLE", "").strip().strip("\"'").strip()
+    while cle.startswith("PASSERELLE_CLE="):
+        cle = cle[len("PASSERELLE_CLE="):].strip().strip("\"'").strip()
+    return cle
+
+
 # ------------------------------------------------------------------ 1. personnes
 def lire_utilisateur(entetes: Mapping) -> Utilisateur | None:
     """La personne connectée par Authentik, ou None (requête anonyme, directe ou forgée)."""
-    cle = os.environ.get("PASSERELLE_CLE", "").strip()
+    cle = _cle_passerelle()
     if not cle:
         dev = os.environ.get("PASSERELLE_DEV_EMAIL", "").strip()
         if dev:
@@ -250,7 +259,7 @@ def _deb64(s: str) -> bytes:
 
 
 def _cle_oauth(base: str) -> bytes:
-    secret = os.environ.get("PASSERELLE_MCP_SECRET", "").strip() or os.environ.get("PASSERELLE_CLE", "").strip()
+    secret = os.environ.get("PASSERELLE_MCP_SECRET", "").strip() or _cle_passerelle()
     if len(secret) < 32:
         raise RuntimeError("PASSERELLE_CLE (ou PASSERELLE_MCP_SECRET, 32 caractères ou plus) manque dans le .env du site.")
     # L'adresse du site entre dans la clé : un jeton d'un site ne vaut rien sur un autre.

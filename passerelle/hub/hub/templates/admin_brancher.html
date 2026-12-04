@@ -10,7 +10,7 @@
 
   <section class="carte hub-bloc">
     <h2 class="sec-t">{{ ic("key", "s22 acc") }}La clé de la passerelle</h2>
-    <p class="hub-aide">Authentik l'ajoute à chaque visite d'une personne connectée (en-tête <code>X-Passerelle-Cle</code>). Le site s'en sert pour savoir que les en-têtes <code>X-Authentik-*</code> sont vrais. À mettre dans le <code>.env</code> de chaque site, jamais dans le code.</p>
+    <p class="hub-aide">Authentik l'ajoute à chaque visite d'une personne connectée (en-tête <code>X-Passerelle-Cle</code>). Le site s'en sert pour savoir que les en-têtes <code>X-Authentik-*</code> sont vrais. À mettre dans le <code>.env</code> de chaque site, jamais dans le code. <b>Copier</b> donne la ligne entière : elle <b>remplace</b> la ligne <code>PASSERELLE_CLE=…</code> du <code>.env</code> (ne la colle pas après <code>PASSERELLE_CLE=</code>).</p>
     {% if cfg.PASSERELLE_CLE %}
     <div class="copie hub-cle"><code id="cle-texte" data-cache="PASSERELLE_CLE={{ '•' * 24 }}">PASSERELLE_CLE={{ '•' * 24 }}</code>
       <button type="button" class="btn sm gh" id="cle-voir" data-cle="PASSERELLE_CLE={{ cfg.PASSERELLE_CLE }}">{{ ic("eye", "s16") }}Voir</button>
