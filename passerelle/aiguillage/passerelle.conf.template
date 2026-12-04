@@ -1,0 +1,48 @@
+# Aiguillage : entre le tunnel Cloudflare et Authentik.
+#
+# Pourquoi : les pages de connexion d'Authentik (/if/…, /flows/…, /source/…) doivent
+# toujours s'ouvrir sur ${AUTH_HOTE}. Sinon, quand on arrive par un autre sous-domaine
+# (site pas encore créé dans le hub, faute de frappe, ancien lien…), Authentik affiche
+# sa connexion sur ce sous-domaine, et Google refuse : « redirect_uri_mismatch »
+# (Google ne connaît que https://${AUTH_HOTE}/source/oauth/callback/google/).
+# Ici, ces adresses sont renvoyées vers ${AUTH_HOTE}. Tout le reste passe tel quel.
+# « authentik-server » et pas « server » : sur le réseau du tunnel, « server » c'est l'aiguillage lui-même.
+
+map $http_upgrade $connexion_upgrade {
+    default upgrade;
+    ''      '';
+}
+
+map $http_x_forwarded_proto $proto_origine {
+    default $http_x_forwarded_proto;
+    ''      https;
+}
+
+server {
+    listen 9000;
+    server_name _;
+
+    client_max_body_size 0;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_read_timeout 1h;
+    proxy_send_timeout 1h;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $proto_origine;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connexion_upgrade;
+
+    location ~ ^/(if|flows|source)/ {
+        if ($host != "${AUTH_HOTE}") {
+            return 302 https://${AUTH_HOTE}$request_uri;
+        }
+        proxy_pass http://authentik-server:9000;
+    }
+
+    location / {
+        proxy_pass http://authentik-server:9000;
+    }
+}

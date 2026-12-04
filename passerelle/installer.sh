@@ -120,7 +120,7 @@ vert "  ✓ data/ prêt (sauvegarde ce dossier + .env)"
 
 # ------------------------------------------------------------------ démarrage
 etape "Démarrage (le premier téléchargement prend quelques minutes)"
-docker compose pull --quiet postgresql server worker cloudflared
+docker compose pull --quiet postgresql server worker aiguillage cloudflared
 docker compose build --quiet hub
 docker compose up -d
 
