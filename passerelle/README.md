@@ -11,9 +11,12 @@ Cloudflare. Les sites restent dans leurs LXC, inchangés : seul le pare-feu
 Proxmox change (seule la passerelle entre).
 
 ```
-Internet → Cloudflare → tunnel → cloudflared → Authentik (server:9000) ─┬→ hub (super-nono.cc)
-                                                                       └→ chaque site (IP:port de son LXC)
+Internet → Cloudflare → tunnel → cloudflared → aiguillage → Authentik (server:9000) ─┬→ hub (super-nono.cc)
+                                                                                    └→ chaque site (IP:port de son LXC)
 ```
+
+L'aiguillage (`aiguillage/`, un petit nginx) renvoie toute page de connexion d'Authentik vers
+`auth.super-nono.cc`, quel que soit le sous-domaine : une seule adresse de retour pour Google.
 
 ---
 
@@ -65,7 +68,8 @@ Ensuite, pour mettre à jour : dans le hub, **Réglages → Mise à jour** (nouv
 
 | Chemin | Rôle |
 |---|---|
-| `compose.yml` | Postgres, Authentik 2026.8 (server + worker), hub, cloudflared |
+| `compose.yml` | Postgres, Authentik 2026.8 (server + worker), hub, aiguillage (nginx), cloudflared |
+| `aiguillage/` | règle nginx : les pages de connexion toujours sur `auth.` (une seule adresse de retour Google) |
 | `.env.example` | tous les réglages, commentés |
 | `proxmox.sh` | à lancer sur le node Proxmox : crée le LXC puis lance `installer.sh` dedans |
 | `installer.sh` | pose les questions (domaine, jeton du tunnel, Google, Brevo, BotPanel), écrit `.env`, installe Docker, démarre et configure Authentik ; `--reglages` pour changer une réponse |

@@ -15,7 +15,7 @@ docker compose exec -T postgresql pg_dump -U authentik authentik | gzip > "data/
 ls -1t data/sauvegardes/*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
 
 echo "→ Images et hub"
-docker compose pull --quiet postgresql server worker cloudflared
+docker compose pull --quiet postgresql server worker aiguillage cloudflared
 docker compose build --quiet hub
 docker compose up -d --remove-orphans
 

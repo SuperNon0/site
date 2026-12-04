@@ -1,7 +1,11 @@
 # Passerelle : tout ce qui tourne dans le LXC « passerelle ».
 #
-#   Internet ─ Cloudflare ─ tunnel ─ cloudflared ─ Authentik (server:9000) ─┬─ hub (le domaine principal)
-#                                                                           └─ chaque site (IP:port de son LXC)
+#   Internet ─ Cloudflare ─ tunnel ─ cloudflared ─ aiguillage ─ Authentik (server:9000) ─┬─ hub (le domaine principal)
+#                                                                                        └─ chaque site (IP:port de son LXC)
+#
+# L'aiguillage (nginx) renvoie toute page de connexion vers auth.<domaine> (voir aiguillage/).
+# cloudflared est seul sur le réseau « entree », où « server » désigne l'aiguillage :
+# la route du tunnel reste http://server:9000, rien à changer chez Cloudflare.
 #
 # Aucun port n'est ouvert vers l'extérieur : tout entre par le tunnel Cloudflare.
 # Le hub n'est joignable QUE par Authentik (il fait confiance aux en-têtes qu'Authentik ajoute).
@@ -62,6 +66,10 @@ services:
     volumes:
       - ./data/authentik:/data
       - ./authentik/templates:/templates
+    networks:
+      default:
+        aliases:
+          - authentik-server   # nom sans ambiguïté pour l'aiguillage
 
   worker:
     <<: *authentik
@@ -86,6 +94,21 @@ services:
       - ./data/hub:/data
     # Pas de « ports: » ici, exprès : seul Authentik parle au hub.
 
+  aiguillage:
+    image: docker.io/library/nginx:${NGINX_TAG:-1.29-alpine}
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      AUTH_HOTE: ${AUTH_HOTE:-auth.${DOMAINE:?DOMAINE manque dans .env}}
+    volumes:
+      - ./aiguillage/passerelle.conf.template:/etc/nginx/templates/default.conf.template:ro
+    networks:
+      default: {}
+      entree:
+        aliases:
+          - server
+
   cloudflared:
     image: docker.io/cloudflare/cloudflared:${CLOUDFLARED_TAG:-2026.11.1}
     restart: unless-stopped
@@ -93,4 +116,9 @@ services:
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?CLOUDFLARE_TUNNEL_TOKEN manque dans .env}
     depends_on:
-      - server
+      - aiguillage
+    networks:
+      - entree
+
+networks:
+  entree: {}
