@@ -234,11 +234,10 @@
 .pf-c-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .pf-c-button.pf-m-small { min-height: 36px; line-height: 34px !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 14px; padding-right: 14px; font-size: 13.5px !important; }
 .pf-c-page { background: transparent !important; }
-.pf-c-page__main .pf-c-page__header { background: transparent !important; border: 0 !important; backdrop-filter: none !important; }
+.pf-c-page__main .pf-c-page__header { background: transparent !important; border: 0 !important; }
 header.pf-c-page__header {
-  background: color-mix(in srgb, var(--e-bg) 86%, transparent) !important;
+  background: var(--e-bg) !important;
   border-bottom: 1px solid var(--e-line);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
 .background-wrapper, .background-default-slant { background: radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--e-accent) 16%, transparent), transparent 70%), var(--e-bg) !important; }
 .pf-c-page__header-brand-link { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }

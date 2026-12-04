@@ -24,10 +24,10 @@
   /* États : réussi, en cours, danger, attention (+ encre lisible dessus). */
   --ok: #4fc0ad; --ok-ink: #04130f; --prog: #8f9cf0; --prog-ink: #0b0d24;
   --danger: #ef7d6b; --warn: #efb36b;
-  /* Voile derrière les feuilles, verre des barres flottantes. */
-  --scrim: rgba(3, 5, 9, .62); --glass: rgba(24, 28, 40, .74);
+  /* Voile derrière les feuilles, fond plein des barres flottantes (plus d'effet verre depuis la 1.3). */
+  --scrim: rgba(3, 5, 9, .62); --glass: var(--pop);
   /* Sur une image (mêmes valeurs dans les deux thèmes : l'image reste sombre). */
-  --on-img: #ffffff; --verre-img: rgba(10, 12, 16, .5); --img-trait2: rgba(255, 255, 255, .14);
+  --on-img: #ffffff; --verre-img: rgba(10, 12, 16, .72); --img-trait2: rgba(255, 255, 255, .14);
   --img-bg: #1a2130; --blanc: #ffffff;
   /* Ombres. */
   --shadow: 0 18px 50px rgba(0, 0, 0, .45); --shadow-s: 0 8px 24px rgba(0, 0, 0, .35);
@@ -67,7 +67,7 @@
     --text: #1b1d22; --soft: #454a55; --muted: #666b77;
     --ok: #17725f; --ok-ink: #ffffff; --prog: #5159c9; --prog-ink: #ffffff;
     --danger: #bf3f2c; --warn: #94560a;
-    --scrim: rgba(20, 18, 12, .42); --glass: rgba(255, 255, 255, .8);
+    --scrim: rgba(20, 18, 12, .42); --glass: var(--pop);
     --img-bg: #e4dfd3; --shadow: 0 18px 50px rgba(40, 34, 20, .16);
     --shadow-s: 0 8px 24px rgba(40, 34, 20, .12);
     --accent: var(--acc-l); --ink: var(--ink-l);
@@ -83,7 +83,7 @@
   --text: #1b1d22; --soft: #454a55; --muted: #666b77;
   --ok: #17725f; --ok-ink: #ffffff; --prog: #5159c9; --prog-ink: #ffffff;
   --danger: #bf3f2c; --warn: #94560a;
-  --scrim: rgba(20, 18, 12, .42); --glass: rgba(255, 255, 255, .8);
+  --scrim: rgba(20, 18, 12, .42); --glass: var(--pop);
   --img-bg: #e4dfd3; --shadow: 0 18px 50px rgba(40, 34, 20, .16);
   --shadow-s: 0 8px 24px rgba(40, 34, 20, .12);
   --accent: var(--acc-l); --ink: var(--ink-l);
@@ -189,7 +189,7 @@ svg.i.s24 { width: 24px; height: 24px; }
 }
 .ib:hover { color: var(--text); }
 .ib:active { transform: scale(.94); }
-.ib.verre { background: var(--verre-img); border-color: var(--img-trait2); color: var(--on-img); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.ib.verre { background: var(--verre-img); border-color: var(--img-trait2); color: var(--on-img); }
 .ib.on { color: var(--accent); }
 .lien { color: var(--accent); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
 .lien:hover { text-decoration: underline; }
@@ -274,7 +274,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .top {
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px;
   padding: calc(8px + env(safe-area-inset-top, 0px)) max(var(--pad), env(safe-area-inset-right, 0px)) 8px max(var(--pad), env(safe-area-inset-left, 0px));
-  background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  background: var(--bg);
   border-bottom: 1px solid transparent; transition: border-color .2s;
 }
 .top.ombre { border-bottom-color: var(--line); }
@@ -353,12 +353,11 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .side-listes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .side-listes .vide-l { font-size: 12.5px; color: var(--muted); padding: 4px 10px; }
 
-/* -------------------------- barre d'onglets flottante en verre (téléphone) */
+/* -------------------------- barre d'onglets flottante (téléphone) */
 .tabbar {
   position: fixed; z-index: 40; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
   bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: var(--tab-h); display: flex; align-items: stretch;
   background: var(--glass); border: 1px solid var(--line2); border-radius: 26px; box-shadow: var(--sh-tab);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
   transition: transform .3s var(--ease), opacity .3s;
 }
 @media (min-width: 640px) { .tabbar { left: 50%; right: auto; width: 520px; transform: translateX(-50%); } }
@@ -389,7 +388,6 @@ body.mode-sel .tabbar { transform: translateY(150%); opacity: 0; pointer-events:
 
 /* --------------------------------------- feuilles du bas, fenêtres, tuiles */
 .voile { position: fixed; inset: 0; z-index: 70; background: var(--scrim); animation: fondu .2s var(--ease); }
-.voile.flou { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .feuille {
   position: fixed; z-index: 71; left: 0; right: 0; bottom: 0; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
   background: var(--pop); border-radius: 24px 24px 0 0; border-top: 1px solid var(--line2);
@@ -476,11 +474,10 @@ body.overlay-ouvert .toasts, body.mode-sel .toasts { bottom: calc(96px + env(saf
 .feuille-t .tt { min-width: 0; overflow-wrap: anywhere; }
 
 /* ----------------------------------------------- barre d'actions flottante */
-/* Barre d'actions flottante, en verre : sélection multiple (B4), actions d'une fiche (F2). */
+/* Barre d'actions flottante : sélection multiple (B4), actions d'une fiche (F2). */
 .barre-act {
   position: fixed; z-index: 45; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 20px; background: var(--glass); border: 1px solid var(--line2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); box-shadow: var(--shadow); animation: toast-in .25s var(--ease);
+  display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 20px; background: var(--glass); border: 1px solid var(--line2); box-shadow: var(--shadow); animation: toast-in .25s var(--ease);
 }
 .barre-act .btn { height: 46px; }
 .barre-act .btn.croit { flex: 1; min-width: 0; }

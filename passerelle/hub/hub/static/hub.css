@@ -98,7 +98,7 @@
 .hub-icone:hover { color: var(--text); border-color: var(--line2); }
 .hub-icone.on { background: var(--acc-dim); color: var(--accent); border-color: var(--acc-line); }
 
-.hub-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-bottom, 0px)); z-index: 5; padding: 10px; margin: 0 -10px; border-radius: var(--r-lg); background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+.hub-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-bottom, 0px)); z-index: 5; padding: 10px; margin: 0 -10px; border-radius: var(--r-lg); background: var(--glass); }
 .hub-actions .esp { flex: 1; }
 @media (min-width: 1000px) { .hub-actions { bottom: 14px; } }
 @media (max-width: 420px) { .hub-actions .btn.gh { display: none; } }
