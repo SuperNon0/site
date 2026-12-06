@@ -5,10 +5,13 @@
   <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
   <meta name="robots" content="noindex, nofollow">
   <script>
-    /* Avant l'affichage : accent et thème gardés sur cet appareil (rien ne clignote). */
+    /* Avant l'affichage : accent et thème choisis (rien ne clignote). Le plus récent
+       entre cet appareil et le cookie partagé par tous les sites du domaine (Encre 1.4). */
     try {
-      var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}"), h = document.documentElement;
-      if (p.accent) h.dataset.accent = p.accent;
+      var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}") || {}, h = document.documentElement,
+          m = document.cookie.match(/(?:^|;\s*)encre-apparence=([^;]*)/);
+      if (m) { var c = JSON.parse(decodeURIComponent(m[1])) || {}; if ((c.t || 0) >= (p.t || 0)) p = c; }
+      if (p.accent) h.dataset.accent = p.accent === "menthe" ? "rose" : p.accent;
       if (p.theme === "sombre") h.dataset.theme = "dark";
       else if (p.theme === "clair") h.dataset.theme = "light";
       else { h.dataset.theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; h.dataset.encreAuto = ""; }

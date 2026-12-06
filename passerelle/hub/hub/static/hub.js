@@ -440,6 +440,27 @@
     $("#jeton-copier-entete").addEventListener("click", (e) => Encre.copier($("#jeton-entete").textContent, e.currentTarget));
   }
 
+  /* ------------------------------------------------- apparence sur le compte */
+  /* Encre 1.4 : le choix (couleur, thème) est partagé par tous les sites grâce
+     au cookie du domaine. Le hub le garde en plus sur le compte : un nouvel
+     appareil retrouve les couleurs, et un choix fait sur un site remonte ici. */
+  async function apparenceCompte() {
+    const A = Encre.apparence;
+    if (!A || !A.prefs || document.body.dataset.compte !== "1") return;
+    let envoye = 0;
+    const envoyer = async (p) => {
+      if (!p.t || p.t <= envoye) return;
+      envoye = p.t;
+      try { await api("PUT", "/api/apparence", { accent: p.accent, theme: p.theme, t: p.t }); } catch (e) { /* l'appareil garde le choix */ }
+    };
+    document.addEventListener("encre:apparence", (e) => envoyer(e.detail));
+    try {
+      const compte = (await api("GET", "/api/apparence")).apparence;
+      if (compte && (compte.t || 0) > (A.prefs.t || 0)) { envoye = compte.t; A.recevoir(compte); }
+      else if ((A.prefs.t || 0) > ((compte && compte.t) || 0)) envoyer(A.prefs);
+    } catch (e) { /* hors ligne, session expirée : on réessaiera */ }
+  }
+
   /* ------------------------------------------------------------ démarrage */
   document.addEventListener("DOMContentLoaded", () => {
     if (!window.Encre) return;
@@ -454,6 +475,7 @@
     demandes();
     membres();
     brancher();
+    apparenceCompte();
     $$("[data-copier]").forEach((b) => b.addEventListener("click", () => Encre.copier(b.dataset.copier, b)));
     $$(".anim").forEach((el) => Encre.animerEntree(el));
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});

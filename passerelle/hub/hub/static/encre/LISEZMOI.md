@@ -1,9 +1,17 @@
 # Design « encre » — le dossier
 
 Le style de cinéthèque (version 29), rangé dans un dossier pour le réutiliser
-sur n'importe quel site. Version du dossier : **1.3** (4 décembre 2026) : plus aucun effet verre, ni le
+sur n'importe quel site. Version du dossier : **1.4** (6 décembre 2026) : le rose
+remplace la menthe (plus aucun vert), et l'apparence est partagée par tous les
+sites du domaine (section 8 ter) ; fenêtres fermées seulement par leur croix,
+bulles « ? » en feuille sur téléphone et suivi des saisies pas enregistrées
+(section 8 quater). Depuis la 1.3, plus aucun effet verre, ni le
 style « Verre » (retiré en 1.2) ni le flou des barres (retiré en 1.3), à la
 demande de Noë (voir la section 6 bis).
+
+**C'est la charte commune de tous les sites de Noë** (hub, BotPanel, FuelLog,
+Ciné, Jeux, MultiOutils, RecipeLog) : décidé le 6 décembre 2026. Un site ne
+garde pas de style à lui.
 
 **En deux phrases.** « encre » n'est pas un thème tout fait trouvé sur
 internet : c'est le style fait sur mesure pour cinéthèque pendant la refonte, à
@@ -60,7 +68,7 @@ les respecte tous.
 1. **Fond couleur d'encre** (bleu nuit presque noir) et **une seule couleur
    d'accent** pour ce qui compte : bouton principal, onglet actif, liens.
 2. **La couleur d'accent se choisit** dans Réglages → Apparence : or, ambre,
-   corail, menthe ou **lavande (par défaut)**. Elle reste sur l'appareil, et sur
+   corail, rose ou **lavande (par défaut)**. Jamais de vert. Elle est partagée par tous les sites, et sur
    le compte si le site a des comptes.
 3. **Thème automatique** : sombre ou clair selon l'appareil, avec la
    possibilité de forcer l'un ou l'autre.
@@ -144,7 +152,7 @@ jeton change tout le site d'un coup.
 Ce qui décide de l'affichage, sur la balise `<html>` :
 
 ```html
-<html data-accent="menthe">       <!-- la couleur d'accent (lavande si absent) -->
+<html data-accent="rose">         <!-- la couleur d'accent (lavande si absent) -->
 <html data-theme="light">         <!-- clair forcé ; "dark" = sombre forcé ; absent = automatique -->
 ```
 
@@ -192,7 +200,7 @@ Chaque accent a une version pour le sombre et une plus foncée pour le clair
 | Or | `#e8c547` / `#1b1504` | `#8a6400` / `#ffffff` |
 | Ambre | `#f0a64a` / `#1a1206` | `#995400` / `#ffffff` |
 | Corail | `#ff7a59` / `#2a0d05` | `#b23c1d` / `#ffffff` |
-| Menthe | `#4fd1b5` / `#05211b` | `#0b7562` / `#ffffff` |
+| Rose (remplace la menthe depuis 1.4) | `#f28dbb` / `#2a0a1c` | `#b8326e` / `#ffffff` |
 
 Dans les briques, on n'utilise que `--accent` (l'accent affiché) et `--ink`
 (le texte posé dessus), plus les teintes calculées automatiquement :
@@ -426,7 +434,7 @@ Encre.recherche.chercher = async (texte, { signal }) => {          // facultatif
 // Navigation et apparence
 Encre.nav.marquer("accueil");          // allume l'onglet
 Encre.nav.aller("#reglages");          // ferme ce qui est ouvert, puis y va
-Encre.apparence.choisir({ accent: "menthe" });
+Encre.apparence.choisir({ accent: "rose" });
 Encre.ic("home", "s18");               // le HTML d'une icône
 ```
 
@@ -437,6 +445,7 @@ Les réglages par attribut :
 | `data-accent-defaut="lavande"` | `<html>` | la couleur par défaut du site |
 | `data-accent`, `data-theme` | `<html>` | la couleur et le thème affichés (posés par `encre.js`, ou par le serveur) |
 | `data-encre-auto` | `<html>` | posé en thème automatique : `data-theme` suit alors l'appareil |
+| `data-encre-partage="super-nono.cc"` | `<html>` | apparence partagée par tous les sites du domaine (cookie, section 8 ter) |
 | `data-encre-prefs` | `<html>` | le serveur décide (préférences du compte) : l'appareil n'est pas relu |
 | `data-encre-sans-retour` | `<html>` | pas d'historique pour les feuilles (Next.js, ou site qui a déjà son routeur) |
 | `data-encre-sprite="/static/encre/icones.svg"` | `<html>` | icônes dans un fichier à part plutôt que collées dans la page |
@@ -464,11 +473,51 @@ Encre.apparence.sauver = async (prefs) => {        // prefs = { accent, theme }
 document.addEventListener("encre:apparence", (e) => console.log(e.detail));  // après chaque changement
 ```
 
+### 8 ter. Apparence partagée entre tous les sites (1.4)
+
+Changer la couleur ou le thème sur un site le change sur tous les autres.
+
+- Mets `data-encre-partage="super-nono.cc"` sur `<html>` (le domaine commun,
+  sans le point). `encre.js` écrit alors le choix, avec son heure (`t`), dans
+  un cookie `encre-apparence` posé sur tout le domaine, en plus de l'appareil.
+- Le petit script du `<head>` (section 10, étape 2) relit le plus récent des
+  deux avant l'affichage : le site suivant s'ouvre déjà aux bonnes couleurs.
+- En revenant sur un onglet resté ouvert, `encre.js` reprend un choix fait
+  entre-temps sur un autre site.
+- Le hub garde aussi le choix sur le compte (`/api/apparence`) : un nouvel
+  appareil retrouve les couleurs dès sa première visite du hub.
+- `Encre.apparence.recevoir({ accent, theme, t })` applique un choix venu
+  d'ailleurs sans le renvoyer.
+- Un ancien choix « menthe » (appareil, cookie ou `data-accent`) s'affiche en rose.
+
+Un site avec `data-encre-prefs` (le serveur décide) n'utilise pas le cookie.
+
 **Le bouton retour du téléphone** : chaque feuille, menu ou fenêtre ouverte
 ajoute une étape à l'historique ; « retour » la referme au lieu de quitter le
 site. Un lien touché dans une feuille la referme d'abord, puis ouvre la page.
 Pour une couche faite maison : `const c = Encre.Couches.ouvrir(fermerMaCouche)`
 puis `Encre.Couches.fermer(c)`.
+
+### 8 quater. Fenêtres, aide « ? », saisies (charte des sites, décembre 2026)
+
+- **Fenêtres** (`Encre.feuille`, `confirmer`, `demander`) : elles ne se ferment
+  que par leur croix, leurs boutons, en les tirant vers le bas par la poignée,
+  ou par le bouton retour du téléphone ; **jamais par un clic à côté ni par
+  Échap** (règle de Noë). Elles ont toujours une croix. Une couche maison qui
+  doit suivre la même règle : `Encre.Couches.ouvrir(fermer, { croixSeule: true })`.
+  Les menus et la recherche Ctrl K, eux, se ferment encore par Échap ou à côté.
+- **Bulle « ? »** (`<button type="button" class="q" data-t="Titre" data-d="Texte"
+  data-ex="Exemple">?</button>`) : sur ordinateur, une bulle sous le bouton qui
+  suit la page quand elle défile ; sur téléphone, une feuille qui monte du bas.
+  Elle ne se ferme que par sa croix ou en retouchant le « ? » (ouvrir un autre
+  « ? » la ferme).
+- **Saisie pas enregistrée** : `Encre.saisie.suivre(form, { enregistrer: async () => … })`
+  sur toute page qui modifie quelque chose. La barre `.barre-enreg` (dans le
+  formulaire, avec un bouton `type="reset"` « Annuler » et un bouton
+  `data-enregistrer`) apparaît dès qu'un champ change ; Ctrl+S (⌘ S) enregistre ;
+  le navigateur demande confirmation avant de quitter. `Encre.saisie.modifiee()`
+  dit s'il reste quelque chose à enregistrer (le rechargement automatique
+  après une mise à jour l'attend).
 
 ---
 
@@ -504,10 +553,13 @@ l'encoche (`env(safe-area-inset-…)`) et les hauteurs plein écran utilisent
    <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
    <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
    <script>
-     /* Avant l'affichage : accent et thème gardés sur cet appareil (rien ne clignote). */
+     /* Avant l'affichage : accent et thème choisis (rien ne clignote). Le plus récent
+        entre cet appareil et le cookie partagé par tous les sites du domaine (Encre 1.4). */
      try {
-       var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}"), h = document.documentElement;
-       if (p.accent) h.dataset.accent = p.accent;
+       var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}") || {}, h = document.documentElement,
+           m = document.cookie.match(/(?:^|;\s*)encre-apparence=([^;]*)/);
+       if (m) { var c = JSON.parse(decodeURIComponent(m[1])) || {}; if ((c.t || 0) >= (p.t || 0)) p = c; }
+       if (p.accent) h.dataset.accent = p.accent === "menthe" ? "rose" : p.accent;
        if (p.theme === "sombre") h.dataset.theme = "dark";
        else if (p.theme === "clair") h.dataset.theme = "light";
        else { h.dataset.theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; h.dataset.encreAuto = ""; }
@@ -519,7 +571,7 @@ l'encoche (`env(safe-area-inset-…)`) et les hauteurs plein écran utilisent
    <script defer src="/static/encre/encre.js"></script>
    ```
 
-   Et sur `<html>` : `data-accent-defaut="lavande"`.
+   Et sur `<html>` : `data-accent-defaut="lavande" data-encre-partage="super-nono.cc"`.
    (Si le serveur pose lui-même `data-accent` / `data-theme` d'après le
    compte, le petit script est inutile : mets `data-encre-prefs` sur `<html>`.)
 3. **Les icônes** : colle le contenu de `icones.svg` juste après `<body>`, ou
@@ -542,7 +594,7 @@ Site à plusieurs pages côté serveur (chaque page est une adresse) : mets
 (`href="/commandes"`), et le contenu directement dans `main.pages` (ou dans
 `<section class="page on">`).
 
-### Flask + Jinja (cinéthèque, site-base)
+### Flask + Jinja (cinéthèque, modèles de la charte)
 
 - Fichiers dans `static/encre/`, liens avec
   `{{ url_for('static', filename='encre/encre.css') }}`.
@@ -554,9 +606,8 @@ Site à plusieurs pages côté serveur (chaque page est une adresse) : mets
   `<html data-accent="{{ prefs.accent }}" data-encre-prefs …>` et une route
   `/api/prefs` reçoit `Encre.apparence.sauver` (voir section 8). Si le site a
   une protection anti-CSRF par en-tête, ajoute-le dans ce `fetch`.
-- site-base suit aujourd'hui le thème RecipeLog (doré, sombre seulement, zoom
-  bloqué) : pour un site en « encre », ce dossier remplace ce contrat visuel
-  (zoom autorisé, champs en 16 px, clair et sombre).
+- Modèle complet (Paramètres, apparence partagée, Mes données, mise à jour) :
+  `passerelle/charte/modeles/` du dépôt SuperNon0/site.
 
 ### FastAPI + Jinja (BotPanel)
 
@@ -611,8 +662,11 @@ Copie `modele.html` et les fichiers à côté, puis remplace les pages.
 - [ ] Elle disparaît quand une feuille ou un menu s'ouvre, et revient ensuite.
 - [ ] Le bouton retour du téléphone referme la feuille sans quitter la page.
 - [ ] Sur ordinateur, le menu de gauche remplace les deux barres.
-- [ ] Les 5 couleurs et les 3 thèmes se changent dans Réglages → Apparence et
-      restent après un rechargement.
+- [ ] Les 5 couleurs (or, ambre, corail, rose, lavande) et les 3 thèmes se
+      changent dans Réglages → Apparence et restent après un rechargement.
+- [ ] Une couleur choisie sur ce site se retrouve sur le hub et les autres sites
+      (`data-encre-partage` sur `<html>`), et inversement.
+- [ ] Plus aucune « menthe » ni aucun vert dans le site.
 - [ ] Aucune page ne défile sur le côté, même à 360 px de large.
 - [ ] Plus aucun `alert(`, `confirm(` ni `prompt(` dans le code.
 - [ ] Aucune couleur écrite en dur en dehors des jetons de `encre.css`.

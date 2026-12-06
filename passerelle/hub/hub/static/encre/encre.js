@@ -45,7 +45,10 @@
   }
 
   /* ================================================================ apparence */
-  const ACCENTS = ["or", "ambre", "corail", "menthe", "lavande"];
+  const ACCENTS = ["or", "ambre", "corail", "rose", "lavande"];
+  /* 1.4 : la menthe (un vert) est devenue le rose. Un ancien choix est converti. */
+  const ANCIENS = { menthe: "rose" };
+  const accentValide = (a) => (ACCENTS.includes(ANCIENS[a] || a) ? ANCIENS[a] || a : null);
   const THEMES = ["auto", "clair", "sombre"];
   const STYLES = ["encre"];   // le style « Verre » a été retiré en 1.2 : il n'en reste qu'un
   const CLE = "encre-apparence";
@@ -54,11 +57,41 @@
     encre: { sombre: "#0b0f17", clair: "#f5f3ee" },
   };
 
+  /* Apparence partagée entre tous les sites d'un même domaine (1.4).
+     data-encre-partage="super-nono.cc" sur <html> : le choix est aussi écrit
+     dans un cookie posé sur tout le domaine, que chaque sous-domaine relit.
+     Changer la couleur sur un site la change donc sur tous les autres. */
+  function domainePartage() {
+    const d = (h.dataset.encrePartage || "").trim().replace(/^\./, "").toLowerCase();
+    const ici = location.hostname.toLowerCase();
+    return d && (ici === d || ici.endsWith("." + d)) ? d : "";
+  }
+  function lireCookie() {
+    const m = document.cookie.match(/(?:^|;\s*)encre-apparence=([^;]*)/);
+    if (!m) return null;
+    try { return JSON.parse(decodeURIComponent(m[1])) || null; } catch (_) { return null; }
+  }
+  function ecrireCookie(p) {
+    const d = domainePartage();
+    if (!d) return;
+    const v = encodeURIComponent(JSON.stringify({ accent: p.accent, theme: p.theme, t: p.t || 0 }));
+    document.cookie = `${CLE}=${v}; Domain=${d}; Path=/; Max-Age=63072000; SameSite=Lax`
+      + (location.protocol === "https:" ? "; Secure" : "");
+  }
+  /* Le choix le plus récent entre cet appareil (localStorage) et le domaine (cookie). */
   function lireLocal() {
-    try { return JSON.parse(localStorage.getItem(CLE) || "{}") || {}; } catch (_) { return {}; }
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem(CLE) || "{}") || {}; } catch (_) { p = {}; }
+    if (domainePartage()) {
+      const c = lireCookie();
+      if (c && (c.t || 0) >= (p.t || 0)) p = { ...p, ...c };
+    }
+    if (p.accent) p.accent = accentValide(p.accent) || undefined;
+    return p;
   }
   function ecrireLocal(p) {
     try { localStorage.setItem(CLE, JSON.stringify(p)); } catch (_) { /* privé, quota */ }
+    ecrireCookie(p);
   }
 
   const Apparence = {
@@ -76,14 +109,14 @@
     lire() {
       const local = lireLocal();
       const serveur = "encrePrefs" in h.dataset;   // data-encre-prefs : le serveur décide
-      const accent = ACCENTS.includes(h.dataset.accent) ? h.dataset.accent
-        : (!serveur && ACCENTS.includes(local.accent) ? local.accent : this.defaut.accent);
+      const accent = accentValide(h.dataset.accent)
+        || (!serveur && accentValide(local.accent)) || this.defaut.accent;
       let theme = "encreAuto" in h.dataset ? "auto"
         : h.dataset.theme === "dark" ? "sombre" : h.dataset.theme === "light" ? "clair" : null;
       if (!theme) theme = !serveur && THEMES.includes(local.theme) ? local.theme : this.defaut.theme;
       const style = STYLES.includes(h.dataset.style) ? h.dataset.style
         : (!serveur && STYLES.includes(local.style) ? local.style : this.defaut.style);
-      return { accent, theme, style };
+      return { accent, theme, style, t: serveur ? 0 : local.t || 0 };
     },
 
     appliquer(p = this.prefs) {
@@ -121,7 +154,7 @@
        Encre.apparence.choisir({ accent: "or" }), choisir({ theme: "sombre" }). */
     async choisir(changement, { message = "Enregistré" } = {}) {
       const avant = { ...this.prefs };
-      this.prefs = { ...this.prefs, ...changement };
+      this.prefs = { ...this.prefs, ...changement, t: Date.now() };
       this.appliquer();
       ecrireLocal(this.prefs);
       try {
@@ -134,6 +167,24 @@
         ecrireLocal(avant);
         toastErr(e);
       }
+    },
+
+    /* Applique un choix venu d'ailleurs (compte gardé par le hub, autre site)
+       sans le renvoyer : p = { accent, theme, t }. */
+    recevoir(p) {
+      if (!p) return false;
+      const accent = accentValide(p.accent) || this.prefs.accent;
+      const theme = THEMES.includes(p.theme) ? p.theme : this.prefs.theme;
+      if (accent === this.prefs.accent && theme === this.prefs.theme) {
+        this.prefs.t = Math.max(this.prefs.t || 0, p.t || 0);
+        ecrireLocal(this.prefs);
+        return false;
+      }
+      this.prefs = { ...this.prefs, accent, theme, t: p.t || Date.now() };
+      this.appliquer();
+      ecrireLocal(this.prefs);
+      document.dispatchEvent(new CustomEvent("encre:apparence", { detail: { ...this.prefs } }));
+      return true;
     },
 
     /* Allume la bonne pastille ([data-encre-accent]), le bon segment
@@ -159,6 +210,15 @@
     },
 
     brancher() {
+      // Apparence partagée : en revenant sur l'onglet, reprendre un choix fait
+      // entre-temps sur un autre site du domaine.
+      const reprendre = () => {
+        if (document.visibilityState !== "visible" || !domainePartage() || "encrePrefs" in h.dataset) return;
+        const c = lireCookie();
+        if (c && (c.t || 0) > (this.prefs.t || 0)) this.recevoir(c);
+      };
+      document.addEventListener("visibilitychange", reprendre);
+      window.addEventListener("pageshow", reprendre);
       // Automatique : suit l'appareil s'il change pendant la visite (le soir…).
       try {
         matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
@@ -209,8 +269,10 @@
     _niveau() { return (history.state && history.state.n) || 0; },
 
     /* vue : sous-page qui ne bloque pas le défilement et ne cache pas la barre. */
-    ouvrir(fermer, { url = null, el = null, vue = false } = {}) {
-      const c = { n: null, fermer, url, el, vue, annule: false };
+    /* croixSeule : fenêtre qui ne se ferme que par sa croix, ses boutons ou le
+       bouton retour du téléphone, jamais par Échap ni un clic à côté (règle de Noë). */
+    ouvrir(fermer, { url = null, el = null, vue = false, croixSeule = false } = {}) {
+      const c = { n: null, fermer, url, el, vue, croixSeule, annule: false };
       this.pile.push(c);
       if (this.actif) {
         const pousser = () => {
@@ -270,7 +332,10 @@
   /* ========================================== feuilles du bas, fenêtres */
   /* Sur téléphone, une feuille qui monte du bas ; à partir de 760 px, une
      fenêtre centrée. titre est du HTML : échappe-le (Encre.esc) s'il vient
-     d'une saisie. Renvoie {el, corps, fermer()}. */
+     d'une saisie. Renvoie {el, corps, fermer()}.
+     Règle de Noë (charte A7) : elle ne se ferme que par sa croix, ses boutons,
+     en la tirant vers le bas par sa poignée, ou par le bouton retour du
+     téléphone ; jamais par un clic à côté ni par Échap. */
   function feuille({ titre = "", html = "", large = false, classe = "", surFermer = null } = {}) {
     const voile = document.createElement("div");
     voile.className = "voile";
@@ -279,8 +344,8 @@
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
     el.tabIndex = -1;
-    el.innerHTML = `<div class="grab" aria-hidden="true"></div>${titre ? `<div class="feuille-t"><span class="tt">${titre}</span><span class="esp"></span>
-        <button type="button" class="ib" data-fermer aria-label="Fermer">${ic("x")}</button></div>` : ""}
+    el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="feuille-t"><span class="tt">${titre}</span><span class="esp"></span>
+        <button type="button" class="ib" data-fermer aria-label="Fermer">${ic("x")}</button></div>
       <div class="feuille-c">${html}</div>`;
     if (titre) el.setAttribute("aria-label", el.querySelector(".tt").textContent);
     const avant = document.activeElement;
@@ -295,13 +360,12 @@
       if (avant && avant.focus && document.contains(avant)) avant.focus({ preventScroll: true });
       if (surFermer) surFermer();
     };
-    const couche = Couches.ouvrir(retirer, { el });
+    const couche = Couches.ouvrir(retirer, { el, croixSeule: true });
     const f = {
       el, corps: el.querySelector(".feuille-c"),
       fermer: () => (ferme ? Promise.resolve() : Couches.fermer(couche)),
       get ferme() { return ferme; },
     };
-    voile.addEventListener("click", () => f.fermer());
     el.addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) f.fermer(); });
     glisserPourFermer(el, () => f.fermer());
     setTimeout(() => {
@@ -466,7 +530,9 @@
     }
     return z;
   }
-  function toast(message, { annuler = null, erreur = false, apres = null, duree = 0 } = {}) {
+  /* action = { texte: "Recharger", faire: () => … } : un bouton d'action (1.4) ;
+     duree = Infinity le garde jusqu'au clic. */
+  function toast(message, { annuler = null, erreur = false, apres = null, duree = 0, action = null } = {}) {
     const zone = zoneToasts();
     const el = document.createElement("div");
     el.className = "toast" + (erreur ? " err" : "");
@@ -497,9 +563,17 @@
       el.append(b);
       el.insertAdjacentHTML("beforeend", `<span class="tm"><i></i></span>`);
     }
+    if (action && typeof action.faire === "function") {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "a";
+      b.textContent = action.texte || "OK";
+      b.addEventListener("click", () => { fermer(); action.faire(); });
+      el.append(b);
+    }
     while (zone.children.length >= 3) zone.firstElementChild.remove();
     zone.append(el);
-    setTimeout(fermer, duree || (annuler ? 5000 : erreur ? 4500 : 2600));
+    if (duree !== Infinity) setTimeout(fermer, duree || (annuler ? 5000 : erreur ? 4500 : 2600));
     return { fermer };
   }
   const toastErr = (e) => toast(e && e.message ? e.message : String(e), { erreur: true });
@@ -525,26 +599,27 @@
 
   /* ========================================================= bulles « ? » */
   /* <button type="button" class="q" data-t="Titre" data-d="Explication">?</button>
-     ou data-q="cle" avec Encre.bulles.cle = {t, d, pre, k}. */
+     ou data-q="cle" avec Encre.bulles.cle = {t, d, pre, k, ex}.
+     Charte A6 : sur ordinateur, une bulle sous le « ? » qui suit la page quand
+     elle défile ; sur téléphone, une feuille qui monte du bas. Elle ne se ferme
+     que par sa croix ou en retouchant le « ? » (ouvrir un autre « ? » la ferme). */
   const BULLES = {};
   let bulleOuverte = null;
   function fermerBulle() {
     if (!bulleOuverte) return;
-    bulleOuverte.q.setAttribute("aria-expanded", "false");
-    bulleOuverte.el.remove();
+    const b = bulleOuverte;
     bulleOuverte = null;
+    b.q.setAttribute("aria-expanded", "false");
+    if (b.feuille) b.feuille.fermer(); else b.el.remove();
   }
-  function ouvrirBulle(q) {
-    const deja = bulleOuverte && bulleOuverte.q === q;
-    fermerBulle();
-    if (deja) return;
-    const info = BULLES[q.dataset.q] || { t: q.dataset.t || "", d: q.dataset.d || "" };
-    const el = document.createElement("div");
-    el.className = "bulle";
-    el.setAttribute("role", "tooltip");
-    el.innerHTML = (info.t ? `<b>${esc(info.t)}</b>` : "") + (info.d ? `<div>${esc(info.d)}</div>` : "")
-      + (info.pre ? `<div class="k">${esc(info.k || "Le calcul")}</div><pre>${esc(info.pre)}</pre>` : "");
-    document.body.append(el);
+  function contenuBulle(info) {
+    return (info.d ? `<div>${esc(info.d)}</div>` : "")
+      + (info.pre ? `<div class="k">${esc(info.k || "Le calcul")}</div><pre>${esc(info.pre)}</pre>` : "")
+      + (info.ex ? `<div class="k">Exemple</div><div>${esc(info.ex)}</div>` : "");
+  }
+  function placerBulle() {
+    if (!bulleOuverte || bulleOuverte.feuille) return;
+    const { el, q } = bulleOuverte;
     const r = q.getBoundingClientRect();
     const w = el.offsetWidth, ht = el.offsetHeight;
     const x = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
@@ -552,9 +627,77 @@
     if (y + ht > innerHeight - 12) y = Math.max(12, r.top - ht - 8);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-    q.setAttribute("aria-expanded", "true");
-    bulleOuverte = { el, q };
   }
+  function ouvrirBulle(q) {
+    const deja = bulleOuverte && bulleOuverte.q === q;
+    fermerBulle();
+    if (deja) return;
+    const info = BULLES[q.dataset.q] || { t: q.dataset.t || "", d: q.dataset.d || "", ex: q.dataset.ex || "" };
+    q.setAttribute("aria-expanded", "true");
+    if (!ecranLarge()) {
+      const b = { q, feuille: null };
+      bulleOuverte = b;
+      b.feuille = feuille({ titre: esc(info.t || "Aide"), html: `<div class="bulle-f">${contenuBulle(info)}</div>`,
+        surFermer: () => { if (bulleOuverte === b) { bulleOuverte = null; q.setAttribute("aria-expanded", "false"); } } });
+      return;
+    }
+    const el = document.createElement("div");
+    el.className = "bulle";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", info.t || "Aide");
+    el.innerHTML = `<button type="button" class="ib bulle-x" aria-label="Fermer">${ic("x", "s16")}</button>`
+      + (info.t ? `<b>${esc(info.t)}</b>` : "") + contenuBulle(info);
+    el.querySelector(".bulle-x").addEventListener("click", fermerBulle);
+    document.body.append(el);
+    bulleOuverte = { el, q };
+    placerBulle();
+  }
+
+  /* ========================================= saisie pas enregistrée (A11) */
+  /* Encre.saisie.suivre(form, { enregistrer }) sur toute page qui modifie quelque chose :
+     - dès qu'un champ change, la barre .barre-enreg (Annuler / Enregistrer) apparaît ;
+     - Ctrl+S (⌘ S) enregistre ;
+     - quitter la page avec des changements demande confirmation au navigateur ;
+     - la page n'est jamais rechargée toute seule tant que c'est pas enregistré.
+     enregistrer : async () => { … } ; après succès, la saisie redevient « propre ».
+     Encre.saisie.propre(form) après un enregistrement fait autrement. */
+  const Saisie = {
+    forms: new Map(),
+    suivre(form, { enregistrer = null, barre = null } = {}) {
+      if (!form || this.forms.has(form)) return;
+      const etat = { sale: false, enregistrer, barre: barre || form.querySelector(".barre-enreg") };
+      this.forms.set(form, etat);
+      const marquer = () => { etat.sale = true; this._maj(form); };
+      form.addEventListener("input", marquer);
+      form.addEventListener("change", marquer);
+      if (enregistrer) form.addEventListener("submit", (e) => { e.preventDefault(); this.enregistrer(form); });
+      form.addEventListener("reset", () => setTimeout(() => this.propre(form), 0));
+      this._maj(form);
+    },
+    async enregistrer(form) {
+      const etat = this.forms.get(form);
+      if (!etat || !etat.enregistrer) return;
+      const bouton = etat.barre && etat.barre.querySelector("[data-enregistrer], [type=submit]");
+      const faire = async () => { await etat.enregistrer(); this.propre(form); };
+      try { if (bouton) await occupe(bouton, faire); else await faire(); }
+      catch (err) { toastErr(err); }
+    },
+    propre(form) { const etat = this.forms.get(form); if (etat) { etat.sale = false; this._maj(form); } },
+    modifiee() { for (const e of this.forms.values()) if (e.sale) return true; return false; },
+    _maj(form) {
+      const etat = this.forms.get(form);
+      if (etat.barre) etat.barre.hidden = !etat.sale;
+      document.body.classList.toggle("saisie-en-cours", this.modifiee());
+    },
+  };
+  addEventListener("beforeunload", (e) => { if (Saisie.modifiee()) { e.preventDefault(); e.returnValue = ""; } });
+  addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "s") return;
+    const form = [...Saisie.forms.keys()].find((f) => Saisie.forms.get(f).sale && document.contains(f));
+    if (!form) return;
+    e.preventDefault();
+    Saisie.enregistrer(form);
+  });
 
   /* ================================================================ divers */
   async function copier(texte, btn) {
@@ -782,6 +925,79 @@
   };
 
   /* ============================================================ démarrage */
+  /* ======================================== page Paramètres commune (1.4) */
+  /* <div class="reglages" data-encre-parametres> : la liste des sections à
+     gauche (liens #section), les panneaux .reg-panneau[data-panneau] à droite.
+     Sur téléphone, la liste puis le panneau ouvert en plein écran. L'adresse
+     #section ouvre directement un panneau. Un bouton [data-encre-installer]
+     installe le site comme appli quand le navigateur le propose, et
+     [data-encre-installer-etat] dit où on en est. */
+  const Parametres = {
+    brancher(reg = $("[data-encre-parametres]")) {
+      if (!reg || reg._encre) return;
+      reg._encre = true;
+      const panneaux = $$(".reg-panneau", reg).map((s) => s.dataset.panneau);
+      const montrer = () => {
+        const sous = decodeURIComponent(location.hash.slice(1));
+        const choisi = panneaux.includes(sous) ? sous : null;
+        reg.classList.toggle("detail", !!choisi);
+        const montre = choisi || panneaux[0];
+        $$(".reg-panneau", reg).forEach((s) => { s.hidden = s.dataset.panneau !== montre; });
+        $$("[data-reg]", reg).forEach((a) => a.classList.toggle("on", a.dataset.reg === montre));
+        if (choisi) scrollTo({ top: 0 });
+      };
+      addEventListener("hashchange", montrer);
+      montrer();
+      const retour = $(".reg-retour", reg);
+      if (retour) retour.addEventListener("click", (e) => {
+        e.preventDefault();
+        history.replaceState(null, "", location.pathname + location.search);
+        montrer();
+      });
+      // Recherche dans les paramètres : filtre les lignes de la liste.
+      const champ = $("[data-encre-parametres-filtre]", reg);
+      if (champ) champ.addEventListener("input", () => {
+        const q = champ.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        $$(".reg-liste .li", reg).forEach((li) => {
+          const t = li.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+          li.hidden = !!q && !t.includes(q);
+        });
+      });
+      this.installation(reg);
+    },
+
+    installation(racine = document) {
+      const bouton = $("[data-encre-installer]", racine);
+      const etat = $("[data-encre-installer-etat]", racine);
+      const nom = (bouton && bouton.dataset.encreInstaller) || "Le site";
+      const dire = (t) => { if (etat) etat.textContent = t; };
+      const installe = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (installe) dire(`${nom} est installé sur cet appareil.`);
+      else if (ios) dire("Sur iPhone et iPad, l'installation se fait depuis Safari : touche Partager, puis « Sur l'écran d'accueil ».");
+      let invite = Parametres._invite;
+      const proposer = () => { if (bouton) bouton.hidden = false; dire(`Ton navigateur peut installer ${nom} : touche « Installer ».`); };
+      if (invite) proposer();
+      addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = Parametres._invite = e; proposer(); });
+      addEventListener("appinstalled", () => {
+        invite = Parametres._invite = null;
+        if (bouton) bouton.hidden = true;
+        dire(`C'est installé : ${nom} a maintenant son icône.`);
+      });
+      if (bouton) bouton.addEventListener("click", async () => {
+        if (!invite) return;
+        invite.prompt();
+        const choix = await invite.userChoice;
+        invite = Parametres._invite = null;
+        bouton.hidden = true;
+        if (choix && choix.outcome === "accepted") dire(`C'est installé : ${nom} a maintenant son icône.`);
+      });
+    },
+  };
+  // Le navigateur peut proposer l'installation avant que la page soit prête.
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); Parametres._invite = e; });
+
   function demarrer() {
     if (Encre._demarre) return;
     Encre._demarre = true;
@@ -789,6 +1005,7 @@
     Apparence.prefs = Apparence.lire();
     Apparence.appliquer();
     Apparence.brancher();
+    Parametres.brancher();
     Nav.marquer();
     addEventListener("hashchange", () => Nav.marquer());
 
@@ -804,7 +1021,6 @@
       // Bulles « ? » (avant tout le reste).
       const q = e.target.closest(".q");
       if (q) { e.preventDefault(); ouvrirBulle(q); return; }
-      if (bulleOuverte && !e.target.closest(".bulle")) fermerBulle();
       // Bouton de recherche (menu de gauche, barre du haut…).
       const r = e.target.closest("[data-encre-recherche]");
       if (r && Recherche.active) { e.preventDefault(); Recherche.ouvrir(); return; }
@@ -824,8 +1040,8 @@
         Couches.fermerTout().then(() => { location.href = a.href; });
       }
     });
-    addEventListener("scroll", fermerBulle, { passive: true, capture: true });
-    addEventListener("resize", fermerBulle);
+    addEventListener("scroll", placerBulle, { passive: true, capture: true });
+    addEventListener("resize", placerBulle);
 
     // Ctrl K (⌘ K) ouvre ou ferme la recherche ; « / » l'ouvre hors d'un champ.
     addEventListener("keydown", (e) => {
@@ -843,16 +1059,16 @@
     // Échap ferme la bulle, sinon la couche du dessus.
     addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
-      if (bulleOuverte) { fermerBulle(); e.preventDefault(); return; }
-      if (Couches.ouvertes && !e.defaultPrevented) { e.preventDefault(); Couches.fermer(); }
+      const dessus = Couches.pile[Couches.pile.length - 1];
+      if (dessus && !dessus.croixSeule && !e.defaultPrevented) { e.preventDefault(); Couches.fermer(); }
     });
   }
 
   Object.assign(Encre, {
-    version: "1.0",
+    version: "1.4",
     sprite: Encre.sprite ?? (h.dataset.encreSprite || ""),
     $, $$, ic, esc, vibrer, ecranOrdi, ecranLarge, pointeurFin,
-    apparence: Apparence, nav: Nav, recherche: Recherche, Couches,
+    apparence: Apparence, parametres: Parametres, nav: Nav, recherche: Recherche, Couches, saisie: Saisie,
     feuille, confirmer, demander, menu, toast, toastErr, occupe,
     bulles: BULLES, ouvrirBulle, fermerBulle,
     copier, animerEntree, appuiLong, demarrer,

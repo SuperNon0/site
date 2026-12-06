@@ -25,6 +25,9 @@
       {% elif etat.get(s.ak_provider) %}<span class="hub-etat ok" title="En place dans Authentik">{{ ic("check", "s16") }}<span>Actif</span></span>
       {% else %}<button type="button" class="btn xs dn" data-reparer="{{ s.id }}" title="Absent d'Authentik : le remettre">{{ ic("refresh", "s16") }}Réparer</button>
       {% endif %}
+      {% set sa = sante.get(s.id) %}
+      {% if sa and sa.etat == "panne" %}<span class="hub-etat err" title="{{ sa.detail }}">{{ ic("alert", "s16") }}<span>En panne</span></span>
+      {% elif sa and sa.etat == "ok" %}<span class="hub-etat ok" title="Répond bien (relevé {{ sa.releve_le|date_fr(True) }})">{{ ic("signal", "s16") }}<span>En ligne</span></span>{% endif %}
       {% if s.acces == "admins" %}<span class="hub-etat" title="Réservé aux administrateurs">{{ ic("lock", "s16") }}</span>
       {% elif s.groupes %}<span class="hub-etat" title="Réservé à : {{ s.groupes }} (et aux admins)">{{ ic("lock", "s16") }}<span>{{ s.groupes }}</span></span>{% endif %}
     </span>

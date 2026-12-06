@@ -17,6 +17,7 @@ from . import demandes as D
 from . import marque
 from . import maj as M
 from . import reglages_hub as R
+from . import surveillance
 from .authentik import Authentik, AuthentikErreur
 from .botpanel import signature_valide
 from .db import get_db, journaliser
@@ -235,7 +236,9 @@ def accueil():
     lignes = get_db().execute("SELECT * FROM sites ORDER BY categorie = '', categorie, ordre, nom").fetchall()
     sites = [s for s in lignes if site_visible(s, v)]
     groupes = [(cat, list(items)) for cat, items in groupby(sites, key=lambda s: s["categorie"])]
-    return render_template("accueil.html", groupes=groupes, nb_sites=len(sites), est_admin=v.admin, page="accueil")
+    sante = surveillance.etats(get_db()) if v.admin else {}
+    return render_template("accueil.html", groupes=groupes, nb_sites=len(sites), est_admin=v.admin, page="accueil",
+                           sante=sante)
 
 
 @bp.get("/reglages")
@@ -263,6 +266,41 @@ def api_reglages():
         R.reconfigurer_authentik(current_app._get_current_object(), _qui())
         message = "Enregistré. Authentik se met à jour (quelques secondes, voir le journal)."
     return jsonify({"ok": True, "message": message})
+
+
+# Apparence partagée (Encre 1.4) : gardée sur le compte, pour tous les appareils.
+# Les sites relisent le cookie « encre-apparence » posé sur tout le domaine ;
+# le hub le recale sur le compte à chaque visite (hub.js).
+ACCENTS = {"or", "ambre", "corail", "rose", "lavande"}
+THEMES = {"auto", "clair", "sombre"}
+
+
+@bp.get("/api/apparence")
+@connecte
+def api_apparence():
+    l = get_db().execute("SELECT accent, theme, t FROM apparence WHERE email = ?",
+                         (visiteur().email.lower(),)).fetchone()
+    return jsonify({"ok": True, "apparence": dict(l) if l else None})
+
+
+@bp.put("/api/apparence")
+@connecte
+def api_apparence_enregistrer():
+    d = request.get_json(silent=True) or {}
+    accent, theme = d.get("accent"), d.get("theme")
+    try:
+        t = int(d.get("t") or 0)
+    except (TypeError, ValueError):
+        t = 0
+    if accent not in ACCENTS or theme not in THEMES or t <= 0:
+        return json_err("Apparence inconnue.", 422)
+    t = min(t, int(time.time() * 1000) + 60_000)   # pas de choix « dans le futur »
+    db = get_db()
+    db.execute("""INSERT INTO apparence (email, accent, theme, t) VALUES (?, ?, ?, ?)
+                  ON CONFLICT(email) DO UPDATE SET accent = excluded.accent, theme = excluded.theme, t = excluded.t
+                  WHERE excluded.t > apparence.t""", (visiteur().email.lower(), accent, theme, t))
+    db.commit()
+    return jsonify({"ok": True})
 
 
 @bp.get("/api/maj")
@@ -303,7 +341,8 @@ def admin_sites():
         etat = synchro().etat()
     except AuthentikErreur as exc:
         erreur = str(exc)
-    return render_template("admin_sites.html", sites=lignes, etat=etat, erreur_ak=erreur, page="sites")
+    return render_template("admin_sites.html", sites=lignes, etat=etat, erreur_ak=erreur, page="sites",
+                           sante=surveillance.etats(get_db()))
 
 
 @bp.get("/admin/sites/nouveau")

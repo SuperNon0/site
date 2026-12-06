@@ -8,7 +8,9 @@
    - Sombre par défaut ; clair selon l'appareil (data-theme absent) ou forcé
      (data-theme="light" sur <html>) ; sombre forcé : data-theme="dark".
    - L'accent se choisit avec data-accent sur <html> :
-     or, ambre, corail, menthe ou lavande (lavande par défaut).
+     or, ambre, corail, rose ou lavande (lavande par défaut).
+     Depuis 1.4 la menthe (un vert) est remplacée par le rose ; un ancien
+     data-accent="menthe" s'affiche en rose.
    Mode d'emploi complet : LISEZMOI.md.
    ========================================================================= */
 
@@ -50,12 +52,12 @@
   --pad: 16px;              /* marge des côtés sur téléphone */
   --ease: cubic-bezier(.2, .8, .2, 1);
   /* Pastilles du choix d'accent (Paramètres → Apparence). */
-  --sw-or: #e8c547; --sw-ambre: #f0a64a; --sw-corail: #ff7a59; --sw-menthe: #4fd1b5; --sw-lavande: #a99bff;
+  --sw-or: #e8c547; --sw-ambre: #f0a64a; --sw-corail: #ff7a59; --sw-rose: #f28dbb; --sw-lavande: #a99bff;
 }
 :root[data-accent="or"] { --acc-d: #e8c547; --ink-d: #1b1504; --acc-l: #8a6400; --ink-l: #ffffff; }
 :root[data-accent="ambre"] { --acc-d: #f0a64a; --ink-d: #1a1206; --acc-l: #995400; --ink-l: #ffffff; }
 :root[data-accent="corail"] { --acc-d: #ff7a59; --ink-d: #2a0d05; --acc-l: #b23c1d; --ink-l: #ffffff; }
-:root[data-accent="menthe"] { --acc-d: #4fd1b5; --ink-d: #05211b; --acc-l: #0b7562; --ink-l: #ffffff; }
+:root[data-accent="rose"], :root[data-accent="menthe"] { --acc-d: #f28dbb; --ink-d: #2a0a1c; --acc-l: #b8326e; --ink-l: #ffffff; }
 :root[data-accent="lavande"] { --acc-d: #a99bff; --ink-d: #120d2e; --acc-l: #5a48d0; --ink-l: #ffffff; }
 
 /* Thème clair : suit l'appareil (aucun data-theme)… */
@@ -71,7 +73,7 @@
     --img-bg: #e4dfd3; --shadow: 0 18px 50px rgba(40, 34, 20, .16);
     --shadow-s: 0 8px 24px rgba(40, 34, 20, .12);
     --accent: var(--acc-l); --ink: var(--ink-l);
-    --sw-or: #8a6400; --sw-ambre: #995400; --sw-corail: #b23c1d; --sw-menthe: #0b7562; --sw-lavande: #5a48d0;
+    --sw-or: #8a6400; --sw-ambre: #995400; --sw-corail: #b23c1d; --sw-rose: #b8326e; --sw-lavande: #5a48d0;
     --sh-tab: 0 14px 40px rgba(40, 34, 20, .16); --sh-feuille: 0 -24px 60px rgba(40, 34, 20, .14);
   }
 }
@@ -87,7 +89,7 @@
   --img-bg: #e4dfd3; --shadow: 0 18px 50px rgba(40, 34, 20, .16);
   --shadow-s: 0 8px 24px rgba(40, 34, 20, .12);
   --accent: var(--acc-l); --ink: var(--ink-l);
-  --sw-or: #8a6400; --sw-ambre: #995400; --sw-corail: #b23c1d; --sw-menthe: #0b7562; --sw-lavande: #5a48d0;
+  --sw-or: #8a6400; --sw-ambre: #995400; --sw-corail: #b23c1d; --sw-rose: #b8326e; --sw-lavande: #5a48d0;
   --sh-tab: 0 14px 40px rgba(40, 34, 20, .16); --sh-feuille: 0 -24px 60px rgba(40, 34, 20, .14);
 }
 /* Jetons dérivés de l'accent (recalculés quand il change). */
@@ -149,6 +151,9 @@ svg.i.s24 { width: 24px; height: 24px; }
 .wm b { font-weight: 400; font-style: italic; color: var(--accent); }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); }
 .brand:hover { text-decoration: none; }
+/* Pastille du site (1.4) : la première lettre du nom sur la couleur d'accent, comme l'icône d'appli. */
+.marque { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: var(--ink); display: grid; place-items: center; font: italic 400 22px/1 var(--f-title); flex: none; padding-bottom: 3px; }
+.marque.grand { width: 44px; height: 44px; border-radius: 12px; font-size: 32px; }
 
 /* ----------------------------------------------------------------- boutons */
 .btn {
@@ -264,7 +269,11 @@ textarea.input { resize: vertical; line-height: 1.45; }
   position: fixed; z-index: 110; max-width: min(340px, calc(100vw - 24px)); background: var(--pop); border: 1px solid var(--line2); border-radius: 14px;
   box-shadow: var(--shadow); padding: 13px 14px; font-size: 13.5px; color: var(--soft); animation: fondu .18s var(--ease);
 }
-.bulle b { display: block; color: var(--text); font-size: 14px; margin-bottom: 4px; }
+.bulle b { display: block; color: var(--text); font-size: 14px; margin-bottom: 4px; padding-right: 26px; }
+.bulle .bulle-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; }
+.bulle-f { color: var(--soft); font-size: 14.5px; display: grid; gap: 6px; }
+.bulle-f .k, .bulle .k { font: 600 10px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 10px 0 5px; }
+.bulle-f pre { margin: 0; font: 500 12px/1.5 var(--f-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; color: var(--text); }
 .bulle .k { font: 600 10px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 10px 0 5px; }
 .bulle pre { margin: 0; font: 500 11.5px/1.5 var(--f-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; color: var(--text); }
 
@@ -480,6 +489,12 @@ body.overlay-ouvert .toasts, body.mode-sel .toasts { bottom: calc(96px + env(saf
   display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 20px; background: var(--glass); border: 1px solid var(--line2); box-shadow: var(--shadow); animation: toast-in .25s var(--ease);
 }
 .barre-act .btn { height: 46px; }
+/* Barre Annuler / Enregistrer d'une saisie pas enregistrée (Encre.saisie, charte A11). */
+.barre-enreg { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 10px;
+  margin-top: 18px; padding: 10px 12px; background: var(--pop); border: 1px solid var(--line2); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.barre-enreg[hidden] { display: none; }
+.barre-enreg .tx { margin-right: auto; font-size: 13.5px; color: var(--soft); }
+@media (min-width: 1000px) { .barre-enreg { bottom: 16px; } }
 .barre-act .btn.croit { flex: 1; min-width: 0; }
 .barre-act .compte { font-weight: 600; font-size: 14px; padding: 0 8px; white-space: nowrap; margin-right: auto; }
 @media (min-width: 760px) { .barre-act { left: 50%; right: auto; width: min(640px, calc(100vw - 48px)); transform: translateX(-50%); } }
@@ -567,6 +582,13 @@ button.li:hover, a.li:hover { background: color-mix(in srgb, var(--pop) 70%, tra
 .reg-l .tx { flex: 1; min-width: 0; }
 .reg-l .tx b { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
 .reg-l .tx span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+/* Paramètres → « Ajouter à l'écran d'accueil » (1.4) : l'icône du site et le bouton Installer. */
+.pwa { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.pwa-ic { margin: 0; display: grid; justify-items: center; gap: 6px; flex: none; }
+.pwa-ic img { width: 64px; height: 64px; border-radius: 16px; border: 1px solid var(--line2); background: var(--card); }
+.pwa-ic figcaption { font-size: 12px; color: var(--muted); max-width: 80px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pwa-tx { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.pwa-tx p { margin: 0; font-size: 14px; color: var(--soft); }
 .reg-retour { display: none; }
 @media (max-width: 999px) {
   .reglages.detail .reg-liste, .reglages.detail .reg-cherche { display: none; }
@@ -582,7 +604,7 @@ button.li:hover, a.li:hover { background: color-mix(in srgb, var(--pop) 70%, tra
 .past[data-v="or"] i { background: var(--sw-or); }
 .past[data-v="ambre"] i { background: var(--sw-ambre); }
 .past[data-v="corail"] i { background: var(--sw-corail); }
-.past[data-v="menthe"] i { background: var(--sw-menthe); }
+.past[data-v="rose"] i { background: var(--sw-rose); }
 .past[data-v="lavande"] i { background: var(--sw-lavande); }
 
 /* ------------------------------ zone sensible, copier, avertissement, code */

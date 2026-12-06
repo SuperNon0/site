@@ -1,0 +1,16 @@
+/* site.css : seulement ce qui est propre à ce site.
+   Règle : aucune couleur écrite en dur, tout passe par les jetons d'encre.css
+   (var(--accent), var(--text), var(--danger)…). Jamais de backdrop-filter ni de vert. */
+
+.site-champ { min-width: 0; }
+.site-aide { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+.site-err { font-size: 13px; color: var(--danger); margin: 6px 0 0; }
+.site-champ.erreur .input { border-color: var(--danger); }
+#form-parametres { display: grid; gap: 16px; justify-items: stretch; }
+#form-parametres > .btn { justify-self: start; }
+.site-bandeau { margin-bottom: 14px; color: var(--text); }
+.site-bandeau:hover { text-decoration: none; }
+.maj-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.maj-liste li { display: grid; gap: 2px; font-size: 14px; }
+.maj-liste li span { font-size: 12.5px; color: var(--muted); }
+.maj-journal { margin-top: 14px; max-height: 260px; overflow: auto; white-space: pre-wrap; }

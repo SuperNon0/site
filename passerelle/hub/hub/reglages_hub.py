@@ -41,6 +41,10 @@ CHAMPS = [
     ("SMTP_FROM", "Expéditeur des e-mails", False, "Nom et adresse, ex. Passerelle <noreply@super-nono.cc>."),
     ("BOTPANEL_URL", "Adresse locale de BotPanel", False, "Ex. http://192.168.0.170:8080, sans / à la fin."),
     ("BOTPANEL_WEBHOOK_SECRET", "Secret webhook de BotPanel", True, "BotPanel → Paramètres → Intégrations."),
+    ("BOTPANEL_SLUG_PANNE", "Notification « site en panne »", False,
+     "Nom de la notification BotPanel envoyée quand un site ne répond plus. Variables : {var:site} {var:adresse} {var:probleme} {var:depuis}."),
+    ("BOTPANEL_SLUG_RETABLI", "Notification « site rétabli »", False,
+     "Envoyée quand le site répond de nouveau. Vide = pas de message."),
 ]
 CLES = [c[0] for c in CHAMPS]
 SECRETS = {c[0] for c in CHAMPS if c[2]}
