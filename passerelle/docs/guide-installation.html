@@ -302,6 +302,15 @@ html { scroll-behavior: smooth; }
       <li>Clique <b>Accepter</b> : un e-mail d'invitation part. Le lien ouvre une page où l'on choisit son mot de passe ; le compte est créé dans le groupe « Membres » et la personne arrive sur le hub.</li>
       <li>Tu peux aussi tout faire depuis le hub : <span class="chemin">Demandes</span> (accepter, refuser, renvoyer l'invitation, effacer).</li>
     </ol></div></div>
+
+  <div class="etape" data-id="bp-surveillance"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Créer les notifications de surveillance</h3></div>
+    <div class="etape-corps"><p>Le hub relève la page de statut de chaque site et te prévient quand un site tombe ou revient. Un site qui n'arrive pas à démarrer après une mise à jour revient tout seul à l'ancienne version et te prévient aussi. Dans BotPanel → <span class="chemin">Notifications → Nouvelle</span>, crée :</p>
+    <ul>
+      <li><code>site_en_panne</code> : variables <code>{var:site}</code>, <code>{var:adresse}</code>, <code>{var:probleme}</code>, <code>{var:depuis}</code>.</li>
+      <li><code>site_retabli</code> : variables <code>{var:site}</code>, <code>{var:adresse}</code>.</li>
+      <li><code>site_maj_annulee</code> (envoyée par les sites) : variables <code>{var:site}</code>, <code>{var:version}</code>, <code>{var:revenu_a}</code>.</li>
+    </ul>
+    <p class="note">Les deux premiers noms se changent dans le hub, <span class="chemin">Réglages → Connexions</span>.</p></div></div>
 </section>
 
 <!-- ============================================================ 8 -->
@@ -347,7 +356,7 @@ html { scroll-behavior: smooth; }
   <p class="lead">Fais un site à la fois, dans cet ordre, et passe au suivant seulement quand le premier marche.</p></div>
 
   <div class="etape" data-id="mig-app"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>D'abord, mettre le site à jour</h3></div>
-    <div class="etape-corps"><p>Le site doit lire l'identité donnée par la passerelle au lieu du jeton Cloudflare (BotPanel avec <code>cloudflare_access.py</code>, RecipeLogs avec <code>cloudflare.ts</code>…). Dans Claude Code, sur le dépôt du site, colle le prompt <b>« mettre un site à niveau »</b> : <code>passerelle/prompts/mettre-a-niveau.md</code> du dépôt <code>site</code>. Il fait aussi le design et le MCP, sur une branche, et attend ton accord.</p>
+    <div class="etape-corps"><p>Le site doit lire l'identité donnée par la passerelle au lieu du jeton Cloudflare (BotPanel avec <code>cloudflare_access.py</code>, RecipeLogs avec <code>cloudflare.ts</code>…). Dans Claude Code, sur le dépôt du site, colle le prompt <b>« mettre un site à niveau »</b> : <code>passerelle/prompts/mettre-a-niveau.md</code> du dépôt <code>site</code> (ou, pour aussi passer le site à la charte commune, <code>passerelle/prompts/mettre-a-la-charte.md</code>). Il fait aussi le design et le MCP, sur une branche, et attend ton accord.</p>
     <p>Il te faudra la clé de la passerelle pour le <code>.env</code> du site :</p>
     <div class="cmd"><pre>grep PASSERELLE_CLE /opt/site/passerelle/.env</pre><button class="copier" type="button">Copier</button></div>
     <p class="note att">Une fois à jour, le site attend la passerelle : déploie-le, puis fais tout de suite l'étape suivante.</p></div></div>
