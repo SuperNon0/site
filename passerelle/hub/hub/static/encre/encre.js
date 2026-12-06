@@ -45,7 +45,10 @@
   }
 
   /* ================================================================ apparence */
-  const ACCENTS = ["or", "ambre", "corail", "menthe", "lavande"];
+  const ACCENTS = ["or", "ambre", "corail", "rose", "lavande"];
+  /* 1.4 : la menthe (un vert) est devenue le rose. Un ancien choix est converti. */
+  const ANCIENS = { menthe: "rose" };
+  const accentValide = (a) => (ACCENTS.includes(ANCIENS[a] || a) ? ANCIENS[a] || a : null);
   const THEMES = ["auto", "clair", "sombre"];
   const STYLES = ["encre"];   // le style « Verre » a été retiré en 1.2 : il n'en reste qu'un
   const CLE = "encre-apparence";
@@ -54,11 +57,41 @@
     encre: { sombre: "#0b0f17", clair: "#f5f3ee" },
   };
 
+  /* Apparence partagée entre tous les sites d'un même domaine (1.4).
+     data-encre-partage="super-nono.cc" sur <html> : le choix est aussi écrit
+     dans un cookie posé sur tout le domaine, que chaque sous-domaine relit.
+     Changer la couleur sur un site la change donc sur tous les autres. */
+  function domainePartage() {
+    const d = (h.dataset.encrePartage || "").trim().replace(/^\./, "").toLowerCase();
+    const ici = location.hostname.toLowerCase();
+    return d && (ici === d || ici.endsWith("." + d)) ? d : "";
+  }
+  function lireCookie() {
+    const m = document.cookie.match(/(?:^|;\s*)encre-apparence=([^;]*)/);
+    if (!m) return null;
+    try { return JSON.parse(decodeURIComponent(m[1])) || null; } catch (_) { return null; }
+  }
+  function ecrireCookie(p) {
+    const d = domainePartage();
+    if (!d) return;
+    const v = encodeURIComponent(JSON.stringify({ accent: p.accent, theme: p.theme, t: p.t || 0 }));
+    document.cookie = `${CLE}=${v}; Domain=${d}; Path=/; Max-Age=63072000; SameSite=Lax`
+      + (location.protocol === "https:" ? "; Secure" : "");
+  }
+  /* Le choix le plus récent entre cet appareil (localStorage) et le domaine (cookie). */
   function lireLocal() {
-    try { return JSON.parse(localStorage.getItem(CLE) || "{}") || {}; } catch (_) { return {}; }
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem(CLE) || "{}") || {}; } catch (_) { p = {}; }
+    if (domainePartage()) {
+      const c = lireCookie();
+      if (c && (c.t || 0) >= (p.t || 0)) p = { ...p, ...c };
+    }
+    if (p.accent) p.accent = accentValide(p.accent) || undefined;
+    return p;
   }
   function ecrireLocal(p) {
     try { localStorage.setItem(CLE, JSON.stringify(p)); } catch (_) { /* privé, quota */ }
+    ecrireCookie(p);
   }
 
   const Apparence = {
@@ -76,14 +109,14 @@
     lire() {
       const local = lireLocal();
       const serveur = "encrePrefs" in h.dataset;   // data-encre-prefs : le serveur décide
-      const accent = ACCENTS.includes(h.dataset.accent) ? h.dataset.accent
-        : (!serveur && ACCENTS.includes(local.accent) ? local.accent : this.defaut.accent);
+      const accent = accentValide(h.dataset.accent)
+        || (!serveur && accentValide(local.accent)) || this.defaut.accent;
       let theme = "encreAuto" in h.dataset ? "auto"
         : h.dataset.theme === "dark" ? "sombre" : h.dataset.theme === "light" ? "clair" : null;
       if (!theme) theme = !serveur && THEMES.includes(local.theme) ? local.theme : this.defaut.theme;
       const style = STYLES.includes(h.dataset.style) ? h.dataset.style
         : (!serveur && STYLES.includes(local.style) ? local.style : this.defaut.style);
-      return { accent, theme, style };
+      return { accent, theme, style, t: serveur ? 0 : local.t || 0 };
     },
 
     appliquer(p = this.prefs) {
@@ -121,7 +154,7 @@
        Encre.apparence.choisir({ accent: "or" }), choisir({ theme: "sombre" }). */
     async choisir(changement, { message = "Enregistré" } = {}) {
       const avant = { ...this.prefs };
-      this.prefs = { ...this.prefs, ...changement };
+      this.prefs = { ...this.prefs, ...changement, t: Date.now() };
       this.appliquer();
       ecrireLocal(this.prefs);
       try {
@@ -134,6 +167,24 @@
         ecrireLocal(avant);
         toastErr(e);
       }
+    },
+
+    /* Applique un choix venu d'ailleurs (compte gardé par le hub, autre site)
+       sans le renvoyer : p = { accent, theme, t }. */
+    recevoir(p) {
+      if (!p) return false;
+      const accent = accentValide(p.accent) || this.prefs.accent;
+      const theme = THEMES.includes(p.theme) ? p.theme : this.prefs.theme;
+      if (accent === this.prefs.accent && theme === this.prefs.theme) {
+        this.prefs.t = Math.max(this.prefs.t || 0, p.t || 0);
+        ecrireLocal(this.prefs);
+        return false;
+      }
+      this.prefs = { ...this.prefs, accent, theme, t: p.t || Date.now() };
+      this.appliquer();
+      ecrireLocal(this.prefs);
+      document.dispatchEvent(new CustomEvent("encre:apparence", { detail: { ...this.prefs } }));
+      return true;
     },
 
     /* Allume la bonne pastille ([data-encre-accent]), le bon segment
@@ -159,6 +210,15 @@
     },
 
     brancher() {
+      // Apparence partagée : en revenant sur l'onglet, reprendre un choix fait
+      // entre-temps sur un autre site du domaine.
+      const reprendre = () => {
+        if (document.visibilityState !== "visible" || !domainePartage() || "encrePrefs" in h.dataset) return;
+        const c = lireCookie();
+        if (c && (c.t || 0) > (this.prefs.t || 0)) this.recevoir(c);
+      };
+      document.addEventListener("visibilitychange", reprendre);
+      window.addEventListener("pageshow", reprendre);
       // Automatique : suit l'appareil s'il change pendant la visite (le soir…).
       try {
         matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
@@ -849,7 +909,7 @@
   }
 
   Object.assign(Encre, {
-    version: "1.0",
+    version: "1.4",
     sprite: Encre.sprite ?? (h.dataset.encreSprite || ""),
     $, $$, ic, esc, vibrer, ecranOrdi, ecranLarge, pointeurFin,
     apparence: Apparence, nav: Nav, recherche: Recherche, Couches,

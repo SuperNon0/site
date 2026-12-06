@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS demandes (
     cree_le       TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Apparence choisie par chaque personne (Encre 1.4), partagée par tous les sites.
+CREATE TABLE IF NOT EXISTS apparence (
+    email   TEXT PRIMARY KEY,
+    accent  TEXT NOT NULL,
+    theme   TEXT NOT NULL,
+    t       INTEGER NOT NULL DEFAULT 0      -- moment du choix (ms), le plus récent gagne
+);
+
 CREATE TABLE IF NOT EXISTS journal (
     id      INTEGER PRIMARY KEY AUTOINCREMENT,
     quand   TEXT NOT NULL DEFAULT (datetime('now')),
