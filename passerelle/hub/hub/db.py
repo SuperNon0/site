@@ -86,6 +86,8 @@ def init_db() -> None:
     db = get_db()
     db.executescript(SCHEMA)
     db.executescript(SCHEMA_REGLAGES)
+    from .surveillance import SCHEMA as SCHEMA_SURVEILLANCE
+    db.executescript(SCHEMA_SURVEILLANCE)
     colonnes = {c["name"] for c in db.execute("PRAGMA table_info(sites)")}
     if "groupes" not in colonnes:  # base créée avant l'accès par groupes
         db.execute("ALTER TABLE sites ADD COLUMN groupes TEXT NOT NULL DEFAULT ''")

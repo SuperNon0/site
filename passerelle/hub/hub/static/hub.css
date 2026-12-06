@@ -43,6 +43,7 @@
 .hub-li-site .hub-li-lien:hover { text-decoration: none; color: var(--accent); }
 .hub-etat { display: inline-flex; align-items: center; gap: 4px; font: 500 11.5px var(--f-mono); color: var(--muted); }
 .hub-etat.ok { color: var(--ok); }
+.hub-etat.err { color: var(--danger); }
 @media (max-width: 420px) { .hub-etat span { display: none; } }
 .hub-n { color: var(--accent) !important; font-weight: 600; }
 .ti { position: relative; }

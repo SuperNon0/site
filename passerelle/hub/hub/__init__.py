@@ -85,6 +85,8 @@ def create_app(config: Config | None = None) -> Flask:
 
     from .routes import bp
     app.register_blueprint(bp)
+    from . import surveillance
+    surveillance.demarrer(app)   # relève /statut de chaque site, alerte BotPanel en cas de panne
     app.add_template_filter(date_fr, "date_fr")
 
     @app.after_request

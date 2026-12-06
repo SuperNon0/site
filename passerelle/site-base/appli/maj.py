@@ -1,0 +1,1 @@
+../../hub/hub/maj.py

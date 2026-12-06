@@ -151,6 +151,9 @@ svg.i.s24 { width: 24px; height: 24px; }
 .wm b { font-weight: 400; font-style: italic; color: var(--accent); }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); }
 .brand:hover { text-decoration: none; }
+/* Pastille du site (1.4) : la première lettre du nom sur la couleur d'accent, comme l'icône d'appli. */
+.marque { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: var(--ink); display: grid; place-items: center; font: italic 400 22px/1 var(--f-title); flex: none; padding-bottom: 3px; }
+.marque.grand { width: 44px; height: 44px; border-radius: 12px; font-size: 32px; }
 
 /* ----------------------------------------------------------------- boutons */
 .btn {
@@ -569,6 +572,13 @@ button.li:hover, a.li:hover { background: color-mix(in srgb, var(--pop) 70%, tra
 .reg-l .tx { flex: 1; min-width: 0; }
 .reg-l .tx b { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
 .reg-l .tx span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+/* Paramètres → « Ajouter à l'écran d'accueil » (1.4) : l'icône du site et le bouton Installer. */
+.pwa { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.pwa-ic { margin: 0; display: grid; justify-items: center; gap: 6px; flex: none; }
+.pwa-ic img { width: 64px; height: 64px; border-radius: 16px; border: 1px solid var(--line2); background: var(--card); }
+.pwa-ic figcaption { font-size: 12px; color: var(--muted); max-width: 80px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pwa-tx { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.pwa-tx p { margin: 0; font-size: 14px; color: var(--soft); }
 .reg-retour { display: none; }
 @media (max-width: 999px) {
   .reglages.detail .reg-liste, .reglages.detail .reg-cherche { display: none; }

@@ -1,0 +1,71 @@
+{% from "_macros.html" import ic, marque with context %}
+<!doctype html>
+{# data-encre-partage : la couleur et le thème choisis sont partagés par tous les sites du domaine. #}
+<html lang="fr" data-accent-defaut="lavande" data-encre-partage="{{ cfg.DOMAINE }}" data-version="{{ version }}">
+<head>
+{% include "_head.html" %}
+  <title>{% block titre %}{{ cfg.NOM_SITE }}{% endblock %}</title>
+</head>
+<body data-page="{{ page|default('') }}">
+{% include "_icones.html" %}
+<div class="app">
+  <aside class="side" aria-label="Menu principal">
+    <div class="ligne"><a class="brand" href="/" aria-label="{{ cfg.NOM_SITE }}, accueil">{{ marque() }}</a></div>
+    <button class="side-search" type="button" data-encre-recherche>{{ ic("search", "s18") }}Rechercher…<span class="kbd">Ctrl K</span></button>
+    <nav aria-label="Pages">
+      <a class="side-it" href="/" data-page="accueil">{{ ic("home") }}<span class="nom">Accueil</span></a>
+      {# Les pages propres au site viennent ici (3 ou 4 au plus, comme la barre du bas). #}
+      <a class="side-it" href="/parametres" data-page="parametres">{{ ic("gear") }}<span class="nom">Paramètres</span></a>
+    </nav>
+    <div class="side-lbl">Passerelle</div>
+    <div class="side-listes">
+      <a class="side-it" href="{{ cfg.HUB_URL }}">{{ ic("grid") }}<span class="nom">Tous mes sites</span></a>
+    </div>
+    <div class="side-foot">
+      {% if u %}
+      <div class="side-compte">
+        <span class="av" aria-hidden="true">{{ (u.nom or u.email)[:1]|upper }}</span><span title="{{ u.email }}">{{ u.email }}</span>
+        <a class="ib" href="/deconnexion" title="Se déconnecter" aria-label="Se déconnecter">{{ ic("logout", "s18") }}</a>
+      </div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <a class="brand" href="/" aria-label="{{ cfg.NOM_SITE }}, accueil">{{ marque() }}</a>
+      <span class="esp"></span>
+      <button class="ib" type="button" data-encre-recherche aria-label="Rechercher">{{ ic("search") }}</button>
+    </header>
+    <main class="pages">
+      <section class="page on">
+{% if maj_dispo %}
+<a class="bandeau-c site-bandeau" href="/parametres#maj">{{ ic("download", "s18") }}<span><b>Nouvelle version disponible.</b> Ouvrir la mise à jour</span></a>
+{% endif %}
+{% block contenu %}{% endblock %}
+      </section>
+    </main>
+  </div>
+</div>
+
+<nav class="tabbar" aria-label="Navigation">
+  <a class="tab" href="/" data-page="accueil"><span class="ti">{{ ic("home", "s22") }}</span>Accueil</a>
+  {# 3 ou 4 onglets en tout, puis « Plus ». #}
+  <a class="tab" href="/parametres" data-page="parametres"><span class="ti">{{ ic("gear", "s22") }}</span>Paramètres</a>
+  <button class="tab" type="button" data-encre-plus="encre-plus" aria-haspopup="dialog"><span class="ti">{{ ic("dots", "s22") }}</span>Plus</button>
+</nav>
+
+<template id="encre-plus">
+  <div class="q-tuiles plus-t">
+    <a class="qt" href="/parametres">{{ ic("gear", "s22") }}Paramètres</a>
+    <a class="qt" href="/parametres#apparence">{{ ic("palette", "s22") }}Apparence</a>
+    <a class="qt" href="{{ cfg.HUB_URL }}">{{ ic("grid", "s22") }}Tous mes sites</a>
+  </div>
+  <div class="liste-r" style="margin-top: 12px">
+    <a class="li" href="/parametres#aide"><span class="li-ic">{{ ic("help") }}</span><span class="tx">Aide<small>Questions et réponses</small></span>{{ ic("chev", "s18 muted") }}</a>
+    <a class="li dn" href="/deconnexion"><span class="li-ic">{{ ic("logout") }}</span><span class="tx">Se déconnecter<small>De tous les sites</small></span></a>
+  </div>
+</template>
+{% block scripts %}{% endblock %}
+</body>
+</html>

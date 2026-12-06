@@ -1,0 +1,192 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block titre %}Paramètres · {{ cfg.NOM_SITE }}{% endblock %}
+{#
+  La page Paramètres commune à tous les sites (charte, cahier des charges du site de base).
+  Même ordre et mêmes noms partout :
+    Mon compte : Apparence, Mon compte, Ajouter à l'écran d'accueil
+    Ce site (propre au site) : les réglages du site
+    Administration (admins Authentik) : Connexions, Claude (MCP, si le site en a un), Mise à jour, Journal
+    Aide et à propos, puis Se déconnecter ; la zone sensible tout en bas d'Administration.
+  Pour ajouter une section : une ligne <a class="li" href="#x" data-reg="x"> dans la liste,
+  et un panneau <section class="carte reg-panneau" data-panneau="x" hidden>.
+#}
+{% block contenu %}
+<div class="page-h"><h1 class="page-t">Paramètres</h1></div>
+<div class="reglages" id="parametres" data-encre-parametres>
+  <div class="reg-liste">
+    <label class="champ reg-cherche">{{ ic("search", "s18") }}<input type="search" placeholder="Chercher un réglage…" aria-label="Chercher un réglage" data-encre-parametres-filtre></label>
+    <div>
+      <div class="reg-g">Mon compte</div>
+      <div class="liste-r">
+        <a class="li" href="#apparence" data-reg="apparence"><span class="li-ic acc">{{ ic("palette") }}</span><span class="tx">Apparence<small>Couleur, thème, pour tous les sites</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#compte" data-reg="compte"><span class="li-ic">{{ ic("user") }}</span><span class="tx">Mon compte<small>{{ u.email }}</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#installer" data-reg="installer"><span class="li-ic">{{ ic("download") }}</span><span class="tx">Ajouter à l'écran d'accueil<small>Installer comme une appli</small></span>{{ ic("chev", "s18 muted") }}</a>
+      </div>
+    </div>
+    {% if u.admin %}
+    <div>
+      <div class="reg-g">Ce site</div>
+      <div class="liste-r">
+        <a class="li" href="#site" data-reg="site"><span class="li-ic acc">{{ ic("wrench") }}</span><span class="tx">Réglages du site<small>Nom affiché, BotPanel</small></span>{{ ic("chev", "s18 muted") }}</a>
+      </div>
+    </div>
+    <div>
+      <div class="reg-g">Administration</div>
+      <div class="liste-r">
+        <a class="li" href="#notifications" data-reg="notifications"><span class="li-ic">{{ ic("bell") }}</span><span class="tx">Notifications<small>Par BotPanel</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#claude" data-reg="claude"><span class="li-ic">{{ ic("sparkle") }}</span><span class="tx">Claude (MCP)<small>Un seul lien à coller dans Claude</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#maj" data-reg="maj"><span class="li-ic">{{ ic("download") }}</span><span class="tx">Mise à jour<small id="maj-resume">{% if maj.dispo and maj.dispo.etat == "nouveau" %}{{ maj.dispo.nombre }} nouveauté{{ "s" if maj.dispo.nombre != 1 }}{% else %}Version {{ version_site }}{% endif %}</small></span>{% if maj.dispo and maj.dispo.etat == "nouveau" %}<span class="statut ok">Nouveau</span>{% endif %}{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#journal" data-reg="journal"><span class="li-ic">{{ ic("clock") }}</span><span class="tx">Journal<small>Qui a changé quoi</small></span>{{ ic("chev", "s18 muted") }}</a>
+      </div>
+    </div>
+    {% endif %}
+    <div>
+      <div class="liste-r">
+        <a class="li" href="#aide" data-reg="aide"><span class="li-ic">{{ ic("help") }}</span><span class="tx">Aide et à propos<small>Questions, version</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li dn" href="/deconnexion"><span class="li-ic">{{ ic("logout") }}</span><span class="tx">Se déconnecter<small>De tous les sites</small></span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="reg-det">
+    <a class="btn sm gh reg-retour" href="#">{{ ic("chevl", "s18") }}Paramètres</a>
+
+    <section class="carte reg-panneau" data-panneau="apparence">
+      <h2>{{ ic("palette", "s22 acc") }}Apparence</h2>
+      <p class="intro">Tout s'enregistre dès que tu changes un réglage, et s'applique à tous tes sites et à tous tes appareils.</p>
+      <div class="reg-sec">
+        <div class="lbl-mono">Couleur d'accent</div>
+        <div class="pastilles" data-encre-accent role="radiogroup" aria-label="Couleur d'accent">
+          <button type="button" class="past" data-v="or" role="radio"><i></i>Or</button>
+          <button type="button" class="past" data-v="ambre" role="radio"><i></i>Ambre</button>
+          <button type="button" class="past" data-v="corail" role="radio"><i></i>Corail</button>
+          <button type="button" class="past" data-v="rose" role="radio"><i></i>Rose</button>
+          <button type="button" class="past" data-v="lavande" role="radio"><i></i>Lavande</button>
+        </div>
+      </div>
+      <div class="reg-sec">
+        <div class="lbl-mono">Thème</div>
+        <div class="seg" data-encre-theme role="group" aria-label="Thème">
+          <button type="button" data-v="auto">Automatique</button><button type="button" data-v="clair">Clair</button><button type="button" data-v="sombre">Sombre</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="carte reg-panneau" data-panneau="compte" hidden>
+      <h2>{{ ic("user", "s22 acc") }}Mon compte</h2>
+      <p class="intro">Ton compte est le même pour tous les sites. Mot de passe, connexion Google et groupes se règlent dans Authentik.</p>
+      <div class="reg-l"><div class="tx"><b>{{ u.nom or u.email }}</b><span>{{ u.email }}</span></div>{% if u.admin %}<span class="role-badge role-super">Admin</span>{% else %}<span class="role-badge role-membre">Membre</span>{% endif %}</div>
+      {% if u.groupes %}<div class="reg-l"><div class="tx"><b>Groupes</b><span>{{ u.groupes|join(", ") }}</span></div></div>{% endif %}
+      <div class="ligne" style="margin-top: 14px">
+        <a class="btn pri" href="{{ cfg.lien_mon_compte }}">{{ ic("key", "s18") }}Mot de passe et Google</a>
+        <a class="btn" href="/deconnexion">{{ ic("logout", "s18") }}Se déconnecter</a>
+      </div>
+    </section>
+
+    <section class="carte reg-panneau" data-panneau="installer" hidden>
+      <h2>{{ ic("download", "s22 acc") }}Ajouter à l'écran d'accueil</h2>
+      <p class="intro">{{ cfg.NOM_SITE }} s'installe comme une appli, sans store, avec sa propre icône : sur le téléphone, la tablette et l'ordinateur.</p>
+      <div class="pwa">
+        <figure class="pwa-ic"><img src="/icones/icone-192.png?v={{ marque_v }}" width="64" height="64" alt=""><figcaption>{{ cfg.NOM_SITE }}</figcaption></figure>
+        <div class="pwa-tx">
+          <p data-encre-installer-etat>Utilise l'icône d'installation dans la barre d'adresse, ou le menu du navigateur.</p>
+          <button type="button" class="btn pri" data-encre-installer="{{ cfg.NOM_SITE }}" hidden>{{ ic("download", "s18") }}Installer</button>
+        </div>
+      </div>
+      <div class="faq">
+        <details><summary>{{ ic("help") }}Sur iPhone et iPad (Safari){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>1. Ouvre {{ cfg.NOM_SITE }} dans Safari.<br>2. Touche le bouton Partager (le carré avec une flèche vers le haut).<br>3. Choisis « Sur l'écran d'accueil », puis « Ajouter ».</p></div></details>
+        <details><summary>{{ ic("help") }}Sur Android (Chrome){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>1. Touche le bouton « Installer » ci-dessus s'il est affiché.<br>2. Sinon : le menu ⋮ en haut à droite, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »).</p></div></details>
+        <details><summary>{{ ic("help") }}Sur l'ordinateur (Chrome ou Edge){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>1. Clique « Installer » ci-dessus, ou l'icône d'installation au bout de la barre d'adresse (un écran avec une flèche).<br>2. Sinon : menu ⋮ → « Caster, enregistrer et partager » → « Installer la page en tant qu'application » (Chrome), ou menu … → « Applications » → « Installer ce site en tant qu'application » (Edge).</p></div></details>
+      </div>
+    </section>
+
+    {% if u.admin %}
+    <section class="carte reg-panneau" data-panneau="site" hidden>
+      <h2>{{ ic("wrench", "s22 acc") }}Réglages du site</h2>
+      <p class="intro">Tout se change ici, jamais en ligne de commande : un réglage enregistré passe avant le fichier .env. Seuls les secrets restent dans le .env.</p>
+      <form id="form-parametres" class="form" novalidate>
+        {% for cle, libelle, maxi in champs %}
+        <div class="site-champ" data-champ="{{ cle }}">
+          <label class="lbl" for="f-{{ cle }}">{{ libelle }}</label>
+          <input class="input" id="f-{{ cle }}" name="{{ cle }}" value="{{ cfg[cle] if cfg[cle] is defined else '' }}" maxlength="{{ maxi }}"{% if cle.endswith('_URL') %} type="url" placeholder="http://192.168.0.170:8080"{% endif %}>
+          {% if cle == "BOTPANEL_URL" %}<p class="site-aide">Les notifications passent toujours par BotPanel, sur son adresse locale.</p>{% endif %}
+          <p class="site-err" hidden></p>
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button>
+      </form>
+      <div class="zone-d" style="margin-top: 22px">
+        <h3>{{ ic("alert", "s18") }}Zone sensible</h3>
+        <p>Remet tous les réglages du site aux valeurs du fichier .env. Les données du site ne sont pas touchées.</p>
+        <button type="button" class="btn dn sm" style="margin-top: 12px" id="remise-a-zero">{{ ic("rotate", "s16") }}Remettre à zéro…</button>
+      </div>
+    </section>
+
+    <section class="carte reg-panneau" data-panneau="notifications" hidden>
+      <h2>{{ ic("bell", "s22 acc") }}Notifications</h2>
+      <p class="intro">Le site n'envoie rien sur Discord lui-même : il demande à BotPanel, qui met en forme et envoie. Chaque notification se crée une fois dans BotPanel, avec son nom (par exemple « essai »).</p>
+      <div class="reg-l"><div class="tx"><b>BotPanel</b><span>{{ cfg.BOTPANEL_URL or "Pas encore réglé (Réglages du site)" }}</span></div>{% if cfg.BOTPANEL_URL %}<span class="statut ok">Réglé</span>{% else %}<span class="statut warn">À régler</span>{% endif %}</div>
+      <form class="ligne" id="form-notif" style="margin-top: 14px">
+        <label class="lbl" for="f-notif" style="flex-basis: 100%">Nom de la notification à essayer</label>
+        <input class="input" id="f-notif" name="slug" value="essai" style="flex: 1; min-width: 140px">
+        <button type="submit" class="btn pri">{{ ic("bell", "s18") }}Envoyer un essai</button>
+      </form>
+      <p class="site-aide">Variables envoyées : {var:site} et {var:qui}.</p>
+    </section>
+
+    <section class="carte reg-panneau" data-panneau="claude" hidden>
+      <h2>{{ ic("sparkle", "s22 acc") }}Claude (MCP)</h2>
+      <p class="intro">Claude peut lire et agir sur ce site. Un seul lien, puis « Se connecter » : la connexion se fait toute seule avec ton compte.</p>
+      <div class="copie"><code>{{ mcp_lien }}</code><button type="button" class="btn sm" data-copier="{{ mcp_lien }}">{{ ic("copy", "s16") }}Copier</button></div>
+      <div class="faq" style="margin-top: 14px">
+        <details open><summary>{{ ic("help") }}Brancher Claude{{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>1. Dans Claude : Paramètres → Connecteurs → « Ajouter un connecteur personnalisé ».<br>2. Colle le lien ci-dessus, donne-lui le nom du site.<br>3. Touche « Se connecter », puis « Autoriser » sur la page du site. C'est tout.</p></div></details>
+      </div>
+      <div class="zone-d" style="margin-top: 18px">
+        <h3>{{ ic("alert", "s18") }}Déconnecter Claude</h3>
+        <p>Coupe tous les accès de Claude à ce site. Il faudra refaire « Se connecter » dans Claude.</p>
+        <button type="button" class="btn dn sm" style="margin-top: 12px" id="mcp-deconnecter">{{ ic("logout", "s16") }}Déconnecter Claude…</button>
+      </div>
+    </section>
+
+    <section class="carte reg-panneau" data-panneau="maj" hidden id="maj">
+      <h2>{{ ic("download", "s22 acc") }}Mise à jour</h2>
+      <p class="intro">Le site se met à jour depuis GitHub, avec une sauvegarde de la base juste avant. Il redémarre pendant une minute : la page attend toute seule. Le fichier .env n'est jamais touché.</p>
+      <div class="reg-l"><div class="tx"><b>Version en place</b><span id="maj-version">{{ version_site }}</span></div></div>
+      <div class="reg-l"><div class="tx"><b>Statut</b><span id="maj-statut-texte">Chargement…</span></div><span class="statut" id="maj-statut">…</span></div>
+      <div id="maj-nouveautes" hidden>
+        <div class="lbl-mono" style="margin-top: 18px">Nouveautés</div>
+        <ul class="maj-liste" id="maj-liste"></ul>
+      </div>
+      <pre class="bloc-code maj-journal" id="maj-journal" hidden></pre>
+      <div class="ligne" style="margin-top: 16px">
+        <button type="button" class="btn pri" id="maj-lancer">{{ ic("download", "s18") }}Mettre à jour</button>
+        <button type="button" class="btn" id="maj-verifier">{{ ic("refresh", "s18") }}Vérifier</button>
+      </div>
+      <p class="site-aide" id="maj-sans-service" hidden style="margin-top: 14px">Le service de mise à jour n'est pas encore installé. Lance une fois <code>sudo ./deploy/installer.sh</code> dans le dossier du site : ensuite tout se fait d'ici.</p>
+    </section>
+
+    <section class="carte reg-panneau" data-panneau="journal" hidden>
+      <h2>{{ ic("clock", "s22 acc") }}Journal</h2>
+      {% if journal %}
+      <div class="liste-r">
+        {% for l in journal %}<div class="li"><span class="tx">{{ l.quoi }}<small>{{ l.quand }} · {{ l.qui }}</small></span></div>{% endfor %}
+      </div>
+      {% else %}
+      <div class="vide">{{ ic("clock") }}<b>Rien pour l'instant</b><span>Chaque changement de réglage s'inscrit ici.</span></div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="carte reg-panneau" data-panneau="aide" hidden>
+      <h2>{{ ic("help", "s22 acc") }}Aide et à propos</h2>
+      <div class="faq">
+        <details><summary>{{ ic("help") }}Comment je me connecte ?{{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Par la passerelle, une seule fois pour tous les sites. Ce site n'a pas de mot de passe à lui.</p></div></details>
+        <details><summary>{{ ic("help") }}Qui peut entrer sur ce site ?{{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Ça se règle dans le hub (« Réservé à certains groupes ») et les groupes dans Authentik.</p></div></details>
+        <details><summary>{{ ic("help") }}Pourquoi ma couleur a changé ?{{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>L'apparence est partagée par tous tes sites : une couleur choisie ailleurs s'applique aussi ici.</p></div></details>
+      </div>
+      <div class="reg-l" style="margin-top: 14px"><div class="tx"><b>{{ cfg.NOM_SITE }}</b><span>Version {{ version_site }} · charte Encre</span></div><a class="btn sm" href="{{ cfg.HUB_URL }}">{{ ic("grid", "s16") }}Tous mes sites</a></div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{# Icône au trait du sprite « encre » #}
+{% macro ic(nom, classe="") -%}
+<svg class="i{{ ' ' ~ classe if classe }}" aria-hidden="true"><use href="#i-{{ nom }}"/></svg>
+{%- endmacro %}
+
+{# Pastille + nom du site (comme le hub) #}
+{% macro marque(grand=false) -%}
+<span class="marque{{ ' grand' if grand }}" aria-hidden="true">{{ marque_lettre }}</span><span class="wm">{{ marque_mots[0] }}{% if marque_mots[1] %}<b>{{ marque_mots[1] }}</b>{% endif %}</span>
+{%- endmacro %}

@@ -26,7 +26,7 @@ def _police(italique: bool, taille: int) -> ImageFont.FreeTypeFont:
 
 
 def empreinte(nom: str) -> str:
-    return hashlib.sha1(f"v3|{nom}".encode()).hexdigest()[:10]
+    return hashlib.sha1(f"v4|{nom}".encode()).hexdigest()[:10]
 
 
 def lettre(nom: str) -> str:
@@ -96,7 +96,9 @@ def chemin(cfg, nom_fichier: str) -> Path:
         im = _logo_texte(nom)
     else:
         taille = int(nom_fichier.rsplit("-", 1)[1]) if nom_fichier[-1].isdigit() else 512
-        im = _icone(nom, taille, nom_fichier == "icone-maskable")
+        # maskable et apple-touch-icon (180) : carré plein, sans transparence (l'iPhone
+        # remplit sinon les coins en noir) ; le téléphone arrondit lui-même.
+        im = _icone(nom, taille, nom_fichier in ("icone-maskable", "icone-180"))
     tmp = p.with_suffix(f".{os.getpid()}.tmp")
     im.save(tmp, "PNG", optimize=True)
     os.replace(tmp, p)  # plusieurs processus gunicorn : écriture atomique

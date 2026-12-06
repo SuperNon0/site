@@ -526,7 +526,9 @@
     }
     return z;
   }
-  function toast(message, { annuler = null, erreur = false, apres = null, duree = 0 } = {}) {
+  /* action = { texte: "Recharger", faire: () => … } : un bouton d'action (1.4) ;
+     duree = Infinity le garde jusqu'au clic. */
+  function toast(message, { annuler = null, erreur = false, apres = null, duree = 0, action = null } = {}) {
     const zone = zoneToasts();
     const el = document.createElement("div");
     el.className = "toast" + (erreur ? " err" : "");
@@ -557,9 +559,17 @@
       el.append(b);
       el.insertAdjacentHTML("beforeend", `<span class="tm"><i></i></span>`);
     }
+    if (action && typeof action.faire === "function") {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "a";
+      b.textContent = action.texte || "OK";
+      b.addEventListener("click", () => { fermer(); action.faire(); });
+      el.append(b);
+    }
     while (zone.children.length >= 3) zone.firstElementChild.remove();
     zone.append(el);
-    setTimeout(fermer, duree || (annuler ? 5000 : erreur ? 4500 : 2600));
+    if (duree !== Infinity) setTimeout(fermer, duree || (annuler ? 5000 : erreur ? 4500 : 2600));
     return { fermer };
   }
   const toastErr = (e) => toast(e && e.message ? e.message : String(e), { erreur: true });
@@ -842,6 +852,79 @@
   };
 
   /* ============================================================ démarrage */
+  /* ======================================== page Paramètres commune (1.4) */
+  /* <div class="reglages" data-encre-parametres> : la liste des sections à
+     gauche (liens #section), les panneaux .reg-panneau[data-panneau] à droite.
+     Sur téléphone, la liste puis le panneau ouvert en plein écran. L'adresse
+     #section ouvre directement un panneau. Un bouton [data-encre-installer]
+     installe le site comme appli quand le navigateur le propose, et
+     [data-encre-installer-etat] dit où on en est. */
+  const Parametres = {
+    brancher(reg = $("[data-encre-parametres]")) {
+      if (!reg || reg._encre) return;
+      reg._encre = true;
+      const panneaux = $$(".reg-panneau", reg).map((s) => s.dataset.panneau);
+      const montrer = () => {
+        const sous = decodeURIComponent(location.hash.slice(1));
+        const choisi = panneaux.includes(sous) ? sous : null;
+        reg.classList.toggle("detail", !!choisi);
+        const montre = choisi || panneaux[0];
+        $$(".reg-panneau", reg).forEach((s) => { s.hidden = s.dataset.panneau !== montre; });
+        $$("[data-reg]", reg).forEach((a) => a.classList.toggle("on", a.dataset.reg === montre));
+        if (choisi) scrollTo({ top: 0 });
+      };
+      addEventListener("hashchange", montrer);
+      montrer();
+      const retour = $(".reg-retour", reg);
+      if (retour) retour.addEventListener("click", (e) => {
+        e.preventDefault();
+        history.replaceState(null, "", location.pathname + location.search);
+        montrer();
+      });
+      // Recherche dans les paramètres : filtre les lignes de la liste.
+      const champ = $("[data-encre-parametres-filtre]", reg);
+      if (champ) champ.addEventListener("input", () => {
+        const q = champ.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        $$(".reg-liste .li", reg).forEach((li) => {
+          const t = li.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+          li.hidden = !!q && !t.includes(q);
+        });
+      });
+      this.installation(reg);
+    },
+
+    installation(racine = document) {
+      const bouton = $("[data-encre-installer]", racine);
+      const etat = $("[data-encre-installer-etat]", racine);
+      const nom = (bouton && bouton.dataset.encreInstaller) || "Le site";
+      const dire = (t) => { if (etat) etat.textContent = t; };
+      const installe = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (installe) dire(`${nom} est installé sur cet appareil.`);
+      else if (ios) dire("Sur iPhone et iPad, l'installation se fait depuis Safari : touche Partager, puis « Sur l'écran d'accueil ».");
+      let invite = Parametres._invite;
+      const proposer = () => { if (bouton) bouton.hidden = false; dire(`Ton navigateur peut installer ${nom} : touche « Installer ».`); };
+      if (invite) proposer();
+      addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = Parametres._invite = e; proposer(); });
+      addEventListener("appinstalled", () => {
+        invite = Parametres._invite = null;
+        if (bouton) bouton.hidden = true;
+        dire(`C'est installé : ${nom} a maintenant son icône.`);
+      });
+      if (bouton) bouton.addEventListener("click", async () => {
+        if (!invite) return;
+        invite.prompt();
+        const choix = await invite.userChoice;
+        invite = Parametres._invite = null;
+        bouton.hidden = true;
+        if (choix && choix.outcome === "accepted") dire(`C'est installé : ${nom} a maintenant son icône.`);
+      });
+    },
+  };
+  // Le navigateur peut proposer l'installation avant que la page soit prête.
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); Parametres._invite = e; });
+
   function demarrer() {
     if (Encre._demarre) return;
     Encre._demarre = true;
@@ -849,6 +932,7 @@
     Apparence.prefs = Apparence.lire();
     Apparence.appliquer();
     Apparence.brancher();
+    Parametres.brancher();
     Nav.marquer();
     addEventListener("hashchange", () => Nav.marquer());
 
@@ -912,7 +996,7 @@
     version: "1.4",
     sprite: Encre.sprite ?? (h.dataset.encreSprite || ""),
     $, $$, ic, esc, vibrer, ecranOrdi, ecranLarge, pointeurFin,
-    apparence: Apparence, nav: Nav, recherche: Recherche, Couches,
+    apparence: Apparence, parametres: Parametres, nav: Nav, recherche: Recherche, Couches,
     feuille, confirmer, demander, menu, toast, toastErr, occupe,
     bulles: BULLES, ouvrirBulle, fermerBulle,
     copier, animerEntree, appuiLong, demarrer,

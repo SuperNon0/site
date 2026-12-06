@@ -17,6 +17,7 @@ from . import demandes as D
 from . import marque
 from . import maj as M
 from . import reglages_hub as R
+from . import surveillance
 from .authentik import Authentik, AuthentikErreur
 from .botpanel import signature_valide
 from .db import get_db, journaliser
@@ -235,7 +236,9 @@ def accueil():
     lignes = get_db().execute("SELECT * FROM sites ORDER BY categorie = '', categorie, ordre, nom").fetchall()
     sites = [s for s in lignes if site_visible(s, v)]
     groupes = [(cat, list(items)) for cat, items in groupby(sites, key=lambda s: s["categorie"])]
-    return render_template("accueil.html", groupes=groupes, nb_sites=len(sites), est_admin=v.admin, page="accueil")
+    sante = surveillance.etats(get_db()) if v.admin else {}
+    return render_template("accueil.html", groupes=groupes, nb_sites=len(sites), est_admin=v.admin, page="accueil",
+                           sante=sante)
 
 
 @bp.get("/reglages")
@@ -338,7 +341,8 @@ def admin_sites():
         etat = synchro().etat()
     except AuthentikErreur as exc:
         erreur = str(exc)
-    return render_template("admin_sites.html", sites=lignes, etat=etat, erreur_ak=erreur, page="sites")
+    return render_template("admin_sites.html", sites=lignes, etat=etat, erreur_ak=erreur, page="sites",
+                           sante=surveillance.etats(get_db()))
 
 
 @bp.get("/admin/sites/nouveau")

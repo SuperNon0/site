@@ -1,0 +1,1 @@
+../../hub/hub/static/kit/passerelle_auth.py
