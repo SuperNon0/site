@@ -10,7 +10,9 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
   relançable : `passerelle/hub/hub/configurer.py`.
 - Kit pour les sites : `passerelle/hub/hub/static/kit/` (règles pour Claude dans
   `CLAUDE-passerelle.md`).
-- Design « Encre » 1.3 (plus aucun effet verre : ni style « Verre », ni flou, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
+- Design « Encre » 1.4 (rose à la place de la menthe, apparence partagée par tous les sites ; aucun effet verre ni vert, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
+- **Site de base** (charte commune à TOUS les sites de Noë, décidé le 6/12/2026) : `passerelle/site-base/` (`LISEZMOI.md`, règles `CLAUDE-site-base.md`, liste `VERIFICATION.md`). Claude ne met pas les sites à jour lui-même : il donne à Noë un prompt par site.
+- Surveillance : le hub relève `/statut` de chaque site et prévient par BotPanel (`passerelle/hub/hub/surveillance.py`).
 - MCP : `passerelle/docs/mcp-oauth.md` (chaque site est son propre guichet OAuth).
 - Prompts à copier : `passerelle/prompts/`.
 
