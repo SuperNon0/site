@@ -269,8 +269,10 @@
     _niveau() { return (history.state && history.state.n) || 0; },
 
     /* vue : sous-page qui ne bloque pas le défilement et ne cache pas la barre. */
-    ouvrir(fermer, { url = null, el = null, vue = false } = {}) {
-      const c = { n: null, fermer, url, el, vue, annule: false };
+    /* croixSeule : fenêtre qui ne se ferme que par sa croix, ses boutons ou le
+       bouton retour du téléphone, jamais par Échap ni un clic à côté (règle de Noë). */
+    ouvrir(fermer, { url = null, el = null, vue = false, croixSeule = false } = {}) {
+      const c = { n: null, fermer, url, el, vue, croixSeule, annule: false };
       this.pile.push(c);
       if (this.actif) {
         const pousser = () => {
@@ -330,7 +332,10 @@
   /* ========================================== feuilles du bas, fenêtres */
   /* Sur téléphone, une feuille qui monte du bas ; à partir de 760 px, une
      fenêtre centrée. titre est du HTML : échappe-le (Encre.esc) s'il vient
-     d'une saisie. Renvoie {el, corps, fermer()}. */
+     d'une saisie. Renvoie {el, corps, fermer()}.
+     Règle de Noë (charte A7) : elle ne se ferme que par sa croix, ses boutons,
+     en la tirant vers le bas par sa poignée, ou par le bouton retour du
+     téléphone ; jamais par un clic à côté ni par Échap. */
   function feuille({ titre = "", html = "", large = false, classe = "", surFermer = null } = {}) {
     const voile = document.createElement("div");
     voile.className = "voile";
@@ -339,8 +344,8 @@
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
     el.tabIndex = -1;
-    el.innerHTML = `<div class="grab" aria-hidden="true"></div>${titre ? `<div class="feuille-t"><span class="tt">${titre}</span><span class="esp"></span>
-        <button type="button" class="ib" data-fermer aria-label="Fermer">${ic("x")}</button></div>` : ""}
+    el.innerHTML = `<div class="grab" aria-hidden="true"></div><div class="feuille-t"><span class="tt">${titre}</span><span class="esp"></span>
+        <button type="button" class="ib" data-fermer aria-label="Fermer">${ic("x")}</button></div>
       <div class="feuille-c">${html}</div>`;
     if (titre) el.setAttribute("aria-label", el.querySelector(".tt").textContent);
     const avant = document.activeElement;
@@ -355,13 +360,12 @@
       if (avant && avant.focus && document.contains(avant)) avant.focus({ preventScroll: true });
       if (surFermer) surFermer();
     };
-    const couche = Couches.ouvrir(retirer, { el });
+    const couche = Couches.ouvrir(retirer, { el, croixSeule: true });
     const f = {
       el, corps: el.querySelector(".feuille-c"),
       fermer: () => (ferme ? Promise.resolve() : Couches.fermer(couche)),
       get ferme() { return ferme; },
     };
-    voile.addEventListener("click", () => f.fermer());
     el.addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) f.fermer(); });
     glisserPourFermer(el, () => f.fermer());
     setTimeout(() => {
@@ -595,26 +599,27 @@
 
   /* ========================================================= bulles « ? » */
   /* <button type="button" class="q" data-t="Titre" data-d="Explication">?</button>
-     ou data-q="cle" avec Encre.bulles.cle = {t, d, pre, k}. */
+     ou data-q="cle" avec Encre.bulles.cle = {t, d, pre, k, ex}.
+     Charte A6 : sur ordinateur, une bulle sous le « ? » qui suit la page quand
+     elle défile ; sur téléphone, une feuille qui monte du bas. Elle ne se ferme
+     que par sa croix ou en retouchant le « ? » (ouvrir un autre « ? » la ferme). */
   const BULLES = {};
   let bulleOuverte = null;
   function fermerBulle() {
     if (!bulleOuverte) return;
-    bulleOuverte.q.setAttribute("aria-expanded", "false");
-    bulleOuverte.el.remove();
+    const b = bulleOuverte;
     bulleOuverte = null;
+    b.q.setAttribute("aria-expanded", "false");
+    if (b.feuille) b.feuille.fermer(); else b.el.remove();
   }
-  function ouvrirBulle(q) {
-    const deja = bulleOuverte && bulleOuverte.q === q;
-    fermerBulle();
-    if (deja) return;
-    const info = BULLES[q.dataset.q] || { t: q.dataset.t || "", d: q.dataset.d || "" };
-    const el = document.createElement("div");
-    el.className = "bulle";
-    el.setAttribute("role", "tooltip");
-    el.innerHTML = (info.t ? `<b>${esc(info.t)}</b>` : "") + (info.d ? `<div>${esc(info.d)}</div>` : "")
-      + (info.pre ? `<div class="k">${esc(info.k || "Le calcul")}</div><pre>${esc(info.pre)}</pre>` : "");
-    document.body.append(el);
+  function contenuBulle(info) {
+    return (info.d ? `<div>${esc(info.d)}</div>` : "")
+      + (info.pre ? `<div class="k">${esc(info.k || "Le calcul")}</div><pre>${esc(info.pre)}</pre>` : "")
+      + (info.ex ? `<div class="k">Exemple</div><div>${esc(info.ex)}</div>` : "");
+  }
+  function placerBulle() {
+    if (!bulleOuverte || bulleOuverte.feuille) return;
+    const { el, q } = bulleOuverte;
     const r = q.getBoundingClientRect();
     const w = el.offsetWidth, ht = el.offsetHeight;
     const x = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
@@ -622,9 +627,77 @@
     if (y + ht > innerHeight - 12) y = Math.max(12, r.top - ht - 8);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-    q.setAttribute("aria-expanded", "true");
-    bulleOuverte = { el, q };
   }
+  function ouvrirBulle(q) {
+    const deja = bulleOuverte && bulleOuverte.q === q;
+    fermerBulle();
+    if (deja) return;
+    const info = BULLES[q.dataset.q] || { t: q.dataset.t || "", d: q.dataset.d || "", ex: q.dataset.ex || "" };
+    q.setAttribute("aria-expanded", "true");
+    if (!ecranLarge()) {
+      const b = { q, feuille: null };
+      bulleOuverte = b;
+      b.feuille = feuille({ titre: esc(info.t || "Aide"), html: `<div class="bulle-f">${contenuBulle(info)}</div>`,
+        surFermer: () => { if (bulleOuverte === b) { bulleOuverte = null; q.setAttribute("aria-expanded", "false"); } } });
+      return;
+    }
+    const el = document.createElement("div");
+    el.className = "bulle";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", info.t || "Aide");
+    el.innerHTML = `<button type="button" class="ib bulle-x" aria-label="Fermer">${ic("x", "s16")}</button>`
+      + (info.t ? `<b>${esc(info.t)}</b>` : "") + contenuBulle(info);
+    el.querySelector(".bulle-x").addEventListener("click", fermerBulle);
+    document.body.append(el);
+    bulleOuverte = { el, q };
+    placerBulle();
+  }
+
+  /* ========================================= saisie pas enregistrée (A11) */
+  /* Encre.saisie.suivre(form, { enregistrer }) sur toute page qui modifie quelque chose :
+     - dès qu'un champ change, la barre .barre-enreg (Annuler / Enregistrer) apparaît ;
+     - Ctrl+S (⌘ S) enregistre ;
+     - quitter la page avec des changements demande confirmation au navigateur ;
+     - la page n'est jamais rechargée toute seule tant que c'est pas enregistré.
+     enregistrer : async () => { … } ; après succès, la saisie redevient « propre ».
+     Encre.saisie.propre(form) après un enregistrement fait autrement. */
+  const Saisie = {
+    forms: new Map(),
+    suivre(form, { enregistrer = null, barre = null } = {}) {
+      if (!form || this.forms.has(form)) return;
+      const etat = { sale: false, enregistrer, barre: barre || form.querySelector(".barre-enreg") };
+      this.forms.set(form, etat);
+      const marquer = () => { etat.sale = true; this._maj(form); };
+      form.addEventListener("input", marquer);
+      form.addEventListener("change", marquer);
+      if (enregistrer) form.addEventListener("submit", (e) => { e.preventDefault(); this.enregistrer(form); });
+      form.addEventListener("reset", () => setTimeout(() => this.propre(form), 0));
+      this._maj(form);
+    },
+    async enregistrer(form) {
+      const etat = this.forms.get(form);
+      if (!etat || !etat.enregistrer) return;
+      const bouton = etat.barre && etat.barre.querySelector("[data-enregistrer], [type=submit]");
+      const faire = async () => { await etat.enregistrer(); this.propre(form); };
+      try { if (bouton) await occupe(bouton, faire); else await faire(); }
+      catch (err) { toastErr(err); }
+    },
+    propre(form) { const etat = this.forms.get(form); if (etat) { etat.sale = false; this._maj(form); } },
+    modifiee() { for (const e of this.forms.values()) if (e.sale) return true; return false; },
+    _maj(form) {
+      const etat = this.forms.get(form);
+      if (etat.barre) etat.barre.hidden = !etat.sale;
+      document.body.classList.toggle("saisie-en-cours", this.modifiee());
+    },
+  };
+  addEventListener("beforeunload", (e) => { if (Saisie.modifiee()) { e.preventDefault(); e.returnValue = ""; } });
+  addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "s") return;
+    const form = [...Saisie.forms.keys()].find((f) => Saisie.forms.get(f).sale && document.contains(f));
+    if (!form) return;
+    e.preventDefault();
+    Saisie.enregistrer(form);
+  });
 
   /* ================================================================ divers */
   async function copier(texte, btn) {
@@ -948,7 +1021,6 @@
       // Bulles « ? » (avant tout le reste).
       const q = e.target.closest(".q");
       if (q) { e.preventDefault(); ouvrirBulle(q); return; }
-      if (bulleOuverte && !e.target.closest(".bulle")) fermerBulle();
       // Bouton de recherche (menu de gauche, barre du haut…).
       const r = e.target.closest("[data-encre-recherche]");
       if (r && Recherche.active) { e.preventDefault(); Recherche.ouvrir(); return; }
@@ -968,8 +1040,8 @@
         Couches.fermerTout().then(() => { location.href = a.href; });
       }
     });
-    addEventListener("scroll", fermerBulle, { passive: true, capture: true });
-    addEventListener("resize", fermerBulle);
+    addEventListener("scroll", placerBulle, { passive: true, capture: true });
+    addEventListener("resize", placerBulle);
 
     // Ctrl K (⌘ K) ouvre ou ferme la recherche ; « / » l'ouvre hors d'un champ.
     addEventListener("keydown", (e) => {
@@ -987,8 +1059,8 @@
     // Échap ferme la bulle, sinon la couche du dessus.
     addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
-      if (bulleOuverte) { fermerBulle(); e.preventDefault(); return; }
-      if (Couches.ouvertes && !e.defaultPrevented) { e.preventDefault(); Couches.fermer(); }
+      const dessus = Couches.pile[Couches.pile.length - 1];
+      if (dessus && !dessus.croixSeule && !e.defaultPrevented) { e.preventDefault(); Couches.fermer(); }
     });
   }
 
@@ -996,7 +1068,7 @@
     version: "1.4",
     sprite: Encre.sprite ?? (h.dataset.encreSprite || ""),
     $, $$, ic, esc, vibrer, ecranOrdi, ecranLarge, pointeurFin,
-    apparence: Apparence, parametres: Parametres, nav: Nav, recherche: Recherche, Couches,
+    apparence: Apparence, parametres: Parametres, nav: Nav, recherche: Recherche, Couches, saisie: Saisie,
     feuille, confirmer, demander, menu, toast, toastErr, occupe,
     bulles: BULLES, ouvrirBulle, fermerBulle,
     copier, animerEntree, appuiLong, demarrer,

@@ -1,4 +1,4 @@
-"""Site de base de la passerelle super-nono.cc.
+"""Modèle de la charte des sites de Noë (passerelle/charte/CHARTE.md).
 
 Un site vide qui applique tout ce qui est commun à tous les sites de Noë :
 connexion par Authentik (passerelle_auth), charte « Encre », page Paramètres
@@ -13,10 +13,13 @@ from pathlib import Path
 
 from flask import Flask
 
+from . import erreurs
+from . import nouveautes
 from . import reglages as R
 from .config import Config
 
-VERSION_SITE = "0.1.0"
+# La version vient de nouveautes.json (première entrée) : rien à monter ailleurs.
+VERSION_SITE = nouveautes.version()
 
 
 def empreinte_statiques(dossier: Path) -> str:
@@ -35,10 +38,13 @@ def create_app(config: Config | None = None) -> Flask:
     app.config["SITE"] = config or Config()
     app.config["VERSION"] = empreinte_statiques(Path(app.static_folder))
     app.config["VERSION_SITE"] = VERSION_SITE
+    erreurs.brancher(app)       # erreurs récentes, lisibles par Claude et dans /statut
     app.teardown_appcontext(R.fermer)
     with app.app_context():
         R.init()
         R.appliquer(app.config["SITE"])
+        from . import maj
+        maj.prevenir_si_annulee(app.config["SITE"])   # mise à jour annulée → BotPanel
 
     from .routes import bp
     app.register_blueprint(bp)

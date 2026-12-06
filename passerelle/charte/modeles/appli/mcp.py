@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Callable
 
 from flask import Blueprint, current_app, jsonify, request
@@ -49,32 +50,70 @@ def outil(nom: str, description: str, proprietes: dict | None = None, requis: li
 
 
 # ------------------------------------------------------------------ outil commun à tous les sites
+# Pages et API ouvertes par l'action « verifier » (charte, point A9), comme l'interface les
+# ouvre. Le site AJOUTE ici chacune de ses pages et de ses API en lecture (GET seulement).
+PARCOURS: list[str] = ["/", "/parametres", "/api/version", "/statut", "/manifest.webmanifest", "/sw.js"]
+
+
+def _parcourir() -> dict:
+    """Ouvre chaque page de PARCOURS en interne, chronomètre et dit ce qui ne va pas."""
+    from .passerelle_auth import _cle_passerelle
+    u = utilisateur()
+    entetes = {"X-Passerelle-Cle": _cle_passerelle(), "X-Authentik-Email": u.email if u else "verification@site",
+               "X-Authentik-Groups": "|".join(u.groupes) if u else "authentik Admins"}
+    resultats, echecs = [], 0
+    client = current_app.test_client()
+    for chemin in PARCOURS:
+        t0 = time.perf_counter()
+        try:
+            # Nouveau contexte : sinon la page reprendrait l'identité de l'appel MCP (flask.g).
+            with current_app.app_context():
+                r = client.get(chemin, headers=entetes)
+            statut = r.status_code
+        except Exception as e:  # noqa: BLE001 — une page qui plante doit apparaître, pas tout casser
+            statut, r = 500, None
+            log.warning("Vérification de %s : %s", chemin, e)
+        ok = statut < 400
+        echecs += not ok
+        resultats.append({"page": chemin, "statut": statut, "ok": ok,
+                          "ms": round((time.perf_counter() - t0) * 1000)})
+    return {"bilan": "tout est OK" if not echecs else f"{echecs} page(s) en échec", "pages": resultats}
+
+
 # UN SEUL outil commun, description courte : chaque outil est redécrit à Claude à chaque
 # conversation, donc moins d'outils = moins de crédits. Ne pas le découper en plusieurs outils.
-@outil("site", "Gérer le site : etat, journal, verifier (nouvelle version ?), mettre_a_jour (confirm=\"OUI\").",
-       {"action": {"type": "string", "enum": ["etat", "journal", "verifier", "mettre_a_jour"]},
+@outil("site", "Gérer le site : etat, journal (+ erreurs récentes), verifier (ouvre chaque page), "
+               "mettre_a_jour, revenir (version précédente). Ces deux-là : confirm=\"OUI\".",
+       {"action": {"type": "string", "enum": ["etat", "journal", "verifier", "mettre_a_jour", "revenir"]},
         "confirm": {"type": "string"}}, requis=["action"])
 def outil_site(action: str, confirm: str = ""):
+    from . import erreurs as E
     from . import maj as M
+    from . import sauvegardes as S
     c = current_app.config["SITE"]
+    e = M.etat(c)
     if action == "etat":
-        e = M.etat(c)
+        dispo = e.get("dispo") or {}
+        sauv = S.liste(c)
         return {"site": c.NOM_SITE, "version": current_app.config["VERSION_SITE"],
-                "fichiers": current_app.config["VERSION"], "botpanel_regle": bool(c.BOTPANEL_URL),
-                "nouvelle_version": (e.get("dispo") or {}).get("etat") == "nouveau", "outils": sorted(OUTILS)}
+                "commit": (e.get("version") or {}).get("id"), "botpanel_regle": bool(c.BOTPANEL_URL),
+                "nouvelle_version": dispo.get("prochaine") or (dispo.get("etat") == "nouveau"),
+                "derniere_maj": e.get("maj"), "derniere_sauvegarde": sauv[0]["quand"] if sauv else None,
+                "erreurs_1h": E.nombre_derniere_heure(), "outils": sorted(OUTILS)}
     if action == "journal":
         lignes = R.db().execute("SELECT quand, qui, quoi FROM journal ORDER BY id DESC LIMIT 30").fetchall()
-        return {"journal": [dict(l) for l in lignes]}
+        return {"journal": [dict(l) for l in lignes], "erreurs_recentes": E.dernieres(30)}
     if action == "verifier":
-        M.demander(c, "verif")
-        return "Vérification lancée : relance l'action « etat » dans une minute."
-    if action == "mettre_a_jour":
+        return _parcourir()
+    if action in ("mettre_a_jour", "revenir"):
         if confirm != "OUI":
             raise ErreurOutil("Demande d'abord l'accord, puis relance avec confirm=\"OUI\".")
-        if not M.etat(c)["service"]:
+        if not e["service"]:
             raise ErreurOutil("Le service de mise à jour n'est pas installé sur ce site.")
-        M.demander(c, "maj")
-        return "Mise à jour lancée : le site redémarre dans une minute ou deux."
+        if action == "revenir" and not e.get("precedente"):
+            raise ErreurOutil("Aucune version précédente à remettre.")
+        M.demander(c, "maj" if action == "mettre_a_jour" else "retour")
+        return "C'est lancé : le site redémarre dans une minute ou deux (sauvegarde faite avant)."
     raise ErreurOutil("Action inconnue.")
 
 

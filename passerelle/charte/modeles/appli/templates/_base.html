@@ -39,8 +39,8 @@
     </header>
     <main class="pages">
       <section class="page on">
-{% if maj_dispo %}
-<a class="bandeau-c site-bandeau" href="/parametres#maj">{{ ic("download", "s18") }}<span><b>Nouvelle version disponible.</b> Ouvrir la mise à jour</span></a>
+{% if maj_dispo is not none %}
+<a class="bandeau-c site-bandeau" href="/parametres#maj">{{ ic("download", "s18") }}<span><b>Nouvelle version disponible{% if maj_dispo.version %} : {{ maj_dispo.version }}{% endif %}.</b> {{ maj_dispo.resume or "Ouvrir la mise à jour" }}</span></a>
 {% endif %}
 {% block contenu %}{% endblock %}
       </section>

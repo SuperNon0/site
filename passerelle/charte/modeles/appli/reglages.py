@@ -47,9 +47,27 @@ def fermer(_exc=None) -> None:
         d.close()
 
 
+# Migrations de la base du site, dans l'ordre, jamais modifiées une fois publiées :
+# on en AJOUTE une à la fin. Une sauvegarde est faite toute seule avant (charte, point A1).
+MIGRATIONS: list[str] = [
+    # "ALTER TABLE notes ADD COLUMN couleur TEXT",
+]
+
+
 def init() -> None:
     db().executescript(SCHEMA)
+    db().execute("CREATE TABLE IF NOT EXISTS schema_version (n INTEGER NOT NULL)")
+    if db().execute("SELECT COUNT(*) FROM schema_version").fetchone()[0] == 0:
+        db().execute("INSERT INTO schema_version (n) VALUES (?)", (len(MIGRATIONS),))   # base neuve
     db().commit()
+    faites = db().execute("SELECT n FROM schema_version").fetchone()[0]
+    if faites < len(MIGRATIONS):
+        from . import sauvegardes
+        sauvegardes.sauvegarder(current_app.config["SITE"], "avant-migration")
+        for sql in MIGRATIONS[faites:]:
+            db().executescript(sql)
+        db().execute("UPDATE schema_version SET n = ?", (len(MIGRATIONS),))
+        db().commit()
 
 
 def appliquer(cfg) -> None:

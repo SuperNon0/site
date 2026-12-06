@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Agent de mise à jour du site, lancé par systemd (<nom>-maj.path / .timer).
-# Le MÊME sur tous les sites faits avec le site de base : ne pas le modifier dans un site.
+# Le MÊME sur tous les sites qui suivent la charte : ne pas le modifier dans un site.
 #
 # Le site ne se met pas à jour lui-même (exprès) : il dépose une demande dans data/maj/
 # (Paramètres → Mise à jour), systemd la voit et lance ce script en root dans le LXC.
 #   demande-verif  → regarde s'il y a du nouveau sur GitHub (dispo.json)
 #   demande-maj    → lance ./mettre-a-jour.sh (etat.json + journal.txt)
+#                    sortie 2 = la nouvelle version ne démarrait pas : ancienne remise (etat « annulee »)
+#   demande-retour → ./mettre-a-jour.sh --revenir (version d'avant la dernière mise à jour)
 #   --verifier     → vérification programmée (timer, toutes les 6 h)
 #
 # Tout est dans une fonction : « git pull » peut réécrire ce fichier pendant qu'il tourne.
@@ -51,7 +53,15 @@ def git(*a):
     return subprocess.run(["git", "-C", ".", *a], capture_output=True, text=True).stdout.strip()
 lignes = git("log", "--format=%h%x09%cI%x09%s", f"HEAD..{amont}").splitlines()
 nouveautes = [dict(zip(("id", "date", "titre"), l.split("\t", 2))) for l in lignes if l.count("\t") >= 2][:30]
-d = {"etat": "nouveau" if nouveautes else "a_jour", "local": git("rev-parse", "--short", "HEAD"),
+prochaine = {}
+try:
+    loin = json.loads(git("show", f"{amont}:nouveautes.json") or "[]")
+    ici = json.loads(open("nouveautes.json", encoding="utf-8").read())
+    if loin and (not ici or loin[0].get("version") != ici[0].get("version")):
+        prochaine = {k: loin[0].get(k) for k in ("version", "titre", "resume", "ajouts")}
+except Exception:  # pas de nouveautes.json : on garde la liste des changements seule
+    pass
+d = {"etat": "nouveau" if nouveautes else "a_jour", "prochaine": prochaine, "local": git("rev-parse", "--short", "HEAD"),
      "distant": git("rev-parse", "--short", amont), "nombre": len(lignes), "nouveautes": nouveautes,
      "verifie_le": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}
 tmp = fichier + ".tmp"
@@ -62,15 +72,18 @@ os.replace(tmp, fichier)
 PY
   }
 
-  if [ -e "$D/demande-maj" ]; then
-    rm -f "$D/demande-maj" "$D/demande-verif"
+  if [ -e "$D/demande-maj" ] || [ -e "$D/demande-retour" ]; then
+    local option="" fini="fini"
+    if [ -e "$D/demande-retour" ] && [ ! -e "$D/demande-maj" ]; then option="--revenir"; fini="revenu"; fi
+    rm -f "$D/demande-maj" "$D/demande-verif" "$D/demande-retour"
     json "$D/etat.json" "etat=en_cours" "debut=$(date -Iseconds)"
-    if ./mettre-a-jour.sh >"$D/journal.txt" 2>&1; then
-      version
-      json "$D/etat.json" "etat=fini" "fin=$(date -Iseconds)" "version=$(git -C . rev-parse --short HEAD)"
-    else
-      json "$D/etat.json" "etat=echec" "fin=$(date -Iseconds)"
-    fi
+    ./mettre-a-jour.sh $option >"$D/journal.txt" 2>&1
+    case $? in
+      0) json "$D/etat.json" "etat=$fini" "fin=$(date -Iseconds)" "version=$(git -C . rev-parse --short HEAD)" ;;
+      2) json "$D/etat.json" "etat=annulee" "fin=$(date -Iseconds)" "version=$(git -C . rev-parse --short HEAD)" ;;
+      *) json "$D/etat.json" "etat=echec" "fin=$(date -Iseconds)" ;;
+    esac
+    version
     chmod 644 "$D/journal.txt" 2>/dev/null
     verifier
   elif [ -e "$D/demande-verif" ] || [ "${1:-}" = "--verifier" ]; then

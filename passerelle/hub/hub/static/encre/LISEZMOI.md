@@ -3,7 +3,9 @@
 Le style de cinéthèque (version 29), rangé dans un dossier pour le réutiliser
 sur n'importe quel site. Version du dossier : **1.4** (6 décembre 2026) : le rose
 remplace la menthe (plus aucun vert), et l'apparence est partagée par tous les
-sites du domaine (section 8 ter). Depuis la 1.3, plus aucun effet verre, ni le
+sites du domaine (section 8 ter) ; fenêtres fermées seulement par leur croix,
+bulles « ? » en feuille sur téléphone et suivi des saisies pas enregistrées
+(section 8 quater). Depuis la 1.3, plus aucun effet verre, ni le
 style « Verre » (retiré en 1.2) ni le flou des barres (retiré en 1.3), à la
 demande de Noë (voir la section 6 bis).
 
@@ -496,6 +498,27 @@ site. Un lien touché dans une feuille la referme d'abord, puis ouvre la page.
 Pour une couche faite maison : `const c = Encre.Couches.ouvrir(fermerMaCouche)`
 puis `Encre.Couches.fermer(c)`.
 
+### 8 quater. Fenêtres, aide « ? », saisies (charte des sites, décembre 2026)
+
+- **Fenêtres** (`Encre.feuille`, `confirmer`, `demander`) : elles ne se ferment
+  que par leur croix, leurs boutons, en les tirant vers le bas par la poignée,
+  ou par le bouton retour du téléphone ; **jamais par un clic à côté ni par
+  Échap** (règle de Noë). Elles ont toujours une croix. Une couche maison qui
+  doit suivre la même règle : `Encre.Couches.ouvrir(fermer, { croixSeule: true })`.
+  Les menus et la recherche Ctrl K, eux, se ferment encore par Échap ou à côté.
+- **Bulle « ? »** (`<button type="button" class="q" data-t="Titre" data-d="Texte"
+  data-ex="Exemple">?</button>`) : sur ordinateur, une bulle sous le bouton qui
+  suit la page quand elle défile ; sur téléphone, une feuille qui monte du bas.
+  Elle ne se ferme que par sa croix ou en retouchant le « ? » (ouvrir un autre
+  « ? » la ferme).
+- **Saisie pas enregistrée** : `Encre.saisie.suivre(form, { enregistrer: async () => … })`
+  sur toute page qui modifie quelque chose. La barre `.barre-enreg` (dans le
+  formulaire, avec un bouton `type="reset"` « Annuler » et un bouton
+  `data-enregistrer`) apparaît dès qu'un champ change ; Ctrl+S (⌘ S) enregistre ;
+  le navigateur demande confirmation avant de quitter. `Encre.saisie.modifiee()`
+  dit s'il reste quelque chose à enregistrer (le rechargement automatique
+  après une mise à jour l'attend).
+
 ---
 
 ## 9. Tous les écrans
@@ -571,7 +594,7 @@ Site à plusieurs pages côté serveur (chaque page est une adresse) : mets
 (`href="/commandes"`), et le contenu directement dans `main.pages` (ou dans
 `<section class="page on">`).
 
-### Flask + Jinja (cinéthèque, site-base)
+### Flask + Jinja (cinéthèque, modèles de la charte)
 
 - Fichiers dans `static/encre/`, liens avec
   `{{ url_for('static', filename='encre/encre.css') }}`.
@@ -583,9 +606,8 @@ Site à plusieurs pages côté serveur (chaque page est une adresse) : mets
   `<html data-accent="{{ prefs.accent }}" data-encre-prefs …>` et une route
   `/api/prefs` reçoit `Encre.apparence.sauver` (voir section 8). Si le site a
   une protection anti-CSRF par en-tête, ajoute-le dans ce `fetch`.
-- site-base suit aujourd'hui le thème RecipeLog (doré, sombre seulement, zoom
-  bloqué) : pour un site en « encre », ce dossier remplace ce contrat visuel
-  (zoom autorisé, champs en 16 px, clair et sombre).
+- Modèle complet (Paramètres, apparence partagée, Mes données, mise à jour) :
+  `passerelle/charte/modeles/` du dépôt SuperNon0/site.
 
 ### FastAPI + Jinja (BotPanel)
 

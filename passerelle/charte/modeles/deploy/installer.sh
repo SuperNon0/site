@@ -16,7 +16,7 @@ python3 -m venv .venv
 mkdir -p data && chown -R site:site data
 cat >/etc/systemd/system/$SERVICE.service <<UNIT
 [Unit]
-Description=$SERVICE (site de base de la passerelle)
+Description=$SERVICE (site de Noë, charte de la passerelle)
 After=network-online.target
 [Service]
 User=site

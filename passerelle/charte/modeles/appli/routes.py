@@ -1,24 +1,27 @@
-"""Pages du site de base. Les pages propres au site s'ajoutent ici (ou dans un autre blueprint)."""
+"""Pages communes (modèle de la charte). Les pages propres au site s'ajoutent ici (ou dans un autre blueprint)."""
 
 from __future__ import annotations
 
 from flask import (Blueprint, abort, current_app, jsonify, redirect, render_template, request,
                    send_file, send_from_directory)
 
+import json
 import shutil
 import time
-from collections import deque
 
+from . import donnees as D
+from . import erreurs as E
 from . import maj as M
 from . import marque
+from . import nouveautes as N
 from . import reglages as R
+from . import sauvegardes as S
 from .notifications import notifier
 from .config import Config
 from .passerelle_auth import LIEN_DECONNEXION, admin_requis, connexion_requise, utilisateur
 
 bp = Blueprint("site", __name__)
 DEMARRE = time.time()
-ERREURS: deque[float] = deque(maxlen=500)   # heures des erreurs 500 (pour /statut)
 
 
 def cfg() -> Config:
@@ -29,10 +32,12 @@ def cfg() -> Config:
 def contexte():
     c = cfg()
     u = utilisateur() if request.endpoint else None
-    maj_dispo = False
+    maj_dispo = None
     if u and u.admin:
         try:
-            maj_dispo = (M.etat(c).get("dispo") or {}).get("etat") == "nouveau"
+            dispo = M.etat(c).get("dispo") or {}
+            if dispo.get("etat") == "nouveau":
+                maj_dispo = dispo.get("prochaine") or {}
         except Exception:  # noqa: BLE001 — un bandeau ne doit jamais casser une page
             pass
     return {"cfg": c, "u": u, "maj_dispo": maj_dispo,
@@ -73,7 +78,7 @@ def statut():
     except OSError:
         libre = None
         problemes.append("Le dossier des données est introuvable.")
-    recentes = sum(1 for t in ERREURS if t > time.time() - 3600)
+    recentes = E.nombre_derniere_heure()
     if recentes >= 5:
         problemes.append(f"{recentes} erreurs internes dans la dernière heure.")
     corps = {"ok": not problemes, "site": cfg().NOM_SITE, "version": current_app.config["VERSION_SITE"],
@@ -153,7 +158,9 @@ def parametres():
         if utilisateur().admin else []
     admin = utilisateur().admin
     return render_template("parametres.html", page="parametres", champs=R.CHAMPS, journal=journal,
-                           maj=M.etat(cfg()) if admin else {}, mcp_lien=f"{_base_publique()}/api/mcp")
+                           maj=M.etat(cfg()) if admin else {}, mcp_lien=f"{_base_publique()}/api/mcp",
+                           nouveautes=N.toutes()[:12], erreurs=E.dernieres(20) if admin else [],
+                           sauvegardes=S.liste(cfg()) if admin else [], export_possible=bool(D.TABLES))
 
 
 def _base_publique() -> str:
@@ -217,6 +224,74 @@ def api_maj_lancer():
     return jsonify({"ok": True, "message": "Mise à jour lancée : le site redémarre dans une minute ou deux."})
 
 
+@bp.post("/api/maj/revenir")
+@admin_requis
+def api_maj_revenir():
+    e = M.etat(cfg())
+    if not e["service"] or not e["precedente"]:
+        return jsonify({"ok": False, "message": "Aucune version précédente à remettre."}), 409
+    M.demander(cfg(), "retour")
+    _journal(f"Retour à la version précédente ({e['precedente'][:7]}) demandé")
+    return jsonify({"ok": True, "message": "Retour lancé : le site redémarre dans une minute."})
+
+
+# ============================================================ Mes données (charte A1, A2)
+def _journal(quoi: str) -> None:
+    R.db().execute("INSERT INTO journal (qui, quoi) VALUES (?, ?)", (utilisateur().email, quoi))
+    R.db().commit()
+
+
+@bp.get("/api/sauvegardes")
+@admin_requis
+def api_sauvegardes():
+    return jsonify({"ok": True, "sauvegardes": S.liste(cfg())})
+
+
+@bp.post("/api/sauvegardes")
+@admin_requis
+def api_sauvegarder():
+    if not S.sauvegarder(cfg(), "manuelle"):
+        return jsonify({"ok": False, "message": "Pas encore de base à sauvegarder."}), 409
+    _journal("Sauvegarde faite à la main")
+    return jsonify({"ok": True, "message": "Sauvegarde faite.", "sauvegardes": S.liste(cfg())})
+
+
+@bp.post("/api/sauvegardes/restaurer")
+@admin_requis
+def api_restaurer():
+    nom = str((request.get_json(silent=True) or {}).get("nom") or "")
+    R.fermer()
+    try:
+        S.restaurer(cfg(), nom)
+    except ValueError as e:
+        return jsonify({"ok": False, "message": str(e)}), 404
+    _journal(f"Sauvegarde remise : {nom}")
+    return jsonify({"ok": True, "message": "Sauvegarde remise. L'état d'avant est gardé dans les sauvegardes."})
+
+
+@bp.get("/api/donnees/export")
+@admin_requis
+def api_export():
+    corps = json.dumps(D.exporter(cfg(), current_app.config["VERSION_SITE"]), ensure_ascii=False, indent=1,
+                       default=str)
+    return current_app.response_class(corps, mimetype="application/json", headers={
+        "Content-Disposition": f'attachment; filename="{D.nom_fichier(cfg())}"', "Cache-Control": "no-store"})
+
+
+@bp.post("/api/donnees/import")
+@admin_requis
+def api_import():
+    """{fichier: {...}} → aperçu ; {fichier: {...}, confirmer: true} → remplace les données."""
+    corps = request.get_json(silent=True) or {}
+    try:
+        if not corps.get("confirmer"):
+            return jsonify({"ok": True, "apercu": D.verifier(cfg(), corps.get("fichier"))})
+        D.importer(cfg(), corps.get("fichier"), utilisateur().email)
+    except ValueError as e:
+        return jsonify({"ok": False, "message": str(e)}), 422
+    return jsonify({"ok": True, "message": "Données importées. L'état d'avant est gardé dans les sauvegardes."})
+
+
 @bp.get("/deconnexion")
 def deconnexion():
     return redirect(LIEN_DECONNEXION)
@@ -224,7 +299,7 @@ def deconnexion():
 
 @bp.app_errorhandler(500)
 def erreur_interne(e):
-    ERREURS.append(time.time())
+    # Flask a déjà inscrit l'erreur dans le journal : erreurs.py la garde pour Claude et /statut.
     return render_template("erreur.html", code=500), 500
 
 

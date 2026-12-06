@@ -28,7 +28,7 @@ L'aiguillage (`aiguillage/`, un petit nginx) renvoie toute page de connexion d'A
 | **Créer un nouveau site** avec le design et la connexion | le prompt à copier : [`prompts/nouveau-site.md`](prompts/nouveau-site.md) |
 | **Mettre un site existant à niveau** | le prompt à copier : [`prompts/mettre-a-niveau.md`](prompts/mettre-a-niveau.md) |
 | **Mettre un site à la charte commune** (même style, mêmes Paramètres, mêmes fonctions) | [`prompts/mettre-a-la-charte.md`](prompts/mettre-a-la-charte.md) |
-| **Vérifier un site point par point** | demande « vérifie le site X » : Claude passe [`site-base/VERIFICATION.md`](site-base/VERIFICATION.md) |
+| **Vérifier un site point par point** | demande « vérifie le site X » : Claude passe [`charte/VERIFICATION.md`](charte/VERIFICATION.md) |
 | Comprendre comment un site se branche (personnes, adresse locale, API, comptes, groupes, pages publiques) | [`docs/brancher-un-projet.md`](docs/brancher-un-projet.md) |
 | Connecter Claude à un site (MCP) | [`docs/mcp-oauth.md`](docs/mcp-oauth.md) |
 | Passer un site de Cloudflare Access à la passerelle | [`docs/migrer-un-site.md`](docs/migrer-un-site.md) |
@@ -80,7 +80,7 @@ Ensuite, pour mettre à jour : dans le hub, **Réglages → Mise à jour** (nouv
 | `hub/` | l'application Flask du hub |
 | `hub/hub/configurer.py` | configuration d'Authentik par son API (relançable sans risque) |
 | `hub/hub/static/kit/` | **le kit des projets** : `passerelle_auth.py`, `passerelle-auth.ts`, `exemple_comptes.py`, `verifier-site.sh`, `CLAUDE-passerelle.md` |
-| `site-base/` | **le site de base** : un site vide qui fait déjà tout ce qui est commun (charte, Paramètres, MCP, notifications, mise à jour, statut). Règles pour Claude : `CLAUDE-site-base.md` |
+| `charte/` | **la charte des sites** : ce que tout site doit avoir et comment (`CHARTE.md`), règles pour Claude (`CLAUDE-charte.md`), liste de vérification, et code de référence dans `modeles/` (Paramètres, MCP, notifications, sauvegardes, export, mise à jour avec retour en arrière, statut) |
 | `hub/hub/static/encre/` | **le design Encre 1.4** complet : `LISEZMOI.md`, `demo.html`, `modele.html`, `encre.css`, `encre.js`, `icones.svg`, polices, Tailwind |
 | `docs/` | le guide d'installation et les documents ci-dessus |
 | `prompts/` | les prompts à copier dans Claude Code |

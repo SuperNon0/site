@@ -1,7 +1,7 @@
 """Surveillance des sites : le hub relève la page de statut de chaque site et prévient par BotPanel.
 
 Toutes les 2 minutes, pour chaque site « protégé » qui a une adresse locale (IP:port) :
-  1. GET <adresse>/statut   (site de base : {"ok": true|false, "problemes": [...]})
+  1. GET <adresse>/statut   (charte des sites : {"ok": true|false, "problemes": [...]})
   2. sinon GET <adresse>/sante (200 = va bien)
   3. sinon GET <adresse>/   (site sans page de statut : il doit au moins répondre, sans erreur 5xx)
 Un site est « en panne » après 2 relevés ratés de suite (pas de réponse, erreur 5xx, ok: false).
@@ -56,7 +56,7 @@ def relever(cible: str, session: requests.Session | None = None) -> tuple[bool, 
             d = r.json()
         except ValueError:
             d = None
-        if isinstance(d, dict) and "ok" in d:          # page de statut du site de base
+        if isinstance(d, dict) and "ok" in d:          # page de statut de la charte
             if d["ok"] is False:
                 return False, " ".join(d.get("problemes") or []) or "Le site signale un problème."
             return True, ""

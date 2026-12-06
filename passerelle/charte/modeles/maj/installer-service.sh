@@ -24,6 +24,7 @@ Description=$SERVICE : surveille les demandes de mise à jour
 [Path]
 PathExists=$DIR/data/maj/demande-maj
 PathExists=$DIR/data/maj/demande-verif
+PathExists=$DIR/data/maj/demande-retour
 Unit=$SERVICE-maj.service
 [Install]
 WantedBy=multi-user.target

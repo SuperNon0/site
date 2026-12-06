@@ -2,12 +2,13 @@
 {% from "_macros.html" import ic %}
 {% block titre %}Paramètres · {{ cfg.NOM_SITE }}{% endblock %}
 {#
-  La page Paramètres commune à tous les sites (charte, cahier des charges du site de base).
+  La page Paramètres commune à tous les sites (passerelle/charte/CHARTE.md, point 3).
   Même ordre et mêmes noms partout :
     Mon compte : Apparence, Mon compte, Ajouter à l'écran d'accueil
     Ce site (propre au site) : les réglages du site
-    Administration (admins Authentik) : Connexions, Claude (MCP, si le site en a un), Mise à jour, Journal
-    Aide et à propos, puis Se déconnecter ; la zone sensible tout en bas d'Administration.
+    Administration (admins Authentik) : Notifications, Claude (MCP), Mes données, Mise à jour, Journal
+    Version et nouveautés, Aide et à propos, puis Se déconnecter ; la zone sensible tout en bas.
+  Chaque réglage tient en une phrase : l'explication va dans une bulle « ? » (class="q").
   Pour ajouter une section : une ligne <a class="li" href="#x" data-reg="x"> dans la liste,
   et un panneau <section class="carte reg-panneau" data-panneau="x" hidden>.
 #}
@@ -36,6 +37,7 @@
       <div class="liste-r">
         <a class="li" href="#notifications" data-reg="notifications"><span class="li-ic">{{ ic("bell") }}</span><span class="tx">Notifications<small>Par BotPanel</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#claude" data-reg="claude"><span class="li-ic">{{ ic("sparkle") }}</span><span class="tx">Claude (MCP)<small>Un seul lien à coller dans Claude</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#donnees" data-reg="donnees"><span class="li-ic">{{ ic("cloud") }}</span><span class="tx">Mes données<small>{% if sauvegardes %}Sauvegarde du {{ sauvegardes[0].affiche }}{% else %}Sauvegardes, export, import{% endif %}</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#maj" data-reg="maj"><span class="li-ic">{{ ic("download") }}</span><span class="tx">Mise à jour<small id="maj-resume">{% if maj.dispo and maj.dispo.etat == "nouveau" %}{{ maj.dispo.nombre }} nouveauté{{ "s" if maj.dispo.nombre != 1 }}{% else %}Version {{ version_site }}{% endif %}</small></span>{% if maj.dispo and maj.dispo.etat == "nouveau" %}<span class="statut ok">Nouveau</span>{% endif %}{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#journal" data-reg="journal"><span class="li-ic">{{ ic("clock") }}</span><span class="tx">Journal<small>Qui a changé quoi</small></span>{{ ic("chev", "s18 muted") }}</a>
       </div>
@@ -43,6 +45,7 @@
     {% endif %}
     <div>
       <div class="liste-r">
+        <a class="li" href="#nouveautes" data-reg="nouveautes"><span class="li-ic">{{ ic("sparkle") }}</span><span class="tx">Version et nouveautés<small>Version {{ version_site }}</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#aide" data-reg="aide"><span class="li-ic">{{ ic("help") }}</span><span class="tx">Aide et à propos<small>Questions, version</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li dn" href="/deconnexion"><span class="li-ic">{{ ic("logout") }}</span><span class="tx">Se déconnecter<small>De tous les sites</small></span></a>
       </div>
@@ -110,11 +113,15 @@
         <div class="site-champ" data-champ="{{ cle }}">
           <label class="lbl" for="f-{{ cle }}">{{ libelle }}</label>
           <input class="input" id="f-{{ cle }}" name="{{ cle }}" value="{{ cfg[cle] if cfg[cle] is defined else '' }}" maxlength="{{ maxi }}"{% if cle.endswith('_URL') %} type="url" placeholder="http://192.168.0.170:8080"{% endif %}>
-          {% if cle == "BOTPANEL_URL" %}<p class="site-aide">Les notifications passent toujours par BotPanel, sur son adresse locale.</p>{% endif %}
+          {% if cle == "BOTPANEL_URL" %}<p class="site-aide">Adresse locale de BotPanel. <button type="button" class="q" data-t="Adresse de BotPanel" data-d="Le site n'envoie jamais rien sur Discord lui-même : il demande à BotPanel, sur son adresse locale (par exemple http://192.168.0.170:8080). Le pare-feu doit laisser ce site joindre BotPanel.">?</button></p>{% endif %}
           <p class="site-err" hidden></p>
         </div>
         {% endfor %}
-        <button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button>
+        <div class="barre-enreg" hidden>
+          <span class="tx">Modifications pas encore enregistrées</span>
+          <button type="reset" class="btn sm">Annuler</button>
+          <button type="submit" class="btn pri sm" data-enregistrer>{{ ic("check", "s16") }}Enregistrer</button>
+        </div>
       </form>
       <div class="zone-d" style="margin-top: 22px">
         <h3>{{ ic("alert", "s18") }}Zone sensible</h3>
@@ -149,9 +156,30 @@
       </div>
     </section>
 
+    <section class="carte reg-panneau" data-panneau="donnees" hidden id="donnees">
+      <h2>{{ ic("cloud", "s22 acc") }}Mes données</h2>
+      <p class="intro">Une sauvegarde est faite toute seule avant chaque mise à jour et chaque import. Les 10 dernières sont gardées.</p>
+      <div class="lbl-mono">Sauvegardes</div>
+      <div class="liste-r" id="sauvegardes">
+        {% for s in sauvegardes %}<div class="li"><span class="li-ic">{{ ic("cloud") }}</span><span class="tx">{{ s.affiche }}<small>{{ s.raison|replace("-", " ") or "manuelle" }} · {{ (s.taille / 1024)|round|int }} Ko</small></span><button type="button" class="btn sm" data-restaurer="{{ s.nom }}">Remettre…</button></div>
+        {% else %}<div class="vide">{{ ic("cloud") }}<b>Pas encore de sauvegarde</b><span>La première sera faite à la prochaine mise à jour.</span></div>{% endfor %}
+      </div>
+      <div class="ligne" style="margin-top: 14px">
+        <button type="button" class="btn pri" id="sauvegarder">{{ ic("cloud", "s18") }}Sauvegarder maintenant</button>
+      </div>
+      {% if export_possible %}
+      <div class="lbl-mono" style="margin-top: 22px">Exporter et importer <button type="button" class="q" data-t="Exporter et importer" data-d="Exporter donne un seul fichier avec toutes les données du site, à garder de côté ou à remettre sur un autre serveur. Importer remplace les données actuelles par celles du fichier : un aperçu est montré avant, et une sauvegarde est faite juste avant.">?</button></div>
+      <div class="ligne">
+        <a class="btn" href="/api/donnees/export" download>{{ ic("download", "s18") }}Tout exporter</a>
+        <label class="btn">{{ ic("upload", "s18") }}Importer un fichier…<input type="file" accept="application/json,.json" id="importer" hidden></label>
+      </div>
+      {% endif %}
+    </section>
+
     <section class="carte reg-panneau" data-panneau="maj" hidden id="maj">
       <h2>{{ ic("download", "s22 acc") }}Mise à jour</h2>
-      <p class="intro">Le site se met à jour depuis GitHub, avec une sauvegarde de la base juste avant. Il redémarre pendant une minute : la page attend toute seule. Le fichier .env n'est jamais touché.</p>
+      <p class="intro">Le site se met à jour depuis GitHub, avec une sauvegarde de la base juste avant. S'il ne redémarre pas, il revient tout seul à l'ancienne version. <button type="button" class="q" data-t="Pendant la mise à jour" data-d="Le site redémarre pendant une minute : la page attend toute seule. Le fichier .env n'est jamais touché. Tes données restent en place.">?</button></p>
+      <div class="bandeau-c" id="maj-prochaine" hidden>{{ ic("sparkle", "s18") }}<span><b id="maj-prochaine-titre"></b> <span id="maj-prochaine-resume"></span></span></div>
       <div class="reg-l"><div class="tx"><b>Version en place</b><span id="maj-version">{{ version_site }}</span></div></div>
       <div class="reg-l"><div class="tx"><b>Statut</b><span id="maj-statut-texte">Chargement…</span></div><span class="statut" id="maj-statut">…</span></div>
       <div id="maj-nouveautes" hidden>
@@ -162,6 +190,11 @@
       <div class="ligne" style="margin-top: 16px">
         <button type="button" class="btn pri" id="maj-lancer">{{ ic("download", "s18") }}Mettre à jour</button>
         <button type="button" class="btn" id="maj-verifier">{{ ic("refresh", "s18") }}Vérifier</button>
+      </div>
+      <div class="zone-d" style="margin-top: 22px" id="maj-zone-retour"{% if not maj.precedente %} hidden{% endif %}>
+        <h3>{{ ic("rotate", "s18") }}Revenir à la version précédente <button type="button" class="q" data-t="Revenir en arrière" data-d="Remet le code d'avant la dernière mise à jour. Une sauvegarde de la base est faite juste avant. Si une mise à jour ne démarre pas, le site revient tout seul à l'ancienne version et te prévient par BotPanel.">?</button></h3>
+        <p>Si quelque chose ne va plus depuis la dernière mise à jour.</p>
+        <button type="button" class="btn dn sm" style="margin-top: 12px" id="maj-revenir">{{ ic("rotate", "s16") }}Revenir…</button>
       </div>
       <p class="site-aide" id="maj-sans-service" hidden style="margin-top: 14px">Le service de mise à jour n'est pas encore installé. Lance une fois <code>sudo ./deploy/installer.sh</code> dans le dossier du site : ensuite tout se fait d'ici.</p>
     </section>
@@ -175,8 +208,32 @@
       {% else %}
       <div class="vide">{{ ic("clock") }}<b>Rien pour l'instant</b><span>Chaque changement de réglage s'inscrit ici.</span></div>
       {% endif %}
+      <div class="lbl-mono" style="margin-top: 22px">Erreurs récentes <button type="button" class="q" data-t="Erreurs récentes" data-d="Les 50 derniers soucis du site, gardés en mémoire jusqu'au prochain redémarrage. Claude les lit aussi (outil « site », action journal).">?</button></div>
+      {% if erreurs %}
+      <div class="liste-r">
+        {% for e in erreurs %}<div class="li"><span class="li-ic {{ 'dn' if e.niveau == 'erreur' else '' }}">{{ ic("alert") }}</span><span class="tx">{{ e.texte }}<small>{{ e.quand }} · {{ e.ou }}</small></span></div>{% endfor %}
+      </div>
+      {% else %}
+      <div class="vide">{{ ic("check") }}<b>Aucune erreur</b><span>Depuis le dernier démarrage du site.</span></div>
+      {% endif %}
     </section>
     {% endif %}
+
+    <section class="carte reg-panneau" data-panneau="nouveautes" hidden id="nouveautes">
+      <h2>{{ ic("sparkle", "s22 acc") }}Version et nouveautés</h2>
+      <div class="reg-l"><div class="tx"><b>{{ cfg.NOM_SITE }} {{ version_site }}</b><span>{% if maj.version and maj.version.id %}{{ maj.version.id }}{% endif %}</span></div></div>
+      {% for n in nouveautes %}
+      <div class="nouveaute">
+        <div class="lbl-mono" style="margin-top: 18px">Version {{ n.version }} · {{ n.date }}</div>
+        <b>{{ n.titre }}</b>
+        {% if n.resume %}<p class="muted">{{ n.resume }}</p>{% endif %}
+        {% if n.ajouts %}<ul class="maj-liste">{% for a in n.ajouts %}<li><b>{{ a }}</b></li>{% endfor %}</ul>{% endif %}
+        {% if n.corrections %}<p class="muted petit">Corrigé : {{ n.corrections|join(" · ") }}</p>{% endif %}
+      </div>
+      {% else %}
+      <div class="vide">{{ ic("sparkle") }}<b>Pas encore de nouveautés</b><span>Elles s'écrivent dans nouveautes.json.</span></div>
+      {% endfor %}
+    </section>
 
     <section class="carte reg-panneau" data-panneau="aide" hidden>
       <h2>{{ ic("help", "s22 acc") }}Aide et à propos</h2>

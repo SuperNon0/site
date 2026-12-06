@@ -1,6 +1,6 @@
 /* Service worker minimal : l'appli s'installe sur l'écran d'accueil.
    Toujours le réseau d'abord ; le cache ne sert que hors ligne. Monter VERSION à chaque version du site. */
-const VERSION = "site-base-0.1.0";
+const VERSION = "site-1.0";
 const STATIQUES = ["/static/encre/encre.css", "/static/encre/encre.js", "/static/encre/polices.css",
   "/static/site.css", "/static/site.js"];
 

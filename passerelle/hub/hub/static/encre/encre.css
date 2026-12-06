@@ -269,7 +269,11 @@ textarea.input { resize: vertical; line-height: 1.45; }
   position: fixed; z-index: 110; max-width: min(340px, calc(100vw - 24px)); background: var(--pop); border: 1px solid var(--line2); border-radius: 14px;
   box-shadow: var(--shadow); padding: 13px 14px; font-size: 13.5px; color: var(--soft); animation: fondu .18s var(--ease);
 }
-.bulle b { display: block; color: var(--text); font-size: 14px; margin-bottom: 4px; }
+.bulle b { display: block; color: var(--text); font-size: 14px; margin-bottom: 4px; padding-right: 26px; }
+.bulle .bulle-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; }
+.bulle-f { color: var(--soft); font-size: 14.5px; display: grid; gap: 6px; }
+.bulle-f .k, .bulle .k { font: 600 10px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 10px 0 5px; }
+.bulle-f pre { margin: 0; font: 500 12px/1.5 var(--f-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; color: var(--text); }
 .bulle .k { font: 600 10px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 10px 0 5px; }
 .bulle pre { margin: 0; font: 500 11.5px/1.5 var(--f-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; color: var(--text); }
 
@@ -485,6 +489,12 @@ body.overlay-ouvert .toasts, body.mode-sel .toasts { bottom: calc(96px + env(saf
   display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 20px; background: var(--glass); border: 1px solid var(--line2); box-shadow: var(--shadow); animation: toast-in .25s var(--ease);
 }
 .barre-act .btn { height: 46px; }
+/* Barre Annuler / Enregistrer d'une saisie pas enregistrée (Encre.saisie, charte A11). */
+.barre-enreg { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 10px;
+  margin-top: 18px; padding: 10px 12px; background: var(--pop); border: 1px solid var(--line2); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.barre-enreg[hidden] { display: none; }
+.barre-enreg .tx { margin-right: auto; font-size: 13.5px; color: var(--soft); }
+@media (min-width: 1000px) { .barre-enreg { bottom: 16px; } }
 .barre-act .btn.croit { flex: 1; min-width: 0; }
 .barre-act .compte { font-weight: 600; font-size: 14px; padding: 0 8px; white-space: nowrap; margin-right: auto; }
 @media (min-width: 760px) { .barre-act { left: 50%; right: auto; width: min(640px, calc(100vw - 48px)); transform: translateX(-50%); } }
