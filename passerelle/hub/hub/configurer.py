@@ -268,8 +268,6 @@ class Configurateur:
             "enrollment_flow": None, "recovery_flow": self.flux_recuperation_pk,
             "pretend_user_exists": True,
         })
-        login = self.ak.premier("/stages/user_login/", name="default-authentication-login")
-        self.ak.patch(f"/stages/user_login/{login['pk']}/", {"session_duration": self.cfg.DUREE_SESSION})
         self.ak.patch("/flows/instances/default-authentication-flow/",
                       {"title": "Connexion"})
         ok("e-mail + mot de passe sur la même page, Google, « Mot de passe oublié ? »")
@@ -400,6 +398,23 @@ class Configurateur:
         ok("le hub et les sites peuvent vérifier que la personne est vraiment connectée"
            + (f" ({n} site(s) mis à jour)" if n else ""))
 
+    def duree_connexion(self) -> None:
+        """Même durée de connexion partout, quelle que soit la porte d'entrée.
+
+        Chaque flux d'Authentik finit par sa propre étape « user_login » : mot de passe
+        (default-authentication-login), Google (default-source-authentication-login et
+        default-source-enrollment-login), invitation et mot de passe oublié (hub-connexion).
+        Celles d'origine valent « seconds=0 » : la connexion s'arrête dès que le navigateur
+        ou l'appli de l'écran d'accueil se ferme. On les règle donc toutes, sans exception."""
+        etape("Durée de connexion")
+        n = 0
+        for st in self.ak.liste("/stages/user_login/"):
+            if st.get("session_duration") != self.cfg.DUREE_SESSION:
+                self.ak.patch(f"/stages/user_login/{st['pk']}/",
+                              {"session_duration": self.cfg.DUREE_SESSION})
+            n += 1
+        ok(f"connexion gardée {self.cfg.DUREE_SESSION} ({n} porte(s) d'entrée : mot de passe, Google, invitation)")
+
     def chemins_sites(self) -> None:
         """Remet à jour les chemins ouverts des sites déjà créés (ex. manifeste et icônes ajoutés)."""
         import sqlite3
@@ -416,11 +431,12 @@ class Configurateur:
         for l in lignes:
             try:
                 self.ak.patch(f"/providers/proxy/{l['ak_provider']}/", {
-                    "internal_host": l["cible"], "skip_path_regex": skip_site(l["chemins_publics"])})
+                    "internal_host": l["cible"], "skip_path_regex": skip_site(l["chemins_publics"]),
+                    "access_token_validity": self.cfg.DUREE_SESSION})
             except AuthentikErreur as exc:
                 print(f"  ! {l['nom']} : {exc}")
         if lignes:
-            ok(f"chemins ouverts de {len(lignes)} site(s) (manifeste et icônes compris)")
+            ok(f"chemins ouverts et durée de connexion de {len(lignes)} site(s)")
 
     def application_hub(self) -> None:
         etape(f"Application « Hub » sur https://{self.cfg.DOMAINE}")
@@ -479,6 +495,7 @@ class Configurateur:
         self.flux_google_inconnu()
         sources = self.google()
         self.page_connexion(sources)
+        self.duree_connexion()
         self.textes_en_francais()
 
     def tout(self) -> None:
