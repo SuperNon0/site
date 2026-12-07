@@ -190,9 +190,7 @@
 /* Messages d'erreur et d'information. */
 .pf-c-alert { border-radius: 10px; font-family: var(--e-body); }
 
-/* Pied de page : pas de « Powered by authentik », seulement nos liens discrets. */
-:host(.pf-c-login__footer) .pf-c-list, :host(.pf-c-login__footer) .pf-c-list a { color: var(--e-muted) !important; font: 500 11px/1.4 var(--e-mono); letter-spacing: .08em; text-transform: uppercase; }
-:host(.pf-c-login__footer) .pf-c-list li:has(span:only-child) { display: none; }
+/* Pied de page : voir « Authentik 2026 » en bas (lien « Demander un accès » centré, pas de « Powered by »). */
 
 /* Téléphone : la carte occupe la largeur, sans coller aux bords. */
 @media (max-width: 600px) {
@@ -275,9 +273,72 @@ header.pf-c-page__header {
    Les mêmes réglages pour les composants qui exposent des « part ». */
 [part="login"] { background: radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--e-accent) 16%, transparent), transparent 70%), var(--e-bg) !important; }
 [part="main"] { background: var(--e-card) !important; border: 1px solid var(--e-line2) !important; border-radius: 22px !important; box-shadow: var(--e-shadow) !important; overflow: hidden; }
-.ak-c-source-button, [part="source-button"] {
-  width: 100%; min-height: 48px; border-radius: 10px !important;
-  background: var(--e-card) !important; color: var(--e-text) !important; border: 1px solid var(--e-line2) !important;
+
+/* ---------------------------------------------- Connexion, Authentik 2026.8
+   Repris de la capture sur iPhone (2026-12-06) : sélecteur de langue de travers, « Demander un accès »
+   coupé en deux lignes dans le coin, phrase « Log in to continue to … » restée en anglais,
+   bouton Google sans cadre. */
+
+/* Langue : la page est toujours en français (configurer.py), le sélecteur ne sert à rien. */
+ak-locale-select, [part="locale-select"] { display: none !important; }
+
+/* « Log in to continue to Hub. » : Authentik n'a pas la traduction. On garde une phrase française
+   centrée sous « Connexion ». */
+:host(ak-stage-identification) .pf-c-form > p:first-child,
+ak-stage-identification .pf-c-form > p:first-child {
+  font-size: 0 !important; line-height: 0; margin: -4px 0 6px; text-align: center;
 }
-[part="list-item-link"] { color: var(--e-muted) !important; font: 500 11px/1.4 var(--e-mono); letter-spacing: .08em; text-transform: uppercase; }
-ak-locale-select, [part="locale-select"] { opacity: .7; }
+:host(ak-stage-identification) .pf-c-form > p:first-child::before,
+ak-stage-identification .pf-c-form > p:first-child::before {
+  content: "Une seule connexion pour tous tes sites.";
+  display: block; font: 400 15px/1.4 var(--e-body); color: var(--e-muted);
+}
+
+/* Google : un vrai bouton pleine largeur, séparé du formulaire par « ou ». */
+[part="source-list"] {
+  display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0;
+}
+[part="source-list"]::before {
+  content: "ou";
+  display: flex; align-items: center; gap: 12px;
+  color: var(--e-muted); font: 500 12px/1 var(--e-mono); letter-spacing: .08em; text-transform: uppercase;
+  background: linear-gradient(var(--e-line2), var(--e-line2)) left center / calc(50% - 22px) 1px no-repeat,
+              linear-gradient(var(--e-line2), var(--e-line2)) right center / calc(50% - 22px) 1px no-repeat;
+  justify-content: center; min-height: 14px; margin: 4px 0 6px;
+}
+.source-button, [part~="source-item"], .ak-c-source-button, [part="source-button"] {
+  width: 100%; min-height: 48px; border-radius: 10px !important;
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 10px;
+  background: var(--e-card) !important; color: var(--e-text) !important; border: 1px solid var(--e-line2) !important;
+  font: 600 15px/1.2 var(--e-body) !important;
+}
+.source-button:hover, [part~="source-item"]:hover { border-color: color-mix(in srgb, var(--e-accent) 45%, transparent) !important; }
+.source-button .pf-c-button__icon, [part~="source-item"] .pf-c-button__icon { margin: 0 !important; display: inline-flex; }
+.source-button img, .source-button svg, [part~="source-item"] img, [part~="source-item"] svg { width: 20px; height: 20px; }
+
+/* Bas de la carte : moins de vide entre Google et « Mot de passe oublié ? ». */
+.pf-c-login__main-footer { gap: 18px !important; margin-block-end: 0 !important; padding-bottom: 22px !important; }
+[part="additional-actions"] a { text-decoration: none; }
+[part="additional-actions"] { border: 0; border-top: 1px solid var(--e-line); margin: 0; padding: 16px 0 0 !important; text-align: center; min-width: 0; }
+
+/* Sous la carte : un seul lien, centré, sur une ligne (« Pas de compte ? Demander un accès »).
+   Authentik range ces liens dans une grille à 4 colonnes étroites : on la remplace. */
+[part="footer"], .pf-c-login__footer { justify-content: center !important; filter: none !important; padding-block: 18px 28px !important; }
+ak-brand-links [part="list"], [name="flow-links"] [part="list"] {
+  display: flex !important; flex-wrap: wrap; justify-content: center !important;
+  gap: 8px 18px !important; max-width: 100% !important; margin: 0 auto !important; padding: 0 !important; list-style: none;
+}
+ak-brand-links [part="list-item"], [name="flow-links"] [part="list-item"] { flex: 0 0 auto !important; max-width: none !important; margin: 0 !important; white-space: nowrap; text-align: center; }
+ak-brand-links [part="list-item"][data-kind="text"], [name="flow-links"] [part="list-item"][data-kind="text"] { display: none !important; }
+[part="list-item-link"], [name="flow-links"] [part="list-item-link"] {
+  display: inline-block; padding: 8px 14px; border-radius: 999px;
+  color: var(--e-soft) !important; text-decoration: none;
+  font: 500 14px/1.3 var(--e-body) !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+[part="list-item-link"]:hover { color: var(--e-accent) !important; background: color-mix(in srgb, var(--e-accent) 10%, transparent); }
+
+/* Téléphone : la carte garde ses bords et un peu d'air autour (Authentik la colle à l'écran). */
+@media (max-width: 35rem) {
+  [part="login"], .pf-c-login { padding: 20px 14px 0 !important; }
+  [part="main"], .pf-c-login__main { border-radius: 20px !important; box-shadow: var(--e-shadow) !important; }
+}

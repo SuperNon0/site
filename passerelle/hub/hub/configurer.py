@@ -298,7 +298,7 @@ class Configurateur:
             "attributes": attributs,  # Authentik en français par défaut
         })
         reglages = self.ak.get("/admin/settings/")
-        reglages["footer_links"] = [{"name": "Demander un accès", "href": f"{self.cfg.HUB_URL}/demande"}]
+        reglages["footer_links"] = [{"name": "Pas de compte ? Demander un accès", "href": f"{self.cfg.HUB_URL}/demande"}]
         reglages["base_url"] = self.cfg.AUTH_URL  # sinon bandeau « The base URL has not been configured »
         reglages["default_user_change_email"] = False
         reglages["default_user_change_username"] = False
