@@ -271,6 +271,7 @@ class Configurateur:
         self.ak.patch("/flows/instances/default-authentication-flow/",
                       {"title": "Connexion"})
         ok("e-mail + mot de passe sur la même page, Google, « Mot de passe oublié ? »")
+        self.cle_d_acces(ident["pk"])
 
         v = empreinte(self.cfg.NOM_SITE)
         icone = f"{self.cfg.HUB_URL}/marque/icone-192.png?v={v}"
@@ -397,6 +398,28 @@ class Configurateur:
                 n += 1
         ok("le hub et les sites peuvent vérifier que la personne est vraiment connectée"
            + (f" ({n} site(s) mis à jour)" if n else ""))
+
+    def cle_d_acces(self, ident_pk: str) -> None:
+        """Clé d'accès (passkey, Face ID) proposée sur la page de connexion.
+
+        Sur iPhone, chaque appli de l'écran d'accueil a ses propres cookies : il faut s'y
+        connecter une fois par appli. Les clés d'accès, elles, sont dans le trousseau iCloud,
+        communes à toutes les applis : la connexion se fait alors d'un seul Face ID.
+        À ajouter une fois dans « Mon compte » d'Authentik (Appareils MFA → WebAuthn)."""
+        try:
+            # La clé doit rester sur l'appareil pour être proposée d'elle-même (« discoverable »).
+            creation = self.ak.premier("/stages/authenticator/webauthn/",
+                                       name="default-authenticator-webauthn-setup")
+            if creation:
+                self.ak.patch(f"/stages/authenticator/webauthn/{creation['pk']}/", {
+                    "resident_key_requirement": "required", "user_verification": "preferred"})
+            val = self.assurer("/stages/authenticator/validate/", {"name": "hub-cle-d-acces"}, {
+                "name": "hub-cle-d-acces", "device_classes": ["webauthn"],
+                "not_configured_action": "skip", "webauthn_user_verification": "preferred"})
+            self.ak.patch(f"/stages/identification/{ident_pk}/", {"webauthn_stage": val["pk"]})
+            ok("clé d'accès (Face ID) proposée sur la page de connexion")
+        except AuthentikErreur as exc:
+            print(f"  ! clé d'accès pas activée : {exc}")
 
     def duree_connexion(self) -> None:
         """Même durée de connexion partout, quelle que soit la porte d'entrée.
