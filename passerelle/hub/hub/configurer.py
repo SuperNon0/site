@@ -416,8 +416,21 @@ class Configurateur:
             val = self.assurer("/stages/authenticator/validate/", {"name": "hub-cle-d-acces"}, {
                 "name": "hub-cle-d-acces", "device_classes": ["webauthn"],
                 "not_configured_action": "skip", "webauthn_user_verification": "preferred"})
-            self.ak.patch(f"/stages/identification/{ident_pk}/", {"webauthn_stage": val["pk"]})
-            ok("clé d'accès (Face ID) proposée sur la page de connexion")
+            # Connexion directe, sans mot de passe : un bouton sous « Se connecter » ouvre un petit
+            # flux qui demande seulement la clé d'accès (Face ID) puis connecte. La suggestion
+            # au-dessus du clavier (webauthn_stage) reste, mais iOS ne l'affiche pas toujours.
+            seule = self.assurer("/stages/authenticator/validate/", {"name": "hub-face-id"}, {
+                "name": "hub-face-id", "device_classes": ["webauthn"],
+                "not_configured_action": "deny", "webauthn_user_verification": "required"})
+            login = self.assurer("/stages/user_login/", {"name": "hub-face-id-connexion"}, {
+                "name": "hub-face-id-connexion", "session_duration": self.cfg.DUREE_SESSION})
+            flux = self.flux("hub-face-id", "Connexion avec Face ID", "Connexion avec Face ID",
+                             "authentication")
+            self.lier(flux["pk"], seule["pk"], 10)
+            self.lier(flux["pk"], login["pk"], 100)
+            self.ak.patch(f"/stages/identification/{ident_pk}/", {
+                "webauthn_stage": val["pk"], "passwordless_flow": flux["pk"]})
+            ok("clé d'accès (Face ID) : bouton « Utiliser une clé de sécurité » sur la page de connexion")
         except AuthentikErreur as exc:
             print(f"  ! clé d'accès pas activée : {exc}")
 
