@@ -1,0 +1,197 @@
+# Suivi du panel : la liste à cocher
+
+Une ligne = une exigence du cahier des charges (https://claude.ai/artifact/3gTbVbCtYJ6pcgzHvRtPzH)
+et son test. Claude coche **seulement** quand le test est passé, et écrit où et comment en fin de ligne.
+« (avec Noë) » = se vérifie sur le vrai matériel de Noë (iPhone, Proxmox, BotPanel, Authentik en service).
+Contrats techniques : [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+Branche : `claude/project-thread-8luml2`. Rien n'est fusionné dans `main` sans l'accord de Noë.
+Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suffit), 3.6 (recherche, pas pour le moment).
+
+---
+
+## Étape 0 : préparation
+
+- [x] Branche créée depuis la PR 34 (charte, Encre 1.4, surveillance) et `main` fusionnée dedans, sans conflit.
+- [x] Cahier des charges écrit et montré à Noë.
+- [ ] Noë a validé le cahier des charges.
+
+## Étape 1 : le hub en modules (1.1, 1.7, 2.10)
+
+**1.1 Hub propre, en modules**
+- [ ] Un dossier par module dans `hub/hub/modules/`, chacun avec son `CONTRAT` et son `LISEZMOI.md`.
+- [ ] Registre unique qui branche les modules au démarrage.
+- [ ] Le hub utilise la page Paramètres commune (groupes et ordre de la charte).
+- [ ] Tâches de fond lancées une seule fois malgré 2 processus gunicorn.
+- [ ] Test : chaque module se charge et ses adresses répondent (pytest).
+- [ ] Test : un réglage enregistré passe avant le `.env` (pytest).
+- [ ] Test : rien de cassé : connexion (en-têtes), demande d'accès, ajout / modification / suppression de site, mise à jour actuelle (pytest + essai manuel).
+- [ ] Test : captures Paramètres 360 px et ordinateur, clair et sombre.
+
+**1.7 Apparence partagée**
+- [ ] Choix (couleur, thème) gardé sur le compte au hub (`GET/PUT /api/apparence`).
+- [ ] Cookie commun `.super-nono.cc` appliqué avant l'affichage, sans flash.
+- [ ] Lavande par défaut ; 5 couleurs (or, ambre, corail, rose, lavande) ; aucun vert, aucun effet verre.
+- [ ] Test : changement dans un onglet, autre onglet et autre navigateur prennent le même choix.
+- [ ] Test (avec Noë) : appli iPhone du hub.
+
+**2.10 Taille du texte et confort**
+- [ ] Taille du texte (4 crans), contraste renforcé, animations réduites, partagés comme l'apparence.
+- [ ] Test : plus grand cran, rien ne déborde à 360 px, clair et sombre.
+
+## Étape 2 : le panel (1.4, 1.5, 1.6, 1.8, 2.3, 2.9, 3.2, 3.3, 3.5)
+
+**1.4 Agent**
+- [ ] Binaire Go unique, construction reproductible, `SHA256SUMS` dans le dépôt.
+- [ ] « Brancher l'agent » : commande à coller ; service systemd ; « Connecté » en moins de 10 s.
+- [ ] Liste fermée d'actions ; toute autre action refusée.
+- [ ] « Régénérer la clé », « Révoquer ».
+- [ ] Auto-mise à jour vérifiée par l'empreinte publiée sur GitHub.
+- [ ] Le hub sert le binaire et `installer.sh` (chemins publics).
+- [ ] Test : `go test` de chaque action.
+- [ ] Test : essai complet hub + agent + site d'essai (connexion, agent arrêté → « Déconnecté » < 30 s + alerte, régénérer → ancien jeton refusé, révoquer, action inconnue refusée, faux binaire refusé).
+
+**1.5 Mises à jour pilotées**
+- [ ] « Mettre à jour » (avec nouveautés), « Revenir à la version précédente », « Tout mettre à jour » (saute la maintenance).
+- [ ] Ordre : sauvegarde → note de version → GitHub → installer → redémarrer → `/sante` 120 s → sinon retour + données d'avant + `site_maj_annulee`.
+- [ ] `.env` jamais touché ; aucune mise à jour automatique (seulement recherche toutes les 6 h).
+- [ ] Avancement en direct dans le hub.
+- [ ] Réglage « Branche suivie » (main par défaut).
+- [ ] Le hub se met à jour par son propre agent ; l'ancien `maj/agent.sh` retiré seulement après.
+- [ ] Test : bonne version → réussie ; version qui ne démarre pas → retour, données intactes, notification.
+- [ ] Test : « Tout mettre à jour » avec un site en maintenance → sauté.
+
+**1.6 Une clé par site**
+- [ ] Mapping Authentik par site (« Passerelle : clé <slug> ») créé et réparé par `configurer`.
+- [ ] Le kit lit la clé dans `site.json` ; ancienne clé acceptée 2 min après « Régénérer », coupée net après « Révoquer ».
+- [ ] Sites non migrés : clé commune toujours valable.
+- [ ] Test : faux en-têtes sans clé → 401 ; clé d'un autre site → 401 ; bonne clé → OK ; ancienne clé refusée après 2 min.
+- [ ] `CLAUDE.md`, kit et `CLAUDE-passerelle.md` mis à jour (règle de la clé par site).
+
+**1.8 Tableau de bord**
+- [ ] Carte par site : agent, en ligne / panne, maintenance, version et date, temps de réponse, nouvelle version, disque, dernière sauvegarde, boutons.
+- [ ] Fiche du site avec onglets : Résumé, Paramètres, Modules, Sauvegardes, Journal, Accès, Vérification, Proxmox, Clé.
+- [ ] Mise à jour de la page sans recharger.
+- [ ] Test : site d'essai arrêté → « En panne » + notification ; agent arrêté → « Déconnecté ».
+- [ ] Test : captures téléphone et ordinateur.
+
+**2.3 Sauvegardes**
+- [ ] Faites par l'agent dans chaque LXC ; liste (date, taille, raison) ; « Sauvegarder maintenant », « Restaurer », « Tout sauvegarder ».
+- [ ] 10 gardées par site (réglable dans le hub).
+- [ ] Copie propre de la base par le kit avant l'archive (commande `avant` du `passerelle.json`).
+- [ ] « Restaurer » : confirmation, sauvegarde de l'état actuel d'abord, vérification `/sante` après.
+- [ ] Passerelle : base Authentik + `data/`.
+- [ ] Test : sauvegarder, modifier, restaurer → données d'avant.
+- [ ] Test : sauvegarde abîmée → refusée, site intact.
+
+**2.9 Maintenance**
+- [ ] Interrupteur sur la fiche et la carte ; message ; fin automatique.
+- [ ] Bandeau sur le site pour tous ; aucune alerte de panne ; sauté par « Tout mettre à jour ».
+- [ ] Test : allumée → bandeau, panne sans alerte ; éteinte ou fin auto → bandeau parti, alertes revenues.
+
+**3.2 Disponibilité 30 jours**
+- [ ] Mesures gardées ; % sur 24 h, 7 j, 30 j ; temps moyen ; liste des pannes ; graphique (lavande, pannes en corail, pas de vert).
+- [ ] Compactage par heure après 2 jours, effacement après 30 jours.
+- [ ] Test : données de test aux pannes connues → chiffres justes.
+
+**3.3 Historique des alertes**
+- [ ] Chaque alerte gardée (date, site, type, message, envoi réussi ou non) ; page « Alertes » avec filtre.
+- [ ] Alerte ratée en rouge, renvoyée plus tard.
+- [ ] Test : panne → deux lignes ; BotPanel coupé → ligne rouge puis envoyée.
+
+**3.5 Proxmox**
+- [ ] Réglages → Proxmox (adresse, jeton, empreinte) ; guide de création de la clé limitée (`VM.Audit` + `VM.PowerMgmt`).
+- [ ] Fiche : processeur, mémoire, disque, durée ; « Redémarrer le conteneur » (confirmation), « Démarrer ».
+- [ ] Numéro du conteneur retrouvé par l'IP, sinon choisi.
+- [ ] Test : réponses Proxmox simulées (pytest).
+- [ ] Test (avec Noë) : sur son Proxmox, conteneur d'essai ; mauvais droits → message clair.
+
+## Étape 3 : l'interface servie par le hub (1.2, 1.3, 2.2, 2.6, 3.8)
+
+**1.2 Interface commune**
+- [ ] `/commun/v1/` + `manifeste.json` (empreintes) servis par le hub.
+- [ ] L'agent copie l'interface en moins d'une minute après un changement ; le site la sert depuis sa propre adresse.
+- [ ] Deux lignes à mettre dans l'en-tête d'une page de site.
+- [ ] Rechargement sans perte (tout seul si rien n'est en cours, sinon « Recharger »).
+- [ ] Test : couleur changée sur le hub → site d'essai à jour en moins d'une minute.
+- [ ] Test : hub arrêté → site d'essai marche.
+- [ ] Test : v2 publiée → v1 toujours servie.
+
+**1.3 Sections et modules propres**
+- [ ] Réglages déclarés en une ligne (nom, type, défaut, phrase, aide « ? ») dessinés comme les communs.
+- [ ] Section dessinée par le site lui-même.
+- [ ] Module commun réglable ou éteint par site ; aucune valeur bloquée.
+- [ ] Test : section « Essai » (texte, interrupteur, liste) + section libre ; mêmes résultats depuis le site et le hub ; Mes données éteint → disparaît des deux côtés.
+
+**2.2 Réglages d'un site depuis le hub**
+- [ ] Onglet Paramètres de la fiche = mêmes sections, mêmes bulles « ? » ; aucune copie gardée par le hub.
+- [ ] Test : changement sur le hub → visible sur le site, et l'inverse.
+
+**2.6 Lanceur**
+- [ ] Logo en haut de chaque site → liste de mes sites (même filtre que l'accueil), site actuel en avant.
+- [ ] Même fenêtre par défaut ; appui long / Ctrl+clic → à part ; chaque site garde son adresse et son appli.
+- [ ] Test : hub → essai Python → essai Node → retour, téléphone et ordinateur ; site interdit absent.
+
+**3.8 Site d'essai**
+- [ ] `site-essai/python/` : modules communs + section « Essai » + bouton « Provoquer une erreur » ; règle PWA complète.
+- [ ] Commande de création du petit LXC (1 cœur, 512 Mo), adresses essai et essai-node, admins seulement.
+- [ ] Test (avec Noë) : installé dans son LXC, agent connecté.
+
+## Étape 4 : le reste (1.9, 2.1, 2.4, 2.5, 2.7, 2.8, 3.7, MCP)
+
+**1.9 Kits**
+- [ ] Kit Python (Flask, notes FastAPI) et kit Node (Express, notes Next.js) avec les adresses de `ARCHITECTURE.md` §7.
+- [ ] Une seule liste de cas de test (JSON) passée sur les deux kits.
+- [ ] `site-essai/node/` identique à l'écran à la version Python.
+- [ ] Ancien kit toujours téléchargeable.
+- [ ] Test : même liste verte sur les deux kits.
+
+**2.1 Assistant « Nouveau site »**
+- [ ] Étapes : nom, sous-domaine, IP:port, langage, modules → accès Authentik, clé, commande de l'agent, `passerelle.json`, prompt prêt à coller.
+- [ ] Test : « essai-2 » créé puis supprimé, tout est nettoyé.
+
+**2.4 Journal des erreurs regroupé**
+- [ ] Page « Erreurs » : tous les sites + hub, regroupées, filtre, « Copier pour Claude », « Marquer comme vu ».
+- [ ] Journal du service lisible depuis la fiche (agent).
+- [ ] Alerte `site_erreurs_en_boucle` au-delà de 20 erreurs en 10 min.
+- [ ] Test : « Provoquer une erreur » → visible dans le hub en moins de 2 min.
+
+**2.5 Quoi de neuf**
+- [ ] Page qui réunit les nouveautés, la plus récente en haut, « nouveau depuis ta dernière visite », filtre.
+- [ ] Test : nouveauté du site d'essai en haut, marquée « nouveau ».
+
+**2.7 Accès**
+- [ ] Page « Accès » : sites × groupes et personnes ; changer l'accès d'un site ; ajouter / retirer quelqu'un d'un groupe ; écrit dans Authentik.
+- [ ] Test : groupe « famille » ajouté au site d'essai → visible et ouvrable ; retiré → refusé.
+
+**2.8 Vérification en un clic**
+- [ ] « Vérifier » et « Tout vérifier » ; coche ou croix + phrase par point ; renvoi au numéro de `charte/VERIFICATION.md`.
+- [ ] Points : manifeste, icônes 192/512/maskable, Apple 180 sans transparence, favicon, service worker, fichiers ouverts sans connexion, `/sante`, `/statut`, faux en-têtes refusés, version de l'interface commune, agent connecté et à jour, `?v=` sur CSS/JS, Paramètres, adresses MCP.
+- [ ] Test : tout coché sur le site d'essai ; icône retirée → croix et bonne phrase.
+
+**3.7 Idées regroupées**
+- [ ] Page « Idées » (fichier `docs/IDEES.md` lu par l'agent), par site, « Copier pour Claude ».
+- [ ] Test : idée ajoutée au site d'essai → visible.
+
+**MCP**
+- [ ] Outil commun `site` dans les deux kits (etat, journal, verifier, mettre_a_jour, revenir ; `confirm="OUI"` pour les deux derniers, via le hub et l'agent).
+- [ ] Connecteur du hub avec un seul outil `sites`.
+- [ ] Test (avec Noë) : site d'essai et hub connectés dans claude.ai, chaque action essayée.
+
+## Étape 5 : les vrais sites (un par un, Ciné en dernier)
+
+- [ ] Notifications BotPanel créées par Noë (`ARCHITECTURE.md` §12).
+- [ ] Prompt par site dans `/mnt/project-files/prompts/panel/` (les anciens prompts « charte » ne sont plus à lancer).
+- [ ] BotPanel
+- [ ] FuelLog
+- [ ] Jeux
+- [ ] MultiOutils
+- [ ] RecipeLog
+- [ ] Ciné (en dernier)
+- [ ] Clé commune `PASSERELLE_CLE` retirée quand tous les sites sont passés.
+
+---
+
+## Points ajoutés en route
+
+*(date, numéro, raison)*

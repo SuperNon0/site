@@ -1,0 +1,171 @@
+# Le panel : architecture technique (pour Claude)
+
+Cahier des charges lisible par Noë : https://claude.ai/artifact/3gTbVbCtYJ6pcgzHvRtPzH
+Liste de suivi à cocher : [`SUIVI.md`](SUIVI.md). Choix de Noë : 8 décembre 2026.
+
+Ce fichier fixe les **contrats** (adresses, fichiers, formats) entre les quatre pièces.
+Un changement de contrat se fait ici d'abord. Tout le texte visible reste en français simple.
+
+## 1. Les pièces
+
+| Pièce | Où | Langage |
+|---|---|---|
+| Hub (panel) | `passerelle/hub/hub/` (LXC passerelle, Docker) | Python / Flask |
+| Agent | `passerelle/agent/` → un binaire statique `passerelle-agent` dans chaque LXC | Go (aucune dépendance à l'exécution) |
+| Kits | `passerelle/kits/python/`, `passerelle/kits/node/` | Python, Node |
+| Interface commune | `passerelle/hub/hub/static/encre/` + `passerelle/hub/hub/commun/` → servie sous `/commun/v1/` | CSS / JS |
+| Site d'essai | `passerelle/site-essai/python/`, `passerelle/site-essai/node/` | Python, Node |
+
+## 2. Règles de sécurité (non négociables)
+
+- Un site ne croit `X-Authentik-*` que si `X-Passerelle-Cle` vaut **sa** clé d'en-tête (comparaison à temps constant).
+  Pendant une régénération, l'ancienne clé est acceptée 2 minutes au plus ; une révocation la coupe tout de suite.
+  Les sites pas encore migrés gardent `PASSERELLE_CLE` commune jusqu'à leur tour.
+- L'agent appelle le hub (sortant). Aucun port ouvert dans les LXC. Le pare-feu Proxmox ne change pas.
+- L'agent n'exécute **que** les actions de la liste fermée (§4). Les commandes d'installation viennent du
+  `passerelle.json` **du dépôt du site**, jamais du hub. Le code d'une mise à jour vient de GitHub.
+- Auto-mise à jour de l'agent : binaire téléchargé sur le hub, accepté seulement si son SHA-256 est dans
+  `passerelle/agent/SHA256SUMS` lu sur GitHub (raw, branche suivie). Construction reproductible :
+  `CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -buildid="`, version de Go fixée.
+- Jetons de 256 bits, comparés à temps constant, jamais dans une adresse ni dans un journal.
+- Les appels qui modifient (`POST`, `PUT`, `DELETE`) des kits exigent `X-Site: 1` (humain) ou le Bearer du hub.
+- Aucune liste de personnes ni de rôles dans le hub ou les sites : Authentik est la seule source.
+- Notifications seulement par BotPanel. Tâches de fond lancées une seule fois malgré plusieurs processus gunicorn (verrou de fichier).
+
+## 3. Secrets par site
+
+| Secret | Sert à | Où il vit |
+|---|---|---|
+| `cle_entete` | Authentik → site (`X-Passerelle-Cle`) | hub (table `agents`), mapping Authentik « Passerelle : clé <slug> », `site.json` |
+| `jeton` | agent et kit → hub ; hub → kit (adresse locale) | hub (table `agents`), `/etc/passerelle-agent/agent.json`, `site.json` |
+
+« Régénérer » change les deux ; « Révoquer » les coupe et déconnecte l'agent.
+
+## 4. Agent
+
+Fichiers dans le LXC :
+
+```
+/usr/local/bin/passerelle-agent
+/etc/passerelle-agent/agent.json        {"hub": "https://super-nono.cc", "jeton": "…", "dossier": "/opt/cine", "branche": "main"}   0600 root
+/var/lib/passerelle-agent/site.json     lu par le kit (0640 root:passerelle)
+/var/lib/passerelle-agent/commun/v1/…   copie de l'interface commune
+/var/lib/passerelle-agent/sauvegardes/  <date>-<raison>.tar.gz (10 gardées par défaut)
+/etc/systemd/system/passerelle-agent.service
+```
+
+Installation (commande donnée par le hub, à coller en root dans le LXC) :
+`curl -fsSL https://super-nono.cc/agent/installer.sh | bash -s -- --jeton <jeton> --dossier <dossier du site>`
+
+Protocole (HTTPS, JSON, `Authorization: Bearer <jeton>`, chemins ouverts dans Authentik) :
+
+- `POST /api/agent/v1/battement` toutes les 5 s :
+  envoi `{"agent": "1.0.0", "etat": {...}, "resultats": [{"ordre": 12, "etat": "en_cours|fini|echec", "journal": "lignes ajoutées", "resultat": {...}}]}`,
+  réponse `{"ordres": [{"id": 12, "action": "mettre_a_jour", "params": {}}], "config": "<empreinte>", "commun": "<empreinte>", "agent_voulu": "1.0.1"}`.
+- `GET /api/agent/v1/config` → contenu de `site.json` quand l'empreinte change.
+- `GET /commun/v1/manifeste.json` puis les fichiers dont l'empreinte a changé.
+- `GET /agent/passerelle-agent-linux-<arch>` et `/agent/installer.sh` (publics).
+
+Actions (liste fermée) : `etat`, `chercher_maj`, `mettre_a_jour`, `revenir`, `redemarrer`, `sauvegarder`,
+`lister_sauvegardes`, `restaurer` (param `id` vérifié par expression régulière), `journal_service` (param `lignes` ≤ 500),
+`lire_idees`, `appliquer_config`, `copier_commun`, `maj_agent`. Une seule action lourde à la fois par site.
+
+`mettre_a_jour` : sauvegarde (raison `avant-maj`) → note `git rev-parse HEAD` → `git fetch` + `git merge --ff-only origin/<branche>`
+→ commandes `installer` → redémarrage → `GET sante` jusqu'à 120 s → sinon `git reset --hard <ancienne>`, restauration de la
+sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_maj_annulee`). Le `.env` n'est jamais touché.
+
+## 5. `passerelle.json` (racine du dépôt de chaque site)
+
+```json
+{
+  "format": 1,
+  "nom": "Ciné",
+  "langage": "python",
+  "utilisateur": "cine",
+  "service": {"type": "systemd", "nom": "cinetheque"},
+  "installer": ["pip install -r requirements.txt"],
+  "sante": "http://127.0.0.1:8000/sante",
+  "sauvegarde": {"avant": ["python -m passerelle_kit copie-propre data/.copie-propre"], "chemins": ["data/"], "exclure": ["data/sauvegardes/"]},
+  "modules": ["parametres", "apparence", "compte", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "notifications", "mcp", "aide", "maintenance"],
+  "nouveautes": "nouveautes.json",
+  "idees": "docs/IDEES.md"
+}
+```
+
+`service.type` : `systemd` (nom du service) ou `docker-compose` (dossier). `modules` = ce que le site **sait** faire ;
+le hub choisit lesquels sont **allumés** (onglet Modules de la fiche).
+
+## 6. `site.json` (écrit par l'agent, lu par le kit)
+
+```json
+{
+  "format": 1,
+  "site": "cine",
+  "hub": "https://super-nono.cc",
+  "jeton": "…",
+  "cles": [{"valeur": "…"}, {"valeur": "…", "jusqua": "2026-12-09T10:02:00Z"}],
+  "modules": {"donnees": {"actif": true, "options": {"import": false}}},
+  "maintenance": {"actif": false, "message": "", "fin": null},
+  "commun": {"version": "v1", "empreinte": "…"}
+}
+```
+
+Le kit relit ce fichier quand sa date change (au plus une fois par seconde). S'il manque : mode « ancien » (`PASSERELLE_CLE`).
+
+## 7. Adresses des kits (identiques en Python et en Node)
+
+| Adresse | Qui | Rôle |
+|---|---|---|
+| `GET /sante` | tous (adresse locale) | `ok` |
+| `GET /statut` | hub | `{"ok", "version", "maintenance", "problemes": [], "erreurs_1h"}` |
+| `GET /api/commun/contrat` | hub, page | site, version, modules allumés et options, sections et réglages déclarés |
+| `GET/PUT /api/commun/reglages` | admin, hub | réglages du site (enregistrés passent avant le `.env`) |
+| `GET/PUT /api/commun/apparence` | personne connectée | relais vers le hub (compte de la personne) |
+| `GET /api/commun/mes-sites` | personne connectée | relais vers le hub (lanceur) |
+| `GET /api/commun/erreurs` | admin, hub | 50 dernières erreurs |
+| `GET /api/commun/nouveautes` | tous connectés, hub | `nouveautes.json` |
+| `GET /api/commun/donnees/export`, `POST …/import` | admin | format commun `<site>-export/1`, aperçu puis confirmation |
+| `/commun/v1/*` | tous | interface commune depuis la copie de l'agent |
+| `/api/mcp` + guichet OAuth | Claude | outil commun `site` + outils du site |
+
+Le hub appelle le kit par l'adresse locale du site avec `Authorization: Bearer <jeton>`.
+
+## 8. Adresses du hub (nouvelles)
+
+Ouvertes dans Authentik (protégées par jeton) : `/api/agent/v1/*`, `/api/site/v1/*` (apparence, mes-sites, ordre depuis le MCP d'un site),
+`/commun/v1/*`, `/agent/*`. Derrière Authentik (admins) : `/panel` (tableau de bord), `/panel/sites/<id>` (fiche),
+`/panel/erreurs`, `/panel/alertes`, `/panel/acces`, `/panel/idees`, `/panel/nouveautes`, `/panel/nouveau-site`,
+Réglages → Proxmox, Réglages → Mise à jour (branche suivie). Personne connectée : `GET/PUT /api/apparence`.
+
+## 9. Modules
+
+Un module = un dossier `hub/hub/modules/<id>/` : `__init__.py` (Blueprint + `CONTRAT`), gabarits, JS, `LISEZMOI.md`.
+
+```python
+CONTRAT = {
+    "id": "donnees", "titre": "Mes données", "commun": True,
+    "parametres": {"groupe": "administration", "ordre": 30},
+    "reglages": [{"cle": "sauvegardes_gardees", "type": "nombre", "defaut": 10, "phrase": "…", "aide": "…"}],
+    "statut": None,
+}
+```
+
+Groupes de Paramètres (ordre de la charte) : `compte` (Apparence, Mon compte, Écran d'accueil), `site`,
+`administration` (Notifications, Claude, Mes données, Mise à jour, Journal, Maintenance), `version`, `aide`.
+
+## 10. Tâches de fond (une seule fois, verrou de fichier)
+
+surveillance 60 s (mesures → disponibilité 3.2), erreurs des sites 60 s, agent muet > 30 s → « Déconnecté » + alerte,
+nouveautés 1 h, recherche de mises à jour 6 h (par les agents), fin automatique de maintenance, renvoi des alertes ratées,
+compactage des mesures (1 fois par jour : par heure après 2 jours, effacées après 30 jours).
+
+## 11. Proxmox (3.5)
+
+Réglages → Proxmox : adresse (`https://<ip>:8006`), identifiant du jeton (`hub@pve!panel`), secret, empreinte TLS.
+Rôle conseillé `PasserelleHub` = `VM.Audit` + `VM.PowerMgmt` sur `/vms`. Appels : `GET /nodes/<n>/lxc/<id>/status/current`,
+`POST …/status/reboot`, `POST …/status/start`. Numéro du conteneur retrouvé par l'IP (`/cluster/resources` + config `net0`) ou choisi.
+
+## 12. Notifications BotPanel (à créer par Noë)
+
+`site_en_panne`, `site_retabli`, `site_maj_annulee`, `site_maj_reussie`, `agent_deconnecte`, `site_erreurs_en_boucle`, `sauvegarde_ratee`.
+Variables : `{var:site}`, `{var:message}`, `{var:depuis}`, `{var:version}`.
