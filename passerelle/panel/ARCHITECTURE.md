@@ -6,6 +6,64 @@ Liste de suivi à cocher : [`SUIVI.md`](SUIVI.md). Choix de Noë : 8 décembre 2
 Ce fichier fixe les **contrats** (adresses, fichiers, formats) entre les quatre pièces.
 Un changement de contrat se fait ici d'abord. Tout le texte visible reste en français simple.
 
+## 0. Sur quoi se baser (à lire AVANT de coder quoi que ce soit)
+
+Le panel ne s'invente pas : chaque écran et chaque module part d'un fichier de référence qui existe déjà.
+Si le cahier des charges et une référence ne disent pas la même chose, **le cahier gagne** (ce sont les derniers
+choix de Noë) et la référence est corrigée dans la même PR. Une fois un module fait sur le hub, **c'est lui** la
+référence : `charte/modeles/` renvoie vers lui, jamais deux façons de faire la même option.
+
+### Le style (à suivre à la lettre)
+
+| Quoi | Où | Ce qu'on y prend |
+|---|---|---|
+| Design Encre 1.4 | `hub/hub/static/encre/LISEZMOI.md` | §2 les règles de Noë, §3 couleurs, §4 polices, §5 formes, §6 barre flottante, §7 briques, §8 comportements, §8 ter apparence partagée, §8 quater fenêtres / aide « ? » / saisies, §11 vérifier |
+| Toutes les briques en vrai | `hub/hub/static/encre/demo.html` | le HTML exact de chaque brique (boutons, cartes, listes, `reg-panneau`, feuilles, `bandeau`, `.vide`, squelettes `.sk`) |
+| Squelette d'une page | `hub/hub/static/encre/modele.html` | barre flottante sur téléphone, menu à gauche sur ordinateur, recherche Ctrl K |
+| Jetons et briques | `encre.css`, `encre.js`, `icones.svg` | **jamais modifiés ailleurs** ; une brique qui manque s'ajoute dans Encre (version suivante), pas dans un module |
+| Écrans actuels du hub | `hub/hub/templates/` (`_base.html`, `accueil.html`, `reglages.html`, `admin_*.html`) | l'allure à garder : les nouvelles pages du panel leur ressemblent |
+| Pages de connexion | `hub/hub/authentik.css` | l'allure RecipeLog en lavande, à ne pas casser |
+
+Règles de Noë qui priment sur tout : fonds bleu nuit (sombre) ou crème (clair), titres DM Serif Display, texte Archivo,
+**lavande par défaut**, 5 couleurs (or, ambre, corail, rose, lavande), **aucun vert** (ni accent, ni graphique, ni « en ligne »
+en vert : on utilise la lavande, et le corail pour une panne), **aucun effet verre** (ni `backdrop-filter`, ni fond transparent),
+icônes au trait du sprite, aucun emoji, jamais `alert()`/`confirm()`/`prompt()`, fenêtres fermées seulement par leur croix,
+chaque réglage en une phrase avec sa bulle « ? », zoom permis et champs en 16 px, rien qui déborde à 360 px.
+
+### Ce que chaque site doit avoir
+
+| Quoi | Où |
+|---|---|
+| La charte, fonction par fonction (§1 à §21) | `charte/CHARTE.md` |
+| Les règles que Claude suit dans un site | `charte/CLAUDE-charte.md` |
+| La liste de contrôle (points A1 à F7) : la vérification en un clic (2.8) renvoie à ces numéros | `charte/VERIFICATION.md` |
+| La règle PWA du projet (manifeste, icônes 192/512/maskable, Apple 180 sans transparence, service worker, section « Ajouter à l'écran d'accueil ») | instructions du projet, CHARTE §4 |
+| Connexion, clé, machines, MCP | `hub/hub/static/kit/CLAUDE-passerelle.md`, `docs/brancher-un-projet.md`, `docs/mcp-oauth.md` |
+
+### Le code de départ de chaque module
+
+| Module | Code de référence | Charte |
+|---|---|---|
+| Paramètres (page, groupes, ordre, zone sensible) | `charte/modeles/appli/templates/parametres.html`, `static/commun.js`, `reglages.py` | §3, §19 |
+| Apparence, taille du texte | `encre.js` (§8 ter du LISEZMOI), section Apparence de `parametres.html` | §1 |
+| Mon compte | `parametres.html` (point C4) | §2 |
+| Écran d'accueil (PWA) | `charte/modeles/appli/routes.py` (manifeste, icônes), `marque.py`, `static/sw.js` ; section « Sur le téléphone » du hub (PR #30) | §4 |
+| Mes données, sauvegardes | `charte/modeles/appli/donnees.py`, `sauvegardes.py` | §8, §10 |
+| Mise à jour | `hub/hub/maj.py`, `maj/agent.sh`, `mettre-a-jour.sh`, `charte/modeles/appli/maj.py` | §9, §12 |
+| Version et nouveautés | `charte/modeles/appli/nouveautes.py`, `charte/modeles/nouveautes.json` | §11 |
+| Journal et erreurs | `charte/modeles/appli/erreurs.py` | §15 |
+| Statut, surveillance | `/statut` dans `charte/modeles/appli/routes.py`, `hub/hub/surveillance.py` | §7 |
+| Notifications | `charte/modeles/appli/notifications.py`, `hub/hub/botpanel.py` | §5 |
+| Claude (MCP) | `charte/modeles/appli/mcp.py`, kit `passerelle_auth.py` | §6, §16 |
+| Aide « ? », fenêtres, saisies, états vides | `encre.js` (§8 quater), `demo.html` | §13, §14, §17, §18 |
+| Maintenance (nouveau) | brique `bandeau` de `demo.html` | 2.9 du cahier |
+| Identité, clé par site | `hub/hub/identite.py`, kit `passerelle_auth.py` / `passerelle-auth.ts` | §2 |
+| Installation Proxmox d'un LXC | `charte/modeles/deploy/proxmox.sh`, `passerelle/proxmox.sh` | §20 |
+| Idées | `charte/modeles/docs/IDEES.md` | §21 |
+| Sites, demandes, membres, journal (déjà là) | `hub/hub/sites.py`, `demandes.py`, `routes.py`, `templates/admin_*.html` | à ranger en modules sans changer leur comportement |
+
+Les modèles sont écrits en Python / Flask. Le kit Node reprend **les mêmes adresses, le même HTML et le même comportement**.
+
 ## 1. Les pièces
 
 | Pièce | Où | Langage |
