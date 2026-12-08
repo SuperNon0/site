@@ -17,11 +17,11 @@ from datetime import datetime, timedelta, timezone
 
 from flask import current_app
 
-from .authentik import Authentik, AuthentikErreur
-from .botpanel import notifier
-from .configurer import SLUG_INVITATION
-from .db import get_db, journaliser
-from .mail import MailErreur, envoyer
+from ...authentik import Authentik, AuthentikErreur
+from ...botpanel import notifier
+from ...configurer import SLUG_INVITATION
+from ...db import get_db, journaliser
+from ...mail import MailErreur, envoyer
 
 log = logging.getLogger(__name__)
 

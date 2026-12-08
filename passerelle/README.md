@@ -47,7 +47,7 @@ L'aiguillage (`aiguillage/`, un petit nginx) renvoie toute page de connexion d'A
   ouvrir.
 - **Chemins ouverts sans connexion** par site : notifications, webhooks, MCP,
   pages publiques (salons de jeu par QR code, WebSockets compris).
-- **Réglages dans le hub** : nom, Google, Brevo et BotPanel se changent dans **Réglages → Connexions**, sans toucher au conteneur.
+- **Paramètres dans le hub** : nom, Google, Brevo et BotPanel se changent dans **Paramètres → Connexions**, sans toucher au conteneur.
 - **Kit pour les projets** : le code prêt à copier pour qu'un site lise
   l'identité, gère ses comptes, accepte des machines et un MCP par OAuth.
 
@@ -64,7 +64,7 @@ L'aiguillage (`aiguillage/`, un petit nginx) renvoie toute page de connexion d'A
 8. **Tes sites** : les ajouter dans le hub, puis fermer leur pare-feu (seule la passerelle entre).
 9. **Ménage** : retirer l'ancien Cloudflare Access, site par site.
 
-Ensuite, pour mettre à jour : dans le hub, **Réglages → Mise à jour** (nouveautés, bouton, statut), ou `./mettre-a-jour.sh` dans le conteneur.
+Ensuite, pour mettre à jour : dans le hub, **Paramètres → Mise à jour** (nouveautés, bouton, statut), ou `./mettre-a-jour.sh` dans le conteneur.
 
 ## Ce qu'il y a dans ce dossier
 

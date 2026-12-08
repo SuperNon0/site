@@ -4,6 +4,8 @@
    Reprise de cinéthèque (v29), rendue indépendante du site :
    - Apparence : couleur d'accent + thème auto / clair / sombre, enregistrés
      sur l'appareil (et sur le compte si le site fournit Encre.apparence.sauver).
+   - Confort (1.5) : taille du texte (4 crans), contraste renforcé, moins
+     d'animations, partagés de la même façon que la couleur.
    - Navigation : onglet actif de la barre flottante et du menu de gauche,
      feuille « Plus », ombre de la barre du haut quand on défile.
    - Couches : le bouton retour du téléphone referme d'abord la feuille,
@@ -51,6 +53,15 @@
   const accentValide = (a) => (ACCENTS.includes(ANCIENS[a] || a) ? ANCIENS[a] || a : null);
   const THEMES = ["auto", "clair", "sombre"];
   const STYLES = ["encre"];   // le style « Verre » a été retiré en 1.2 : il n'en reste qu'un
+  /* Confort (1.5) : taille du texte (4 crans), contraste, animations. Mêmes valeurs
+     côté hub (modules/apparence). La première valeur de chaque liste est le défaut. */
+  const CONFORT = {
+    taille: ["normale", "grande", "plus-grande", "tres-grande"],
+    contraste: ["normal", "renforce"],
+    mouvement: ["normal", "reduit"],
+  };
+  const CHOIX = { accent: ACCENTS, theme: THEMES, ...CONFORT };
+  const confortValide = (cle, v) => (CONFORT[cle].includes(v) ? v : null);
   const CLE = "encre-apparence";
   /* = --bg de chaque thème, pour la barre du téléphone (meta theme-color). */
   const FONDS = {
@@ -74,7 +85,8 @@
   function ecrireCookie(p) {
     const d = domainePartage();
     if (!d) return;
-    const v = encodeURIComponent(JSON.stringify({ accent: p.accent, theme: p.theme, t: p.t || 0 }));
+    const v = encodeURIComponent(JSON.stringify({ accent: p.accent, theme: p.theme, taille: p.taille,
+      contraste: p.contraste, mouvement: p.mouvement, t: p.t || 0 }));
     document.cookie = `${CLE}=${v}; Domain=${d}; Path=/; Max-Age=63072000; SameSite=Lax`
       + (location.protocol === "https:" ? "; Secure" : "");
   }
@@ -95,10 +107,11 @@
   }
 
   const Apparence = {
-    ACCENTS, THEMES, STYLES,
+    ACCENTS, THEMES, STYLES, CONFORT, CHOIX,
     /* Accent par défaut du site : data-accent-defaut sur <html> (lavande sinon). */
     defaut: { accent: ACCENTS.includes(h.dataset.accentDefaut) ? h.dataset.accentDefaut : "lavande", theme: "auto",
-      style: STYLES.includes(h.dataset.styleDefaut) ? h.dataset.styleDefaut : "encre" },
+      style: STYLES.includes(h.dataset.styleDefaut) ? h.dataset.styleDefaut : "encre",
+      taille: "normale", contraste: "normal", mouvement: "normal" },
     prefs: null,
     /* Optionnel : async (prefs, changement) => { … } pour enregistrer sur le
        compte (côté serveur). Une erreur annule le changement et l'affiche. */
@@ -116,11 +129,21 @@
       if (!theme) theme = !serveur && THEMES.includes(local.theme) ? local.theme : this.defaut.theme;
       const style = STYLES.includes(h.dataset.style) ? h.dataset.style
         : (!serveur && STYLES.includes(local.style) ? local.style : this.defaut.style);
-      return { accent, theme, style, t: serveur ? 0 : local.t || 0 };
+      const confort = {};
+      Object.keys(CONFORT).forEach((cle) => {
+        confort[cle] = confortValide(cle, h.dataset[cle])
+          || (!serveur && confortValide(cle, local[cle])) || this.defaut[cle];
+      });
+      return { accent, theme, style, ...confort, t: serveur ? 0 : local.t || 0 };
     },
 
     appliquer(p = this.prefs) {
       h.dataset.accent = p.accent;
+      // Confort : aucun attribut sur <html> pour la valeur par défaut.
+      Object.keys(CONFORT).forEach((cle) => {
+        if (p[cle] && p[cle] !== CONFORT[cle][0]) h.dataset[cle] = p[cle];
+        else h.removeAttribute("data-" + cle);
+      });
       /* Un seul style depuis la 1.2 : on efface un ancien « verre » gardé sur l'appareil. */
       p.style = "encre";
       h.removeAttribute("data-style");
@@ -175,12 +198,15 @@
       if (!p) return false;
       const accent = accentValide(p.accent) || this.prefs.accent;
       const theme = THEMES.includes(p.theme) ? p.theme : this.prefs.theme;
-      if (accent === this.prefs.accent && theme === this.prefs.theme) {
+      const confort = {};
+      Object.keys(CONFORT).forEach((cle) => { confort[cle] = confortValide(cle, p[cle]) || this.prefs[cle]; });
+      if (accent === this.prefs.accent && theme === this.prefs.theme
+        && Object.keys(CONFORT).every((cle) => confort[cle] === this.prefs[cle])) {
         this.prefs.t = Math.max(this.prefs.t || 0, p.t || 0);
         ecrireLocal(this.prefs);
         return false;
       }
-      this.prefs = { ...this.prefs, accent, theme, t: p.t || Date.now() };
+      this.prefs = { ...this.prefs, accent, theme, ...confort, t: p.t || Date.now() };
       this.appliquer();
       ecrireLocal(this.prefs);
       document.dispatchEvent(new CustomEvent("encre:apparence", { detail: { ...this.prefs } }));
@@ -207,6 +233,15 @@
         b.classList.toggle("on", on);
         b.setAttribute("aria-checked", on ? "true" : "false");
       });
+      $$("[data-encre-taille] [data-v]", racine).forEach((b) => {
+        const on = b.dataset.v === this.prefs.taille;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      // Interrupteurs : <input type="checkbox" data-encre-interrupteur="contraste" data-oui="renforce">
+      $$("[data-encre-interrupteur]", racine).forEach((c) => {
+        c.checked = this.prefs[c.dataset.encreInterrupteur] === c.dataset.oui;
+      });
     },
 
     brancher() {
@@ -226,10 +261,17 @@
         });
       } catch (_) { /* très vieux navigateur : au prochain chargement */ }
       document.addEventListener("click", (e) => {
-        const b = e.target.closest("[data-encre-accent] [data-v], [data-encre-theme] [data-v], [data-encre-style] [data-v]");
+        const b = e.target.closest("[data-encre-accent] [data-v], [data-encre-theme] [data-v], [data-encre-style] [data-v], [data-encre-taille] [data-v]");
         if (!b) return;
-        const cle = b.closest("[data-encre-accent]") ? "accent" : b.closest("[data-encre-style]") ? "style" : "theme";
+        const cle = b.closest("[data-encre-accent]") ? "accent" : b.closest("[data-encre-style]") ? "style"
+          : b.closest("[data-encre-taille]") ? "taille" : "theme";
         if (b.dataset.v !== this.prefs[cle]) this.choisir({ [cle]: b.dataset.v });
+      });
+      document.addEventListener("change", (e) => {
+        const c = e.target.closest && e.target.closest("[data-encre-interrupteur]");
+        if (!c || !CONFORT[c.dataset.encreInterrupteur]) return;
+        const cle = c.dataset.encreInterrupteur;
+        this.choisir({ [cle]: c.checked ? c.dataset.oui : (c.dataset.non || CONFORT[cle][0]) });
       });
       // Flèches du clavier dans les pastilles d'accent (groupe radio).
       document.addEventListener("keydown", (e) => {

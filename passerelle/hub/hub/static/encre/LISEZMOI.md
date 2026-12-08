@@ -1,9 +1,11 @@
 # Design « encre » — le dossier
 
 Le style de cinéthèque (version 29), rangé dans un dossier pour le réutiliser
-sur n'importe quel site. Version du dossier : **1.4** (6 décembre 2026) : le rose
-remplace la menthe (plus aucun vert), et l'apparence est partagée par tous les
-sites du domaine (section 8 ter) ; fenêtres fermées seulement par leur croix,
+sur n'importe quel site. Version du dossier : **1.5** (8 décembre 2026) :
+taille du texte (4 crans), contraste renforcé et moins d'animations, partagés
+comme la couleur (section 8 ter, « Confort »). En 1.4 : le rose remplace la
+menthe (plus aucun vert), et l'apparence est partagée par tous les sites du
+domaine (section 8 ter) ; fenêtres fermées seulement par leur croix,
 bulles « ? » en feuille sur téléphone et suivi des saisies pas enregistrées
 (section 8 quater). Depuis la 1.3, plus aucun effet verre, ni le
 style « Verre » (retiré en 1.2) ni le flou des barres (retiré en 1.3), à la
@@ -473,7 +475,7 @@ Encre.apparence.sauver = async (prefs) => {        // prefs = { accent, theme }
 document.addEventListener("encre:apparence", (e) => console.log(e.detail));  // après chaque changement
 ```
 
-### 8 ter. Apparence partagée entre tous les sites (1.4)
+### 8 ter. Apparence partagée entre tous les sites (1.4) et confort (1.5)
 
 Changer la couleur ou le thème sur un site le change sur tous les autres.
 
@@ -486,11 +488,32 @@ Changer la couleur ou le thème sur un site le change sur tous les autres.
   entre-temps sur un autre site.
 - Le hub garde aussi le choix sur le compte (`/api/apparence`) : un nouvel
   appareil retrouve les couleurs dès sa première visite du hub.
-- `Encre.apparence.recevoir({ accent, theme, t })` applique un choix venu
+- `Encre.apparence.recevoir({ accent, theme, taille, contraste, mouvement, t })` applique un choix venu
   d'ailleurs sans le renvoyer.
 - Un ancien choix « menthe » (appareil, cookie ou `data-accent`) s'affiche en rose.
 
 Un site avec `data-encre-prefs` (le serveur décide) n'utilise pas le cookie.
+
+**Confort (1.5).** Trois réglages de plus, partagés exactement comme la couleur
+(appareil, cookie du domaine, compte au hub) et appliqués avant l'affichage par
+le même petit script du `<head>` :
+
+| Réglage | Valeurs (la 1re est le défaut) | Sur `<html>` |
+|---|---|---|
+| Taille du texte | normale, grande, plus-grande, tres-grande (×1 ; 1,12 ; 1,25 ; 1,4) | `data-taille` |
+| Contraste renforcé | normal, renforce | `data-contraste` |
+| Moins d'animations | normal, reduit | `data-mouvement` |
+
+- Toutes les tailles de texte d'`encre.css` sont écrites `calc(14px * var(--tt))` :
+  le jeton `--tt` suit `data-taille`. **Dans un site, écris tes tailles de texte
+  de la même façon**, sinon elles ne grandissent pas. Les tailles des boîtes
+  (boutons de 44 px, barre d'onglets) ne changent pas.
+- Dans Paramètres → Apparence : `<div class="seg seg-tailles" data-encre-taille>`
+  (boutons `data-v`), et des interrupteurs
+  `<input type="checkbox" class="sw" data-encre-interrupteur="contraste" data-oui="renforce" data-non="normal">`.
+  Le modèle exact est la section Apparence du hub
+  (`hub/hub/modules/apparence/gabarits/apparence/section.html`).
+- `Encre.apparence.CHOIX` donne toutes les valeurs permises.
 
 **Le bouton retour du téléphone** : chaque feuille, menu ou fenêtre ouverte
 ajoute une étape à l'historique ; « retour » la referme au lieu de quitter le
@@ -553,16 +576,19 @@ l'encoche (`env(safe-area-inset-…)`) et les hauteurs plein écran utilisent
    <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
    <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
    <script>
-     /* Avant l'affichage : accent et thème choisis (rien ne clignote). Le plus récent
-        entre cet appareil et le cookie partagé par tous les sites du domaine (Encre 1.4). */
+     /* Avant l'affichage : couleur, thème et confort choisis (rien ne clignote). Le plus récent
+        entre cet appareil et le cookie partagé par tous les sites du domaine (Encre 1.5). */
      try {
        var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}") || {}, h = document.documentElement,
-           m = document.cookie.match(/(?:^|;\s*)encre-apparence=([^;]*)/);
-       if (m) { var c = JSON.parse(decodeURIComponent(m[1])) || {}; if ((c.t || 0) >= (p.t || 0)) p = c; }
+           m = document.cookie.match(/(?:^|;\s*)encre-apparence=([^;]*)/), k;
+       if (m) { var c = JSON.parse(decodeURIComponent(m[1])) || {}; if ((c.t || 0) >= (p.t || 0)) for (k in c) p[k] = c[k]; }
        if (p.accent) h.dataset.accent = p.accent === "menthe" ? "rose" : p.accent;
        if (p.theme === "sombre") h.dataset.theme = "dark";
        else if (p.theme === "clair") h.dataset.theme = "light";
        else { h.dataset.theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; h.dataset.encreAuto = ""; }
+       if (/^(grande|plus-grande|tres-grande)$/.test(p.taille)) h.dataset.taille = p.taille;
+       if (p.contraste === "renforce") h.dataset.contraste = "renforce";
+       if (p.mouvement === "reduit") h.dataset.mouvement = "reduit";
      } catch (e) {}
    </script>
    <link rel="preload" href="/static/encre/polices/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>

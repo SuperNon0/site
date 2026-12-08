@@ -1,0 +1,225 @@
+"""Sites : ajouter, modifier, supprimer un site, et le tenir à jour dans Authentik
+(une application + un fournisseur proxy par site, voir ../../sites.py)."""
+
+from __future__ import annotations
+
+import time
+
+import requests
+import urllib3
+from flask import abort, jsonify, render_template, request
+
+from ...authentik import AuthentikErreur
+from ...db import get_db, journaliser
+from ...identite import admin
+from ...outils import ak, cfg, json_err, qui
+from ...sites import ICONES, Site, Synchro, est_ip_privee, lire_formulaire, normaliser_cible, site_visible
+from .. import Contrat, Nav, blueprint
+from ..statut import surveillance
+
+bp = blueprint("sites", __name__)
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS sites (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom             TEXT NOT NULL,
+    sous_domaine    TEXT NOT NULL UNIQUE,      -- "recettes" -> recettes.DOMAINE ; "" = lien externe
+    cible           TEXT NOT NULL DEFAULT '',  -- http://192.168.1.20:8080 (site protégé)
+    lien            TEXT NOT NULL DEFAULT '',  -- adresse ouverte au clic
+    description     TEXT NOT NULL DEFAULT '',
+    icone           TEXT NOT NULL DEFAULT 'compass',
+    categorie       TEXT NOT NULL DEFAULT '',
+    acces           TEXT NOT NULL DEFAULT 'membres',   -- membres | admins
+    groupes         TEXT NOT NULL DEFAULT '',  -- "famille,amis" : réservé à ces groupes (et aux admins)
+    chemins_publics TEXT NOT NULL DEFAULT '',  -- un chemin par ligne, ouverts sans connexion
+    type            TEXT NOT NULL DEFAULT 'protege',   -- protege (Authentik) | lien (simple lien)
+    ordre           INTEGER NOT NULL DEFAULT 0,
+    ak_provider     INTEGER,
+    ak_app_slug     TEXT,
+    cree_le         TEXT NOT NULL DEFAULT (datetime('now'))
+);
+"""
+
+
+def migrer(db) -> None:
+    colonnes = {c["name"] for c in db.execute("PRAGMA table_info(sites)")}
+    if "groupes" not in colonnes:  # base créée avant l'accès par groupes
+        db.execute("ALTER TABLE sites ADD COLUMN groupes TEXT NOT NULL DEFAULT ''")
+
+
+def _raccourcis(v) -> list[dict]:
+    r = []
+    if v.admin:
+        r += [{"titre": "Ajouter un site", "sous": "Nom, sous-domaine, IP:port", "icone": "plus",
+               "mots": "nouveau creer site", "href": "/admin/sites/nouveau"},
+              {"titre": "Sites", "sous": "Gérer les sites", "icone": "grid", "href": "/admin/sites"}]
+    for s in get_db().execute("SELECT * FROM sites ORDER BY nom"):
+        if site_visible(s, v):
+            r.append({"groupe": "Sites", "titre": s["nom"], "sous": s["description"] or s["lien"],
+                      "icone": s["icone"], "href": s["lien"]})
+    return r
+
+
+CONTRAT = Contrat(
+    id="sites", titre="Sites", js=True,
+    description="La liste des sites et leur place dans Authentik.",
+    nav=[Nav("Sites", "/admin/sites", "grid", "sites", admin=True, ordre=20, onglet=True)],
+    raccourcis=_raccourcis, schema=SCHEMA, migrer=migrer,
+)
+
+
+def synchro() -> Synchro:
+    c = cfg()
+    return Synchro(ak(), c.DOMAINE, c.GROUPE_ADMINS, c.DUREE_SESSION)
+
+
+def _categories() -> list[str]:
+    return [r[0] for r in get_db().execute(
+        "SELECT DISTINCT categorie FROM sites WHERE categorie != '' ORDER BY categorie")]
+
+
+# ------------------------------------------------------------------ pages
+@bp.get("/admin/sites")
+@admin
+def liste():
+    lignes = get_db().execute("SELECT * FROM sites ORDER BY categorie = '', categorie, ordre, nom").fetchall()
+    etat, erreur = {}, ""
+    try:
+        etat = synchro().etat()
+    except AuthentikErreur as exc:
+        erreur = str(exc)
+    return render_template("sites/liste.html", sites=lignes, etat=etat, erreur_ak=erreur, page="sites",
+                           sante=surveillance.etats(get_db()))
+
+
+@bp.get("/admin/sites/nouveau")
+@admin
+def nouveau():
+    return render_template("sites/formulaire.html", site=Site(), site_id=None, icones=ICONES,
+                           categories=_categories(), page="sites")
+
+
+@bp.get("/admin/sites/<int:site_id>")
+@admin
+def modifier(site_id):
+    ligne = get_db().execute("SELECT * FROM sites WHERE id=?", (site_id,)).fetchone()
+    if not ligne:
+        abort(404)
+    return render_template("sites/formulaire.html", site=Site.depuis_ligne(ligne), site_id=site_id, icones=ICONES,
+                           categories=_categories(), page="sites")
+
+
+# ------------------------------------------------------------------ API (admins)
+@bp.post("/api/sites")
+@admin
+def api_creer():
+    return _enregistrer(None)
+
+
+@bp.put("/api/sites/<int:site_id>")
+@admin
+def api_modifier(site_id):
+    return _enregistrer(site_id)
+
+
+def _enregistrer(site_id: int | None):
+    c = cfg()
+    db = get_db()
+    ancien = None
+    if site_id is not None:
+        ancien = db.execute("SELECT * FROM sites WHERE id=?", (site_id,)).fetchone()
+        if not ancien:
+            return json_err("Ce site n'existe plus.", 404)
+    form = request.get_json(silent=True) or {}
+    s = lire_formulaire(form, c.DOMAINE)
+    if s.type == "protege" and not s.erreurs.get("sous_domaine"):
+        double = db.execute("SELECT id FROM sites WHERE sous_domaine=? AND id IS NOT ?",
+                            (s.sous_domaine, site_id)).fetchone()
+        if double:
+            s.erreurs["sous_domaine"] = "Un autre site utilise déjà ce sous-domaine."
+    if s.erreurs:
+        return json_err("Il manque quelque chose dans le formulaire.", 422, erreurs=s.erreurs)
+    if s.type == "lien":
+        # Un simple lien n'a pas de sous-domaine propre : on garde une clé unique.
+        s.sous_domaine = (ancien["sous_domaine"] if ancien and ancien["type"] == "lien"
+                          else f"lien-{int(time.time() * 1000)}")
+
+    prov, slug = (ancien["ak_provider"], ancien["ak_app_slug"]) if ancien else (None, None)
+    try:
+        sy = synchro()
+        if s.type == "protege":
+            prov, slug = sy.modifier(prov, slug, s) if (prov or slug) else sy.creer(s)
+        elif prov or slug:
+            sy.supprimer(prov, slug)
+            prov, slug = None, None
+    except AuthentikErreur as exc:
+        return json_err(str(exc), 502)
+
+    valeurs = (s.nom, s.sous_domaine, s.cible, s.lien, s.description, s.icone, s.categorie, s.acces,
+               s.groupes, s.chemins_publics, s.type, s.ordre, prov, slug)
+    if ancien:
+        db.execute("UPDATE sites SET nom=?, sous_domaine=?, cible=?, lien=?, description=?, icone=?, categorie=?, "
+                   "acces=?, groupes=?, chemins_publics=?, type=?, ordre=?, ak_provider=?, ak_app_slug=? WHERE id=?",
+                   (*valeurs, site_id))
+        journaliser(qui(), f"a modifié le site {s.nom}")
+    else:
+        cur = db.execute("INSERT INTO sites (nom, sous_domaine, cible, lien, description, icone, categorie, acces, "
+                         "groupes, chemins_publics, type, ordre, ak_provider, ak_app_slug) "
+                         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", valeurs)
+        site_id = cur.lastrowid
+        journaliser(qui(), f"a ajouté le site {s.nom}")
+    db.commit()
+    message = f"« {s.nom} » est enregistré."
+    if s.type == "protege":
+        message += f" Il répond sur {s.lien} (compte une minute le temps qu'Authentik le prenne en compte)."
+    return jsonify({"ok": True, "message": message, "id": site_id, "lien": s.lien})
+
+
+@bp.delete("/api/sites/<int:site_id>")
+@admin
+def api_supprimer(site_id):
+    db = get_db()
+    ligne = db.execute("SELECT * FROM sites WHERE id=?", (site_id,)).fetchone()
+    if not ligne:
+        return json_err("Ce site n'existe plus.", 404)
+    try:
+        synchro().supprimer(ligne["ak_provider"], ligne["ak_app_slug"])
+    except AuthentikErreur as exc:
+        return json_err(str(exc), 502)
+    db.execute("DELETE FROM sites WHERE id=?", (site_id,))
+    db.commit()
+    journaliser(qui(), f"a supprimé le site {ligne['nom']}")
+    return jsonify({"ok": True, "message": f"« {ligne['nom']} » est supprimé (de la page et d'Authentik)."})
+
+
+@bp.post("/api/sites/<int:site_id>/reparer")
+@admin
+def api_reparer(site_id):
+    db = get_db()
+    ligne = db.execute("SELECT * FROM sites WHERE id=?", (site_id,)).fetchone()
+    if not ligne or ligne["type"] != "protege":
+        return json_err("Rien à réparer pour ce site.", 404)
+    try:
+        prov, slug = synchro().modifier(ligne["ak_provider"], ligne["ak_app_slug"], Site.depuis_ligne(ligne))
+    except AuthentikErreur as exc:
+        return json_err(str(exc), 502)
+    db.execute("UPDATE sites SET ak_provider=?, ak_app_slug=? WHERE id=?", (prov, slug, site_id))
+    db.commit()
+    journaliser(qui(), f"a réparé le site {ligne['nom']}")
+    return jsonify({"ok": True, "message": f"« {ligne['nom']} » est de nouveau en place dans Authentik."})
+
+
+@bp.post("/api/sites/tester")
+@admin
+def api_tester():
+    cible = normaliser_cible((request.get_json(silent=True) or {}).get("cible", ""))
+    if not cible:
+        return json_err("Écris d'abord l'IP et le port, par exemple 192.168.1.20:8080.")
+    try:
+        r = requests.get(cible, timeout=4, allow_redirects=False, verify=False)
+        conseil = "" if est_ip_privee(cible) else " Attention : ce n'est pas une adresse du réseau local."
+        return jsonify({"ok": True, "message": f"Le site répond (code {r.status_code}).{conseil}"})
+    except requests.RequestException as exc:
+        return json_err(f"La passerelle n'arrive pas à joindre {cible} ({exc.__class__.__name__}). "
+                        "Vérifie l'IP, le port, et le pare-feu du LXC du site.")

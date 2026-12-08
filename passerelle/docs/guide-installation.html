@@ -242,7 +242,7 @@ html { scroll-behavior: smooth; }
     </table></div>
     <p>Ensuite il installe Docker, télécharge Authentik (quelques minutes), le démarre, puis le configure : page de connexion aux couleurs du hub, Google, invitations, compte de service du hub.</p>
     <p class="note att"><b>À la fin, un cadre affiche ton mot de passe provisoire.</b> Note-le : il ne sera plus jamais affiché.</p>
-    <p class="note">Pour changer un réglage plus tard (nom, Google, Brevo, BotPanel) : dans le hub, <span class="chemin">Réglages → Connexions</span>, sans toucher au conteneur. Le domaine et le jeton du tunnel se changent avec <code>./installer.sh --reglages</code>, qui repose les questions avec tes réponses actuelles proposées. Le script peut être relancé sans risque : il ne refait que ce qui manque.</p></div></div>
+    <p class="note">Pour changer un réglage plus tard (nom, Google, Brevo, BotPanel) : dans le hub, <span class="chemin">Paramètres → Connexions</span>, sans toucher au conteneur. Le domaine et le jeton du tunnel se changent avec <code>./installer.sh --reglages</code>, qui repose les questions avec tes réponses actuelles proposées. Le script peut être relancé sans risque : il ne refait que ce qui manque.</p></div></div>
 </section>
 
 <!-- ============================================================ 6 -->
@@ -253,13 +253,13 @@ html { scroll-behavior: smooth; }
     <div class="etape-corps"><ol>
       <li>Sur ton téléphone, ouvre <a href="https://super-nono.cc" target="_blank" rel="noopener">super-nono.cc</a>. La page de connexion apparaît (sur <code>auth.super-nono.cc</code>).</li>
       <li>Entre ton e-mail et le mot de passe provisoire. Tu arrives sur l'accueil du hub, vide pour l'instant.</li>
-      <li><span class="chemin">Réglages → Mon compte</span> : change ton mot de passe.</li>
-      <li><span class="chemin">Réglages → Installer</span> : ajoute le hub à l'écran d'accueil, il s'ouvrira comme une application.</li>
+      <li><span class="chemin">Paramètres → Mon compte</span> : change ton mot de passe.</li>
+      <li><span class="chemin">Paramètres → Ajouter à l'écran d'accueil</span> : ajoute le hub à l'écran d'accueil, il s'ouvrira comme une application.</li>
     </ol></div></div>
 
   <div class="etape" data-id="cx-google"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Essayer Google et le mot de passe oublié</h3></div>
     <div class="etape-corps"><ul>
-      <li>Déconnecte-toi (<span class="chemin">Réglages → Se déconnecter</span>), puis reconnecte-toi avec <b>Google</b>.</li>
+      <li>Déconnecte-toi (<span class="chemin">Paramètres → Se déconnecter</span>), puis reconnecte-toi avec <b>Google</b>.</li>
       <li>Essaie <span class="chemin">Mot de passe oublié</span> : l'e-mail doit arriver depuis <code>noreply@super-nono.cc</code>. Regarde dans les spams la première fois.</li>
     </ul></div></div>
 </section>
@@ -291,7 +291,7 @@ html { scroll-behavior: smooth; }
   <div class="etape" data-id="bp-secret"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Partager le secret de signature</h3></div>
     <div class="etape-corps"><ol>
       <li>BotPanel → <span class="chemin">Paramètres → Intégrations</span> → copie le <b>secret webhook</b>.</li>
-      <li>Dans le hub : <span class="chemin">Réglages → Connexions</span> → colle-le dans « Secret webhook de BotPanel » → <b>Enregistrer</b>.</li>
+      <li>Dans le hub : <span class="chemin">Paramètres → Connexions</span> → colle-le dans « Secret webhook de BotPanel » → <b>Enregistrer</b>.</li>
     </ol>
     <p class="note">Sans ce secret, le hub refuse les clics (« Signature BotPanel invalide »). C'est ce qui empêche n'importe qui d'accepter une demande à ta place.</p></div></div>
 
@@ -310,7 +310,7 @@ html { scroll-behavior: smooth; }
       <li><code>site_retabli</code> : variables <code>{var:site}</code>, <code>{var:adresse}</code>.</li>
       <li><code>site_maj_annulee</code> (envoyée par les sites) : variables <code>{var:site}</code>, <code>{var:version}</code>, <code>{var:revenu_a}</code>.</li>
     </ul>
-    <p class="note">Les deux premiers noms se changent dans le hub, <span class="chemin">Réglages → Connexions</span>.</p></div></div>
+    <p class="note">Les deux premiers noms se changent dans le hub, <span class="chemin">Paramètres → Connexions</span>.</p></div></div>
 </section>
 
 <!-- ============================================================ 8 -->
@@ -395,7 +395,7 @@ apt remove -y cloudflared</pre><button class="copier" type="button">Copier</butt
 
   <div class="etape" data-id="q-maj"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Mettre à jour</h3></div>
     <div class="etape-corps">
-    <p>Dans le hub : <span class="chemin">Réglages → Mise à jour</span>. Tu y vois la version en place et les nouveautés (vérifiées toutes les 6 heures, ou avec <b>Vérifier</b>). <b>Mettre à jour</b> sauvegarde la base d'Authentik (les 7 dernières dans <code>data/sauvegardes/</code>), récupère le nouveau code, redémarre et reconfigure ; la page attend que le hub revienne et affiche le journal en cas d'échec.</p>
+    <p>Dans le hub : <span class="chemin">Paramètres → Mise à jour</span>. Tu y vois la version en place et les nouveautés (vérifiées toutes les 6 heures, ou avec <b>Vérifier</b>). <b>Mettre à jour</b> sauvegarde la base d'Authentik (les 7 dernières dans <code>data/sauvegardes/</code>), récupère le nouveau code, redémarre et reconfigure ; la page attend que le hub revienne et affiche le journal en cas d'échec.</p>
     <p>Depuis la console du conteneur, c'est la même chose :</p>
     <div class="cmd"><pre>cd /opt/site/passerelle && ./mettre-a-jour.sh</pre><button class="copier" type="button">Copier</button></div></div></div>
 
@@ -403,7 +403,7 @@ apt remove -y cloudflared</pre><button class="copier" type="button">Copier</butt
     <div class="etape-corps"><ul>
       <li><b>Plusieurs comptes :</b> chaque personne a son compte dans chaque site, reconnu par son e-mail et créé à sa première visite. Pas de mot de passe dans les sites (exemple pour les projets : <code>exemple_comptes.py</code> dans <span class="chemin">Plus → Brancher un projet</span>).</li>
       <li><b>Un compte sur certains sites seulement :</b> mets la personne dans un groupe Authentik, puis réserve les sites à ce groupe dans le hub. Sans groupe, tout compte accepté entre : mets-en un sur les sites sensibles.</li>
-      <li><b>Raccourci sur l'écran d'accueil :</b> pour chaque site, le hub laisse toujours passer sans connexion le manifeste et les icônes (<code>/manifest.webmanifest</code>, <code>/apple-touch-icon.png</code>, <code>/favicon.ico</code>, <code>/icones/…</code>). Le raccourci prend donc l'icône du site, pas celle de la page de connexion. Pour le hub lui-même : <span class="chemin">Réglages → Sur le téléphone</span>.</li>
+      <li><b>Raccourci sur l'écran d'accueil :</b> pour chaque site, le hub laisse toujours passer sans connexion le manifeste et les icônes (<code>/manifest.webmanifest</code>, <code>/apple-touch-icon.png</code>, <code>/favicon.ico</code>, <code>/icones/…</code>). Le raccourci prend donc l'icône du site, pas celle de la page de connexion. Pour le hub lui-même : <span class="chemin">Paramètres → Sur le téléphone</span>.</li>
       <li><b>Pages ouvertes à tous</b> (ex. salons de jeu rejoints par QR code) : ajoute leurs chemins aux chemins publics du site (<code>/salon</code>, <code>/ws</code>, <code>/static</code>…). Les WebSockets passent, le panel admin reste protégé.</li>
     </ul></div></div>
 

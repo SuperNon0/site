@@ -21,7 +21,7 @@ référence : `charte/modeles/` renvoie vers lui, jamais deux façons de faire l
 | Toutes les briques en vrai | `hub/hub/static/encre/demo.html` | le HTML exact de chaque brique (boutons, cartes, listes, `reg-panneau`, feuilles, `bandeau`, `.vide`, squelettes `.sk`) |
 | Squelette d'une page | `hub/hub/static/encre/modele.html` | barre flottante sur téléphone, menu à gauche sur ordinateur, recherche Ctrl K |
 | Jetons et briques | `encre.css`, `encre.js`, `icones.svg` | **jamais modifiés ailleurs** ; une brique qui manque s'ajoute dans Encre (version suivante), pas dans un module |
-| Écrans actuels du hub | `hub/hub/templates/` (`_base.html`, `accueil.html`, `reglages.html`, `admin_*.html`) | l'allure à garder : les nouvelles pages du panel leur ressemblent |
+| Écrans actuels du hub | `hub/hub/templates/` (`_base.html`, `_head.html`) et `hub/hub/modules/*/gabarits/` | l'allure à garder : les nouvelles pages du panel leur ressemblent |
 | Pages de connexion | `hub/hub/authentik.css` | l'allure RecipeLog en lavande, à ne pas casser |
 
 Règle de Noë : **suivre Encre 1.4 tel quel**, c'est suffisant (fonds bleu nuit ou crème, DM Serif Display, Archivo,
@@ -49,10 +49,10 @@ Pour un graphique : lavande pour « en ligne », corail pour une panne.
 | Mon compte | `parametres.html` (point C4) | §2 |
 | Écran d'accueil (PWA) | `charte/modeles/appli/routes.py` (manifeste, icônes), `marque.py`, `static/sw.js` ; section « Sur le téléphone » du hub (PR #30) | §4 |
 | Mes données, sauvegardes | `charte/modeles/appli/donnees.py`, `sauvegardes.py` | §8, §10 |
-| Mise à jour | `hub/hub/maj.py`, `maj/agent.sh`, `mettre-a-jour.sh`, `charte/modeles/appli/maj.py` | §9, §12 |
+| Mise à jour | `hub/hub/modules/maj/`, `maj/agent.sh`, `mettre-a-jour.sh`, `charte/modeles/appli/maj.py` | §9, §12 |
 | Version et nouveautés | `charte/modeles/appli/nouveautes.py`, `charte/modeles/nouveautes.json` | §11 |
 | Journal et erreurs | `charte/modeles/appli/erreurs.py` | §15 |
-| Statut, surveillance | `/statut` dans `charte/modeles/appli/routes.py`, `hub/hub/surveillance.py` | §7 |
+| Statut, surveillance | `/statut` dans `charte/modeles/appli/routes.py`, `hub/hub/modules/statut/` | §7 |
 | Notifications | `charte/modeles/appli/notifications.py`, `hub/hub/botpanel.py` | §5 |
 | Claude (MCP) | `charte/modeles/appli/mcp.py`, kit `passerelle_auth.py` | §6, §16 |
 | Aide « ? », fenêtres, saisies, états vides | `encre.js` (§8 quater), `demo.html` | §13, §14, §17, §18 |
@@ -60,7 +60,7 @@ Pour un graphique : lavande pour « en ligne », corail pour une panne.
 | Identité (module à la carte : « Moi seul » = aucune identité lue, « Plusieurs personnes » = données par personne, droits par groupes Authentik), clé par site | `hub/hub/identite.py`, kit `passerelle_auth.py` / `passerelle-auth.ts` | §2 |
 | Installation Proxmox d'un LXC | `charte/modeles/deploy/proxmox.sh`, `passerelle/proxmox.sh` | §20 |
 | Idées | `charte/modeles/docs/IDEES.md` | §21 |
-| Sites, demandes, membres, journal (déjà là) | `hub/hub/sites.py`, `demandes.py`, `routes.py`, `templates/admin_*.html` | à ranger en modules sans changer leur comportement |
+| Sites, demandes, membres, journal (déjà là) | `hub/hub/modules/sites/`, `demandes/`, `membres/`, `journal/` (+ `hub/hub/sites.py`) | rangés en modules à l'étape 1, comportement inchangé |
 
 Les modèles sont écrits en Python / Flask. Le kit Node reprend **les mêmes adresses, le même HTML et le même comportement**.
 
@@ -197,16 +197,24 @@ Réglages → Proxmox, Réglages → Mise à jour (branche suivie). Personne con
 
 ## 9. Modules
 
-Un module = un dossier `hub/hub/modules/<id>/` : `__init__.py` (Blueprint + `CONTRAT`), gabarits, JS, `LISEZMOI.md`.
+Un module = un dossier `hub/hub/modules/<id>/` : `__init__.py` (Blueprint `bp` + `CONTRAT`), `gabarits/<id>/`,
+`static/<id>.js` (servi sous `/static/m/<id>/`), `LISEZMOI.md`. Registre : `hub/hub/modules/__init__.py`
+(liste `MODULES`, ordre des menus). Fait à l'étape 1 : socle, statut, ecran_accueil, apparence, compte, accueil,
+sites, demandes, membres, journal, brancher, connexions, notifications, maj, version, aide, parametres.
 
 ```python
-CONTRAT = {
-    "id": "donnees", "titre": "Mes données", "commun": True,
-    "parametres": {"groupe": "administration", "ordre": 30},
-    "reglages": [{"cle": "sauvegardes_gardees", "type": "nombre", "defaut": 10, "phrase": "…", "aide": "…"}],
-    "statut": None,
-}
+CONTRAT = Contrat(
+    id="journal", titre="Journal", commun=True, description="Qui a changé quoi, et quand.",
+    sections=[Section("journal", "Journal", "clock", "administration", "journal/section.html",
+                      sous="Qui a changé quoi", ordre=50, admin=True, contexte=lambda: {...})],
+    nav=[Nav("Journal", "/admin/journal", "clock", "journal", admin=True, zone="outils")],
+    raccourcis=lambda v: [...],      # recherche rapide (Ctrl K)
+    statut=lambda: [],               # problèmes ajoutés à /statut
+    schema="CREATE TABLE …", migrer=lambda db: ..., demarrer=lambda app: ..., js=False,
+)
 ```
+
+Les réglages par module (`reglages` : clé, type, défaut, phrase, aide) arrivent avec l'étape 2.
 
 Groupes de Paramètres (ordre de la charte) : `compte` (Apparence, Mon compte, Écran d'accueil), `site`,
 `administration` (Notifications, Claude, Mes données, Mise à jour, Journal, Maintenance), `version`, `aide`.

@@ -14,30 +14,36 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 
 - [x] Branche créée depuis la PR 34 (charte, Encre 1.4, surveillance) et `main` fusionnée dedans, sans conflit.
 - [x] Cahier des charges écrit et montré à Noë.
-- [ ] Noë a validé le cahier des charges.
+- [x] Noë a validé le cahier des charges (8 déc. 2026, 21 h 26).
 
 ## Étape 1 : le hub en modules (1.1, 1.7, 2.10)
 
 **1.1 Hub propre, en modules**
-- [ ] Un dossier par module dans `hub/hub/modules/`, chacun avec son `CONTRAT` et son `LISEZMOI.md`.
-- [ ] Registre unique qui branche les modules au démarrage.
-- [ ] Le hub utilise la page Paramètres commune (groupes et ordre de la charte).
-- [ ] Tâches de fond lancées une seule fois malgré 2 processus gunicorn.
-- [ ] Test : chaque module se charge et ses adresses répondent (pytest).
-- [ ] Test : un réglage enregistré passe avant le `.env` (pytest).
+- [x] Un dossier par module dans `hub/hub/modules/`, chacun avec son `CONTRAT` et son `LISEZMOI.md`.
+- [x] Registre unique qui branche les modules au démarrage.
+- [x] Le hub utilise la page Paramètres commune (groupes et ordre de la charte).
+- [x] Tâches de fond lancées une seule fois malgré 2 processus gunicorn.
+- [x] Test : chaque module se charge et ses adresses répondent (pytest).
+- [x] Test : un réglage enregistré passe avant le `.env` (pytest).
 - [ ] Test : rien de cassé : connexion (en-têtes), demande d'accès, ajout / modification / suppression de site, mise à jour actuelle (pytest + essai manuel).
-- [ ] Test : captures Paramètres 360 px et ordinateur, clair et sombre.
+  - [x] pytest (26 tests) ; essai dans un vrai navigateur (gunicorn 2 processus, 12 pages, aucune erreur JS).
+  - [ ] Essai sur le vrai hub (Noë, avec « Branche suivie » ou après fusion).
+- [x] Test : captures Paramètres 360 px et ordinateur, clair et sombre.
 
 **1.7 Apparence partagée**
-- [ ] Choix (couleur, thème) gardé sur le compte au hub (`GET/PUT /api/apparence`).
-- [ ] Cookie commun `.super-nono.cc` appliqué avant l'affichage, sans flash.
-- [ ] Lavande par défaut ; 5 couleurs (or, ambre, corail, rose, lavande) ; aucun vert, aucun effet verre.
-- [ ] Test : changement dans un onglet, autre onglet et autre navigateur prennent le même choix.
+- [x] Choix (couleur, thème) gardé sur le compte au hub (`GET/PUT /api/apparence`).
+- [x] Cookie commun `.super-nono.cc` appliqué avant l'affichage, sans flash.
+- [x] Lavande par défaut ; 5 couleurs (or, ambre, corail, rose, lavande) ; aucun vert, aucun effet verre.
+- [x] Test : changement dans un onglet, autre onglet et autre navigateur prennent le même choix (Playwright, sur le compte ; le cookie de domaine se vérifie sur super-nono.cc).
 - [ ] Test (avec Noë) : appli iPhone du hub.
 
 **2.10 Taille du texte et confort**
-- [ ] Taille du texte (4 crans), contraste renforcé, animations réduites, partagés comme l'apparence.
-- [ ] Test : plus grand cran, rien ne déborde à 360 px, clair et sombre.
+- [x] Taille du texte (4 crans), contraste renforcé, animations réduites, partagés comme l'apparence.
+- [x] Test : plus grand cran, rien ne déborde à 360 px, clair et sombre.
+
+**À faire à la fusion de l'étape 1**
+- [ ] Republier le guide d'installation en ligne (« Réglages » devient « Paramètres »).
+- [ ] Prompts par site pour Encre 1.5 (taille du texte, contraste, animations) : seulement quand l'interface servie par le hub (étape 3) ne les rend pas inutiles.
 
 ## Étape 2 : le panel (1.4, 1.5, 1.6, 1.8, 2.3, 2.9, 3.2, 3.3, 3.5)
 

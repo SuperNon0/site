@@ -1,6 +1,7 @@
 {% extends "_base.html" %}
 {% from "_macros.html" import ic %}
 {% block contenu %}
+{% set nb_demandes = pastilles.get("demandes", 0) %}
 <div class="page-h">
   <h1 class="page-t">Bonjour {{ v.prenom }}</h1>
 </div>

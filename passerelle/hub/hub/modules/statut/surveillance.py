@@ -71,11 +71,11 @@ def relever(cible: str, session: requests.Session | None = None) -> tuple[bool, 
 
 
 def _relever_tout(app) -> None:
-    from .botpanel import notifier
-    from .db import journaliser
-    from .reglages_hub import appliquer, lire
+    from ...botpanel import notifier
+    from ...db import journaliser
+    from ...reglages_hub import appliquer, lire
     with app.app_context():
-        from .db import get_db
+        from ...db import get_db
         db = get_db()
         db.executescript(SCHEMA)
         cfg = app.config["HUB"]

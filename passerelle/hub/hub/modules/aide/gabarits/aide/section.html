@@ -1,0 +1,8 @@
+{% from "_macros.html" import ic %}
+<div class="faq">
+  <details><summary>{{ ic("help") }}Comment je me connecte ?{{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Une seule fois, sur la page de connexion de la passerelle (Google, e-mail ou clé d'accès). Ensuite tous les sites t'ouvrent la porte pendant un mois.</p></div></details>
+  <details><summary>{{ ic("help") }}Pourquoi je ne vois pas tous les sites ?{{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Certains sites sont réservés à des groupes de personnes. Les groupes se règlent dans Authentik, par un administrateur.</p></div></details>
+  <details><summary>{{ ic("help") }}Pourquoi ma couleur a changé ?{{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>L'apparence est partagée par tous tes sites et tous tes appareils : une couleur ou une taille de texte choisie ailleurs s'applique aussi ici.</p></div></details>
+  <details><summary>{{ ic("help") }}Comment installer le hub sur mon téléphone ?{{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>Paramètres → « Ajouter à l'écran d'accueil » : le pas à pas pour iPhone, Android et ordinateur.</p></div></details>
+</div>
+<div class="reg-l" style="margin-top: 14px"><div class="tx"><b>{{ cfg.NOM_SITE }}</b><span>Version {{ ctx.version }} · charte Encre</span></div></div>

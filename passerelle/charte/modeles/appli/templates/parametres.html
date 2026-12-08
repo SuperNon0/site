@@ -20,7 +20,7 @@
     <div>
       <div class="reg-g">Mon compte</div>
       <div class="liste-r">
-        <a class="li" href="#apparence" data-reg="apparence"><span class="li-ic acc">{{ ic("palette") }}</span><span class="tx">Apparence<small>Couleur, thème, pour tous les sites</small></span>{{ ic("chev", "s18 muted") }}</a>
+        <a class="li" href="#apparence" data-reg="apparence"><span class="li-ic acc">{{ ic("palette") }}</span><span class="tx">Apparence<small>Couleur, thème, texte, pour tous les sites</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#compte" data-reg="compte"><span class="li-ic">{{ ic("user") }}</span><span class="tx">Mon compte<small>{{ u.email }}</small></span>{{ ic("chev", "s18 muted") }}</a>
         <a class="li" href="#installer" data-reg="installer"><span class="li-ic">{{ ic("download") }}</span><span class="tx">Ajouter à l'écran d'accueil<small>Installer comme une appli</small></span>{{ ic("chev", "s18 muted") }}</a>
       </div>
@@ -73,6 +73,17 @@
         <div class="seg" data-encre-theme role="group" aria-label="Thème">
           <button type="button" data-v="auto">Automatique</button><button type="button" data-v="clair">Clair</button><button type="button" data-v="sombre">Sombre</button>
         </div>
+      </div>
+      <div class="reg-sec">
+        <div class="lbl-mono">Taille du texte</div>
+        <div class="seg seg-tailles" data-encre-taille role="group" aria-label="Taille du texte">
+          <button type="button" data-v="normale" aria-label="Normale"><span class="t-a t1">A</span></button><button type="button" data-v="grande" aria-label="Grande"><span class="t-a t2">A</span></button><button type="button" data-v="plus-grande" aria-label="Plus grande"><span class="t-a t3">A</span></button><button type="button" data-v="tres-grande" aria-label="Très grande"><span class="t-a t4">A</span></button>
+        </div>
+      </div>
+      <div class="reg-sec">
+        <div class="lbl-mono">Confort</div>
+        <label class="reg-l"><span class="tx"><b>Contraste renforcé</b><span>Textes et traits plus marqués.</span></span><input type="checkbox" class="sw" data-encre-interrupteur="contraste" data-oui="renforce" data-non="normal"></label>
+        <label class="reg-l"><span class="tx"><b>Moins d'animations</b><span>Les pages et les fenêtres s'affichent sans mouvement.</span></span><input type="checkbox" class="sw" data-encre-interrupteur="mouvement" data-oui="reduit" data-non="normal"></label>
       </div>
     </section>
 

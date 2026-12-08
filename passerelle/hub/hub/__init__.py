@@ -1,4 +1,4 @@
-"""Le hub : la page d'accueil de tous les sites, derrière Authentik."""
+"""Le hub : la page d'accueil de tous les sites, derrière Authentik. Rangé en modules (modules/)."""
 
 from __future__ import annotations
 
@@ -21,19 +21,20 @@ def _version() -> str:
     v = os.environ.get("HUB_VERSION", "").strip()
     if v:
         return v
+    from .modules import dossiers_statiques
     h = hashlib.sha1()
-    racine = os.path.join(os.path.dirname(__file__), "static")
-    for dossier, sous, fichiers in sorted(os.walk(racine)):
-        sous.sort()
-        for nom in sorted(fichiers):
-            if nom.endswith((".css", ".js", ".woff2", ".png", ".svg", ".webmanifest")):
-                chemin = os.path.join(dossier, nom)
-                h.update(os.path.relpath(chemin, racine).encode())
-                try:
-                    with open(chemin, "rb") as f:
-                        h.update(f.read())
-                except OSError:
-                    pass
+    for racine in [os.path.join(os.path.dirname(__file__), "static"), *dossiers_statiques()]:
+        for dossier, sous, fichiers in sorted(os.walk(racine)):
+            sous.sort()
+            for nom in sorted(fichiers):
+                if nom.endswith((".css", ".js", ".woff2", ".png", ".svg", ".webmanifest")):
+                    chemin = os.path.join(dossier, nom)
+                    h.update(os.path.relpath(chemin, os.path.dirname(__file__)).encode())
+                    try:
+                        with open(chemin, "rb") as f:
+                            h.update(f.read())
+                    except OSError:
+                        pass
     return h.hexdigest()[:10] or VERSION
 
 
@@ -67,26 +68,12 @@ def create_app(config: Config | None = None) -> Flask:
     app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
     app.teardown_appcontext(db.fermer_db)
 
+    # Les modules (modules/__init__.py) : chacun branche ses pages, ses tables et ses tâches.
+    from . import modules
+    modules.charger(app)
     with app.app_context():
         db.init_db()
-
-    from .reglages_hub import appliquer, lire
-
-    @app.before_request
-    def reglages_du_hub():
-        # Les réglages changés dans Réglages → Connexions passent avant le .env (relus à chaque fois :
-        # plusieurs processus gunicorn tournent en parallèle).
-        if request.path.startswith("/static/") or request.path == "/sante":
-            return
-        try:
-            appliquer(cfg, lire(db.get_db()))
-        except Exception:  # noqa: BLE001 — sans ses réglages, le hub garde ceux du .env
-            app.logger.exception("Réglages du hub illisibles")
-
-    from .routes import bp
-    app.register_blueprint(bp)
-    from . import surveillance
-    surveillance.demarrer(app)   # relève /statut de chaque site, alerte BotPanel en cas de panne
+    modules.demarrer_taches(app)   # ex. surveillance des sites (une seule fois malgré gunicorn)
     app.add_template_filter(date_fr, "date_fr")
 
     @app.after_request

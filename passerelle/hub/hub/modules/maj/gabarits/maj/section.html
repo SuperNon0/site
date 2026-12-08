@@ -1,0 +1,17 @@
+{% from "_macros.html" import ic %}
+{% set maj = ctx.maj %}
+<div id="maj">
+<p class="intro">La passerelle (hub et Authentik) se met à jour depuis GitHub. Le hub redémarre pendant une minute ou deux : la page attend toute seule.</p>
+<div class="reg-l"><div class="tx"><b>Version en place</b><span id="maj-version">{% if maj.version.id %}{{ maj.version.id }}{% if maj.version.titre %} · {{ maj.version.titre }}{% endif %}{% else %}inconnue{% endif %}</span></div></div>
+<div class="reg-l"><div class="tx"><b>Statut</b><span id="maj-statut-texte">Chargement… (si ça reste ainsi, recharge la page avec Ctrl+F5)</span></div><span class="statut" id="maj-statut">…</span></div>
+<div id="maj-nouveautes" hidden>
+  <div class="lbl-mono" style="margin-top: 18px">Nouveautés</div>
+  <ul class="maj-liste" id="maj-liste"></ul>
+</div>
+<pre class="maj-journal" id="maj-journal" hidden></pre>
+<div class="ligne" style="margin-top: 16px">
+  <button type="button" class="btn pri" id="maj-lancer">{{ ic("download", "s18") }}Mettre à jour</button>
+  <button type="button" class="btn" id="maj-verifier">{{ ic("refresh", "s18") }}Vérifier</button>
+</div>
+<p class="hub-aide" id="maj-sans-service" hidden style="margin-top: 14px">Le service de mise à jour n'est pas encore installé dans le conteneur. Lance une fois <code>cd /opt/site/passerelle &amp;&amp; ./mettre-a-jour.sh</code> : ensuite tout se fait d'ici.</p>
+</div>

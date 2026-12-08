@@ -1,0 +1,40 @@
+[
+  {
+    "version": "1.2",
+    "date": "2026-12-08",
+    "titre": "Paramètres commune et confort de lecture",
+    "resume": "Le hub est rangé en modules, comme le seront tous tes sites. Les Réglages deviennent la page Paramètres commune, et tu peux agrandir le texte.",
+    "ajouts": [
+      "Page Paramètres rangée comme sur tous les sites : Mon compte, Ce site, Administration, Version, Aide",
+      "Taille du texte (4 crans), contraste renforcé et moins d'animations, pour tous tes sites",
+      "Notifications : essai d'une notification BotPanel depuis Paramètres",
+      "Version et nouveautés, et une aide, dans Paramètres",
+      "Adresse /statut : l'état du hub, comme pour les sites"
+    ],
+    "corrections": ["L'icône de l'iPhone n'a plus de transparence"]
+  },
+  {
+    "version": "1.1",
+    "date": "2026-12-06",
+    "titre": "Apparence partagée et surveillance des sites",
+    "resume": "La couleur choisie sur un site s'applique à tous les autres, et le hub te prévient dès qu'un site ne répond plus.",
+    "ajouts": [
+      "Le rose remplace la menthe",
+      "Apparence gardée sur ton compte, pour tous tes appareils",
+      "Surveillance des sites, alerte par BotPanel"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.0",
+    "date": "2026-12-02",
+    "titre": "Première version",
+    "resume": "Une seule connexion pour tous les sites, et le hub pour les ouvrir et les gérer.",
+    "ajouts": [
+      "Connexion par Authentik (Google ou e-mail), gardée un mois",
+      "Ajouter, modifier, supprimer un site sans toucher à Authentik",
+      "Demandes d'accès acceptées ou refusées depuis Discord"
+    ],
+    "corrections": []
+  }
+]

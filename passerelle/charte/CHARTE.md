@@ -106,7 +106,7 @@ Modèle : `modeles/appli/mcp.py`.
 sont ouverts sur l'adresse locale. Le hub les relève et prévient Noë par BotPanel si un site
 tombe ou se rétablit.
 
-Modèle : `/statut` dans `modeles/appli/routes.py` ; côté hub, `passerelle/hub/hub/surveillance.py`.
+Modèle : `/statut` dans `modeles/appli/routes.py` ; côté hub, `passerelle/hub/hub/modules/statut/` (`/statut` du hub et `surveillance.py`).
 
 ---
 
