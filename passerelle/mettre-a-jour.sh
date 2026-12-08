@@ -14,18 +14,7 @@ mkdir -p data/sauvegardes
 docker compose exec -T postgresql pg_dump -U authentik authentik | gzip > "data/sauvegardes/authentik-$(date +%F-%H%M).sql.gz" || true
 ls -1t data/sauvegardes/*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
 
-echo "→ Images et hub"
-docker compose pull --quiet postgresql server worker aiguillage cloudflared
-docker compose build --quiet hub
-docker compose up -d --remove-orphans
-
-echo "→ Attente d'Authentik"
-for i in $(seq 1 90); do
-  docker compose exec -T hub python -c "import urllib.request as u; u.urlopen('http://server:9000/-/health/ready/', timeout=3)" >/dev/null 2>&1 && break
-  sleep 5
-done
-docker compose run --rm hub python -m hub.configurer
-docker compose restart hub >/dev/null
+./maj/apres-git.sh
 echo "→ Bouton « Mettre à jour » du hub"
 ./maj/installer-service.sh || echo "  · service de mise à jour pas installé (pas grave)"
 echo "✅ À jour."

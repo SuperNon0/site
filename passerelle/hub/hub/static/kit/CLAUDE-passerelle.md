@@ -7,7 +7,14 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
 - L'identité se lit **uniquement** avec `passerelle_auth.py` / `passerelle-auth.ts`
   (copié tel quel dans le projet, ne pas le réécrire) : `utilisateur()` /
   `lireUtilisateur()`. Ne jamais lire `X-Authentik-*` directement : ils ne valent
-  que si `X-Passerelle-Cle` correspond à `PASSERELLE_CLE`.
+  que si `X-Passerelle-Cle` correspond à une clé acceptée.
+- **Une clé par site** (panel) : quand l'agent du panel est installé, le kit lit la clé
+  propre au site dans `/var/lib/passerelle-agent/site.json` (`PASSERELLE_SITE_JSON`),
+  relu tout seul quand il change ; sans ce fichier, `PASSERELLE_CLE` du `.env` (mode
+  ancien). Une liste de clés vide (agent révoqué) ou un fichier illisible = personne
+  n'entre. Ne jamais contourner `cles_acceptees()` / `clesAcceptees()`, ne jamais
+  retomber sur `PASSERELLE_CLE` quand `site.json` existe. `PASSERELLE_CLE` reste dans
+  le `.env` (le guichet MCP en tire sa clé).
 - Une personne est identifiée par son **e-mail** (`X-Authentik-Email`), en minuscules.
   Admin = groupe « authentik Admins » (`u.admin`).
 - Pages : `@connexion_requise` ou `@admin_requis`. API appelées aussi par des

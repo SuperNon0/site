@@ -79,7 +79,10 @@ services:
       - ./authentik/templates:/templates
 
   hub:
-    build: ./hub
+    build:
+      context: ./hub
+      additional_contexts:
+        agent: ./agent        # l'agent du panel, construit dans l'image du hub (voir hub/Dockerfile)
     image: passerelle-hub:local
     restart: unless-stopped
     depends_on:

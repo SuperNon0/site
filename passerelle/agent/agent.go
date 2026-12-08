@@ -34,6 +34,7 @@ type Agent struct {
 }
 
 func nouvelAgent(cfg *Config) *Agent {
+	hubURL = cfg.Hub
 	return &Agent{cfg: cfg, client: &http.Client{Timeout: 20 * time.Second},
 		execs: map[int64]*Execution{}, vus: map[int64]bool{}}
 }
@@ -269,7 +270,7 @@ func (a *Agent) tourner(ctx context.Context) {
 			attente = time.Minute
 		default:
 			log.Printf("hub injoignable : %v", err)
-			if attente < 30*time.Second {
+			if attente < 15*time.Second { // au plus 15 s : le hub voit « Déconnecté » après 20 s sans nouvelles
 				attente += 5 * time.Second
 			}
 		}

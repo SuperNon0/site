@@ -68,3 +68,45 @@ def tache_unique(app, nom: str, intervalle_s: float, fonction) -> None:
             time.sleep(intervalle_s)
 
     threading.Thread(target=boucle, name=nom, daemon=True).start()
+
+
+def reglage(cle: str, defaut: str = "") -> str:
+    """Un réglage du panel gardé dans la table « reglages » (Paramètres), sinon la valeur par défaut."""
+    from .db import get_db
+    from .reglages_hub import SCHEMA
+    db = get_db()
+    db.executescript(SCHEMA)
+    r = db.execute("SELECT valeur FROM reglages WHERE cle = ?", (cle,)).fetchone()
+    return r["valeur"] if r else defaut
+
+
+def ecrire_reglage(cle: str, valeur: str) -> None:
+    from .db import get_db
+    db = get_db()
+    db.execute("INSERT INTO reglages (cle, valeur) VALUES (?, ?) ON CONFLICT(cle) DO UPDATE SET "
+               "valeur = excluded.valeur, modifie_le = datetime('now')", (cle, valeur))
+    db.commit()
+
+
+def maintenant() -> str:
+    """L'heure UTC au format de SQLite (« 2026-12-08 21:02:00 ») : se compare avec datetime('now')."""
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def duree(texte: str):
+    """« days=30 » ou « hours=1;minutes=30 » (format d'Authentik) → timedelta (30 jours si illisible)."""
+    from datetime import timedelta
+    parts = {}
+    for morceau in (texte or "").split(";"):
+        if "=" in morceau:
+            k, v = morceau.split("=", 1)
+            try:
+                parts[k.strip()] = float(v)
+            except ValueError:
+                pass
+    try:
+        d = timedelta(**{k: v for k, v in parts.items() if k in ("weeks", "days", "hours", "minutes", "seconds")})
+    except TypeError:
+        d = timedelta()
+    return d if d.total_seconds() > 0 else timedelta(days=30)

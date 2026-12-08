@@ -148,6 +148,9 @@ def _enregistrer(site_id: int | None):
     prov, slug = (ancien["ak_provider"], ancien["ak_app_slug"]) if ancien else (None, None)
     try:
         sy = synchro()
+        if ancien and s.type == "protege" and ancien["sous_domaine"] != s.sous_domaine:
+            from ..agents import renommer_cle      # clé propre au site (panel) : suit le sous-domaine
+            renommer_cle(site_id, ancien["sous_domaine"], s.sous_domaine)
         if s.type == "protege":
             prov, slug = sy.modifier(prov, slug, s) if (prov or slug) else sy.creer(s)
         elif prov or slug:
@@ -187,6 +190,8 @@ def api_supprimer(site_id):
         synchro().supprimer(ligne["ak_provider"], ligne["ak_app_slug"])
     except AuthentikErreur as exc:
         return json_err(str(exc), 502)
+    from ..agents import oublier
+    oublier(site_id)
     db.execute("DELETE FROM sites WHERE id=?", (site_id,))
     db.commit()
     journaliser(qui(), f"a supprimé le site {ligne['nom']}")

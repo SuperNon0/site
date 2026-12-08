@@ -19,7 +19,7 @@ DEMARRE = time.time()
 CONTRAT = Contrat(
     id="statut", titre="Statut", commun=True,
     description="État du hub (/statut) et surveillance des sites.",
-    schema=surveillance.SCHEMA, demarrer=surveillance.demarrer,
+    schema=surveillance.SCHEMA, migrer=surveillance.migrer, demarrer=surveillance.demarrer,
 )
 
 

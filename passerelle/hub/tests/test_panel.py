@@ -1,0 +1,266 @@
+"""Panel : tableau de bord, fiche, maintenance, disponibilité, surveillance, Proxmox (réponses simulées)."""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+import requests
+
+from test_agents import X, bat, brancher, site  # noqa: F401 — fixtures partagées
+
+
+def _db(app):
+    from hub.db import get_db
+    return get_db()
+
+
+# ------------------------------------------------------------------ pages
+def test_pages_du_panel(client, adm, membre, site):  # noqa: F811
+    for p in ("/panel", f"/panel/sites/{site}", "/panel/sites/0", "/panel/alertes"):
+        assert client.get(p, headers=adm).status_code == 200, p
+        assert client.get(p, headers=membre).status_code == 403, p
+    assert client.get("/panel/sites/999", headers=adm).status_code == 404
+    html = client.get(f"/panel/sites/{site}", headers=adm).get_data(as_text=True)
+    for onglet in ("Résumé", "Paramètres", "Modules", "Sauvegardes", "Journal", "Accès", "Vérification", "Proxmox", "Clé"):
+        assert f">{onglet}</a>" in html
+    assert "Brancher l'agent" in html
+    r = client.get("/api/panel/cartes", headers=adm).get_json()
+    assert "Essai" in r["html"] and "data-pn-tout" not in r["html"]
+
+
+def test_carte_avec_agent(client, adm, site):  # noqa: F811
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"version": "2.4", "commit_date": "2026-12-08T10:00:00+01:00", "disque_libre_pct": 42.5,
+                             "modules": ["parametres", "identite"], "precedente": True})
+    html = client.get("/api/panel/cartes", headers=adm).get_json()["html"]
+    assert "2.4" in html and "42 %" in html and 'data-pn-action="mettre_a_jour"' in html
+    fiche = client.get(f"/panel/sites/{site}", headers=adm).get_data(as_text=True)
+    assert 'data-pn-module="identite"' in fiche and "Régénérer" in fiche
+
+
+def test_tout_mettre_a_jour_saute_la_maintenance(app, client, adm, site):  # noqa: F811
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    r = client.put(f"/api/panel/sites/{site}/maintenance", json={"actif": True, "minutes": 60, "message": "Travaux"},
+                   headers={**adm, **X})
+    assert r.status_code == 200 and r.get_json()["maintenance"]["actif"]
+    res = client.post("/api/panel/tout", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()
+    assert res["lances"] == [] and any("maintenance" in s for s in res["sautes"])
+    # Le site reçoit la maintenance dans son site.json.
+    c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()
+    assert c["maintenance"]["actif"] and c["maintenance"]["message"] == "Travaux" and c["maintenance"]["fin"].endswith("Z")
+    # Tout sauvegarder, lui, ne saute pas la maintenance.
+    res = client.post("/api/panel/tout", json={"action": "sauvegarder"}, headers={**adm, **X}).get_json()
+    assert res["lances"] == ["Essai"]
+    client.put(f"/api/panel/sites/{site}/maintenance", json={"actif": False}, headers={**adm, **X})
+    res = client.post("/api/panel/tout", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()
+    assert res["lances"] == ["Essai"]
+
+
+def test_fin_automatique_de_maintenance(app, client, adm, site):  # noqa: F811
+    client.put(f"/api/panel/sites/{site}/maintenance", json={"actif": True, "minutes": 5}, headers={**adm, **X})
+    from hub.modules import maintenance
+    with app.app_context():
+        assert maintenance.active(site)
+        _db(app).execute("UPDATE maintenance SET fin = datetime('now', '-1 minute')")
+        _db(app).commit()
+        assert not maintenance.active(site)
+        maintenance.finir_expirees()
+        assert _db(app).execute("SELECT COUNT(*) FROM maintenance").fetchone()[0] == 0
+
+
+def test_modules_du_site(client, adm, site):  # noqa: F811
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"modules": ["donnees", "mcp"]})
+    assert client.put(f"/api/panel/sites/{site}/modules/donnees", json={"actif": False}, headers={**adm, **X}).status_code == 200
+    assert client.put(f"/api/panel/sites/{site}/modules/inconnu", json={"actif": True}, headers={**adm, **X}).status_code == 404
+    c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()
+    assert c["modules"] == {"donnees": {"actif": False, "options": {}}, "mcp": {"actif": True, "options": {}}}
+
+
+def test_reglages_du_panel(client, adm, site):  # noqa: F811
+    assert client.put("/api/panel/reglages", json={"branche": "--x", "garder": 5}, headers={**adm, **X}).status_code == 422
+    assert client.put("/api/panel/reglages", json={"branche": "claude/essai", "garder": 0}, headers={**adm, **X}).status_code == 422
+    assert client.put("/api/panel/reglages", json={"branche": "claude/essai", "garder": 3}, headers={**adm, **X}).status_code == 200
+    jeton = brancher(client, adm, site)
+    d = bat(client, jeton).get_json()
+    assert d["branche"] == "claude/essai" and d["garder"] == 3
+
+
+# ------------------------------------------------------------------ disponibilité
+def test_disponibilite_chiffres_justes(app, site):  # noqa: F811
+    from hub.modules import disponibilite as D
+    with app.app_context():
+        db = _db(app)
+        # 24 h : 96 relevés, 4 ratés → 95,83 %. Il y a 5 jours : 100 relevés dont 50 ratés.
+        for i in range(96):
+            D.noter(site, i >= 4, 100 + i)
+        db.execute("UPDATE mesures SET quand = datetime('now', '-' || (rowid * 10) || ' minutes')")
+        for i in range(100):
+            db.execute("INSERT INTO mesures (site_id, quand, ok_n, ms_total) VALUES (?, datetime('now', '-5 days'), ?, 0)",
+                       (site, int(i >= 50)))
+        # Des relevés en maintenance ne comptent pas.
+        for _ in range(10):
+            db.execute("INSERT INTO mesures (site_id, quand, ok_n, maintenance) VALUES (?, datetime('now', '-1 hour'), 0, 1)",
+                       (site,))
+        db.commit()
+        s = D.stats(site)
+        assert s["24h"] == pytest.approx(100 * 92 / 96, abs=0.01)
+        assert s["7j"] == pytest.approx(100 * (92 + 50) / 196, abs=0.01)
+        assert s["ms"] == round(sum(100 + i for i in range(4, 96)) / 92)
+        avant = s["7j"]
+        D.compacter()
+        assert db.execute("SELECT COUNT(*) FROM mesures WHERE heure = 1").fetchone()[0] >= 1
+        assert D.stats(site)["7j"] == pytest.approx(avant, abs=0.01)     # regrouper ne change pas les chiffres
+        db.execute("UPDATE mesures SET quand = datetime('now', '-31 days')")
+        D.compacter()
+        assert db.execute("SELECT COUNT(*) FROM mesures").fetchone()[0] == 0
+        svg = D.svg(s["barres"])
+        assert svg.count("<rect") >= 30 and "d-panne" in svg and "vert" not in svg
+
+
+# ------------------------------------------------------------------ surveillance
+class FauxSite:
+    """Une session requests qui fait répondre le site comme on veut."""
+
+    def __init__(self):
+        self.ok = True
+
+    def get(self, url, **_):
+        if not self.ok:
+            raise requests.ConnectionError("éteint")
+
+        class R:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {"ok": True}
+        return R()
+
+
+def test_panne_alerte_puis_retabli(app, site, monkeypatch):  # noqa: F811
+    from hub.modules.statut import surveillance as S
+    faux = FauxSite()
+    monkeypatch.setattr(app.config["HUB"], "BOTPANEL_SLUG_RETABLI", "site_retabli", raising=False)
+    with app.app_context():
+        db = _db(app)
+        S.relever_tout(app, faux)
+        faux.ok = False
+        S.relever_tout(app, faux)
+        assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0      # 1 raté : pas encore
+        S.relever_tout(app, faux)
+        assert [r["type"] for r in db.execute("SELECT type FROM alertes")] == ["site_en_panne"]
+        S.relever_tout(app, faux)
+        assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 1      # pas de doublon
+        faux.ok = True
+        S.relever_tout(app, faux)
+        assert [r["type"] for r in db.execute("SELECT type FROM alertes ORDER BY id")] == ["site_en_panne", "site_retabli"]
+        p = db.execute("SELECT * FROM pannes").fetchall()
+        assert len(p) == 1 and p[0]["fin"]
+        assert db.execute("SELECT COUNT(*) FROM mesures").fetchone()[0] == 5
+
+
+def test_panne_en_maintenance_sans_alerte(app, client, adm, site):  # noqa: F811
+    from hub.modules.statut import surveillance as S
+    client.put(f"/api/panel/sites/{site}/maintenance", json={"actif": True}, headers={**adm, **X})
+    faux = FauxSite()
+    faux.ok = False
+    with app.app_context():
+        db = _db(app)
+        for _ in range(3):
+            S.relever_tout(app, faux)
+        assert db.execute("SELECT etat FROM surveillance").fetchone()[0] == "panne"
+        assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0
+        db.execute("DELETE FROM maintenance")
+        db.commit()
+        S.relever_tout(app, faux)     # la maintenance finie et toujours en panne : l'alerte part
+        assert [r["type"] for r in db.execute("SELECT type FROM alertes")] == ["site_en_panne"]
+
+
+def test_alerte_ratee_renvoyee(app, site, monkeypatch):  # noqa: F811
+    from hub.modules import alertes
+    envois = []
+    monkeypatch.setattr(alertes, "notifier", lambda slug, **v: envois.append(slug) or len(envois) > 1)
+    with app.app_context():
+        assert alertes.alerter("site_en_panne", site, "Essai", "éteint") is False
+        assert _db(app).execute("SELECT envoyee FROM alertes").fetchone()[0] == 0
+        assert alertes.renvoyer() == 1
+        assert _db(app).execute("SELECT envoyee FROM alertes").fetchone()[0] == 1
+
+
+# ------------------------------------------------------------------ Proxmox (simulé)
+@pytest.fixture()
+def proxmox_regle(app, client, adm, monkeypatch):
+    from hub.modules import proxmox as P
+    appels = []
+    reponses = {
+        ("GET", "/cluster/resources?type=vm"): [
+            {"type": "lxc", "node": "pve", "vmid": 115, "name": "passerelle", "status": "running"},
+            {"type": "lxc", "node": "pve", "vmid": 120, "name": "essai", "status": "running"},
+            {"type": "qemu", "node": "pve", "vmid": 200, "name": "windows"}],
+        ("GET", "/nodes/pve/lxc/115/config"): {"net0": "name=eth0,bridge=vmbr0,ip=192.168.0.115/24"},
+        ("GET", "/nodes/pve/lxc/120/config"): {"net0": "name=eth0,bridge=vmbr0,ip=192.168.0.50/24,gw=192.168.0.1"},
+        ("GET", "/nodes/pve/lxc/120/status/current"): {"status": "running", "cpu": 0.05, "cpus": 2, "mem": 536870912,
+                                                       "maxmem": 2147483648, "disk": 1073741824, "maxdisk": 8589934592,
+                                                       "uptime": 93600},
+        ("POST", "/nodes/pve/lxc/120/status/reboot"): "UPID:pve:reboot",
+    }
+
+    def faux(self, methode, chemin):
+        appels.append((methode, chemin))
+        if self.s.headers["Authorization"].endswith("=deadbeef-0000-0000-0000-000000000000"):
+            raise P.ProxmoxErreur("Proxmox refuse le jeton (identifiant ou secret faux).")
+        return reponses[(methode, chemin)]
+    monkeypatch.setattr(P.Client, "_requete", faux)
+    r = client.put("/api/proxmox/reglages", json={"adresse": "https://192.168.0.10:8006", "jeton_id": "hub@pve!panel",
+                                                  "secret": "12345678-1234-1234-1234-123456789abc",
+                                                  "empreinte": ":".join(["AB"] * 32)}, headers={**adm, **X})
+    assert r.status_code == 200
+    return appels
+
+
+def test_proxmox_reglages_valides(client, adm):
+    mauvais = {"adresse": "http://x", "jeton_id": "root", "secret": "x", "empreinte": "AB"}
+    assert client.put("/api/proxmox/reglages", json=mauvais, headers={**adm, **X}).status_code == 422
+    html = client.get("/parametres", headers=adm).get_data(as_text=True)
+    assert "pveum role add PasserelleHub" in html
+
+
+def test_proxmox_etat_et_redemarrage(client, adm, site, proxmox_regle):  # noqa: F811
+    assert "12345678" not in client.get("/parametres", headers=adm).get_data(as_text=True)    # secret jamais renvoyé
+    assert client.post("/api/proxmox/tester", headers={**adm, **X}).get_json()["message"].startswith("Proxmox répond : 2 conteneurs")
+    html = client.get(f"/api/proxmox/sites/{site}", headers=adm).get_json()["html"]
+    assert "Conteneur 120 sur pve" in html and "Redémarrer le conteneur" in html     # retrouvé par l'IP
+    r = client.post(f"/api/proxmox/sites/{site}/reboot", headers={**adm, **X})
+    assert r.status_code == 200 and ("POST", "/nodes/pve/lxc/120/status/reboot") in proxmox_regle
+    assert client.post(f"/api/proxmox/sites/{site}/shutdown", headers={**adm, **X}).status_code == 404
+
+
+def test_proxmox_mauvais_droits(client, adm, site, proxmox_regle):  # noqa: F811
+    client.put("/api/proxmox/reglages", json={"adresse": "https://192.168.0.10:8006", "jeton_id": "hub@pve!panel",
+                                              "secret": "deadbeef-0000-0000-0000-000000000000",
+                                              "empreinte": ":".join(["AB"] * 32)}, headers={**adm, **X})
+    r = client.post("/api/proxmox/tester", headers={**adm, **X})
+    assert r.status_code == 502 and "refuse le jeton" in r.get_json()["message"]
+    assert "refuse le jeton" in client.get(f"/api/proxmox/sites/{site}", headers=adm).get_json()["html"]
+
+
+def test_proxmox_choisir_a_la_main(client, adm, proxmox_regle):
+    html = client.get("/api/proxmox/sites/0", headers=adm).get_json()["html"]
+    assert 'data-px-choisir="115"' in html and 'data-px-choisir="200"' not in html     # les conteneurs seulement
+    assert client.post("/api/proxmox/sites/0/choisir", json={"vmid": 115, "noeud": "pve; rm"}, headers={**adm, **X}).status_code == 422
+    assert client.post("/api/proxmox/sites/0/choisir", json={"vmid": 115, "noeud": "pve"}, headers={**adm, **X}).status_code == 200
+
+
+def test_erreur_403_claire():
+    from hub.modules.proxmox import Client
+
+    class Rep:
+        status_code = 403
+    c = Client({"adresse": "https://192.168.0.10:8006", "jeton_id": "hub@pve!panel", "secret": "s",
+                "empreinte": ":".join(["AB"] * 32)})
+    c.s.request = lambda *a, **k: Rep()
+    with pytest.raises(Exception, match="VM.Audit"):
+        c.conteneurs()

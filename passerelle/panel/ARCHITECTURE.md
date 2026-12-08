@@ -77,8 +77,13 @@ Les modèles sont écrits en Python / Flask. Le kit Node reprend **les mêmes ad
 ## 2. Règles de sécurité (non négociables)
 
 - Un site ne croit `X-Authentik-*` que si `X-Passerelle-Cle` vaut **sa** clé d'en-tête (comparaison à temps constant).
-  Pendant une régénération, l'ancienne clé est acceptée 2 minutes au plus ; une révocation la coupe tout de suite.
-  Les sites pas encore migrés gardent `PASSERELLE_CLE` commune jusqu'à leur tour.
+  Authentik fige l'en-tête au moment de la connexion (un mapping changé ne vaut qu'aux connexions suivantes) :
+  après « Régénérer », l'ancienne clé reste donc acceptée le temps d'une connexion (`DUREE_SESSION`, 30 jours),
+  puis disparaît d'elle-même (`jusqua` dans `site.json`). Une révocation coupe tout de suite (site.json sans clé).
+  Les sites pas encore migrés gardent `PASSERELLE_CLE` commune jusqu'à leur tour ; la clé du site n'est posée dans
+  Authentik que quand l'agent annonce le module `identite` (le kit lit alors `site.json`), et la clé commune reste
+  acceptée ensuite le temps d'une connexion.
+- L'agent parle au hub en `https://` seulement (`http://` refusé, sauf vers 127.0.0.1 pour les essais).
 - L'agent appelle le hub (sortant). Aucun port ouvert dans les LXC. Le pare-feu Proxmox ne change pas.
 - L'agent n'exécute **que** les actions de la liste fermée (§4). Les commandes d'installation viennent du
   `passerelle.json` **du dépôt du site**, jamais du hub. Le code d'une mise à jour vient de GitHub.
@@ -150,7 +155,10 @@ sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_ma
 }
 ```
 
-`service.type` : `systemd` (nom du service) ou `docker-compose` (dossier). `modules` = ce que le site **sait** faire ;
+`service.type` : `systemd` (nom du service), `docker-compose` (`dossier`, et `services` à redémarrer, vide = tous ;
+« redémarrer » = `up -d` puis `restart`) ou `aucun`. `sante` peut contenir `{hub}` (l'adresse du hub). La passerelle
+elle-même a son `passerelle.json` à la racine du dépôt (installer = `passerelle/maj/apres-git.sh`).
+`modules` = ce que le site **sait** faire ;
 le hub choisit lesquels sont **allumés** (onglet Modules de la fiche).
 
 ## 6. `site.json` (écrit par l'agent, lu par le kit)
@@ -190,6 +198,11 @@ Le hub appelle le kit par l'adresse locale du site avec `Authorization: Bearer <
 
 ## 8. Adresses du hub (nouvelles)
 
+Faites à l'étape 2 : `/api/agent/v1/battement`, `/api/agent/v1/config`, `/agent/installer.sh`,
+`/agent/passerelle-agent-linux-(amd64|arm64)` (ouvertes, `SKIP_HUB`) ; `/panel`, `/panel/sites/<id>`, `/panel/alertes` ;
+API admins `/api/panel/…` (agent, ordres, tout, maintenance, modules, réglages) et `/api/proxmox/…`.
+Le site 0 est la passerelle elle-même (son agent met le hub à jour).
+
 Ouvertes dans Authentik (protégées par jeton) : `/api/agent/v1/*`, `/api/site/v1/*` (apparence, mes-sites, ordre depuis le MCP d'un site),
 `/commun/v1/*`, `/agent/*`. Derrière Authentik (admins) : `/panel` (tableau de bord), `/panel/sites/<id>` (fiche),
 `/panel/erreurs`, `/panel/alertes`, `/panel/acces`, `/panel/idees`, `/panel/nouveautes`, `/panel/nouveau-site`,
@@ -201,6 +214,8 @@ Un module = un dossier `hub/hub/modules/<id>/` : `__init__.py` (Blueprint `bp` +
 `static/<id>.js` (servi sous `/static/m/<id>/`), `LISEZMOI.md`. Registre : `hub/hub/modules/__init__.py`
 (liste `MODULES`, ordre des menus). Fait à l'étape 1 : socle, statut, ecran_accueil, apparence, compte, accueil,
 sites, demandes, membres, journal, brancher, connexions, notifications, maj, version, aide, parametres.
+Fait à l'étape 2 : alertes, agents, maintenance, disponibilite, panel, proxmox. Un module peut ajouter des clés au
+`site.json` d'un site (`Contrat.site_json`).
 
 ```python
 CONTRAT = Contrat(
@@ -221,7 +236,8 @@ Groupes de Paramètres (ordre de la charte) : `compte` (Apparence, Mon compte, �
 
 ## 10. Tâches de fond (une seule fois, verrou de fichier)
 
-surveillance 60 s (mesures → disponibilité 3.2), erreurs des sites 60 s, agent muet > 30 s → « Déconnecté » + alerte,
+surveillance 60 s (mesures → disponibilité 3.2), erreurs des sites 60 s, veille des agents 5 s (muet > 20 s →
+« Déconnecté » + alerte, rien les 45 s après le démarrage du hub ; l'agent réessaie toutes les 15 s au plus),
 nouveautés 1 h, recherche de mises à jour 6 h (par les agents), fin automatique de maintenance, renvoi des alertes ratées,
 compactage des mesures (1 fois par jour : par heure après 2 jours, effacées après 30 jours).
 

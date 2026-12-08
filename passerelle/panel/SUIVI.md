@@ -45,71 +45,75 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 - [ ] Republier le guide d'installation en ligne (« Réglages » devient « Paramètres »).
 - [ ] Prompts par site pour Encre 1.5 (taille du texte, contraste, animations) : seulement quand l'interface servie par le hub (étape 3) ne les rend pas inutiles.
 
+**À faire à la fusion de l'étape 2**
+- [ ] Guide d'installation : une phase « Panel » (brancher l'agent sur la passerelle : Panel → Passerelle → Clé, commande à coller dans le LXC 115 ; créer dans BotPanel `site_maj_reussie`, `site_maj_annulee`, `agent_deconnecte`, `sauvegarde_ratee` ; jeton Proxmox limité), puis republier.
+- [ ] Relancer `configurer` (fait par `mettre-a-jour.sh`) : le compte « hub » reçoit les droits sur les mappings (clé par site).
+
 ## Étape 2 : le panel (1.4, 1.5, 1.6, 1.8, 2.3, 2.9, 3.2, 3.3, 3.5)
 
 **1.4 Agent**
-- [ ] Binaire Go unique, construction reproductible, `SHA256SUMS` dans le dépôt.
+- [x] Binaire Go unique, construction reproductible, `SHA256SUMS` dans le dépôt.
 - [ ] « Brancher l'agent » : commande à coller ; service systemd ; « Connecté » en moins de 10 s.
-- [ ] Liste fermée d'actions ; toute autre action refusée.
-- [ ] « Régénérer la clé », « Révoquer ».
-- [ ] Auto-mise à jour vérifiée par l'empreinte publiée sur GitHub.
-- [ ] Le hub sert le binaire et `installer.sh` (chemins publics).
-- [ ] Test : `go test` de chaque action.
-- [ ] Test : essai complet hub + agent + site d'essai (connexion, agent arrêté → « Déconnecté » < 30 s + alerte, régénérer → ancien jeton refusé, révoquer, action inconnue refusée, faux binaire refusé).
+- [x] Liste fermée d'actions ; toute autre action refusée.
+- [x] « Régénérer la clé », « Révoquer ».
+- [x] Auto-mise à jour vérifiée par l'empreinte publiée sur GitHub.
+- [x] Le hub sert le binaire et `installer.sh` (chemins publics).
+- [x] Test : `go test` de chaque action.
+- [ ] Test : essai complet hub + agent + site d'essai (fait en local le 8/12 avec un faux site : connecté en 0,3 s, sauvegarde, recherche, mise à jour, action inconnue refusée, faux binaire refusé, agent arrêté → « Déconnecté » en 22 s + alerte, régénérer → ancien jeton refusé ; à refaire avec le vrai site d'essai à l'étape 3) (connexion, agent arrêté → « Déconnecté » < 30 s + alerte, régénérer → ancien jeton refusé, révoquer, action inconnue refusée, faux binaire refusé).
 
 **1.5 Mises à jour pilotées**
-- [ ] « Mettre à jour » (avec nouveautés), « Revenir à la version précédente », « Tout mettre à jour » (saute la maintenance).
-- [ ] Ordre : sauvegarde → note de version → GitHub → installer → redémarrer → `/sante` 120 s → sinon retour + données d'avant + `site_maj_annulee`.
-- [ ] `.env` jamais touché ; aucune mise à jour automatique (seulement recherche toutes les 6 h).
-- [ ] Avancement en direct dans le hub.
-- [ ] Réglage « Branche suivie » (main par défaut).
+- [x] « Mettre à jour » (avec nouveautés), « Revenir à la version précédente », « Tout mettre à jour » (saute la maintenance).
+- [x] Ordre : sauvegarde → note de version → GitHub → installer → redémarrer → `/sante` 120 s → sinon retour + données d'avant + `site_maj_annulee`.
+- [x] `.env` jamais touché ; aucune mise à jour automatique (seulement recherche toutes les 6 h).
+- [x] Avancement en direct dans le hub.
+- [x] Réglage « Branche suivie » (main par défaut).
 - [ ] Le hub se met à jour par son propre agent ; l'ancien `maj/agent.sh` retiré seulement après.
-- [ ] Test : bonne version → réussie ; version qui ne démarre pas → retour, données intactes, notification.
-- [ ] Test : « Tout mettre à jour » avec un site en maintenance → sauté.
+- [x] Test : bonne version → réussie ; version qui ne démarre pas → retour, données intactes, notification.
+- [x] Test : « Tout mettre à jour » avec un site en maintenance → sauté.
 
 **1.6 Une clé par site**
-- [ ] Mapping Authentik par site (« Passerelle : clé <slug> ») créé et réparé par `configurer`.
-- [ ] Le kit lit la clé dans `site.json` ; ancienne clé acceptée 2 min après « Régénérer », coupée net après « Révoquer ».
-- [ ] Sites non migrés : clé commune toujours valable.
-- [ ] Test : faux en-têtes sans clé → 401 ; clé d'un autre site → 401 ; bonne clé → OK ; ancienne clé refusée après 2 min.
-- [ ] `CLAUDE.md`, kit et `CLAUDE-passerelle.md` mis à jour (règle de la clé par site).
+- [x] Mapping Authentik par site (« Passerelle : clé <slug> ») créé et réparé par `configurer`.
+- [x] Le kit lit la clé dans `site.json` ; ancienne clé acceptée le temps d'une connexion (30 j, voir ARCHITECTURE §2) après « Régénérer », coupée net après « Révoquer ».
+- [x] Sites non migrés : clé commune toujours valable.
+- [x] Test : faux en-têtes sans clé → 401 ; clé d'un autre site → 401 ; bonne clé → OK ; ancienne clé refusée une fois son délai passé (Python et Node).
+- [x] `CLAUDE.md`, kit et `CLAUDE-passerelle.md` mis à jour (règle de la clé par site).
 
 **1.8 Tableau de bord**
-- [ ] Carte par site : agent, en ligne / panne, maintenance, version et date, temps de réponse, nouvelle version, disque, dernière sauvegarde, boutons.
-- [ ] Fiche du site avec onglets : Résumé, Paramètres, Modules, Sauvegardes, Journal, Accès, Vérification, Proxmox, Clé.
-- [ ] Mise à jour de la page sans recharger.
+- [x] Carte par site : agent, en ligne / panne, maintenance, version et date, temps de réponse, nouvelle version, disque, dernière sauvegarde, boutons.
+- [x] Fiche du site avec onglets : Résumé, Paramètres, Modules, Sauvegardes, Journal, Accès, Vérification, Proxmox, Clé.
+- [x] Mise à jour de la page sans recharger.
 - [ ] Test : site d'essai arrêté → « En panne » + notification ; agent arrêté → « Déconnecté ».
-- [ ] Test : captures téléphone et ordinateur.
+- [x] Test : captures téléphone et ordinateur.
 
 **2.3 Sauvegardes**
-- [ ] Faites par l'agent dans chaque LXC ; liste (date, taille, raison) ; « Sauvegarder maintenant », « Restaurer », « Tout sauvegarder ».
-- [ ] 10 gardées par site (réglable dans le hub).
+- [x] Faites par l'agent dans chaque LXC ; liste (date, taille, raison) ; « Sauvegarder maintenant », « Restaurer », « Tout sauvegarder ».
+- [x] 10 gardées par site (réglable dans le hub).
 - [ ] Copie propre de la base par le kit avant l'archive (commande `avant` du `passerelle.json`).
-- [ ] « Restaurer » : confirmation, sauvegarde de l'état actuel d'abord, vérification `/sante` après.
+- [x] « Restaurer » : confirmation, sauvegarde de l'état actuel d'abord, vérification `/sante` après.
 - [ ] Passerelle : base Authentik + `data/`.
-- [ ] Test : sauvegarder, modifier, restaurer → données d'avant.
-- [ ] Test : sauvegarde abîmée → refusée, site intact.
+- [x] Test : sauvegarder, modifier, restaurer → données d'avant.
+- [x] Test : sauvegarde abîmée → refusée, site intact.
 
 **2.9 Maintenance**
-- [ ] Interrupteur sur la fiche et la carte ; message ; fin automatique.
+- [x] Interrupteur sur la fiche et la carte ; message ; fin automatique.
 - [ ] Bandeau sur le site pour tous ; aucune alerte de panne ; sauté par « Tout mettre à jour ».
 - [ ] Test : allumée → bandeau, panne sans alerte ; éteinte ou fin auto → bandeau parti, alertes revenues.
 
 **3.2 Disponibilité 30 jours**
-- [ ] Mesures gardées ; % sur 24 h, 7 j, 30 j ; temps moyen ; liste des pannes ; graphique (lavande, pannes en corail, pas de vert).
-- [ ] Compactage par heure après 2 jours, effacement après 30 jours.
-- [ ] Test : données de test aux pannes connues → chiffres justes.
+- [x] Mesures gardées ; % sur 24 h, 7 j, 30 j ; temps moyen ; liste des pannes ; graphique (lavande, pannes en corail, pas de vert).
+- [x] Compactage par heure après 2 jours, effacement après 30 jours.
+- [x] Test : données de test aux pannes connues → chiffres justes.
 
 **3.3 Historique des alertes**
-- [ ] Chaque alerte gardée (date, site, type, message, envoi réussi ou non) ; page « Alertes » avec filtre.
-- [ ] Alerte ratée en rouge, renvoyée plus tard.
-- [ ] Test : panne → deux lignes ; BotPanel coupé → ligne rouge puis envoyée.
+- [x] Chaque alerte gardée (date, site, type, message, envoi réussi ou non) ; page « Alertes » avec filtre.
+- [x] Alerte ratée en rouge, renvoyée plus tard.
+- [x] Test : panne → deux lignes ; BotPanel coupé → ligne rouge puis envoyée.
 
 **3.5 Proxmox**
-- [ ] Réglages → Proxmox (adresse, jeton, empreinte) ; guide de création de la clé limitée (`VM.Audit` + `VM.PowerMgmt`).
-- [ ] Fiche : processeur, mémoire, disque, durée ; « Redémarrer le conteneur » (confirmation), « Démarrer ».
-- [ ] Numéro du conteneur retrouvé par l'IP, sinon choisi.
-- [ ] Test : réponses Proxmox simulées (pytest).
+- [x] Réglages → Proxmox (adresse, jeton, empreinte) ; guide de création de la clé limitée (`VM.Audit` + `VM.PowerMgmt`).
+- [x] Fiche : processeur, mémoire, disque, durée ; « Redémarrer le conteneur » (confirmation), « Démarrer ».
+- [x] Numéro du conteneur retrouvé par l'IP, sinon choisi.
+- [x] Test : réponses Proxmox simulées (pytest).
 - [ ] Test (avec Noë) : sur son Proxmox, conteneur d'essai ; mauvais droits → message clair.
 
 ## Étape 3 : l'interface servie par le hub (1.2, 1.3, 2.2, 2.6, 3.8)
@@ -208,5 +212,8 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 ## Points ajoutés en route
 
 *(date, numéro, raison)*
+
+- 2026-12-08, 1.6 : l'ancienne clé reste acceptée le temps d'une connexion (30 j), pas 2 min : Authentik fige l'en-tête à la connexion. La clé du site n'est posée dans Authentik que quand le site sait lire `site.json` (module `identite`).
+- 2026-12-08, 1.4 : agent muet 20 s → « Déconnecté » (veille toutes les 5 s, l'agent réessaie toutes les 15 s au plus, rien les 45 s après le démarrage du hub).
 
 - 2026-12-08, étape 5 : Noë essaie chaque prompt sur une copie du site qu'il fait lui-même (aucun risque sur le vrai).

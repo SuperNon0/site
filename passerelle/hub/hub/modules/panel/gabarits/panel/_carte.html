@@ -1,0 +1,45 @@
+{% from "_macros.html" import ic %}
+{% macro etat_agent(s) -%}
+{% if s.agent == "connecte" %}<span class="hub-etat ok" title="L'agent répond (version {{ s.version_agent }})">{{ ic("plug", "s16") }}<span>Agent</span></span>
+{% elif s.agent == "deconnecte" %}<span class="hub-etat err" title="Plus de nouvelles depuis {{ s.vu_le|date_fr(True) }}">{{ ic("plug", "s16") }}<span>Déconnecté</span></span>
+{% elif s.agent == "attente" %}<span class="hub-etat" title="Commande pas encore collée dans le LXC">{{ ic("clock", "s16") }}<span>En attente</span></span>
+{% elif s.agent == "revoque" %}<span class="hub-etat err">{{ ic("lock", "s16") }}<span>Révoqué</span></span>
+{% else %}<span class="hub-etat">{{ ic("plug", "s16") }}<span>Sans agent</span></span>{% endif %}
+{%- endmacro %}
+{% macro etat_ligne(s) -%}
+{% if s.maintenance.actif %}<span class="hub-etat pn-maint" title="{{ s.maintenance.message }}">{{ ic("wrench", "s16") }}<span>Maintenance</span></span>{% endif %}
+{% if s.en_ligne is true %}<span class="hub-etat ok" title="Répond bien">{{ ic("signal", "s16") }}<span>En ligne</span></span>
+{% elif s.en_ligne is false %}<span class="hub-etat err" title="{{ s.detail }}">{{ ic("alert", "s16") }}<span>En panne</span></span>{% endif %}
+{%- endmacro %}
+{% macro carte(s) -%}
+<article class="carte pn-carte{{ ' panne' if s.en_ligne is false }}{{ ' maint' if s.maintenance.actif }}" data-site="{{ s.id }}" data-nom="{{ s.nom }}"
+  data-agent="{{ s.agent }}" data-maint="{{ 1 if s.maintenance.actif else 0 }}" data-precedente="{{ 1 if s.precedente else 0 }}">
+  <div class="pn-tete">
+    <span class="li-ic acc">{{ ic(s.icone) }}</span>
+    <a class="pn-nom" href="/panel/sites/{{ s.id }}">{{ s.nom }}<small>{% if s.id == 0 %}La passerelle (ce hub){% else %}{{ s.sous_domaine }}.{{ domaine }}{% endif %}</small></a>
+    {% if s.agent in ("connecte", "deconnecte") %}<button type="button" class="ib" data-pn-menu aria-label="Plus d'actions pour {{ s.nom }}">{{ ic("dots", "s18") }}</button>{% endif %}
+  </div>
+  <div class="pn-etats">{{ etat_agent(s) }}{{ etat_ligne(s) }}</div>
+  {% if s.agent == "absent" or s.agent == "revoque" %}
+  <p class="pn-vide">L'agent n'est pas branché : le panel ne peut pas encore gérer ce site.</p>
+  <div class="pn-bts"><a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("plug", "s16") }}Brancher l'agent</a></div>
+  {% elif s.agent == "attente" %}
+  <p class="pn-vide">Commande prête : colle-la en root dans le LXC du site (onglet Clé).</p>
+  <div class="pn-bts"><a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("key", "s16") }}Voir la commande</a></div>
+  {% else %}
+  <dl class="pn-infos">
+    <div><dt>Version</dt><dd>{{ s.version or "?" }}{% if s.date %}<small>{{ s.date|date_fr }}</small>{% endif %}</dd></div>
+    <div><dt>Réponse</dt><dd>{% if s.ms is not none %}{{ s.ms }} ms{% elif s.id == 0 %}—{% else %}?{% endif %}</dd></div>
+    <div><dt>Disque libre</dt><dd{% if s.disque is not none and s.disque < 10 %} class="err"{% endif %}>{% if s.disque is not none %}{{ s.disque|round|int }} %{% else %}?{% endif %}</dd></div>
+    <div><dt>Sauvegarde</dt><dd>{% if s.derniere %}{{ s.derniere.date|date_fr }}{% else %}aucune{% endif %}</dd></div>
+  </dl>
+  {% if s.maj.nombre %}<p class="pn-maj">{{ ic("sparkle", "s16") }}{{ s.maj.nombre }} changement{{ 's' if s.maj.nombre > 1 }} sur GitHub{% if s.maj.version %} · version {{ s.maj.version }}{% endif %}</p>{% endif %}
+  {% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}…</p>{% endif %}
+  <div class="pn-bts">
+    <button type="button" class="btn sm{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s16") }}Mettre à jour</button>
+    <button type="button" class="btn sm" data-pn-action="sauvegarder"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("layers", "s16") }}Sauvegarder</button>
+    <label class="pn-sw" title="Maintenance"><input type="checkbox" class="sw" data-pn-maintenance{{ ' checked' if s.maintenance.actif }}><span>Maintenance</span></label>
+  </div>
+  {% endif %}
+</article>
+{%- endmacro %}

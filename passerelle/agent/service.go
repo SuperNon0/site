@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -20,6 +21,19 @@ func dossierCompose(dossier string, p *Projet) string {
 	return filepath.Join(dossier, filepath.Clean(d))
 }
 
+// servicesSurs : les services docker compose nommés dans passerelle.json (vide = tous).
+func servicesSurs(p *Projet) []string {
+	var l []string
+	for _, s := range p.Service.Services {
+		if reService.MatchString(s) {
+			l = append(l, s)
+		}
+	}
+	return l
+}
+
+var reService = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,62}$`)
+
 func redemarrer(ctx context.Context, j Journal, dossier string, p *Projet) error {
 	switch p.Service.Type {
 	case "systemd":
@@ -27,8 +41,13 @@ func redemarrer(ctx context.Context, j Journal, dossier string, p *Projet) error
 		_, err := lancer(ctx, j, "/", "", 3*time.Minute, "systemctl", "restart", p.Service.Nom)
 		return err
 	case "docker-compose":
-		j.Ecrire("Redémarrage des conteneurs (docker compose up -d)")
-		_, err := lancer(ctx, j, dossierCompose(dossier, p), "", 15*time.Minute, "docker", "compose", "up", "-d", "--remove-orphans")
+		j.Ecrire("Redémarrage des conteneurs (docker compose up -d, puis restart)")
+		d := dossierCompose(dossier, p)
+		if _, err := lancer(ctx, j, d, "", 15*time.Minute, "docker", "compose", "up", "-d", "--remove-orphans"); err != nil {
+			return err
+		}
+		// « up -d » ne relance pas un conteneur inchangé : après une restauration, il faut un vrai redémarrage.
+		_, err := lancer(ctx, j, d, "", 5*time.Minute, "docker", append([]string{"compose", "restart"}, servicesSurs(p)...)...)
 		return err
 	}
 	j.Ecrire("(aucun service à redémarrer)")
@@ -52,13 +71,18 @@ func journalService(ctx context.Context, dossier string, p *Projet, lignes int) 
 	case "systemd":
 		return lancer(ctx, nil, "/", "", 30*time.Second, "journalctl", "-u", p.Service.Nom, "-n", n, "--no-pager", "-o", "short-iso")
 	case "docker-compose":
-		return lancer(ctx, nil, dossierCompose(dossier, p), "", 30*time.Second, "docker", "compose", "logs", "--tail", n, "--no-color")
+		return lancer(ctx, nil, dossierCompose(dossier, p), "", 30*time.Second, "docker",
+			append([]string{"compose", "logs", "--tail", n, "--no-color"}, servicesSurs(p)...)...)
 	}
 	return "", fmt.Errorf("ce site n'a pas de service")
 }
 
 // attendreSante : GET sante jusqu'à 200, au plus duree.
+// hubURL : « {hub} » dans l'adresse de santé (ex. la passerelle elle-même : {hub}/sante).
+var hubURL string
+
 func attendreSante(ctx context.Context, j Journal, url string, duree time.Duration) error {
+	url = strings.ReplaceAll(url, "{hub}", strings.TrimRight(hubURL, "/"))
 	if url == "" {
 		j.Ecrire("(pas d'adresse de santé dans passerelle.json : rien à attendre)")
 		return nil

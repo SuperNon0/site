@@ -1,0 +1,239 @@
+"""Panel 1.4 / 1.6 : le hub et l'agent (battement, ordres, clés, révocation), sans vrai agent."""
+
+from __future__ import annotations
+
+import json
+import re
+
+import pytest
+
+from conftest import CLE
+
+X = {"X-Hub": "1"}
+
+
+@pytest.fixture()
+def site(app):
+    from hub.db import get_db
+    with app.app_context():
+        db = get_db()
+        cur = db.execute("INSERT INTO sites (nom, sous_domaine, cible, lien, type, ak_provider) "
+                         "VALUES ('Essai', 'essai', 'http://192.168.0.50:8000', 'https://essai.super-nono.cc', 'protege', 7)")
+        db.commit()
+        return cur.lastrowid
+
+
+@pytest.fixture()
+def sans_authentik(monkeypatch):
+    """Les appels à Authentik (clé du site) sont notés au lieu de partir sur le réseau."""
+    from hub.modules import agents
+    poses = []
+    monkeypatch.setattr(agents, "_poser_cle_authentik", lambda info, cle: poses.append((info["sous_domaine"], cle)))
+    return poses
+
+
+def brancher(client, adm, site_id, dossier="/opt/essai"):
+    r = client.post(f"/api/panel/sites/{site_id}/agent", json={"dossier": dossier}, headers={**adm, **X})
+    assert r.status_code == 200, r.get_json()
+    commande = r.get_json()["commande"]
+    jeton = re.search(r"--jeton (\S+)", commande).group(1)
+    assert "/agent/installer.sh | bash -s --" in commande and f"--dossier {dossier}" in commande
+    return jeton
+
+
+def bat(client, jeton, **corps):
+    return client.post("/api/agent/v1/battement", json={"agent": "1.0.0", **corps},
+                       headers={"Authorization": f"Bearer {jeton}"})
+
+
+def test_brancher_et_battement(client, adm, membre, site):
+    assert client.post(f"/api/panel/sites/{site}/agent", json={"dossier": "/opt/x"}, headers={**membre, **X}).status_code == 403
+    r = client.post(f"/api/panel/sites/{site}/agent", json={"dossier": "../etc"}, headers={**adm, **X})
+    assert r.status_code == 422
+    jeton = brancher(client, adm, site)
+    assert len(jeton) == 43
+    # Déjà branché : il faut régénérer
+    assert client.post(f"/api/panel/sites/{site}/agent", json={"dossier": "/opt/essai"}, headers={**adm, **X}).status_code == 409
+    # Sans jeton, ou faux jeton : refusé. L'API de l'agent n'exige pas X-Hub (c'est une machine).
+    assert client.post("/api/agent/v1/battement", json={}).status_code == 401
+    assert bat(client, "x" * 43).status_code == 401
+    r = bat(client, jeton, etat={"version": "1.2", "modules": ["parametres"]})
+    assert r.status_code == 200
+    d = r.get_json()
+    assert d["ordres"] == [] and d["config"] and d["branche"] == "main" and d["garder"] == 10
+    c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()
+    assert c["format"] == 1 and c["site"] == "essai" and c["jeton"] == jeton and c["empreinte"] == d["config"]
+    valeurs = [k["valeur"] for k in c["cles"]]
+    assert len(valeurs) == 2 and CLE in valeurs        # pas encore passé : la clé commune reste valable
+
+
+def test_ordres_journal_et_resultat(client, adm, site):
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    r = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "rm -rf"}, headers={**adm, **X})
+    assert r.status_code == 422                     # hors de la liste fermée
+    r = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "restaurer", "params": {"id": "../x"}},
+                    headers={**adm, **X})
+    assert r.status_code == 422
+    oid = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "sauvegarder"}, headers={**adm, **X}).get_json()["ordre"]
+    o = bat(client, jeton).get_json()["ordres"]
+    assert [x["id"] for x in o] == [oid] and o[0]["params"]["garder"] == 10 and o[0]["params"]["raison"] == "manuelle"
+    assert bat(client, jeton).get_json()["ordres"] == []          # pas envoyé deux fois
+    bat(client, jeton, resultats=[{"ordre": oid, "etat": "en_cours", "journal": "1. Copie"}])
+    rep = bat(client, jeton, resultats=[{"ordre": oid, "etat": "fini", "journal": "2. Archive",
+                                   "resultat": {"id": "20261208-210000-manuelle",
+                                                "sauvegardes": [{"id": "20261208-210000-manuelle", "taille": 10}]}},
+                                  {"ordre": -5, "etat": "fini"}])      # ordre de l'agent lui-même : ignoré
+    d = client.get(f"/api/panel/ordres/{oid}", headers=adm).get_json()["ordre"]
+    assert d["etat"] == "fini" and d["journal"] == "1. Copie\n2. Archive"
+    # Après une action lourde : relevé de l'état et liste des sauvegardes (dans la même réponse).
+    suite = rep.get_json()["ordres"]
+    assert sorted(x["action"] for x in suite) == ["etat", "lister_sauvegardes"]
+
+
+def test_une_action_lourde_a_la_fois(client, adm, site):
+    jeton = brancher(client, adm, site)
+    a = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()["ordre"]
+    b = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "redemarrer"}, headers={**adm, **X}).get_json()["ordre"]
+    deux = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()["ordre"]
+    assert deux == a                                              # pas de double
+    assert [x["id"] for x in bat(client, jeton).get_json()["ordres"]] == [a]
+    assert bat(client, jeton).get_json()["ordres"] == []
+    rep = bat(client, jeton, resultats=[{"ordre": a, "etat": "echec", "message": "Le site ne répond pas : retour"}])
+    assert b in [x["id"] for x in rep.get_json()["ordres"]]
+
+
+def test_maj_annulee_alerte(app, client, adm, site):
+    jeton = brancher(client, adm, site)
+    oid = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()["ordre"]
+    bat(client, jeton)
+    bat(client, jeton, resultats=[{"ordre": oid, "etat": "echec", "message": "retour à la version d'avant"}])
+    from hub.db import get_db
+    with app.app_context():
+        a = get_db().execute("SELECT * FROM alertes").fetchall()
+    assert [(x["type"], x["envoyee"]) for x in a] == [("site_maj_annulee", 0)]   # BotPanel absent : à renvoyer
+
+
+def test_deconnecte_puis_alerte(app, client, adm, site):
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    from hub.db import get_db
+    from hub.modules import agents
+    with app.app_context():
+        db = get_db()
+        agents.veiller()
+        assert db.execute("SELECT connecte FROM agents").fetchone()[0] == 1
+        db.execute("UPDATE agents SET vu_le = datetime('now', '-31 seconds')")
+        db.commit()
+        agents.veiller()
+        assert db.execute("SELECT connecte FROM agents").fetchone()[0] == 0
+        assert [r["type"] for r in db.execute("SELECT type FROM alertes")] == ["agent_deconnecte"]
+
+
+def test_pas_d_alerte_juste_apres_le_demarrage(app, client, adm, site, monkeypatch):
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    from hub.db import get_db
+    from hub.modules import agents
+    monkeypatch.setattr(agents, "_DEMARRE", agents.time.monotonic())
+    with app.app_context():
+        get_db().execute("UPDATE agents SET vu_le = datetime('now', '-40 seconds')")
+        get_db().commit()
+        agents.veiller()
+        assert get_db().execute("SELECT connecte FROM agents").fetchone()[0] == 1
+
+
+def test_passage_a_la_cle_du_site(app, client, adm, site, sans_authentik):
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"modules": ["identite"]})      # le site sait lire site.json
+    from hub.modules import agents
+    with app.app_context():
+        agents.veiller()
+        cle = agents.agent(site)["cle"]
+    assert sans_authentik == [("essai", cle)]
+    c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()
+    assert c["cles"][0] == {"valeur": cle}
+    assert c["cles"][1]["valeur"] == CLE and c["cles"][1]["jusqua"]   # la commune, le temps d'une connexion
+
+
+def test_regenerer_puis_revoquer(app, client, adm, site, sans_authentik):
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"modules": ["identite"]})
+    from hub.modules import agents
+    with app.app_context():
+        agents.veiller()
+        ancienne = agents.agent(site)["cle"]
+    r = client.post(f"/api/panel/sites/{site}/agent/regenerer", headers={**adm, **X})
+    assert r.status_code == 200
+    nouveau = re.search(r"--jeton (\S+)", r.get_json()["commande"]).group(1)
+    assert bat(client, jeton).status_code == 401                  # l'ancien jeton : refusé tout de suite
+    assert bat(client, nouveau).status_code == 200
+    c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {nouveau}"}).get_json()
+    assert ancienne in [k["valeur"] for k in c["cles"] if k.get("jusqua")]
+    assert len(sans_authentik) == 2 and sans_authentik[1][1] != ancienne
+    # Révoquer : l'agent reçoit une dernière fois un site.json sans clé, puis plus rien.
+    assert client.post(f"/api/panel/sites/{site}/agent/revoquer", headers={**adm, **X}).status_code == 200
+    d = bat(client, nouveau).get_json()
+    assert d["ordres"] == []
+    c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {nouveau}"}).get_json()
+    assert c["cles"] == []
+    assert bat(client, nouveau).status_code == 401
+    # Rebrancher après une révocation : possible.
+    brancher(client, adm, site)
+
+
+def test_fichiers_publics(client, tmp_path, monkeypatch):
+    r = client.get("/agent/installer.sh")
+    assert r.status_code == 200
+    texte = r.get_data(as_text=True)
+    assert texte.startswith("#!/usr/bin/env bash") and 'HUB="https://super-nono.cc"' in texte
+    assert "SHA256SUMS" in texte and "{{" not in texte
+    assert client.get("/agent/passerelle-agent-linux-mips").status_code == 404
+    d = tmp_path / "agent"
+    d.mkdir()
+    (d / "passerelle-agent-linux-amd64").write_bytes(b"\x7fELF")
+    (d / "VERSION").write_text("1.0.1\n")
+    monkeypatch.setenv("AGENT_DIR", str(d))
+    assert client.get("/agent/passerelle-agent-linux-amd64").data == b"\x7fELF"
+
+
+def test_agent_voulu(client, adm, site, tmp_path, monkeypatch):
+    d = tmp_path / "agent"
+    d.mkdir()
+    (d / "VERSION").write_text("1.0.1\n")
+    monkeypatch.setenv("AGENT_DIR", str(d))
+    jeton = brancher(client, adm, site)
+    assert bat(client, jeton).get_json()["agent_voulu"] == "1.0.1"
+
+
+def test_installer_sh_valide(client, tmp_path):
+    import subprocess
+    f = tmp_path / "installer.sh"
+    f.write_text(client.get("/agent/installer.sh").get_data(as_text=True))
+    assert subprocess.run(["bash", "-n", str(f)]).returncode == 0
+    r = subprocess.run(["bash", str(f), "--jeton", "court", "--dossier", "/tmp"], capture_output=True, text=True)
+    assert r.returncode != 0
+
+
+def test_ordres_vieux_abandonnes(app, client, adm, site):
+    jeton = brancher(client, adm, site)
+    oid = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "sauvegarder"}, headers={**adm, **X}).get_json()["ordre"]
+    bat(client, jeton)
+    from hub.db import get_db
+    from hub.modules import agents
+    with app.app_context():
+        db = get_db()
+        db.execute("UPDATE ordres SET maj_le = datetime('now', '-21 minutes') WHERE id = ?", (oid,))
+        db.commit()
+        agents.veiller()
+        o = db.execute("SELECT * FROM ordres WHERE id = ?", (oid,)).fetchone()
+    assert o["etat"] == "echec" and "nouvelles" in o["message"]
+
+
+def test_json_site_contient_modules(app, site):
+    from hub.modules import agents
+    with app.app_context():
+        agents.brancher(site, "/opt/essai")
+        c = agents.config_site(site)
+    assert set(c) >= {"format", "site", "hub", "jeton", "cles", "modules", "maintenance", "commun", "empreinte"}
+    assert json.dumps(c)

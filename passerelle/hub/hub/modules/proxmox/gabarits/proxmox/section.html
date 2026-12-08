@@ -1,0 +1,24 @@
+{% from "_macros.html" import ic %}
+<p class="intro">Le hub voit l'état des conteneurs et peut les démarrer ou les redémarrer, avec un jeton <b>limité</b> : jamais le mot de passe root.</p>
+<details class="pn-commits" style="margin-bottom: 14px"><summary>Créer le jeton limité (une fois, dans le shell de Proxmox)</summary>
+<p class="muted petit" style="margin-top: 8px">Proxmox → ton nœud → Shell, puis colle ces 4 lignes. La 3ᵉ affiche le secret du jeton (une seule fois) : copie-le ci-dessous.</p>
+<pre class="maj-journal">pveum role add PasserelleHub -privs "VM.Audit VM.PowerMgmt"
+pveum user add hub@pve --comment "Hub du panel"
+pveum user token add hub@pve panel --privsep 1
+pveum acl modify /vms --tokens 'hub@pve!panel' --roles PasserelleHub</pre>
+<p class="muted petit">Ce jeton peut seulement voir les conteneurs, les démarrer et les redémarrer. Pour le retirer : <span class="mono-p">pveum user token remove hub@pve panel</span>.</p>
+</details>
+<form id="px-reglages" class="form">
+  <label class="lbl" for="f-px-adresse">Adresse de Proxmox</label>
+  <input class="input" id="f-px-adresse" name="adresse" value="{{ ctx.adresse }}" placeholder="https://192.168.0.10:8006" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label class="lbl" for="f-px-id">Identifiant du jeton</label>
+  <input class="input" id="f-px-id" name="jeton_id" value="{{ ctx.jeton_id or 'hub@pve!panel' }}" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label class="lbl" for="f-px-secret">Secret du jeton</label>
+  <input class="input" id="f-px-secret" name="secret" type="password" placeholder="{{ 'déjà enregistré (laisser vide pour le garder)' if ctx.secret_la else 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx' }}" autocomplete="off">
+  <label class="lbl" for="f-px-empreinte">Empreinte du certificat <button type="button" class="q" data-t="Empreinte du certificat" data-d="Proxmox a un certificat fait maison. Le hub retient son empreinte et refuse de parler à un autre serveur. Compare-la avec celle affichée dans Proxmox → ton nœud → Système → Certificats.">?</button></label>
+  <div class="ligne"><input class="input" id="f-px-empreinte" name="empreinte" value="{{ ctx.empreinte }}" placeholder="AB:CD:…" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex: 1; min-width: 0">
+    <button type="button" class="btn" data-px-empreinte>{{ ic("shield", "s18") }}Lire l'empreinte</button></div>
+  <p class="hub-err" hidden></p>
+  <div class="ligne"><button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button>
+    <button type="button" class="btn" data-px-tester>{{ ic("signal", "s18") }}Tester</button></div>
+</form>

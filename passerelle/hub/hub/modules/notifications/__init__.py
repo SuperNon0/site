@@ -23,6 +23,10 @@ def _contexte() -> dict:
         (c.BOTPANEL_SLUG_DEMANDE, "Nouvelle demande d'accès, avec les boutons Accepter / Refuser"),
         (c.BOTPANEL_SLUG_PANNE, "Un site ne répond plus"),
         (c.BOTPANEL_SLUG_RETABLI, "Le site répond de nouveau"),
+        ("site_maj_reussie", "Panel : mise à jour faite"),
+        ("site_maj_annulee", "Panel : mise à jour ratée, le site est revenu à la version d'avant"),
+        ("agent_deconnecte", "Panel : l'agent d'un site ne donne plus de nouvelles"),
+        ("sauvegarde_ratee", "Panel : une sauvegarde a échoué"),
     ]}
 
 

@@ -13,6 +13,9 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
 - Design « Encre » 1.5 (rose à la place de la menthe, apparence partagée par tous les sites, taille du texte et confort ; aucun vert, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
 - **Charte des sites** (commune à TOUS les sites de Noë, décidée le 6/12/2026 ; ce n'est pas un site à installer, c'est un référentiel) : `passerelle/charte/` (`CHARTE.md`, règles `CLAUDE-charte.md`, liste `VERIFICATION.md`, code de référence `modeles/`). Claude ne met pas les sites à jour lui-même : il donne à Noë un prompt par site.
 - Surveillance : le hub relève `/statut` de chaque site et prévient par BotPanel (`passerelle/hub/hub/modules/statut/`).
+- Agent du panel (Go, un binaire par LXC) : `passerelle/agent/` (`go test ./...` ; après tout changement,
+  `./construire.sh` avec Go 1.24.7 puis committer `SHA256SUMS`, sinon les agents refusent la mise à jour).
+  Côté hub : modules `agents`, `panel`, `maintenance`, `disponibilite`, `alertes`, `proxmox`.
 - Panel (chantier en cours) : `passerelle/panel/ARCHITECTURE.md` (contrats ; §0 = les fichiers de référence à suivre avant de coder) et `passerelle/panel/SUIVI.md` (liste à cocher).
 - MCP : `passerelle/docs/mcp-oauth.md` (chaque site est son propre guichet OAuth).
 - Prompts à copier : `passerelle/prompts/`.
@@ -21,6 +24,7 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
 
 - Réponses et textes en français simple.
 - Un site ne croit les en-têtes `X-Authentik-*` que si `X-Passerelle-Cle` vaut
+  une clé acceptée : celle du site dans `site.json` (écrit par l'agent du panel), sinon
   `PASSERELLE_CLE`. Ne jamais affaiblir ce contrôle.
 - Pas de page de connexion ni de mot de passe dans les sites : c'est Authentik.
 - Les notifications passent par BotPanel, jamais par Discord en direct.

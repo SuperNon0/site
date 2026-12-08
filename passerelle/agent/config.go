@@ -45,8 +45,10 @@ func lireConfig(chemin string) (*Config, error) {
 	if c.Branche == "" {
 		c.Branche = "main"
 	}
-	if !strings.HasPrefix(c.Hub, "https://") && !strings.HasPrefix(c.Hub, "http://") {
-		return nil, errors.New("adresse du hub invalide")
+	// Le jeton ne passe jamais en clair sur le réseau : https, sauf vers cette machine (essais).
+	if !strings.HasPrefix(c.Hub, "https://") && !strings.HasPrefix(c.Hub, "http://127.0.0.1:") &&
+		!strings.HasPrefix(c.Hub, "http://localhost:") {
+		return nil, errors.New("adresse du hub invalide (https:// obligatoire)")
 	}
 	if len(c.Jeton) < 32 || c.Dossier == "" {
 		return nil, errors.New("jeton ou dossier manquant")
@@ -61,9 +63,10 @@ type Projet struct {
 	Langage     string `json:"langage"`
 	Utilisateur string `json:"utilisateur"` // les commandes tournent sous ce compte ("" = root)
 	Service     struct {
-		Type    string `json:"type"`    // systemd | docker-compose | aucun
-		Nom     string `json:"nom"`     // nom du service systemd
-		Dossier string `json:"dossier"` // dossier du compose (relatif au dossier du site), "." par défaut
+		Type     string   `json:"type"`     // systemd | docker-compose | aucun
+		Nom      string   `json:"nom"`      // nom du service systemd
+		Dossier  string   `json:"dossier"`  // dossier du compose (relatif au dossier du site), "." par défaut
+		Services []string `json:"services"` // docker compose : services à redémarrer (vide = tous)
 	} `json:"service"`
 	Installer  []string `json:"installer"`
 	Sante      string   `json:"sante"`
@@ -120,7 +123,7 @@ func cheminSur(c string) bool {
 
 // Petit état gardé entre deux démarrages (version d'avant la dernière mise à jour…).
 type Memoire struct {
-	Precedente     string `json:"precedente"`      // commit d'avant la dernière mise à jour réussie
+	Precedente      string `json:"precedente"`       // commit d'avant la dernière mise à jour réussie
 	SauvegardeAvant string `json:"sauvegarde_avant"` // sauvegarde faite juste avant
 }
 

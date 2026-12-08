@@ -15,6 +15,7 @@ Le CONTRAT décrit le module en une fois :
   statut()                 ce qu'il ajoute à /statut : liste de problèmes (phrases)
   schema                   ses tables SQLite (créées au démarrage)
   demarrer(app)            une tâche de fond, lancée une seule fois
+  site_json(site_id)       ce qu'il ajoute au site.json d'un site (panel, ARCHITECTURE §6)
 
 Le registre ci-dessous les charge dans l'ordre de MODULES. Ajouter un module = créer son
 dossier et ajouter son id à la liste : rien d'autre à toucher.
@@ -34,7 +35,7 @@ MODULES = [
     "socle", "statut", "ecran_accueil", "apparence", "compte", "accueil", "sites", "demandes", "membres",
     "journal", "brancher", "connexions", "notifications", "maj", "version", "aide", "parametres",
     # Étape 2 : le panel
-    "alertes",
+    "alertes", "agents", "maintenance", "disponibilite", "panel", "proxmox",
 ]
 
 # Groupes de la page Paramètres, dans l'ordre de la charte (CHARTE.md §3).
@@ -92,6 +93,7 @@ class Contrat:
     migrer: Callable | None = None    # fonction(db) : met à jour une base créée par une version d'avant
     demarrer: Callable | None = None
     js: bool = False                  # a un static/<id>.js à charger dans les pages
+    site_json: Callable | None = None  # fonction(site_id) -> dict ajouté au site.json de ce site (panel)
 
 
 def blueprint(mid: str, import_name: str) -> Blueprint:

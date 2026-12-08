@@ -24,6 +24,9 @@ SKIP_HUB = "\n".join([
     r"^/marque/[a-z0-9-]+\.png$",
     r"^/sw\.js$",
     r"^/sante$",
+    # Panel : l'agent de chaque LXC (jeton dans l'en-tête) et ses fichiers d'installation.
+    r"^/api/agent/v1/.*$",
+    r"^/agent/(installer\.sh|passerelle-agent-linux-(amd64|arm64))$",
 ])
 
 # Le MCP et son guichet OAuth (docs/mcp-oauth.md). « $ » à la fin = ce chemin exactement, sans ce qui est dessous :
@@ -275,15 +278,70 @@ def est_ip_privee(cible: str) -> bool:
 
 # ---------------------------------------------------------------- Authentik
 MAPPING_SECRET = "Passerelle : en-tête secret"
+RE_CLE = re.compile(r"^[A-Za-z0-9_-]{43}$")   # secrets.token_urlsafe(32) : 256 bits
 
 
-def mappings_proxy(ak: Authentik) -> list[str]:
+def nom_mapping_cle(sous_domaine: str) -> str:
+    """Le mapping propre à un site (panel 1.6) : il envoie SA clé, pas la clé commune."""
+    return f"Passerelle : clé {sous_domaine}"
+
+
+def expression_entete(cle: str) -> str:
+    """L'expression Authentik qui ajoute X-Passerelle-Cle (reprend le contenu de « ak_proxy »).
+    La clé est vérifiée avant d'être écrite dans du code : jamais de guillemet ni de saut de ligne."""
+    if not re.fullmatch(r"[A-Za-z0-9_.~+/=-]{16,200}", cle or ""):
+        raise ValueError("clé d'en-tête invalide")
+    return (
+        "attrs = dict(request.user.group_attributes(request))\n"
+        "entetes = dict(attrs.get(\"additionalHeaders\") or {})\n"
+        f"entetes[\"X-Passerelle-Cle\"] = \"{cle}\"\n"
+        "attrs[\"additionalHeaders\"] = entetes\n"
+        "return {\"ak_proxy\": {\"user_attributes\": attrs, "
+        "\"is_superuser\": request.user.is_superuser}}\n"
+    )
+
+
+def assurer_mapping_cle(ak: Authentik, sous_domaine: str, cle: str) -> int:
+    """Crée ou met à jour le mapping « Passerelle : clé <sous-domaine> ». Rend son pk."""
+    nom = nom_mapping_cle(sous_domaine)
+    donnees = {"name": nom, "scope_name": "ak_proxy", "expression": expression_entete(cle),
+               "description": f"Clé d'en-tête propre au site {sous_domaine} (panel)"}
+    m = ak.premier("/propertymappings/provider/scope/", name=nom)
+    if m:
+        if m.get("expression") != donnees["expression"]:
+            ak.patch(f"/propertymappings/provider/scope/{m['pk']}/", donnees)
+        return m["pk"]
+    return ak.post("/propertymappings/provider/scope/", donnees)["pk"]
+
+
+def retirer_mapping_cle(ak: Authentik, sous_domaine: str) -> None:
+    m = ak.premier("/propertymappings/provider/scope/", name=nom_mapping_cle(sous_domaine))
+    if m:
+        try:
+            ak.delete(f"/propertymappings/provider/scope/{m['pk']}/")
+        except AuthentikErreur as exc:
+            if exc.statut != 404:
+                raise
+
+
+def sous_domaine_du_provider(nom: str) -> str:
+    """« Site : Ciné (cine) » → « cine »."""
+    m = re.fullmatch(r"Site : .*\(([a-z0-9-]+)\)", nom or "")
+    return m.group(1) if m else ""
+
+
+def mappings_proxy(ak: Authentik, sous_domaine: str = "") -> list[str]:
     """openid, email, profile + notre « ak_proxy » (qui ajoute X-Passerelle-Cle).
 
     Notre mapping remplace celui d'Authentik pour « ak_proxy » (il en reprend le contenu).
+    Un site passé à sa propre clé (panel 1.6) reçoit « Passerelle : clé <sous-domaine> » à la place
+    de la clé commune.
     """
     pks = []
-    secret = ak.premier("/propertymappings/provider/scope/", name=MAPPING_SECRET)
+    secret = None
+    if sous_domaine:
+        secret = ak.premier("/propertymappings/provider/scope/", name=nom_mapping_cle(sous_domaine))
+    secret = secret or ak.premier("/propertymappings/provider/scope/", name=MAPPING_SECRET)
     for managed in MANAGED_PROXY:
         if secret and managed.endswith("/scope-proxy"):
             continue
@@ -318,7 +376,7 @@ class Synchro:
             "skip_path_regex": skip_site(s.chemins_publics),
             "access_token_validity": self.duree_session,
             "intercept_header_auth": True,
-            "property_mappings": mappings_proxy(self.ak),
+            "property_mappings": mappings_proxy(self.ak, s.sous_domaine),
         }
 
     def _app_donnees(self, s: Site, provider_pk: int) -> dict:

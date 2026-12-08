@@ -1,0 +1,28 @@
+{% from "_macros.html" import ic %}
+{% if s.agent in ("absent", "revoque") %}
+<div class="carte pn-pad">
+  <h2 class="sec-t" style="margin: 12px 0 6px">Brancher l'agent</h2>
+  <p class="intro-p">L'agent est un petit programme dans le LXC du site. Il appelle le hub (aucun port à ouvrir) et ne fait que ce qui est dans sa liste : mettre à jour, revenir, redémarrer, sauvegarder, restaurer.</p>
+  <form id="pn-brancher" class="form">
+    <label class="lbl" for="f-dossier">Dossier du site dans son LXC <button type="button" class="q" data-t="Le dossier du site" data-d="Là où le code du site a été cloné depuis GitHub, par exemple /opt/cine. Il doit contenir un fichier passerelle.json (sinon l'agent se connecte, mais attend ce fichier pour les mises à jour).">?</button></label>
+    <input class="input" id="f-dossier" name="dossier" placeholder="{{ '/opt/site' if s.id == 0 else '/opt/' ~ s.sous_domaine }}" value="{{ '/opt/site' if s.id == 0 else '' }}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <label class="lbl" for="f-branche">Branche (laisser vide = celle du panel)</label>
+    <input class="input" id="f-branche" name="branche" placeholder="main" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="hub-err" hidden></p>
+    <button type="submit" class="btn pri">{{ ic("plug", "s18") }}Préparer la commande</button>
+  </form>
+</div>
+{% else %}
+<div class="carte pn-pad">
+  <div class="reg-l"><div class="tx"><b>Agent</b><span>{% if s.agent == "connecte" %}Connecté, version {{ s.version_agent }}{% elif s.agent == "deconnecte" %}Déconnecté depuis le {{ s.vu_le|date_fr(True) }}{% else %}En attente : la commande n'a pas encore été collée{% endif %}</span></div></div>
+  <div class="reg-l"><div class="tx"><b>Dossier du site</b><span class="mono-p">{{ s.dossier }}</span></div></div>
+  <div class="reg-l"><div class="tx"><b>Clé d'en-tête</b><span>{% if s.id == 0 %}Le hub garde la clé commune{% elif s.cle_active %}Propre au site (Authentik l'envoie à ce site seulement){% else %}Clé commune pour l'instant : la clé du site est posée dès que le site sait lire site.json (module « identite »){% endif %}</span></div></div>
+</div>
+<h2 class="sec-t pn-h2">Changer de clé</h2>
+<div class="carte pn-pad">
+  <div class="reg-l"><div class="tx"><b>Régénérer la clé</b><span>Nouveau jeton (l'ancien est refusé tout de suite) et nouvelle clé d'en-tête. Il faudra recoller la commande dans le LXC.</span></div><button type="button" class="btn sm" data-pn-cle="regenerer">{{ ic("refresh", "s16") }}Régénérer</button></div>
+</div>
+<div class="zone-d" style="margin-top: 14px">
+  <div class="reg-l"><div class="tx"><b>Révoquer</b><span>Coupe tout : l'agent est refusé et le site refuse toute connexion jusqu'à un nouveau branchement.</span></div><button type="button" class="btn sm dn" data-pn-cle="revoquer">{{ ic("lock", "s16") }}Révoquer</button></div>
+</div>
+{% endif %}

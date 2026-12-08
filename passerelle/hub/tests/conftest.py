@@ -29,6 +29,8 @@ def app(tmp_path, monkeypatch):
     from hub import create_app
     a = create_app()
     a.config["TESTING"] = True
+    from hub.modules import agents
+    monkeypatch.setattr(agents, "_DEMARRE", agents._DEMARRE - 3600)   # hub « démarré depuis longtemps »
     return a
 
 

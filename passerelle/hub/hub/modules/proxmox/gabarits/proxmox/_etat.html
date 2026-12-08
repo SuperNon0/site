@@ -1,0 +1,26 @@
+{% from "_macros.html" import ic %}
+{% if px.erreur %}
+<div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>{{ px.erreur }}</span></div>
+{% elif px.etat %}
+{% set e = px.etat %}
+<div class="tuiles pn-tuiles">
+  <div class="tuile"><div class="k">{{ ic("zap", "s16") }}Processeur</div><div class="v">{{ ((e.cpu or 0) * 100)|round(1) }}<small>%</small></div><div class="s">{{ e.cpus or "?" }} cœur{{ 's' if (e.cpus or 0) > 1 }}</div></div>
+  <div class="tuile"><div class="k">{{ ic("layers", "s16") }}Mémoire</div><div class="v">{{ ((e.mem or 0) / 1073741824)|round(1) }}<small>Go</small></div><div class="s">sur {{ ((e.maxmem or 0) / 1073741824)|round(1) }} Go</div></div>
+  <div class="tuile"><div class="k">{{ ic("download", "s16") }}Disque</div><div class="v">{{ ((e.disk or 0) / 1073741824)|round(1) }}<small>Go</small></div><div class="s">sur {{ ((e.maxdisk or 0) / 1073741824)|round(1) }} Go</div></div>
+  <div class="tuile"><div class="k">{{ ic("clock", "s16") }}Allumé depuis</div><div class="v">{% if e.uptime %}{{ (e.uptime // 86400) }}<small>j</small> {{ (e.uptime % 86400) // 3600 }}<small>h</small>{% else %}—{% endif %}</div><div class="s">{{ "en marche" if e.status == "running" else "arrêté" }}</div></div>
+</div>
+<div class="pn-bts pn-bts-fiche">
+  <span class="muted petit">Conteneur {{ px.vmid }} sur {{ px.noeud }}</span>
+  <span class="esp" style="flex: 1"></span>
+  {% if e.status == "running" %}<button type="button" class="btn dn" data-px-action="reboot">{{ ic("rotate", "s18") }}Redémarrer le conteneur</button>
+  {% else %}<button type="button" class="btn pri" data-px-action="start">{{ ic("play", "s18") }}Démarrer</button>{% endif %}
+  <button type="button" class="btn sm" data-px-choisir="">{{ ic("refresh", "s16") }}Retrouver par l'IP</button>
+</div>
+{% elif px.liste is defined %}
+<div class="carte pn-pad">
+  <p class="intro-p" style="margin: 10px 0">Aucun conteneur n'a l'adresse IP de ce site. Choisis-le :</p>
+  {% for c in px.liste %}
+  <button type="button" class="li" data-px-choisir="{{ c.vmid }}" data-noeud="{{ c.node }}"><span class="li-ic acc">{{ ic("cloud") }}</span><span class="tx">{{ c.vmid }} · {{ c.name or "sans nom" }}<small>{{ c.node }} · {{ "en marche" if c.status == "running" else c.status }}</small></span></button>
+  {% else %}<p class="muted">Le jeton ne voit aucun conteneur : vérifie ses droits (VM.Audit sur /vms).</p>{% endfor %}
+</div>
+{% endif %}

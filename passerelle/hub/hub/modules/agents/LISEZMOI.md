@@ -1,0 +1,32 @@
+# Module « agents » (panel 1.4 et 1.6)
+
+Le hub parle à l'agent installé dans chaque LXC (`passerelle/agent/`, ARCHITECTURE §4).
+
+- **Brancher** (fiche du site → Clé) : `POST /api/panel/sites/<id>/agent {"dossier": "/opt/cine"}` crée le jeton et la
+  clé d'en-tête, et rend la commande à coller en root dans le LXC :
+  `curl -fsSL https://<domaine>/agent/installer.sh | bash -s -- --jeton … --dossier …`.
+  Le site 0 est la passerelle elle-même (son agent met le hub à jour).
+- **Battement** : `POST /api/agent/v1/battement` (Bearer jeton) toutes les 5 s. Le hub rend les ordres en attente
+  (une seule action lourde à la fois), l'empreinte du `site.json`, la version d'agent voulue, la branche suivie et le
+  nombre de sauvegardes à garder. L'agent renvoie l'avancement (journal en direct, puis fini ou échec).
+- **site.json** : `GET /api/agent/v1/config`. Chaque module peut y ajouter ses clés (`Contrat.site_json`).
+- **Ordres** : `POST /api/panel/sites/<id>/ordres {"action", "params"}` (liste fermée `ACTIONS`, la même que l'agent),
+  `GET /api/panel/ordres/<id>` (journal en direct), `GET /api/panel/sites/<id>/ordres`.
+- **Veille** (toutes les 5 s, une seule fois malgré gunicorn) : agent muet depuis 20 s → « Déconnecté » + alerte
+  `agent_deconnecte` (sauf maintenance) ; ordre sans nouvelles depuis 20 min → échec ; ordre jamais pris en 10 min →
+  annulé ; rien pendant les 45 s qui suivent le démarrage du hub (les agents reviennent) ; recherche de mise à jour toutes les 6 h (jamais d'installation automatique).
+
+## Une clé par site (1.6)
+
+- Tant que le site ne sait pas lire `site.json`, Authentik envoie la clé commune ; `site.json` donne déjà la clé du site
+  **et** la commune.
+- Quand l'agent annonce le module `identite` (le kit lit alors `site.json`), le hub crée le mapping
+  « Passerelle : clé <sous-domaine> » et le pose sur le fournisseur du site. La clé commune reste acceptée le temps
+  d'une connexion (`DUREE_SESSION`, 30 jours) : Authentik fige l'en-tête à la connexion.
+- **Régénérer** : nouveau jeton (l'ancien est refusé tout de suite) et nouvelle clé ; l'ancienne clé reste acceptée
+  le temps d'une connexion, pour la même raison.
+- **Révoquer** : l'agent reçoit une dernière fois un `site.json` sans aucune clé (le site refuse tout le monde), puis
+  son jeton est refusé ; Authentik reçoit une clé que personne n'a. On peut rebrancher ensuite.
+- `configurer` remet ces mappings d'après la base du hub (`Configurer.cles_sites`).
+
+Tests : `tests/test_agents.py`.

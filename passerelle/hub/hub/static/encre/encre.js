@@ -1107,7 +1107,7 @@
   }
 
   Object.assign(Encre, {
-    version: "1.4",
+    version: "1.5",
     sprite: Encre.sprite ?? (h.dataset.encreSprite || ""),
     $, $$, ic, esc, vibrer, ecranOrdi, ecranLarge, pointeurFin,
     apparence: Apparence, parametres: Parametres, nav: Nav, recherche: Recherche, Couches, saisie: Saisie,
