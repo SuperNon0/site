@@ -24,11 +24,11 @@ référence : `charte/modeles/` renvoie vers lui, jamais deux façons de faire l
 | Écrans actuels du hub | `hub/hub/templates/` (`_base.html`, `accueil.html`, `reglages.html`, `admin_*.html`) | l'allure à garder : les nouvelles pages du panel leur ressemblent |
 | Pages de connexion | `hub/hub/authentik.css` | l'allure RecipeLog en lavande, à ne pas casser |
 
-Règles de Noë qui priment sur tout : fonds bleu nuit (sombre) ou crème (clair), titres DM Serif Display, texte Archivo,
-**lavande par défaut**, 5 couleurs (or, ambre, corail, rose, lavande), **aucun vert** (ni accent, ni graphique, ni « en ligne »
-en vert : on utilise la lavande, et le corail pour une panne), **aucun effet verre** (ni `backdrop-filter`, ni fond transparent),
-icônes au trait du sprite, aucun emoji, jamais `alert()`/`confirm()`/`prompt()`, fenêtres fermées seulement par leur croix,
-chaque réglage en une phrase avec sa bulle « ? », zoom permis et champs en 16 px, rien qui déborde à 360 px.
+Règle de Noë : **suivre Encre 1.4 tel quel**, c'est suffisant (fonds bleu nuit ou crème, DM Serif Display, Archivo,
+lavande par défaut, 5 couleurs or / ambre / corail / rose / lavande, icônes du sprite, bulles « ? », fenêtres à croix,
+jamais `alert()`). Encre n'a ni vert ni effet verre : on n'en ajoute pas à la base. Seule souplesse (Noë, 8 déc. 2026) :
+un peu de flou ou de transparence est permis pour rendre **une** chose jolie, la base restant la même partout.
+Pour un graphique : lavande pour « en ligne », corail pour une panne.
 
 ### Ce que chaque site doit avoir
 
