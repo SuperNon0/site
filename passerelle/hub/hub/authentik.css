@@ -24,7 +24,7 @@
   --e-accent: #a99bff;
   --e-ink: #120d2e;
   --e-danger: #ef7d6b;
-  --e-ok: #4fc0ad;
+  --e-ok: #a99bff; /* « tout va bien » en lavande : pas de vert */
   --e-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
   --e-title: "DM Serif Display", Georgia, "Times New Roman", serif;
   --e-body: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -43,7 +43,7 @@
     --e-accent: #5a48d0;
     --e-ink: #ffffff;
     --e-danger: #bf3f2c;
-    --e-ok: #17725f;
+    --e-ok: #5a48d0;
     --e-shadow: 0 18px 50px rgba(40, 34, 20, 0.16);
   }
 }
@@ -190,9 +190,7 @@
 /* Messages d'erreur et d'information. */
 .pf-c-alert { border-radius: 10px; font-family: var(--e-body); }
 
-/* Pied de page : pas de « Powered by authentik », seulement nos liens discrets. */
-:host(.pf-c-login__footer) .pf-c-list, :host(.pf-c-login__footer) .pf-c-list a { color: var(--e-muted) !important; font: 500 11px/1.4 var(--e-mono); letter-spacing: .08em; text-transform: uppercase; }
-:host(.pf-c-login__footer) .pf-c-list li:has(span:only-child) { display: none; }
+/* Pied de page : voir « Authentik 2026 » en bas (lien « Demander un accès » centré, pas de « Powered by »). */
 
 /* Téléphone : la carte occupe la largeur, sans coller aux bords. */
 @media (max-width: 600px) {
@@ -242,8 +240,10 @@ header.pf-c-page__header {
 .background-wrapper, .background-default-slant { background: radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--e-accent) 16%, transparent), transparent 70%), var(--e-bg) !important; }
 .pf-c-page__header-brand-link { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .pf-c-page__header-brand-link img.pf-c-brand { width: 34px; height: 34px; }
-.pf-c-page__header-brand-link::after { content: "{{MOT1}}"; font: 400 23px/1 var(--e-title); color: var(--e-text); }
-.pf-c-page__header-brand::after { content: "{{MOT2}}"; font: italic 400 23px/1 var(--e-title); color: var(--e-accent); }
+/* Le nom dans le lien lui-même (avant : la 2e moitié était posée à côté et chevauchait la 1re, « Paslle »). */
+.pf-c-page__header-brand-link img.pf-c-brand { order: 0; flex: 0 0 auto; }
+.pf-c-page__header-brand-link::before { content: "{{MOT1}}"; order: 1; margin-left: 10px; font: 400 23px/1 var(--e-title); color: var(--e-text); white-space: nowrap; }
+.pf-c-page__header-brand-link::after { content: "{{MOT2}}"; order: 2; margin-left: -10px; font: italic 400 23px/1 var(--e-title); color: var(--e-accent); white-space: nowrap; }
 .pf-c-page__header-brand { display: flex; align-items: center; }
 .pf-c-page__title, .pf-c-content h1 { font-family: var(--e-title) !important; font-weight: 400 !important; font-size: 28px !important; color: var(--e-text); }
 .pf-c-card {
@@ -275,9 +275,159 @@ header.pf-c-page__header {
    Les mêmes réglages pour les composants qui exposent des « part ». */
 [part="login"] { background: radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--e-accent) 16%, transparent), transparent 70%), var(--e-bg) !important; }
 [part="main"] { background: var(--e-card) !important; border: 1px solid var(--e-line2) !important; border-radius: 22px !important; box-shadow: var(--e-shadow) !important; overflow: hidden; }
-.ak-c-source-button, [part="source-button"] {
-  width: 100%; min-height: 48px; border-radius: 10px !important;
-  background: var(--e-card) !important; color: var(--e-text) !important; border: 1px solid var(--e-line2) !important;
+
+/* ---------------------------------------------- Connexion, Authentik 2026.8
+   Repris de la capture sur iPhone (2026-12-06) : sélecteur de langue de travers, « Demander un accès »
+   coupé en deux lignes dans le coin, phrase « Log in to continue to … » restée en anglais,
+   bouton Google sans cadre. */
+
+/* Langue : la page est toujours en français (configurer.py), le sélecteur ne sert à rien. */
+ak-locale-select, [part="locale-select"] { display: none !important; }
+
+/* « Log in to continue to Hub. » : Authentik n'a pas la traduction. On garde une phrase française
+   centrée sous « Connexion ». */
+:host(ak-stage-identification) .pf-c-form > p:first-child,
+ak-stage-identification .pf-c-form > p:first-child {
+  font-size: 0 !important; line-height: 0; margin: -4px 0 6px; text-align: center;
 }
-[part="list-item-link"] { color: var(--e-muted) !important; font: 500 11px/1.4 var(--e-mono); letter-spacing: .08em; text-transform: uppercase; }
-ak-locale-select, [part="locale-select"] { opacity: .7; }
+:host(ak-stage-identification) .pf-c-form > p:first-child::before,
+ak-stage-identification .pf-c-form > p:first-child::before {
+  content: "Une seule connexion pour tous tes sites.";
+  display: block; font: 400 15px/1.4 var(--e-body); color: var(--e-muted);
+}
+
+/* Google : un vrai bouton pleine largeur, séparé du formulaire par « ou ». */
+[part="source-list"] {
+  display: block; margin: 0; padding: 0; border: 0; min-width: 0; width: 100%;
+}
+[part="source-list"] > * + * { margin-top: 10px; }
+[part="source-list"]::before {
+  content: "ou";
+  display: flex; align-items: center; gap: 12px;
+  color: var(--e-muted); font: 500 12px/1 var(--e-mono); letter-spacing: .08em; text-transform: uppercase;
+  background: linear-gradient(var(--e-line2), var(--e-line2)) left center / calc(50% - 22px) 1px no-repeat,
+              linear-gradient(var(--e-line2), var(--e-line2)) right center / calc(50% - 22px) 1px no-repeat;
+  justify-content: center; min-height: 14px; margin: 4px 0 14px; width: 100%;
+}
+.source-button, [part~="source-item"], .ak-c-source-button, [part="source-button"] {
+  width: 100%; min-height: 48px; border-radius: 10px !important;
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 10px;
+  background: var(--e-card) !important; color: var(--e-text) !important; border: 1px solid var(--e-line2) !important;
+  font: 600 15px/1.2 var(--e-body) !important;
+}
+.source-button:hover, [part~="source-item"]:hover { border-color: color-mix(in srgb, var(--e-accent) 45%, transparent) !important; }
+.source-button .pf-c-button__icon, [part~="source-item"] .pf-c-button__icon { margin: 0 !important; display: inline-flex; }
+.source-button img, .source-button svg, [part~="source-item"] img, [part~="source-item"] svg { width: 20px; height: 20px; }
+
+/* Bas de la carte : moins de vide entre Google et « Mot de passe oublié ? ». */
+.pf-c-login__main-footer { gap: 18px !important; }
+[part="login"], .pf-c-login { --pf-c-login__main-footer--PaddingBottom: 24px !important; }
+[part="additional-actions"] a { text-decoration: none; }
+[part="additional-actions"] { border: 0; border-top: 1px solid var(--e-line); margin: 0; padding: 16px 0 0 !important; text-align: center; min-width: 0; }
+
+/* Sous la carte : un seul lien, centré, sur une ligne (« Pas de compte ? Demander un accès »).
+   Authentik range ces liens dans une grille à 4 colonnes étroites : on la remplace. */
+[part="footer"], .pf-c-login__footer { justify-content: center !important; filter: none !important; padding-block: 18px 28px !important; }
+ak-brand-links [part="list"], [name="flow-links"] [part="list"] {
+  display: flex !important; flex-wrap: wrap; justify-content: center !important;
+  gap: 8px 18px !important; max-width: 100% !important; margin: 0 auto !important; padding: 0 !important; list-style: none;
+}
+ak-brand-links [part="list-item"], [name="flow-links"] [part="list-item"] { flex: 0 0 auto !important; max-width: none !important; margin: 0 !important; white-space: nowrap; text-align: center; }
+ak-brand-links [part="list-item"][data-kind="text"], [name="flow-links"] [part="list-item"][data-kind="text"] { display: none !important; }
+[part="list-item-link"], [name="flow-links"] [part="list-item-link"] {
+  display: inline-block; padding: 8px 14px; border-radius: 999px;
+  color: var(--e-soft) !important; text-decoration: none;
+  font: 500 14px/1.3 var(--e-body) !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+[part="list-item-link"]:hover { color: var(--e-accent) !important; background: color-mix(in srgb, var(--e-accent) 10%, transparent); }
+
+/* Téléphone : la carte garde ses bords et un peu d'air autour (Authentik la colle à l'écran). */
+@media (max-width: 35rem) {
+  [part="login"], .pf-c-login { padding: 20px 14px 0 !important; }
+  [part="main"], .pf-c-login__main { border-radius: 20px !important; box-shadow: var(--e-shadow) !important; }
+}
+
+/* ---------------------------------------------- Téléphone, après connexion (2026-12-07)
+   « Mes applications », « Mon compte » et l'administration étaient inutilisables sur iPhone. */
+
+/* Les boutons « sur ordinateur seulement » d'Authentik restaient visibles (notre display: inline-flex
+   passait devant) : « Interface utilisateur » débordait à droite de l'administration. */
+.pf-c-button.pf-u-display-none, .pf-u-display-none { display: none !important; }
+@media (min-width: 768px) {
+  .pf-c-button.pf-u-display-block-on-md, .pf-u-display-block-on-md { display: inline-flex !important; }
+  .pf-c-button.pf-u-display-none-on-md, .pf-u-display-none-on-md { display: none !important; }
+}
+
+/* Avatar et graphiques : leurs couleurs sont écrites en dur par Authentik (vert, bleu, orange).
+   On les passe en camaïeu lavande. */
+[part="avatar-image"], ak-admin-status-chart-outpost, ak-admin-status-chart-sync,
+ak-charts-admin-login-authorization, ak-charts-admin-model-per-day {
+  filter: grayscale(1) sepia(1) hue-rotate(210deg) saturate(2.4);
+}
+[part="avatar"] { border-radius: 999px; overflow: hidden; }
+
+@media (max-width: 767px) {
+  /* Mon compte : les onglets passent au-dessus, en ligne qui défile, au lieu d'une colonne à gauche. */
+  :host([vertical]) { display: block !important; }
+  :host([vertical]) .pf-c-tabs, .pf-c-tabs.pf-m-vertical { width: 100% !important; max-width: none !important; margin-bottom: 14px; }
+  .pf-c-tabs.pf-m-vertical .pf-c-tabs__list {
+    flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; gap: 6px;
+    padding: 0 4px 6px; scrollbar-width: none;
+  }
+  .pf-c-tabs.pf-m-vertical .pf-c-tabs__list::-webkit-scrollbar { display: none; }
+  .pf-c-tabs.pf-m-vertical .pf-c-tabs__item { flex: 0 0 auto; border: 0 !important; }
+  .pf-c-tabs.pf-m-vertical .pf-c-tabs__link {
+    white-space: nowrap; padding: 8px 14px !important; border-radius: 999px;
+    border: 1px solid var(--e-line2) !important; background: var(--e-card) !important; color: var(--e-soft) !important;
+    font: 500 14px/1.2 var(--e-body) !important;
+  }
+  .pf-c-tabs.pf-m-vertical .pf-c-tabs__link::before, .pf-c-tabs.pf-m-vertical .pf-c-tabs__link::after { display: none !important; }
+  .pf-c-tabs.pf-m-vertical .pf-c-tabs__item.pf-m-current .pf-c-tabs__link {
+    background: color-mix(in srgb, var(--e-accent) 16%, transparent) !important;
+    border-color: color-mix(in srgb, var(--e-accent) 45%, transparent) !important; color: var(--e-text) !important;
+  }
+
+  /* Formulaires « horizontaux » (Mes informations…) : l'étiquette au-dessus, le champ sur toute la largeur. */
+  .pf-c-form.pf-m-horizontal, .pf-c-form.pf-m-horizontal .pf-c-form__group, [part="form-group"] {
+    display: block !important; grid-template-columns: none !important;
+  }
+  .pf-c-form__group-label { padding: 0 0 6px !important; text-align: left !important; }
+  .pf-c-form__group-control, [part="group-control"], .pf-c-form__horizontal-group, [part="content"] {
+    display: block !important; width: 100% !important; min-width: 0 !important;
+  }
+  .pf-c-form__group-control .pf-c-form-control, [part="group-control"] input, [part="group-control"] select { width: 100% !important; }
+  .pf-c-form__group + .pf-c-form__group, [part="form-group"] { margin-top: 14px; }
+
+  /* Pas de débordement à droite : cartes, grilles et titres restent dans l'écran. */
+  .pf-c-page__main-section { padding-left: 12px !important; padding-right: 12px !important; }
+  .pf-l-grid, .pf-l-grid__item, .pf-c-card, .pf-l-stack__item { min-width: 0 !important; max-width: 100% !important; }
+  .pf-c-card { overflow: hidden; }
+  .pf-l-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .pf-l-grid > .pf-l-grid__item { grid-column: 1 / -1 !important; }
+  .main-content { grid-template-columns: auto minmax(0, 1fr) auto !important; }
+  .page-title, .pf-c-page__title, .pf-c-content h1 { font-size: 24px !important; overflow-wrap: anywhere; }
+  .pf-c-table { display: block; overflow-x: auto; }
+
+  /* En-tête de « Mes applications » : le nom un peu plus petit pour laisser la place aux boutons. */
+  .pf-c-page__header-brand-link::before, .pf-c-page__header-brand-link::after { font-size: 20px; }
+  .pf-c-page__header-brand-link img.pf-c-brand { width: 30px; height: 30px; }
+}
+
+/* Connexion sur iPhone : la page s'ouvre dans la vue Safari de l'appli (barres en bas, c'est iOS).
+   On laisse de la place sous la carte pour que le lien « Demander un accès » ne passe pas dessous. */
+@media (max-width: 35rem) {
+  [part="login"], .pf-c-login { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) !important; min-height: 100dvh; }
+}
+
+/* Bouton « Utiliser une clé de sécurité » (flux hub-face-id, configurer.py) : renommé, même style
+   que Google. Le « Or » d'Authentik au-dessus est retiré (notre « ou » est sous ce bouton). */
+ak-stage-identification ak-divider, :host(ak-stage-identification) ak-divider { display: none !important; }
+a[data-ouia-component-id="passwordless"] {
+  width: 100%; min-height: 48px; margin-top: 10px; font-size: 0 !important;
+  display: inline-flex !important; align-items: center; justify-content: center;
+  background: var(--e-card) !important; border: 1px solid var(--e-line2) !important; border-radius: 10px !important;
+}
+a[data-ouia-component-id="passwordless"]::before {
+  content: "Se connecter avec Face ID";
+  font: 600 15px/1.2 var(--e-body); color: var(--e-text);
+}
