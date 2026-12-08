@@ -1,0 +1,216 @@
+package main
+
+// Mises à jour pilotées par le hub (1.5). Le code vient de GitHub (git), les commandes du
+// passerelle.json du dépôt du site. Le .env (non suivi par git) n'est jamais touché.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+)
+
+var dureeSante = 120 * time.Second
+
+func git(ctx context.Context, j Journal, dossier, utilisateur string, args ...string) (string, error) {
+	return lancer(ctx, j, dossier, utilisateur, 5*time.Minute, "git", args...)
+}
+
+func commitActuel(ctx context.Context, dossier, utilisateur string) (string, error) {
+	s, err := git(ctx, nil, dossier, utilisateur, "rev-parse", "HEAD")
+	return strings.TrimSpace(s), err
+}
+
+// versionSite : la version de la première entrée de nouveautes.json, dans le commit donné.
+func versionSite(ctx context.Context, dossier string, p *Projet, ref string) string {
+	s, err := git(ctx, nil, dossier, p.Utilisateur, "show", ref+":"+cheminDansDepot(ctx, dossier, p, p.Nouveautes))
+	if err != nil {
+		return ""
+	}
+	var l []struct {
+		Version string `json:"version"`
+		Titre   string `json:"titre"`
+	}
+	if json.Unmarshal([]byte(s), &l) != nil || len(l) == 0 {
+		return ""
+	}
+	return l[0].Version
+}
+
+// cheminDansDepot : chemin d'un fichier du dossier du site, vu de la racine du dépôt git
+// (le dossier du site peut être un sous-dossier du dépôt, comme passerelle/ pour le hub).
+func cheminDansDepot(ctx context.Context, dossier string, p *Projet, f string) string {
+	pref, err := git(ctx, nil, dossier, p.Utilisateur, "rev-parse", "--show-prefix")
+	if err != nil {
+		return f
+	}
+	return strings.TrimSpace(pref) + f
+}
+
+type Nouveautes struct {
+	Nombre  int      `json:"nombre"`
+	Commits []string `json:"commits"`
+	Version string   `json:"version"`
+}
+
+func chercherMaj(ctx context.Context, j Journal, cfg *Config, p *Projet) (*Nouveautes, error) {
+	if _, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "fetch", "--quiet", "origin", cfg.Branche); err != nil {
+		return nil, fmt.Errorf("GitHub injoignable : %w", err)
+	}
+	cible := "origin/" + cfg.Branche
+	s, err := git(ctx, nil, cfg.Dossier, p.Utilisateur, "log", "--format=%s", "--max-count=30", "HEAD.."+cible)
+	if err != nil {
+		return nil, err
+	}
+	n := &Nouveautes{Commits: []string{}, Version: versionSite(ctx, cfg.Dossier, p, cible)}
+	for _, l := range strings.Split(strings.TrimSpace(s), "\n") {
+		if l != "" {
+			n.Commits = append(n.Commits, l)
+		}
+	}
+	n.Nombre = len(n.Commits)
+	return n, nil
+}
+
+type ResultatMaj struct {
+	Avant      string `json:"avant"`
+	Apres      string `json:"apres"`
+	Version    string `json:"version"`
+	DejaAJour  bool   `json:"deja_a_jour"`
+	Revenu     bool   `json:"revenu"`
+	Sauvegarde string `json:"sauvegarde"`
+	Message    string `json:"message"`
+}
+
+// installerEtDemarrer : commandes d'installation (du NOUVEAU passerelle.json), redémarrage, santé.
+func installerEtDemarrer(ctx context.Context, j Journal, cfg *Config) error {
+	p, err := lireProjet(cfg.Dossier)
+	if err != nil {
+		return err
+	}
+	for _, c := range p.Installer {
+		if err := shell(ctx, j, cfg.Dossier, p.Utilisateur, c); err != nil {
+			return fmt.Errorf("installation : %w", err)
+		}
+	}
+	if err := redemarrer(ctx, j, cfg.Dossier, p); err != nil {
+		return err
+	}
+	return attendreSante(ctx, j, p.Sante, dureeSante)
+}
+
+func allerA(ctx context.Context, j Journal, cfg *Config, p *Projet) error {
+	cible := "origin/" + cfg.Branche
+	if _, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "fetch", "--quiet", "origin", cfg.Branche); err != nil {
+		return fmt.Errorf("GitHub injoignable : %w", err)
+	}
+	actuelle, _ := git(ctx, nil, cfg.Dossier, p.Utilisateur, "rev-parse", "--abbrev-ref", "HEAD")
+	if strings.TrimSpace(actuelle) != cfg.Branche {
+		// Branche suivie changée dans le hub : on bascule (le .env, non suivi, ne bouge pas).
+		j.Ecrire("Passage sur la branche %s", cfg.Branche)
+		_, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "checkout", "-B", cfg.Branche, cible)
+		return err
+	}
+	_, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "merge", "--ff-only", cible)
+	return err
+}
+
+func mettreAJour(ctx context.Context, j Journal, cfg *Config, garder int) (*ResultatMaj, error) {
+	p, err := lireProjet(cfg.Dossier)
+	if err != nil {
+		return nil, err
+	}
+	r := &ResultatMaj{}
+	j.Ecrire("1. Sauvegarde avant la mise à jour")
+	if r.Sauvegarde, err = sauvegarder(ctx, j, cfg.Dossier, p, "avant-maj", garder); err != nil {
+		return r, fmt.Errorf("sauvegarde impossible, rien n'a été changé : %w", err)
+	}
+	if r.Avant, err = commitActuel(ctx, cfg.Dossier, p.Utilisateur); err != nil {
+		return r, err
+	}
+	j.Ecrire("2. Version en place : %s", court(r.Avant))
+	j.Ecrire("3. Nouveau code depuis GitHub (branche %s)", cfg.Branche)
+	if err := allerA(ctx, j, cfg, p); err != nil {
+		return r, fmt.Errorf("récupération du code impossible, rien n'a été changé : %w", err)
+	}
+	r.Apres, _ = commitActuel(ctx, cfg.Dossier, p.Utilisateur)
+	r.Version = versionSite(ctx, cfg.Dossier, p, "HEAD")
+	if r.Apres == r.Avant {
+		r.DejaAJour = true
+		r.Message = "Déjà à jour."
+		j.Ecrire("Déjà à jour : rien à faire.")
+		return r, nil
+	}
+	j.Ecrire("4. Installation et redémarrage (%s → %s)", court(r.Avant), court(r.Apres))
+	if err := installerEtDemarrer(ctx, j, cfg); err != nil {
+		j.Ecrire("ÉCHEC : %v", err)
+		j.Ecrire("5. Retour à la version d'avant et aux données d'avant")
+		r.Revenu = true
+		if e := retour(ctx, j, cfg, p, r.Avant, r.Sauvegarde); e != nil {
+			r.Message = "La mise à jour a échoué et le retour en arrière aussi : " + e.Error()
+			return r, errors.New(r.Message)
+		}
+		r.Message = "La mise à jour a échoué (" + err.Error() + ") : le site est revenu à la version d'avant, avec ses données d'avant."
+		return r, errors.New(r.Message)
+	}
+	_ = ecrireMemoire(Memoire{Precedente: r.Avant, SauvegardeAvant: r.Sauvegarde})
+	r.Message = "Mise à jour réussie."
+	j.Ecrire("Mise à jour réussie.")
+	return r, nil
+}
+
+// retour : code d'avant + données de la sauvegarde + installation + redémarrage.
+func retour(ctx context.Context, j Journal, cfg *Config, p *Projet, commit, sauvegarde string) error {
+	if _, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "reset", "--hard", commit); err != nil {
+		return err
+	}
+	if sauvegarde != "" {
+		if err := restaurerFichiers(j, cfg.Dossier, p, sauvegarde); err != nil {
+			return err
+		}
+	}
+	return installerEtDemarrer(ctx, j, cfg)
+}
+
+// revenir : « Revenir à la version précédente » (code seulement ; les données actuelles restent).
+func revenir(ctx context.Context, j Journal, cfg *Config, garder int) (*ResultatMaj, error) {
+	p, err := lireProjet(cfg.Dossier)
+	if err != nil {
+		return nil, err
+	}
+	m := lireMemoire()
+	if m.Precedente == "" {
+		return nil, errors.New("aucune version précédente connue (pas encore de mise à jour faite par l'agent)")
+	}
+	r := &ResultatMaj{}
+	if r.Sauvegarde, err = sauvegarder(ctx, j, cfg.Dossier, p, "avant-retour", garder); err != nil {
+		return r, fmt.Errorf("sauvegarde impossible, rien n'a été changé : %w", err)
+	}
+	r.Avant, _ = commitActuel(ctx, cfg.Dossier, p.Utilisateur)
+	j.Ecrire("Retour à %s", court(m.Precedente))
+	if _, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "reset", "--hard", m.Precedente); err != nil {
+		return r, err
+	}
+	if err := installerEtDemarrer(ctx, j, cfg); err != nil {
+		j.Ecrire("ÉCHEC : %v ; on remet la version qui tournait.", err)
+		r.Revenu = true
+		if e := retour(ctx, j, cfg, p, r.Avant, ""); e != nil {
+			return r, fmt.Errorf("retour impossible, et remise en place ratée : %v", e)
+		}
+		return r, fmt.Errorf("la version précédente ne démarre pas (%v) : la version actuelle est remise", err)
+	}
+	r.Apres = m.Precedente
+	r.Version = versionSite(ctx, cfg.Dossier, p, "HEAD")
+	_ = ecrireMemoire(Memoire{})
+	r.Message = "Revenu à la version précédente."
+	return r, nil
+}
+
+func court(c string) string {
+	if len(c) > 7 {
+		return c[:7]
+	}
+	return c
+}

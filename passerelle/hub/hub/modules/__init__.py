@@ -33,6 +33,8 @@ from flask import Blueprint, Flask, current_app
 MODULES = [
     "socle", "statut", "ecran_accueil", "apparence", "compte", "accueil", "sites", "demandes", "membres",
     "journal", "brancher", "connexions", "notifications", "maj", "version", "aide", "parametres",
+    # Étape 2 : le panel
+    "alertes",
 ]
 
 # Groupes de la page Paramètres, dans l'ordre de la charte (CHARTE.md §3).

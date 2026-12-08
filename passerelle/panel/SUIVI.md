@@ -193,6 +193,8 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 
 - [ ] Notifications BotPanel créées par Noë (`ARCHITECTURE.md` §12).
 - [ ] Prompt par site dans `/mnt/project-files/prompts/panel/` (les anciens prompts « charte » ne sont plus à lancer).
+  Chaque prompt est très détaillé. Noë le lance d'abord sur une copie du site qu'il fait lui-même
+  (le prompt n'a pas à parler de copie).
 - [ ] BotPanel
 - [ ] FuelLog
 - [ ] Jeux
@@ -206,3 +208,5 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 ## Points ajoutés en route
 
 *(date, numéro, raison)*
+
+- 2026-12-08, étape 5 : Noë essaie chaque prompt sur une copie du site qu'il fait lui-même (aucun risque sur le vrai).
