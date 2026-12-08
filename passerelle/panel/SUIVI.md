@@ -123,6 +123,11 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 - [ ] Module commun réglable ou éteint par site ; aucune valeur bloquée.
 - [ ] Test : section « Essai » (texte, interrupteur, liste) + section libre ; mêmes résultats depuis le site et le hub ; Mes données éteint → disparaît des deux côtés.
 
+**1.3 bis Une personne ou plusieurs (module Identité)**
+- [ ] Choix par site « Qui utilise ce site » : « Moi seul » (aucune identité lue, pas de Mon compte) ou « Plusieurs personnes » (identité lue, données par personne, droits par groupes Authentik).
+- [ ] Aucun compte ni mot de passe dans les sites ; l'entrée se règle dans Accès (2.7).
+- [ ] Test : site d'essai dans les deux modes ; deux comptes de test ont chacun leurs données.
+
 **2.2 Réglages d'un site depuis le hub**
 - [ ] Onglet Paramètres de la fiche = mêmes sections, mêmes bulles « ? » ; aucune copie gardée par le hub.
 - [ ] Test : changement sur le hub → visible sur le site, et l'inverse.

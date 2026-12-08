@@ -57,7 +57,7 @@ chaque réglage en une phrase avec sa bulle « ? », zoom permis et champs en 16
 | Claude (MCP) | `charte/modeles/appli/mcp.py`, kit `passerelle_auth.py` | §6, §16 |
 | Aide « ? », fenêtres, saisies, états vides | `encre.js` (§8 quater), `demo.html` | §13, §14, §17, §18 |
 | Maintenance (nouveau) | brique `bandeau` de `demo.html` | 2.9 du cahier |
-| Identité, clé par site | `hub/hub/identite.py`, kit `passerelle_auth.py` / `passerelle-auth.ts` | §2 |
+| Identité (module à la carte : « Moi seul » = aucune identité lue, « Plusieurs personnes » = données par personne, droits par groupes Authentik), clé par site | `hub/hub/identite.py`, kit `passerelle_auth.py` / `passerelle-auth.ts` | §2 |
 | Installation Proxmox d'un LXC | `charte/modeles/deploy/proxmox.sh`, `passerelle/proxmox.sh` | §20 |
 | Idées | `charte/modeles/docs/IDEES.md` | §21 |
 | Sites, demandes, membres, journal (déjà là) | `hub/hub/sites.py`, `demandes.py`, `routes.py`, `templates/admin_*.html` | à ranger en modules sans changer leur comportement |
@@ -144,7 +144,7 @@ sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_ma
   "installer": ["pip install -r requirements.txt"],
   "sante": "http://127.0.0.1:8000/sante",
   "sauvegarde": {"avant": ["python -m passerelle_kit copie-propre data/.copie-propre"], "chemins": ["data/"], "exclure": ["data/sauvegardes/"]},
-  "modules": ["parametres", "apparence", "compte", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "notifications", "mcp", "aide", "maintenance"],
+  "modules": ["parametres", "apparence", "identite", "compte", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "notifications", "mcp", "aide", "maintenance"],
   "nouveautes": "nouveautes.json",
   "idees": "docs/IDEES.md"
 }
