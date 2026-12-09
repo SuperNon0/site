@@ -439,6 +439,9 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
         elif etat == "echec":
             _alerter("site_maj_annulee", sid, message or "La mise à jour n'a pas marché : retour à la version d'avant.")
             journaliser(o["qui"] or "panel", f"{nom} : mise à jour annulée ({message[:120]})")
+    elif action == "lire_idees" and etat == "fini" and isinstance(resultat, dict):
+        from ..idees import garder
+        garder(sid, str(resultat.get("idees") or ""))
     elif action in ("revenir", "restaurer", "redemarrer") and etat == "fini":
         journaliser(o["qui"] or "panel", f"{nom} : {LIBELLES[action].lower()} faite")
     if ACTIONS.get(action):

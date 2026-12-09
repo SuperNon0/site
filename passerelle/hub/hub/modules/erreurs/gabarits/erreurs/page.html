@@ -1,0 +1,36 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block titre %}Erreurs · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<div class="page-h">
+  <h1 class="page-t">Erreurs</h1>
+  <span class="esp"></span>
+  <button type="button" class="btn sm gh" data-err-relever>{{ ic("refresh", "s16") }}Relever</button>
+  {% if erreurs and not toutes %}<button type="button" class="btn sm" data-err-tout{% if site is not none %} data-site="{{ site }}"{% endif %}>{{ ic("checks", "s16") }}Tout marquer comme vu</button>{% endif %}
+</div>
+<p class="intro-p">Les dernières erreurs de tous tes sites et du hub, relevées toutes les minutes. Une erreur qui se répète n'apparaît qu'une fois, avec son nombre. « Copier pour Claude » donne tout ce qu'il faut pour la corriger.</p>
+<div class="chips hub-filtres" role="group" aria-label="Filtrer">
+  <a class="chip{{ ' on' if site is none and not toutes }}" href="/panel/erreurs">Pas encore vues</a>
+  <a class="chip{{ ' on' if site is none and toutes }}" href="?toutes=1">Toutes</a>
+  {% for sid, nom in sites %}<a class="chip{{ ' on' if site == sid }}" href="?site={{ sid }}{% if toutes %}&toutes=1{% endif %}">{{ nom }}</a>{% endfor %}
+</div>
+{% if erreurs %}
+<div class="faq err-liste anim" style="margin-top: 14px">
+  {% for e in erreurs %}
+  <details data-err="{{ e.id }}"{% if e.vu %} class="err-vue"{% endif %}>
+    <summary><span class="li-ic{{ ' err' if not e.vu }}">{{ ic("alert") }}</span><span class="tx">{{ e.message }}<small>{{ e.site }}{% if e.chemin %} · {{ e.chemin }}{% endif %} · {{ e.derniere|date_fr(heure=true) }}</small></span>{% if e.nombre > 1 %}<span class="err-n" title="Vue {{ e.nombre }} fois">×{{ e.nombre }}</span>{% endif %}{{ ic("chev", "s18 chev") }}</summary>
+    <div class="rep">
+      <p class="muted petit">Vue {{ e.nombre }} fois · première le {{ e.premiere|date_fr(heure=true) }} · version {{ e.version or "?" }}</p>
+      {% if e.detail %}<pre class="err-detail">{{ e.detail }}</pre>{% endif %}
+      <div class="ligne err-bts">
+        <button type="button" class="btn sm pri" data-copier="{{ e.claude }}">{{ ic("copy", "s16") }}Copier pour Claude</button>
+        {% if not e.vu %}<button type="button" class="btn sm gh" data-err-vu="{{ e.id }}">{{ ic("check", "s16") }}Marquer comme vu</button>{% endif %}
+      </div>
+    </div>
+  </details>
+  {% endfor %}
+</div>
+{% else %}
+<div class="carte" style="margin-top: 14px"><div class="vide">{{ ic("check") }}<b>Aucune erreur {{ "pas encore vue" if not toutes else "" }}</b><span>Tes sites tournent sans erreur. Les nouvelles s'afficheront ici dans la minute.</span></div></div>
+{% endif %}
+{% endblock %}

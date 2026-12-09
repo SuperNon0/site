@@ -69,6 +69,11 @@ PERMISSIONS_HUB = [
     "authentik_core.view_user",
     "authentik_core.change_user",
     "authentik_core.view_group",
+    # Accès (panel 2.7) : créer un groupe, y ajouter ou en retirer quelqu'un. Le hub refuse de toucher au
+    # groupe des admins ; Authentik refuse de son côté tout groupe « superuser ».
+    "authentik_core.add_group",
+    "authentik_core.add_user_to_group",
+    "authentik_core.remove_user_from_group",
 ]
 
 NOM_ROLE = "Hub (compte de service)"

@@ -208,7 +208,7 @@ ${imp ? "" : `<p class="statut">L'import est coupé pour ce site.</p>`}`;
       const d = await source.lire(quoi);
       if (quoi === "nouveautes") {
         const l = d.nouveautes || [];
-        el.innerHTML = l.length ? `<div class="cm-nouv">${l.slice(0, 20).map((n) => `<div class="cm-n"><div class="lbl-mono">${esc(n.version || "")}${n.date ? ` · ${esc(n.date)}` : ""}</div><b>${esc(n.titre || "")}</b>${(n.points || []).length ? `<ul>${n.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}</div>`).join("")}</div>`
+        el.innerHTML = l.length ? `<div class="cm-nouv">${l.slice(0, 20).map((n) => `<div class="cm-n"><div class="lbl-mono">${esc(n.version || "")}${n.date ? ` · ${esc(n.date)}` : ""}</div><b>${esc(n.titre || "")}</b>${n.resume ? `<p class="muted">${esc(n.resume)}</p>` : ""}${[...(n.points || []), ...(n.ajouts || [])].length ? `<ul>${[...(n.points || []), ...(n.ajouts || [])].map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}${(n.corrections || []).length ? `<p class="muted petit">Corrigé : ${n.corrections.map(esc).join(" · ")}</p>` : ""}</div>`).join("")}</div>`
           : `<div class="vide">${ic("sparkle")}<b>Rien de noté pour l'instant</b></div>`;
       } else {
         const l = d.erreurs || [];
