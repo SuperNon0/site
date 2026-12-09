@@ -23,13 +23,12 @@ from ...outils import cfg, json_err, qui
 from ...sites import CHEMINS_PUBLICS_DEFAUT, ICONES, RE_SOUS_DOMAINE, normaliser_cible
 from .. import Contrat, Nav, blueprint
 from ..agents import RE_BRANCHE, RE_DOSSIER, RE_INSTANCE, branche_suivie, brancher, commande_installation
-from ..panel import MODULES_SITE
+from ..panel import A_LA_CARTE, BASE, MODULES_SITE
 
 bp = blueprint("nouveau", __name__)
 
-# Toujours là : sans eux, le panel ne peut ni voir, ni identifier, ni mettre à jour le site.
-OBLIGATOIRES = ("parametres", "identite", "statut", "maj", "version", "journal")
-PAR_DEFAUT = [m for m in MODULES_SITE if m != "notifications"]
+# La base (BASE) est toujours là, sur chaque site ; on ne choisit que les modules à la carte.
+PAR_DEFAUT = list(A_LA_CARTE)
 LANGAGES = {
     "python": {"titre": "Python (Flask)", "installer": [".venv/bin/pip install --quiet -r requirements.txt"],
                "fichiers": ["passerelle_kit.py", "passerelle_auth.py", "LISEZMOI.md", "cas.json"],
@@ -90,7 +89,7 @@ def lire(d: dict) -> tuple[dict, dict]:
             break
         sauvegarde.append(ligne)
     voulus = d.get("modules") if isinstance(d.get("modules"), list) else PAR_DEFAUT
-    modules = [m for m in MODULES_SITE if m in voulus or m in OBLIGATOIRES]
+    modules = [m for m in MODULES_SITE if m in BASE or (m in A_LA_CARTE and m in voulus)]
     mode = "seul" if d.get("mode") == "seul" else "plusieurs"
     cible = normaliser_cible(str(d.get("cible") or ""))
     port = int(cible.rsplit(":", 1)[1]) if cible else 8000
@@ -268,7 +267,8 @@ le site depuis ce dépôt avec `{fichier_json}`, puis le panel le vérifie (Pane
 def page():
     c = cfg()
     return render_template("nouveau/page.html", page="nouveau", domaine=c.DOMAINE, icones=ICONES,
-                           modules=MODULES_SITE, obligatoires=OBLIGATOIRES, par_defaut=PAR_DEFAUT,
+                           modules={m: MODULES_SITE[m] for m in A_LA_CARTE}, base=[MODULES_SITE[m][0] for m in BASE],
+                           par_defaut=PAR_DEFAUT,
                            langages=LANGAGES, branche=branche_suivie())
 
 

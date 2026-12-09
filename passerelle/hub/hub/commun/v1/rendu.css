@@ -24,3 +24,5 @@
 .cm-attente h1 { font-family: var(--f-title); font-size: calc(28px * var(--t-scale)); line-height: 1.1; }
 .cm-attente p { color: var(--soft); }
 .cm-ici { font-size: calc(13px * var(--tt)); font-weight: 600; color: var(--accent); }
+.cm-etapes { margin: 12px 0 4px; padding-left: 22px; display: grid; gap: 6px; font-size: calc(14px * var(--tt, 1)); color: var(--soft); }
+.cm-etapes li::marker { color: var(--accent); font-family: var(--f-mono); }

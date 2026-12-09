@@ -61,10 +61,11 @@ def test_creer_puis_supprimer(app, client, adm, ak):
     assert pj["service"] == {"type": "systemd", "nom": "essai-2"} and pj["utilisateur"] == "essai-2"
     assert pj["sante"] == "http://127.0.0.1:8102/sante"
     assert pj["sauvegarde"]["chemins"] == ["donnees/", "medias/"]
-    # Les modules indispensables sont toujours là, les choisis aussi, les autres non.
-    for m in ("parametres", "identite", "statut", "maj", "version", "journal", "apparence", "mcp"):
+    # La base est toujours là (même non cochée), plus les modules à la carte choisis.
+    for m in ("parametres", "apparence", "identite", "ecran_accueil", "donnees", "statut", "maj", "version",
+              "journal", "aide", "maintenance", "mcp"):
         assert m in pj["modules"]
-    assert "donnees" not in pj["modules"] and "notifications" not in pj["modules"]
+    assert "notifications" not in pj["modules"]
 
     p = d["prompt"]
     assert "SuperNon0/Essai2" in p and "https://essai-2.super-nono.cc" in p
@@ -120,3 +121,5 @@ def test_python_existant(client, adm, ak):
     assert "--instance essai-b" in d["commande"] and "--dossier /opt/autre" in d["commande"]
     assert "déjà écrit" in d["prompt"] and "/kit/python/passerelle_auth.py" in d["prompt"]
     assert ".venv/bin/pip" in d["passerelle_json"]
+    pj = json.loads(d["passerelle_json"])
+    assert "mcp" not in pj["modules"] and "donnees" in pj["modules"]      # rien de coché : la base seule

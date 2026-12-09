@@ -133,10 +133,11 @@ def test_module_coupe_par_le_hub(essai):
     c = app.app.test_client()
     assert c.get("/api/commun/contrat", headers=HUB).get_json()["modules"]["donnees"]["actif"] is True
     assert c.get("/api/commun/donnees/export", headers=personne()).status_code == 200
-    ecrire_site_json(etat, modules={"donnees": {"actif": False, "options": {}}})
+    # Mes données fait partie de la base : le hub ne peut pas le couper ; Claude (MCP) oui.
+    ecrire_site_json(etat, modules={"donnees": {"actif": False, "options": {}}, "mcp": {"actif": False}})
     k = c.get("/api/commun/contrat", headers=HUB).get_json()
-    assert k["modules"]["donnees"]["actif"] is False
-    assert c.get("/api/commun/donnees/export", headers=personne()).status_code == 404
+    assert k["modules"]["donnees"]["actif"] is True and k["modules"]["mcp"]["actif"] is False
+    assert c.get("/api/commun/donnees/export", headers=personne()).status_code == 200
     # Une option seulement : Mes données sans import
     ecrire_site_json(etat, modules={"donnees": {"actif": True, "options": {"import": False}}})
     r = c.post("/api/commun/donnees/import", json={"donnees": {}, "confirmer": False}, headers={**personne(), **X})
@@ -205,9 +206,9 @@ def test_maintenance(essai):
     assert c.get("/", headers=personne()).status_code == 200                       # l'admin passe
     assert c.get("/api/commun/contrat", headers=HUB).get_json()["maintenance"]["actif"] is True
     assert c.get("/statut").get_json()["maintenance"] is True
-    # Module Maintenance coupé : pas de page d'attente
+    # Maintenance fait partie de la base : le hub ne peut pas la couper
     ecrire_site_json(etat, maintenance={"actif": True, "message": "", "fin": None}, modules={"maintenance": {"actif": False}})
-    assert c.get("/", headers=personne("ami@exemple.fr", admin=False)).status_code == 200
+    assert c.get("/", headers=personne("ami@exemple.fr", admin=False)).status_code == 503
 
 
 def test_relais_vers_la_passerelle(essai, monkeypatch):

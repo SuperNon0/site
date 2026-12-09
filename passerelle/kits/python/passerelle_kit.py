@@ -59,6 +59,8 @@ TYPES = ("texte", "nombre", "interrupteur", "liste")
 # Modules communs qu'un site peut avoir (mêmes noms que le catalogue du hub, modules/panel).
 MODULES_COMMUNS = ("parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
                    "journal", "statut", "aide", "maintenance", "mcp")
+# Les seuls modules que le hub peut couper (onglet Modules) ; les autres sont la base, toujours là.
+MODULES_A_LA_CARTE = ("mcp",)
 VERSIONS_MCP = ("2025-06-18", "2025-03-26", "2024-11-05")
 # Adresses du guichet OAuth du MCP ouvertes sans connexion (docs/mcp-oauth.md). /api/mcp/oauth/autoriser
 # reste derrière Authentik : c'est là que la personne dit « Autoriser ».
@@ -220,7 +222,8 @@ class Kit:
         options = dict(self.modules[m])
         actif = True
         if isinstance(venu, dict):
-            actif = bool(venu.get("actif", True))
+            if m in MODULES_A_LA_CARTE:
+                actif = bool(venu.get("actif", True))
             if isinstance(venu.get("options"), dict):
                 options.update(venu["options"])
         return {"actif": actif, "options": options}

@@ -46,21 +46,28 @@
 
 <section class="pn-panneau" data-panneau="modules" role="tabpanel" hidden>
   {% if modules %}
-  <p class="intro-p">Ce que le site sait faire (son passerelle.json). Couper un module le retire du site, sans toucher à son code.</p>
+  <p class="intro-p">Les modules à la carte de ce site. Couper un module le retire du site, sans toucher à son code.</p>
   {% if "identite" in modules %}{% set mode = modules.identite.options.get("mode", "plusieurs") %}
   <div class="carte pn-pad pn-identite">
-    <div class="lbl-mono">Qui utilise ce site</div>
+    <div class="lbl-mono">Comptes : qui utilise ce site</div>
     <div class="seg" data-pn-identite role="group" aria-label="Qui utilise ce site">
       <button type="button" data-v="seul" class="{{ 'on' if mode == 'seul' }}">Moi seul</button><button type="button" data-v="plusieurs" class="{{ 'on' if mode != 'seul' }}">Plusieurs personnes</button>
     </div>
     <p class="muted petit">« Moi seul » : le site est derrière la connexion mais ne lit pas qui est connecté, et n'a pas de Mon compte. « Plusieurs personnes » : chacun a ses propres données, les droits viennent des groupes. Qui peut entrer se règle dans Accès.</p>
   </div>
   {% endif %}
+  {% set choix = modules.keys()|select("in", a_la_carte)|list %}
+  {% if choix %}
   <div class="carte pn-pad">
-    {% for m, reg in modules.items() %}{% set c = catalogue.get(m, (m, "", "layers")) %}
-    <label class="reg-l"><span class="li-ic acc">{{ ic(c[2]) }}</span><span class="tx"><b>{{ c[0] }}</b><span>{{ c[1] }}</span></span><input type="checkbox" class="sw" data-pn-module="{{ m }}"{{ ' checked' if reg.actif }}></label>
+    {% for m in choix %}{% set c = catalogue.get(m, (m, "", "layers")) %}
+    <label class="reg-l"><span class="li-ic acc">{{ ic(c[2]) }}</span><span class="tx"><b>{{ c[0] }}</b><span>{{ c[1] }}</span></span><input type="checkbox" class="sw" data-pn-module="{{ m }}"{{ ' checked' if modules[m].actif }}></label>
     {% endfor %}
   </div>
+  {% endif %}
+  {% set base = modules.keys()|reject("in", a_la_carte)|list %}
+  {% if base %}
+  <p class="muted petit">Toujours là (la base de tous les sites) : {% for m in base %}{{ catalogue.get(m, (m,))[0] }}{{ ", " if not loop.last }}{% endfor %}.</p>
+  {% endif %}
   {% else %}
   <div class="carte"><div class="vide">{{ ic("layers") }}<b>Aucun module annoncé</b><span>Le site les liste dans son passerelle.json (« modules ») ; l'agent les envoie au hub.</span></div></div>
   {% endif %}

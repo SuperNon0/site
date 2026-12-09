@@ -36,7 +36,8 @@ def test_carte_avec_agent(client, adm, site):  # noqa: F811
     html = client.get("/api/panel/cartes", headers=adm).get_json()["html"]
     assert "2.4" in html and "42 %" in html and 'data-pn-action="mettre_a_jour"' in html
     fiche = client.get(f"/panel/sites/{site}", headers=adm).get_data(as_text=True)
-    assert 'data-pn-module="identite"' in fiche and "Régénérer" in fiche
+    assert 'data-pn-identite' in fiche and 'data-pn-module="identite"' not in fiche and "Régénérer" in fiche
+    assert "Toujours là" in fiche
 
 
 def test_tout_mettre_a_jour_saute_la_maintenance(app, client, adm, site):  # noqa: F811
@@ -73,10 +74,12 @@ def test_fin_automatique_de_maintenance(app, client, adm, site):  # noqa: F811
 def test_modules_du_site(client, adm, site):  # noqa: F811
     jeton = brancher(client, adm, site)
     bat(client, jeton, etat={"modules": ["donnees", "mcp"]})
-    assert client.put(f"/api/panel/sites/{site}/modules/donnees", json={"actif": False}, headers={**adm, **X}).status_code == 200
+    # La base ne se coupe pas ; Claude (MCP) oui.
+    assert client.put(f"/api/panel/sites/{site}/modules/donnees", json={"actif": False}, headers={**adm, **X}).status_code == 422
+    assert client.put(f"/api/panel/sites/{site}/modules/mcp", json={"actif": False}, headers={**adm, **X}).status_code == 200
     assert client.put(f"/api/panel/sites/{site}/modules/inconnu", json={"actif": True}, headers={**adm, **X}).status_code == 404
     c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()
-    assert c["modules"] == {"donnees": {"actif": False, "options": {}}, "mcp": {"actif": True, "options": {}}}
+    assert c["modules"] == {"donnees": {"actif": True, "options": {}}, "mcp": {"actif": False, "options": {}}}
 
 
 def test_reglages_du_panel(client, adm, site):  # noqa: F811

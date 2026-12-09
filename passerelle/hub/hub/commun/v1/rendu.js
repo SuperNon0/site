@@ -168,6 +168,21 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
 ${imp ? "" : `<p class="statut">L'import est coupé pour ce site.</p>`}`;
   }
 
+  /* Claude (MCP) : le lien du connecteur de ce site, comme la section Claude du hub. */
+  function claude(k, source, fiche) {
+    const base = fiche ? (source.lienSite || "") : location.origin;
+    const lien = `${base}/api/mcp`, nom = esc((k.site && k.site.nom) || "ce site");
+    return `<p class="intro">Branche Claude sur ${nom} : il peut lire l'état du site et utiliser ses outils, toujours après ton accord pour ce qui change quelque chose.</p>
+<div class="reg-l"><div class="tx"><b>Lien à coller dans Claude</b><span class="mono">${esc(lien)}</span></div><button type="button" class="btn sm" data-cm-copier="${esc(lien)}">${ic("copy", "s16")}Copier</button></div>
+<ol class="cm-etapes">
+  <li>Dans Claude : Paramètres → Connecteurs → Ajouter un connecteur personnalisé.</li>
+  <li>Colle le lien, puis « Se connecter ».</li>
+  <li>${nom} demande « Autoriser Claude ? » : réponds Autoriser. C'est tout.</li>
+</ol>
+${fiche ? "" : `<div class="cm-actions"><button type="button" class="btn sm dn" data-cm-mcp-deconnecter>${ic("logout", "s16")}Déconnecter Claude</button></div>
+<p class="statut">Déconnecter Claude coupe le connecteur de ce site ; il faudra refaire « Se connecter » dans Claude.</p>`}`;
+  }
+
   /* La liste des sections, rangées comme la page Paramètres du hub (groupes de la charte). */
   function sectionsDe(k, source, fiche) {
     const moi = k.moi || {}, admin = fiche || !!moi.admin, out = [];
@@ -185,6 +200,7 @@ ${imp ? "" : `<p class="statut">L'import est coupé pour ce site.</p>`}`;
     });
     if (admin) {
       if (actif(k, "donnees")) out.push({ id: "donnees", titre: "Mes données", icone: "layers", groupe: "administration", sous: "Exporter, importer", html: donnees(k, source) });
+      if (actif(k, "mcp")) out.push({ id: "claude", titre: "Claude (MCP)", icone: "chat", groupe: "administration", sous: "Brancher Claude sur ce site", html: claude(k, source, fiche) });
       if (actif(k, "journal")) out.push({ id: "erreurs", titre: "Journal et erreurs", icone: "clock", groupe: "administration", sous: "Les dernières erreurs", charger: "erreurs" });
       if (actif(k, "maj")) out.push({ id: "maj", titre: "Mise à jour", icone: "download", groupe: "administration", sous: "Depuis le panel",
         html: `<p class="intro">Les mises à jour de ${esc(nom)} se font depuis le panel de la Passerelle : nouveautés, mise à jour, retour en arrière, sauvegardes.</p><div class="cm-actions"><a class="btn sm" href="${esc((k.site && k.site.hub) || "")}/panel">${ic("layers", "s16")}Ouvrir le panel</a></div>` });
@@ -288,6 +304,13 @@ ${imp ? "" : `<p class="statut">L'import est coupé pour ce site.</p>`}`;
     });
     const imp = reg.querySelector("[data-cm-importer]");
     if (imp) imp.addEventListener("click", () => importer(source));
+    E().$$("[data-cm-copier]", reg).forEach((b) => b.addEventListener("click", () => E().copier(b.dataset.cmCopier, b)));
+    const deco = reg.querySelector("[data-cm-mcp-deconnecter]");
+    if (deco) deco.addEventListener("click", async () => {
+      const ok = await E().confirmer("Déconnecter Claude de ce site ?", { titre: "Claude (MCP)", ok: "Déconnecter", danger: true });
+      if (!ok) return;
+      try { await C.api("POST", "/api/mcp/oauth/deconnecter", {}); E().toast("Claude est déconnecté."); } catch (e) { E().toastErr(e); }
+    });
     C.contrat = C.contrat || k;
     return k;
   };

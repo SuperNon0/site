@@ -43,11 +43,15 @@ MODULES_SITE = {
     "version": ("Version et nouveautés", "Ce qui a changé", "sparkle"),
     "journal": ("Journal et erreurs", "Ce qui s'est passé", "clock"),
     "statut": ("Statut", "Surveillance par le hub", "signal"),
-    "notifications": ("Notifications", "Par BotPanel", "bell"),
     "mcp": ("Claude (MCP)", "Connecteur Claude", "sparkle"),
     "aide": ("Aide « ? »", "Bulles d'aide", "help"),
     "maintenance": ("Maintenance", "Bandeau pour tous", "wrench"),
 }
+# Les seuls modules qu'on allume ou coupe site par site (onglet Modules). Tous les autres sont la base :
+# toujours là, sur chaque site, sans interrupteur (Noë, 9/12/2026). « Plusieurs comptes » est l'option
+# du module Identité (Moi seul / Plusieurs personnes), montrée à part.
+A_LA_CARTE = ("mcp",)
+BASE = tuple(m for m in MODULES_SITE if m not in A_LA_CARTE)
 ONGLETS = [("resume", "Résumé"), ("parametres", "Paramètres"), ("modules", "Modules"), ("sauvegardes", "Sauvegardes"),
            ("journal", "Journal"), ("acces", "Accès"), ("verification", "Vérification"), ("proxmox", "Proxmox"),
            ("cle", "Clé")]
@@ -109,7 +113,7 @@ def modules_site(site_id: int) -> dict:
     a = agent(site_id)
     sait = (_json(a["etat"], {}).get("modules") if a else None) or []
     reglages = {r["module"]: r for r in get_db().execute("SELECT * FROM site_modules WHERE site_id = ?", (site_id,))}
-    return {m: {"actif": bool(reglages[m]["actif"]) if m in reglages else True,
+    return {m: {"actif": bool(reglages[m]["actif"]) if m in reglages and m in A_LA_CARTE else True,
                 "options": _json(reglages[m]["options"], {}) if m in reglages else {}}
             for m in sait if isinstance(m, str) and re.fullmatch(r"[a-z_]{1,30}", m)}
 
@@ -171,7 +175,7 @@ def fiche(site_id):
         res = json.loads(g_["resultats"])
         verif = {"le": g_["le"], "res": res, **bilan(res)}
     return render_template("panel/fiche.html", s=r, dispo=dispo, graphe=svg(dispo["barres"]), site=ligne,
-                           modules=modules, catalogue=MODULES_SITE, ordres=ordres, libelles=LIBELLES,
+                           modules=modules, catalogue=MODULES_SITE, a_la_carte=A_LA_CARTE, ordres=ordres, libelles=LIBELLES,
                            rubriques=ONGLETS, proxmox=proxmox, verif=verif, page="panel")
 
 
@@ -224,6 +228,10 @@ def api_module(site_id, module):
     if site_info(site_id) is None or module not in modules_site(site_id):
         return json_err("Ce site n'a pas ce module.", 404)
     d = request.get_json(silent=True) or {}
+    if module not in A_LA_CARTE:
+        if module != "identite" or not isinstance(d.get("options"), dict):
+            return json_err("Ce module fait partie de la base : il est toujours là.", 422)
+        d["actif"] = True     # Identité : seul son choix « Moi seul / Plusieurs personnes » change
     avant = get_db().execute("SELECT options FROM site_modules WHERE site_id = ? AND module = ?",
                              (site_id, module)).fetchone()
     # Sans « options » : on garde celles d'avant (allumer ou couper ne perd pas « Qui utilise ce site »).

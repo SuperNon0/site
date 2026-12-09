@@ -36,6 +36,8 @@ export const VERSIONS_COMMUNES = ["v1"];
 const TYPES = ["texte", "nombre", "interrupteur", "liste"];
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
   "journal", "statut", "aide", "maintenance", "mcp"];
+/** Les seuls modules que le hub peut couper (onglet Modules) ; les autres sont la base, toujours là. */
+export const MODULES_A_LA_CARTE = ["mcp"];
 const VERSIONS_MCP = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const PUBLICS_MCP = ["/api/mcp", "/api/mcp/oauth/inscription", "/api/mcp/oauth/jeton",
   "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource"];
@@ -186,7 +188,7 @@ export class Kit {
     const options = { ...this.modules[m] };
     let actif = true;
     if (venu && typeof venu === "object") {
-      actif = venu.actif === undefined ? true : !!venu.actif;
+      if (MODULES_A_LA_CARTE.includes(m)) actif = venu.actif === undefined ? true : !!venu.actif;
       if (venu.options && typeof venu.options === "object") Object.assign(options, venu.options);
     }
     return { actif, options };

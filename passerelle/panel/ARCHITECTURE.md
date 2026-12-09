@@ -149,7 +149,7 @@ sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_ma
   "installer": ["pip install -r requirements.txt"],
   "sante": "http://127.0.0.1:8000/sante",
   "sauvegarde": {"avant": ["python -m passerelle_kit copie-propre data/.copie-propre"], "chemins": ["data/"], "exclure": ["data/sauvegardes/"]},
-  "modules": ["parametres", "apparence", "identite", "compte", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "notifications", "mcp", "aide", "maintenance"],
+  "modules": ["parametres", "apparence", "identite", "compte", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "mcp", "aide", "maintenance"],
   "nouveautes": "nouveautes.json",
   "idees": "docs/IDEES.md"
 }
@@ -158,8 +158,13 @@ sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_ma
 `service.type` : `systemd` (nom du service), `docker-compose` (`dossier`, et `services` à redémarrer, vide = tous ;
 « redémarrer » = `up -d` puis `restart`) ou `aucun`. `sante` peut contenir `{hub}` (l'adresse du hub). La passerelle
 elle-même a son `passerelle.json` à la racine du dépôt (installer = `passerelle/maj/apres-git.sh`).
-`modules` = ce que le site **sait** faire ;
-le hub choisit lesquels sont **allumés** (onglet Modules de la fiche).
+`modules` = ce que le site **sait** faire. Deux sortes (Noë, 9/12/2026) :
+- **la base**, toujours là sur chaque site, sans interrupteur : Paramètres, Apparence, Identité, Mon compte,
+  Écran d'accueil, Mes données, Mise à jour, Version et nouveautés, Journal et erreurs, Statut, Aide « ? »,
+  Maintenance. Le hub refuse de les couper (422) et les envoie toujours `actif: true` ; les kits ignorent un
+  `actif: false` venu pour eux ;
+- **à la carte**, allumés ou coupés site par site dans l'onglet Modules : aujourd'hui Claude (MCP), plus
+  « Comptes » (l'option Moi seul / Plusieurs personnes du module Identité). Les prochains se décident avec Noë.
 
 ## 6. `site.json` (écrit par l'agent, lu par le kit)
 

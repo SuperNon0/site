@@ -84,14 +84,14 @@
 
   <section class="carte hub-bloc">
     <div class="lbl-mono">3 · Les modules</div>
-    <p class="hub-aide" style="margin-top: 0">Ce que le site saura faire. Les grisés sont indispensables au panel. Tu pourras en couper ou en rallumer ensuite dans la fiche du site (onglet Modules).</p>
+    <p class="hub-aide" style="margin-top: 0">Toujours là, sur tous les sites : {{ base|join(", ") }}. Ici, seulement les modules à la carte ; tu pourras les couper ou les rallumer ensuite dans la fiche du site (onglet Modules).</p>
     <div class="ns-modules">
       {% for cle, m in modules.items() %}
-      <label class="reg-l"><span class="li-ic">{{ ic(m[2]) }}</span><span class="tx"><b>{{ m[0] }}</b><span>{{ m[1] }}</span></span><input type="checkbox" class="sw" name="module" value="{{ cle }}" {{ 'checked' if cle in par_defaut or cle in obligatoires }} {{ 'disabled' if cle in obligatoires }}></label>
+      <label class="reg-l"><span class="li-ic">{{ ic(m[2]) }}</span><span class="tx"><b>{{ m[0] }}</b><span>{{ m[1] }}</span></span><input type="checkbox" class="sw" name="module" value="{{ cle }}" {{ 'checked' if cle in par_defaut }}></label>
       {% endfor %}
     </div>
     <div class="hub-champ" style="margin-top: 12px">
-      <span class="lbl">Qui utilise ce site</span>
+      <span class="lbl">Comptes : qui utilise ce site</span>
       <div class="seg" role="radiogroup" aria-label="Qui utilise ce site" data-choix="mode">
         <button type="button" role="radio" data-v="plusieurs" class="on">Plusieurs personnes</button>
         <button type="button" role="radio" data-v="seul">Moi seul</button>

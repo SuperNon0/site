@@ -47,6 +47,7 @@
     {"nom": "Moi seul : personne n'est lu", "site_json": {"modules": {"identite": {"actif": true, "options": {"mode": "seul"}}}}, "requete": {"chemin": "/api/commun/contrat", "qui": "admin"}, "attendu": {"statut": 200, "json": {"identite.mode": "seul", "moi.seul": true, "moi.email": ""}}},
     {"nom": "maintenance : un membre attend", "site_json": {"maintenance": {"actif": true, "message": "On revient", "fin": null}}, "requete": {"chemin": "/", "qui": "membre"}, "attendu": {"statut": 503, "contient": "On revient"}},
     {"nom": "maintenance : un admin entre", "site_json": {"maintenance": {"actif": true, "message": "On revient", "fin": null}}, "requete": {"chemin": "/", "qui": "admin"}, "attendu": {"statut": 200}},
+    {"nom": "la base ne se coupe pas", "site_json": {"modules": {"apparence": {"actif": false}, "journal": {"actif": false}, "mcp": {"actif": false}}}, "requete": {"chemin": "/api/commun/contrat", "qui": "admin"}, "attendu": {"statut": 200, "json": {"modules.apparence.actif": true, "modules.journal.actif": true, "modules.mcp.actif": false}}},
     {"nom": "MCP coupé par le hub", "site_json": {"modules": {"mcp": {"actif": false}}}, "requete": {"methode": "POST", "chemin": "/api/mcp", "qui": "aucun", "corps": {}}, "attendu": {"statut": 404}},
     {"nom": "agent révoqué : plus personne n'entre", "site_json": {"cles": []}, "requete": {"chemin": "/", "qui": "admin"}, "attendu": {"statut": 401}}
   ]
