@@ -44,6 +44,14 @@ def reglages_du_hub():
         current_app.logger.exception("Réglages du hub illisibles")
 
 
+@bp.post("/api/reglages/authentik")
+@admin
+def api_reappliquer_authentik():
+    """Toute la configuration d'Authentik, sans passer par une mise à jour (page de connexion, clé d'accès…)."""
+    R.reconfigurer_authentik(current_app._get_current_object(), qui(), tout=True)
+    return jsonify({"ok": True, "message": "Authentik se reconfigure (une minute environ). Le résultat sera dans le Journal."})
+
+
 @bp.post("/api/reglages")
 @admin
 def api_reglages():

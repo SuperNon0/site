@@ -34,3 +34,12 @@
 
   Hub.pret(() => { formulaireReglages(); });
 })();
+
+/* Paramètres → Avancé : « Réappliquer » toute la configuration d'Authentik (sans mise à jour). */
+Hub.pret(() => {
+  const b = Hub.$("[data-ak-reappliquer]");
+  if (!b) return;
+  b.addEventListener("click", () => Encre.occupe(b, async () => {
+    try { Encre.toast((await Hub.api("POST", "/api/reglages/authentik")).message); } catch (e) { Encre.toastErr(e); }
+  }));
+});

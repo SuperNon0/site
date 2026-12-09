@@ -136,8 +136,10 @@ def etat(cfg) -> list[dict]:
              "rempli": bool(getattr(cfg, k, ""))} for k, lib, sec, aide in CHAMPS]
 
 
-def reconfigurer_authentik(app, qui: str) -> None:
-    """Renvoie nom, Google et e-mails à Authentik, en arrière-plan (quelques secondes)."""
+def reconfigurer_authentik(app, qui: str, tout: bool = False) -> None:
+    """Renvoie nom, Google et e-mails à Authentik, en arrière-plan (quelques secondes).
+    tout=True : toute la configuration (page de connexion, clé d'accès, sites…), comme hub.configurer,
+    sauf le compte administrateur (déjà là). Les « ! » (ce qui n'a pas marché) vont dans le journal."""
     def travail():
         from .authentik import Authentik, AuthentikErreur
         from .configurer import Configurateur
@@ -150,9 +152,21 @@ def reconfigurer_authentik(app, qui: str) -> None:
                 return
             try:
                 ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60, patience=60)
-                with contextlib.redirect_stdout(io.StringIO()):
-                    Configurateur(ak, cfg).connexion_et_emails()
-                journaliser(qui, "Réglages appliqués à Authentik (nom, Google, e-mails)")
+                sortie = io.StringIO()
+                with contextlib.redirect_stdout(sortie):
+                    c = Configurateur(ak, cfg)
+                    c.connexion_et_emails()
+                    if tout:
+                        c.compte_service()
+                        c.entete_secret()
+                        c.application_hub()
+                        c.chemins_sites()
+                soucis = [ligne.strip(" !") for ligne in sortie.getvalue().splitlines() if ligne.lstrip().startswith("!")]
+                if tout:
+                    journaliser(qui, "Authentik reconfiguré en entier" + (f" ; à revoir : {' / '.join(soucis)}" if soucis else ""))
+                else:
+                    journaliser(qui, "Réglages appliqués à Authentik (nom, Google, e-mails)"
+                                + (f" ; à revoir : {' / '.join(soucis)}" if soucis else ""))
             except (AuthentikErreur, Exception) as exc:  # noqa: BLE001 — on note, sans casser le hub
                 log.warning("Réglages pas appliqués à Authentik : %s", exc)
                 journaliser(qui, f"Réglages PAS appliqués à Authentik : {exc}")

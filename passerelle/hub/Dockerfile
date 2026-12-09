@@ -4,7 +4,10 @@
 FROM golang:1.24.7-alpine AS construction-agent
 WORKDIR /src
 COPY --from=agent . .
-RUN mkdir -p /out && for arch in amd64 arm64; do \
+# Le cache de Go est gardé d'une construction à l'autre (BuildKit) : quand l'agent change, seule la
+# partie changée se recompile (mêmes octets : -trimpath et -buildid= rendent la sortie indépendante du cache).
+RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
+    mkdir -p /out && for arch in amd64 arm64; do \
       CGO_ENABLED=0 GOOS=linux GOARCH=$arch GOFLAGS= GOTOOLCHAIN=local go build -trimpath -buildvcs=false \
         -ldflags "-s -w -buildid=" -o /out/passerelle-agent-linux-$arch . ; \
     done && cp VERSION SHA256SUMS /out/ && \

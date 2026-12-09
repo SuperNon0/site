@@ -6,7 +6,7 @@
 # Pour aller vite, les deux étapes lentes ne se font que si c'est utile :
 #   - les images (docker compose pull) : seulement si compose.yml a changé depuis la dernière fois ;
 #   - la configuration d'Authentik : seulement si un fichier qu'elle lit a changé (ou le .env).
-# TOUT=1 (mettre-a-jour.sh le met) refait tout, comme avant.
+# TOUT=1 (`./mettre-a-jour.sh --tout`) refait tout, comme avant.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."   # dossier passerelle/
 

@@ -55,3 +55,13 @@ def test_ancien_service_sans_pouls(tmp_path):
     debut = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
     (d / "etat.json").write_text(json.dumps({"etat": "en_cours", "debut": debut}))
     assert M.etat(cfg)["maj"]["etat"] == "en_cours"   # pas de « vivant » : règle des 50 minutes
+
+
+def test_reappliquer_authentik(client, adm, membre, monkeypatch):
+    """Paramètres → Avancé → « Réappliquer » : toute la configuration d'Authentik, réservé aux admins."""
+    from hub import reglages_hub as R
+    appels = []
+    monkeypatch.setattr(R, "reconfigurer_authentik", lambda app, qui, tout=False: appels.append((qui, tout)))
+    assert client.post("/api/reglages/authentik", headers={**membre, "X-Hub": "1"}).status_code == 403
+    r = client.post("/api/reglages/authentik", headers={**adm, "X-Hub": "1"})
+    assert r.status_code == 200 and r.get_json()["ok"] and appels and appels[0][1] is True

@@ -75,7 +75,7 @@ Ensuite, pour mettre à jour : dans le hub, **Paramètres → Mise à jour** (no
 | `.env.example` | tous les réglages, commentés |
 | `proxmox.sh` | à lancer sur le node Proxmox : crée le LXC puis lance `installer.sh` dedans |
 | `installer.sh` | pose les questions (domaine, jeton du tunnel, Google, Brevo, BotPanel), écrit `.env`, installe Docker, démarre et configure Authentik ; `--reglages` pour changer une réponse |
-| `mettre-a-jour.sh` | sauvegarde la base, met à jour, reconfigure |
+| `mettre-a-jour.sh` | sauvegarde la base, met à jour seulement ce qui a changé (`--tout` : refait tout, images et Authentik) |
 | `maj/` | le service systemd qui lance la mise à jour demandée depuis le hub (`agent.sh`, `installer-service.sh`) |
 | `hub/` | l'application Flask du hub |
 | `hub/hub/configurer.py` | configuration d'Authentik par son API (relançable sans risque) |
