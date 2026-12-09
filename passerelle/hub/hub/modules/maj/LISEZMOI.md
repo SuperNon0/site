@@ -8,3 +8,11 @@ Le hub ne fait que déposer une demande dans le dossier partagé (`service.py`) 
 - `GET /api/maj`, `POST /api/maj/verifier`, `POST /api/maj/lancer` (admins).
 - `/statut` signale une mise à jour ratée. Commun : oui (même section dans chaque site).
 - À venir (étape 2) : mises à jour des sites par leur agent, « branche suivie ».
+
+## Un seul chemin (9/12/2026, demande de Noë)
+
+La Passerelle se met à jour **ici seulement** (Paramètres → Mise à jour). Quand l'agent du panel est
+branché sur la Passerelle (site 0), ce module passe par lui (ordres `chercher_maj`, `mettre_a_jour`,
+`revenir`, comme pour les sites : sauvegarde d'abord, retour tout seul si le hub ne revient pas).
+Le panel montre la carte de la Passerelle, mais son bouton « Mettre à jour » renvoie ici. Sans agent,
+l'ancien service systemd (`service.py`, `maj/agent.sh`) prend le relais.

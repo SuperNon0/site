@@ -65,3 +65,25 @@ def test_reappliquer_authentik(client, adm, membre, monkeypatch):
     assert client.post("/api/reglages/authentik", headers={**membre, "X-Hub": "1"}).status_code == 403
     r = client.post("/api/reglages/authentik", headers={**adm, "X-Hub": "1"})
     assert r.status_code == 200 and r.get_json()["ok"] and appels and appels[0][1] is True
+
+
+def test_passerelle_par_son_agent(app, client, adm):
+    """Avec l'agent branché sur la Passerelle (site 0), Paramètres → Mise à jour passe par lui : un seul chemin."""
+    from hub.db import get_db
+    from hub.modules import agents
+    with app.app_context():
+        agents.brancher(0, "/opt/site")
+        get_db().execute("UPDATE agents SET connecte = 1, etat = ?, maj_dispo = ?, maj_cherchee_le = datetime('now') "
+                         "WHERE site_id = 0", (json.dumps({"version": "1.2", "commit": "abcdef123", "precedente": True}),
+                                               json.dumps({"nombre": 2, "commits": ["Un", "Deux"]})))
+        get_db().commit()
+    h = {**adm, "X-Hub": "1"}
+    e = client.get("/api/maj", headers=h).get_json()
+    assert e["mode"] == "agent" and e["dispo"]["nombre"] == 2 and e["version"]["id"] == "1.2" and e["precedente"]
+    assert client.post("/api/maj/lancer", headers=h).get_json()["ok"]
+    assert client.get("/api/maj", headers=h).get_json()["maj"]["etat"] == "en_attente"
+    assert client.post("/api/maj/lancer", headers=h).status_code == 409          # pas deux à la fois
+    assert client.post("/api/maj/verifier", headers=h).get_json()["ok"]
+    with app.app_context():
+        actions = [r["action"] for r in get_db().execute("SELECT action FROM ordres WHERE site_id = 0")]
+    assert actions == ["mettre_a_jour", "chercher_maj"]

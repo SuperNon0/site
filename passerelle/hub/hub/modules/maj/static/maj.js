@@ -22,7 +22,8 @@
       if (versionAvant === null) versionAvant = v.id || "";
       let texte = "", badge = "", classe = "";
       const etat = m.etat || "";
-      if (!e.service) { texte = "Service pas installé"; badge = "À installer"; }
+      if (!e.service && e.mode === "agent") { texte = "L'agent de la Passerelle ne répond pas"; badge = "Hors ligne"; classe = "err"; }
+      else if (!e.service) { texte = "Service pas installé"; badge = "À installer"; }
       else if (etat === "en_attente") { texte = "Démarrage de la mise à jour…"; badge = "En cours"; classe = "warn"; }
       else if (etat === "en_cours") { texte = "Mise à jour en cours depuis " + dateFr(m.debut) + "…"; badge = "En cours"; classe = "warn"; }
       else if (etat === "echec") { texte = m.message || ("La dernière mise à jour a échoué" + (m.fin ? " (" + dateFr(m.fin) + ")" : "") + ". Le journal est ci-dessous."); badge = "Échec"; classe = "err"; }
@@ -46,7 +47,9 @@
       enCours = etat === "en_attente" || etat === "en_cours";
       el("maj-lancer").disabled = !e.service || enCours;
       el("maj-verifier").disabled = !e.service || enCours || e.verification_demandee;
-      el("maj-sans-service").hidden = !!e.service;
+      el("maj-sans-service").hidden = !!e.service || e.mode === "agent";
+      el("maj-plus").hidden = e.mode !== "agent";
+      el("maj-plus").dataset.precedente = e.precedente && !enCours ? "1" : "";
       const resume = $("#reg-sous-maj");
       if (resume) resume.textContent = enCours ? "Mise à jour en cours…" : (dispo.etat === "nouveau" ? texte.split(" (")[0] + " disponible" + (dispo.nombre > 1 ? "s" : "") : (v.id ? "Version " + v.id : "Version du hub"));
       planifier(enCours || e.verification_demandee ? 3000 : 0);
@@ -78,6 +81,17 @@
       b.dataset.sur = "";
       try { const r = await api("POST", "/api/maj/lancer"); Encre.toast(r.message); enCours = true; charger(); }
       catch (err) { Encre.toastErr(err); }
+    });
+    el("maj-plus").addEventListener("click", (ev) => {
+      const b = ev.currentTarget;
+      Encre.menu(b, [{ texte: "Revenir à la version d'avant", icone: "undo", action: async () => {
+        if (!b.dataset.precedente) return Encre.toastErr(new Error("Aucune version d'avant gardée pour l'instant."));
+        const ok = await Encre.confirmer("Revenir à la version d'avant ?", { titre: "Mise à jour", ok: "Revenir",
+          detail: "Le hub redémarre pendant une minute." });
+        if (!ok) return;
+        try { const r = await api("POST", "/api/maj/revenir"); Encre.toast(r.message); enCours = true; charger(); }
+        catch (err) { Encre.toastErr(err); }
+      } }], { titre: "Mise à jour" });
     });
     charger();
   }
