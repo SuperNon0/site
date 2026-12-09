@@ -43,12 +43,14 @@
     importer: (corps) => C.api("POST", "/api/commun/donnees/import", corps),
     mesSites: () => C.api("GET", "/api/commun/mes-sites"),
     agirBotpanel: (quoi, corps) => C.api("POST", `/api/commun/botpanel/${quoi}`, corps),
+    maj: { lire: "/api/commun/maj", agir: (action) => C.api("POST", `/api/commun/maj/${action}`, {}) },
   };
   C.sourceHub = (siteId, lienSite) => ({
     contrat: () => C.api("GET", `/api/panel/sites/${siteId}/commun/contrat`),
     reglages: (valeurs) => C.api("PUT", `/api/panel/sites/${siteId}/commun/reglages`, { valeurs }),
     lire: (quoi) => C.api("GET", `/api/panel/sites/${siteId}/commun/${quoi}`),
     agirBotpanel: (quoi, corps) => C.api("POST", `/api/panel/sites/${siteId}/commun/botpanel/${quoi}`, corps),
+    maj: { lire: `/api/panel/sites/${siteId}/maj`, agir: (action) => C.api("POST", `/api/panel/sites/${siteId}/ordres`, { action }) },
     lienSite,
   });
 
@@ -321,9 +323,9 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
       if (actif(k, "botpanel") && (bp.notifications || bp.actions)) out.push({ id: "botpanel", titre: "BotPanel", icone: "bell", groupe: "administration",
         sous: [bp.notifications ? `${bp.notifications} notification${bp.notifications > 1 ? "s" : ""}` : "", bp.actions ? `${bp.actions} action${bp.actions > 1 ? "s" : ""}` : ""].filter(Boolean).join(", "), charger: "botpanel" });
       if (actif(k, "journal")) out.push({ id: "erreurs", titre: "Journal et erreurs", icone: "clock", groupe: "administration", sous: "Erreurs et ce qui s'est passé", charger: "erreurs" });
-      if (actif(k, "maj")) out.push({ id: "maj", titre: "Mise à jour", icone: "download", groupe: "administration", sous: "Depuis le panel",
-        aide: `Les mises à jour de ${nom} se font depuis le panel de la Passerelle : nouveautés, mise à jour, retour en arrière, sauvegardes.`,
-        html: `<div class="cm-actions"><a class="btn sm" href="${esc((k.site && k.site.hub) || "")}/panel">${ic("layers", "s16")}Ouvrir le panel</a></div>` });
+      if (actif(k, "maj")) out.push({ id: "maj", titre: "Mise à jour", icone: "download", groupe: "administration", sous: "Nouveautés, mise à jour",
+        aide: `${nom} se met à jour ici ou depuis le panel de la Passerelle : même chose, même fenêtre. Une sauvegarde est faite d'abord ; si le site ne redémarre pas, il revient tout seul à la version d'avant.`,
+        charger: "maj" });
       if (actif(k, "maintenance")) {
         const mt = k.maintenance || {};
         out.push({ id: "maintenance", titre: "Maintenance", icone: "wrench", groupe: "administration", sous: mt.actif ? "En cours" : "Le site est ouvert",
@@ -340,7 +342,9 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
 
   const GROUPES = [["compte", "Mon compte"], ["site", "Ce site"], ["administration", "Administration"], ["version", ""], ["aide", ""]];
 
-  async function chargerListe(el, source, quoi) {
+  async function chargerListe(el, source, quoi, k) {
+    if (quoi === "maj") return C.maj(el, { ...(source.maj || C.sourceSite.maj), nom: (k && k.site && k.site.nom) || "",
+      panel: source === C.sourceSite && k && k.site && k.site.hub ? `${k.site.hub}/panel` : "" });
     if (quoi === "botpanel") return C.botpanel(el, { lire: () => source.lire("botpanel"), agir: source.agirBotpanel });
     el.innerHTML = `<p class="statut">Chargement…</p>`;
     try {
@@ -428,7 +432,7 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
       if (E().apparence && E().apparence.marquer) E().apparence.marquer(reg);
     }
     brancherReglages(reg, source, k.sections || [], valeurs);
-    E().$$("[data-cm-charger]", reg).forEach((x) => chargerListe(x, source, x.dataset.cmCharger));
+    E().$$("[data-cm-charger]", reg).forEach((x) => chargerListe(x, source, x.dataset.cmCharger, k));
     E().$$("[data-cm-libre]", reg).forEach((x) => {
       const f = LIBRES[x.dataset.cmLibre];
       if (!f) return;
@@ -527,6 +531,218 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
         a.setAttribute("title", "Mes sites");
       });
     },
+  };
+
+  /* ------------------------------------------------------------ fenêtre d'avancement (mise à jour) */
+  /* Commun.tache.suivre({ titre, url }) : suit une mise à jour dans une fenêtre, qu'on peut réduire en petite
+     pastille en bas à gauche (barre de progression ; un clic la rouvre). url rend l'état commun de mise à
+     jour (le même partout : /api/maj du hub, /api/panel/sites/<id>/maj, /api/commun/maj d'un site).
+     L'état suivi est gardé le temps de l'onglet : la pastille revient après un changement de page ou un
+     rechargement (Commun.tache.reprendre()). À la fin, la page se recharge toute seule. */
+  C.tache = (() => {
+    const CLE = "cm-tache", FIN = "cm-tache-fin", PETIT = "cm-tache-petit";
+    const ETAPES = { 1: [20, "Sauvegarde des données…"], 2: [35, "Préparation…"], 3: [50, "Téléchargement du nouveau code…"],
+      4: [75, "Installation et redémarrage…"], 5: [85, "Retour à la version d'avant…"] };
+    let t = null;
+    const garder = () => { try { sessionStorage.setItem(CLE, JSON.stringify({ titre: t.titre, url: t.url, depuis: t.depuis, vu: t.vu })); } catch (e) {} };
+    const oublier = () => { try { sessionStorage.removeItem(CLE); } catch (e) {} };
+    const petitVoulu = () => { try { return localStorage.getItem(PETIT) === "1"; } catch (e) { return false; } };
+    const retenirPetit = (v) => { try { localStorage.setItem(PETIT, v ? "1" : "0"); } catch (e) {} };
+
+    /* L'état commun → { pct, texte, ton, fini }. */
+    function lire(e) {
+      const m = e.maj || {}, j = e.journal || "", age = Date.now() - t.depuis;
+      let etat = m.etat || "";
+      // Juste après le lancement, le dernier résultat peut être l'ancien : on attend d'avoir vu la nouvelle.
+      if ((etat === "fini" || etat === "echec" || !etat) && !t.vu && age < 25000) etat = "en_attente";
+      if (etat === "en_attente" || etat === "en_cours") t.vu = true;
+      if (etat === "fini") return { pct: 100, texte: "Terminé. La page se recharge…", ton: "ok", fini: true };
+      if (etat === "echec") return { pct: t.pct || 0, texte: m.message || "La mise à jour n'a pas marché.", ton: "err", fini: true };
+      if (etat === "en_attente") return { pct: 5, texte: e.service === false ? "En attente de l'agent…" : "Démarrage…", ton: "" };
+      if (m.action === "revenir") return { pct: Math.max(t.pct || 0, 50), texte: "Retour à la version d'avant…", ton: "" };
+      const n = [...j.matchAll(/^(\d)\. /gm)].map((x) => +x[1]).pop();
+      if (ETAPES[n]) return { pct: Math.max(t.pct || 0, ETAPES[n][0]), texte: ETAPES[n][1], ton: n === 5 ? "warn" : "" };
+      return { pct: Math.max(t.pct || 0, Math.min(90, 10 + Math.round(age / 3000))), texte: "En cours…", ton: "" };
+    }
+
+    function dessiner() {
+      if (!t) return;
+      const v = t.vue || { pct: 5, texte: "Démarrage…", ton: "" };
+      const enCours = !v.fini;
+      const icone = v.ton === "err" ? ic("alert", "s18") : v.ton === "ok" ? ic("check", "s18") : ic("spin", "s18 tourne");
+      if (t.f && !t.f.ferme) {
+        const c = t.f.el;
+        c.querySelector("[data-t-ic]").innerHTML = icone;
+        c.querySelector("[data-t-texte]").textContent = v.texte;
+        c.querySelector("[data-t-pct]").textContent = `${v.pct} %`;
+        const pg = c.querySelector(".pg");
+        pg.className = `pg epais ${v.ton === "err" ? "cm-t-err" : v.ton === "ok" ? "ok" : "acc"}`;
+        pg.firstElementChild.style.width = `${v.pct}%`;
+        const pre = c.querySelector("[data-t-journal]");
+        if (t.journal && pre.textContent !== t.journal) {
+          const bas = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 8;
+          pre.textContent = t.journal;
+          if (bas) pre.scrollTop = pre.scrollHeight;
+        }
+        c.querySelector("[data-t-det]").hidden = !t.journal;
+        if (v.ton === "err") c.querySelector("[data-t-det]").open = true;
+        c.querySelector("[data-t-reduire]").hidden = !enCours;
+        c.querySelector("[data-t-fermer]").hidden = enCours;
+      }
+      let p = document.getElementById("cm-t-pastille");
+      if (!t.petit) { if (p) p.remove(); return; }
+      if (!p) {
+        p = document.createElement("button");
+        p.type = "button"; p.id = "cm-t-pastille"; p.className = "cm-t-pastille";
+        p.addEventListener("click", () => ouvrir());
+        document.body.append(p);
+      }
+      p.classList.toggle("err", v.ton === "err");
+      p.classList.toggle("ok", v.ton === "ok");
+      p.setAttribute("aria-label", `${t.titre} : ${v.texte} Touche pour voir.`);
+      p.innerHTML = `<span class="cm-t-ic">${icone}</span><span class="tx"><b>${esc(t.titre)}</b><small>${v.ton === "err" ? "Échec" : v.ton === "ok" ? "Terminé" : `${v.pct} %`}</small></span>`
+        + `<span class="pg ${v.ton === "err" ? "cm-t-err" : v.ton === "ok" ? "ok" : "acc"}"><i style="width:${v.pct}%"></i></span>`;
+    }
+
+    function ouvrir() {
+      if (!t) return;
+      t.petit = false; retenirPetit(false);
+      t.f = E().feuille({ titre: esc(t.titre), classe: "cm-t-f", html: `<div class="cm-t-ligne"><span class="cm-t-ic" data-t-ic></span><b data-t-texte></b><span class="cm-t-pct mono" data-t-pct></span></div>
+<div class="pg epais acc"><i style="width:0%"></i></div>
+<details class="cm-t-det" data-t-det hidden><summary>Voir le déroulé</summary><pre class="maj-journal" data-t-journal></pre></details>
+<div class="cm-actions"><button type="button" class="btn pri" data-t-reduire>${ic("minus", "s18")}Réduire</button><button type="button" class="btn" data-t-fermer hidden>Fermer</button></div>`,
+        surFermer: () => {
+          // La croix pendant la mise à jour : elle continue, en petit dans le coin.
+          if (t && !(t.vue && t.vue.fini)) { t.petit = true; retenirPetit(true); dessiner(); }
+          else if (t && t.vue && t.vue.ton === "err") arreter();
+        } });
+      t.f.el.querySelector("[data-t-reduire]").addEventListener("click", () => t.f.fermer());
+      t.f.el.querySelector("[data-t-fermer]").addEventListener("click", () => t.f.fermer());
+      dessiner();
+    }
+
+    function arreter() {
+      oublier();
+      if (t) clearTimeout(t.minuterie);
+      const p = document.getElementById("cm-t-pastille");
+      if (p) p.remove();
+      t = null;
+    }
+
+    async function tour() {
+      if (!t) return;
+      const moi = t;
+      try {
+        const e = await C.api("GET", moi.url);
+        if (t !== moi) return;
+        moi.journal = e.journal || moi.journal;
+        moi.vue = lire(e);
+        moi.pct = moi.vue.pct;
+        moi.injoignable = 0;
+      } catch (err) {
+        if (t !== moi) return;
+        // Pendant le redémarrage, le site (ou le hub) ne répond plus un moment : on attend.
+        moi.injoignable = (moi.injoignable || 0) + 1;
+        moi.vue = { pct: Math.max(moi.pct || 0, 80), texte: moi.injoignable > 150 ? `Plus de nouvelles : ${err.message}` : "Redémarrage… la page reprend toute seule.",
+          ton: moi.injoignable > 150 ? "err" : "", fini: moi.injoignable > 150 };
+      }
+      garder();
+      dessiner();
+      const v = moi.vue;
+      if (v.fini && v.ton === "ok") {
+        oublier();
+        try { sessionStorage.setItem(FIN, `${moi.titre} : terminé.`); } catch (e) {}
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      if (v.fini) { oublier(); return; }
+      moi.minuterie = setTimeout(tour, 2000);
+    }
+
+    return {
+      /* Suit une mise à jour. url : l'adresse de l'état commun. depuis/vu : pour une reprise. */
+      suivre({ titre = "Mise à jour", url, depuis = Date.now(), vu = false } = {}) {
+        if (t) arreter();
+        t = { titre, url, depuis, vu, pct: 0, petit: petitVoulu() };
+        garder();
+        if (t.petit) dessiner(); else ouvrir();
+        tour();
+      },
+      reprendre() {
+        try {
+          const fin = sessionStorage.getItem(FIN);
+          if (fin) { sessionStorage.removeItem(FIN); E().toast(fin); }
+          const d = JSON.parse(sessionStorage.getItem(CLE) || "null");
+          if (!d || !d.url || Date.now() - (d.depuis || 0) > 30 * 60000) { oublier(); return; }
+          t = { ...d, pct: 0, petit: true };
+          dessiner();
+          tour();
+        } catch (e) { oublier(); }
+      },
+      get active() { return !!t; },
+    };
+  })();
+
+  /* ------------------------------------------------------------ section « Mise à jour » (la même partout) */
+  /* src : { lire: url de l'état commun, agir(action) → promesse, nom, panel: lien du panel (sites) }. */
+  C.maj = async function (el, src) {
+    const dateFr = (iso) => {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return isNaN(d) ? iso : d.toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    };
+    const titre = `Mise à jour · ${src.nom || "ce site"}`;
+    let e;
+    el.innerHTML = `<p class="statut">Chargement…</p>`;
+    try { e = await C.api("GET", src.lire); } catch (err) {
+      el.innerHTML = `<p class="statut err">${esc(err.message)}</p>`
+        + (src.panel ? `<div class="cm-actions"><a class="btn sm" href="${esc(src.panel)}">${ic("layers", "s16")}Ouvrir le panel</a></div>` : "");
+      return;
+    }
+    const v = e.version || {}, d = e.dispo || {}, m = e.maj || {};
+    const enCours = m.etat === "en_attente" || m.etat === "en_cours";
+    let etat = "", ton = "";
+    if (e.service === false) { etat = e.mode === "agent" ? "L'agent ne répond pas" : "Service pas installé"; ton = "err"; }
+    else if (enCours) { etat = "Mise à jour en cours"; ton = "warn"; }
+    else if (m.etat === "echec") { etat = "La dernière a échoué"; ton = "err"; }
+    else if (d.etat === "nouveau") { etat = `${d.nombre} nouveauté${d.nombre > 1 ? "s" : ""}`; ton = "ok"; }
+    else if (d.etat === "a_jour") etat = "À jour";
+    else etat = "Première vérification bientôt";
+    const B = E().bulles;
+    const id = `cm-maj-${String(src.lire).replace(/[^a-z0-9]/gi, "")}`;
+    B[`${id}-v`] = { t: "Version en place", d: [v.id ? `Version ${v.id}` : "", v.date ? `du ${dateFr(v.date)}` : "", v.titre ? `(${v.titre})` : ""].filter(Boolean).join(" ") || "Inconnue" };
+    const nouv = (d.etat === "nouveau" ? d.nouveautes || [] : []).map((n) => `• ${n.titre}`).join("\n");
+    B[`${id}-e`] = { t: etat, d: [d.verifie_le ? `Vérifié le ${dateFr(d.verifie_le)}. La recherche se fait toute seule toutes les 5 minutes.` : "La recherche se fait toute seule toutes les 5 minutes.",
+      m.etat === "echec" && m.message ? `Dernier échec : ${m.message}` : "",
+      e.service === false && e.mode !== "agent" ? "Lance une fois ./mettre-a-jour.sh dans le conteneur : ensuite tout se fait d'ici." : ""].filter(Boolean).join(" "),
+      pre: nouv, k: nouv ? "Ce qui arrive" : "" };
+    el.innerHTML = `<div class="reg-l"><div class="tx"><b>Version</b><span>${esc(v.id || "inconnue")}</span></div><button type="button" class="q" data-q="${id}-v" aria-label="Aide">?</button></div>
+<div class="reg-l"><div class="tx"><b>État</b><span>${esc(etat)}</span></div><span class="statut ${ton}">${ton === "ok" ? "Nouveau" : ton === "err" ? "!" : enCours ? "…" : "À jour"}</span><button type="button" class="q" data-q="${id}-e" aria-label="Aide">?</button></div>
+<div class="cm-actions"><button type="button" class="btn pri" data-maj-go ${e.service === false ? "disabled" : ""}>${ic(enCours ? "eye" : "download", "s18")}${enCours ? "Voir l'avancement" : "Mettre à jour"}</button><button type="button" class="ib" data-maj-plus aria-label="Plus">${ic("dots")}</button></div>`;
+    const suivre = () => C.tache.suivre({ titre, url: src.lire, vu: enCours });
+    el.querySelector("[data-maj-go]").addEventListener("click", async (ev) => {
+      if (enCours) return suivre();
+      if (!(await E().confirmer("Une sauvegarde est faite d'abord. Si le site ne redémarre pas, il revient tout seul à la version d'avant.",
+        { titre: `Mettre à jour ${src.nom || "ce site"} ?`, ok: "Mettre à jour" }))) return;
+      await E().occupe(ev.currentTarget, async () => {
+        try { await src.agir("mettre_a_jour"); C.tache.suivre({ titre, url: src.lire }); }
+        catch (err) { E().toastErr(err); }
+      });
+    });
+    el.querySelector("[data-maj-plus]").addEventListener("click", (ev) => {
+      const items = [];
+      if (enCours) items.push({ texte: "Voir l'avancement", icone: "eye", action: suivre });
+      items.push({ texte: "Revenir à la version d'avant", icone: "undo", action: async () => {
+        if (!e.precedente) return E().toastErr(new Error("Aucune version d'avant gardée pour l'instant."));
+        if (!(await E().confirmer("Le site redémarre pendant une minute.", { titre: "Revenir à la version d'avant ?", ok: "Revenir" }))) return;
+        try { await src.agir("revenir"); C.tache.suivre({ titre: `Retour · ${src.nom || "ce site"}`, url: src.lire }); }
+        catch (err) { E().toastErr(err); }
+      } });
+      if (src.panel) items.push({ texte: "Ouvrir le panel", icone: "layers", action: () => { location.href = src.panel; } });
+      E().menu(ev.currentTarget, items, { titre: "Mise à jour" });
+    });
+    // Un retour sur la page pendant une mise à jour : la pastille reprend toute seule.
+    if (enCours && !C.tache.active) C.tache.suivre({ titre, url: src.lire, vu: true });
   };
 
   /* ------------------------------------------------------------ bandeaux */

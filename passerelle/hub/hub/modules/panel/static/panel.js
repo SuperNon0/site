@@ -49,6 +49,12 @@
     await Encre.occupe(btn, async () => {
       try {
         const r = await api("POST", `/api/panel/sites/${site.dataset.site}/ordres`, { action, params });
+        if ((action === "mettre_a_jour" || action === "revenir") && window.Commun) {
+          // La même fenêtre que sur le site lui-même : réductible en pastille, page rechargée à la fin.
+          Commun.tache.suivre({ titre: `${action === "revenir" ? "Retour" : "Mise à jour"} · ${nom}`, url: `/api/panel/sites/${site.dataset.site}/maj` });
+          rafraichir();
+          return;
+        }
         const titres = { sauvegarder: "Sauvegarde", chercher_maj: "Recherche sur GitHub", journal_service: "Journal du service",
           restaurer: "Restauration" };
         suivre(r.ordre, `${(info && info.t) || titres[action] || action} · ${nom}`);

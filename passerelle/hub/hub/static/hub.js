@@ -64,6 +64,38 @@
     });
   }
 
+  /* ------------------------------------------------------------ rechargement tout seul */
+  /* Après une mise à jour du hub, chaque page ouverte se recharge toute seule (fini Ctrl+Maj+R) :
+     au retour sur l'onglet, et toutes les minutes. Si on est en train de faire quelque chose (saisie,
+     fenêtre ouverte, mise à jour suivie), un bandeau propose de recharger à la place. */
+  function veille() {
+    const avant = document.documentElement.dataset.hubVersion;
+    if (!avant) return;
+    let propose = false;
+    const occupe = () => {
+      const a = document.activeElement;
+      return (Encre.saisie && Encre.saisie.modifiee && Encre.saisie.modifiee())
+        || (Encre.Couches && Encre.Couches.pile && Encre.Couches.pile.length > 0)
+        || (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && a.type !== "search")
+        || (window.Commun && Commun.tache && Commun.tache.active);
+    };
+    const verifier = async () => {
+      if (document.hidden || propose) return;
+      let v = "";
+      try {
+        const r = await fetch("/api/hub/version", { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" } });
+        if (r.ok) v = (await r.json()).version || "";
+      } catch (e) { return; }
+      if (!v || v === avant) return;
+      if (!occupe()) { location.reload(); return; }
+      propose = true;
+      if (window.Commun) Commun.bandeau("recharger", { ton: "info", html: "<b>Le hub a été mis à jour.</b> Recharge quand tu as fini.",
+        action: { texte: "Recharger", fn: () => location.reload() } });
+    };
+    setInterval(verifier, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) verifier(); });
+  }
+
   /* ------------------------------------------------------------ démarrage */
   /* Hub.pret(fn) : lance fn quand la page est prête (et Encre chargé). */
   const enAttente = [];
@@ -85,6 +117,9 @@
     if (window.Commun && document.body.dataset.compte === "1") {
       Commun.lanceur.brancher({ mesSites: () => api("GET", "/api/lanceur") });
     }
+    // Une mise à jour suivie avant un changement de page : sa pastille revient (et le message de fin).
+    if (window.Commun && Commun.tache) Commun.tache.reprendre();
+    veille();
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
     pret = true;
     enAttente.splice(0).forEach(lancer);

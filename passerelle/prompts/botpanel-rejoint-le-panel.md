@@ -1,4 +1,4 @@
-# Prompt : BotPanel rejoint le panel de la Passerelle (et son API passe aux clés par appareil)
+# Prompt : BotPanel rejoint le panel de la Passerelle (API à clés par appareil, Home Assistant toujours connecté)
 
 À coller dans le projet **BotPanel** (dépôt SuperNon0/botpanel). BotPanel est le premier vrai site du panel :
 on essaie tout sur une branche à part avant de fusionner.
@@ -107,7 +107,34 @@ Ajoute l'action **`webhook`** aux commandes slash (`ActionType` de `app/db/model
 - Dans la page des commandes : le choix « Webhook » avec les champs URL et données, et un « ? » : « Pour une
   action d'un site de la Passerelle : copie l'adresse et les données depuis Paramètres → BotPanel du site ».
 
-### 1.5 Ce qui ne change pas
+### 1.5 L'intégration Home Assistant reste toujours connectée
+
+Le dépôt a une intégration Home Assistant (`custom_components/botpanel/`, installée par HACS) et un exemple de
+`rest_command` (`deploy/homeassistant_rest_command.yaml`). Home Assistant doit rester connecté à BotPanel
+avec les nouvelles clés. Refaire la connexion une fois, c'est permis ; ensuite, plus de coupure.
+
+- **Aucune coupure au passage** : grâce à la reprise de `INTEGRATION_API_KEY` (1.1), la clé que Home Assistant
+  a déjà marche encore le jour de la mise à jour, sans rien toucher.
+- `api.py` : envoie la clé dans `Authorization: Bearer …` **et** `X-API-Key` (les deux sont acceptés). 401
+  (clé fausse ou révoquée) → lève `ConfigEntryAuthFailed` pour que Home Assistant ouvre tout seul sa fenêtre
+  « Reconnecter » ; 403 → message clair « cette clé n'a pas le droit … (BotPanel → Appareils connectés) » ;
+  429 → on réessaie au tour suivant, sans erreur rouge.
+- `config_flow.py` : ajoute `async_step_reauth` / `async_step_reauth_confirm` (ne redemande que la clé) et
+  `async_step_reconfigure` (changer l'adresse ou la clé sans supprimer l'intégration). La clé est vérifiée
+  par `/api/integration/ping` avant d'être gardée ; un « ? » (description du champ) dit où la créer : « BotPanel
+  → Paramètres → Intégrations → Appareils connectés → Ajouter un appareil « Home Assistant », droits
+  notifications et integration ».
+- `/api/integration/ping` répond aussi le nom de la clé et ses droits ; l'intégration montre un capteur de
+  diagnostic « Clé BotPanel » (nom, droits) pour voir d'un coup d'œil laquelle est utilisée.
+- Textes (`strings.json`, `translations/fr.json` et `en.json`) pour la reconnexion ; version de
+  `manifest.json` augmentée (1.3.0) pour que HACS propose la mise à jour ; `GUIDE.md` mis à jour (créer la clé,
+  la coller, que faire si Home Assistant demande de se reconnecter).
+- `deploy/homeassistant_rest_command.yaml` : ajoute l'en-tête `Authorization: "Bearer !secret botpanel_cle"`
+  (et `botpanel_cle: bp_…` dans `secrets.yaml`), puisque `/api/notify` demande maintenant une clé.
+- Tests : la reconnexion est proposée sur 401, la nouvelle clé est vérifiée puis gardée, les en-têtes sont
+  envoyés.
+
+### 1.6 Ce qui ne change pas
 
 - Les webhooks sortants signés (boutons) restent tels quels : la Passerelle vérifie déjà leur signature.
 - BotPanel envoie lui-même vers Discord : c'est lui le service de notifications.
@@ -238,7 +265,7 @@ Le panel fait désormais ces choses pour tous les sites de la même façon. Reti
   `/parametres`, `/sante`, `/statut`, `/api/commun/contrat`, `/commun/v1/manifeste.json`.
 - Un appel avec de faux en-têtes `X-Authentik-Email` sans la bonne clé est refusé (401).
 - Tous les tests passent (`pytest`), les nouveaux compris.
-- Mets à jour `README.md`, `docs/API.md` (clés, droits, limite, nouvelles adresses), `docs/CONNEXION.md`,
+- Mets à jour `README.md`, `custom_components/botpanel/GUIDE.md`, `docs/API.md` (clés, droits, limite, nouvelles adresses), `docs/CONNEXION.md`,
   `.env.example` et `CLAUDE.md` (le kit, l'agent, la mise à jour par le panel, les clés par appareil).
 - Pousse la branche `panel-passerelle`, ouvre une pull request en **brouillon**, et donne à Noë la liste de ce
   qui a changé, en phrases simples. Ne fusionne pas.
@@ -249,5 +276,9 @@ Le panel fait désormais ces choses pour tous les sites de la même façon. Reti
    `panel-passerelle` ; coller la commande donnée dans le LXC de BotPanel. L'agent installe la branche.
 2. Dans BotPanel : Paramètres → Intégrations → Appareils connectés → « Ajouter un appareil » nommé
    « Passerelle », avec tous les droits ; copier la clé dans la Passerelle (Paramètres → Connexions → Clé API
-   de BotPanel). Puis régénérer la clé de Home Assistant et la coller dans HA.
-3. Essayer : Paramètres → Mise à jour de BotPanel, depuis BotPanel lui-même puis depuis le panel.
+   de BotPanel).
+3. Home Assistant : mettre à jour l'intégration BotPanel dans HACS, puis redémarrer HA (elle marche encore
+   avec l'ancienne clé). Dans BotPanel, ajouter un appareil « Home Assistant » (droits notifications et
+   integration), puis révoquer l'ancienne clé : HA affiche « Reconnecter » sur l'intégration BotPanel ; y
+   coller la nouvelle clé. Si un `rest_command` appelle `/api/notify`, ajouter la clé dans `secrets.yaml`.
+4. Essayer : Paramètres → Mise à jour de BotPanel, depuis BotPanel lui-même puis depuis le panel.

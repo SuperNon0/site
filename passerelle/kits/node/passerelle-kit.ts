@@ -721,6 +721,16 @@ export class Kit {
 
   actif(m: string): boolean { return !!this.module(m)?.actif; }
 
+  /** Change quand un module est allumé ou coupé, ou que l'identité change : les pages ouvertes se
+   *  rechargent alors toutes seules (Veille de l'interface commune). */
+  empreinteEtat(): string {
+    const trier = (v: any): any => Array.isArray(v) ? v.map(trier) : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, trier(v[k])])) : v;
+    const etat = { modules: Object.fromEntries(Object.keys(this.modules).sort().map((m) => [m, this.module(m)])),
+      identite: this.modeIdentite(), maintenance: !!this.maintenance().actif };
+    return createHash("sha256").update(JSON.stringify(trier(etat))).digest("hex").slice(0, 12);
+  }
+
   modeIdentite(): string {
     const x = this.module("identite");
     const mode = x && x.actif ? (x.options.mode ?? this.identiteDefaut) : "seul";
@@ -1014,7 +1024,7 @@ export class Kit {
 
     // --- contrat, version, réglages
     app.get("/api/commun/contrat", (req: any, res: any) => res.json(kit.contrat(req)));
-    app.get("/api/commun/version", (_req: any, res: any) => res.json({ ok: true, version: kit.version(), commun: kit.communCopie() }));
+    app.get("/api/commun/version", (_req: any, res: any) => res.json({ ok: true, version: kit.version(), commun: kit.communCopie(), etat: kit.empreinteEtat() }));
     const reglages = hubOuAdmin(async (req, res) => {
       if (req.method === "GET") return res.json({ ok: true, valeurs: kit.valeurs() });
       const c = await corps(req);

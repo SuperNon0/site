@@ -3,7 +3,7 @@
 <span class="marque{{ ' grand' if grand }}" aria-hidden="true">{{ marque_lettre }}</span><span class="wm">{{ marque_mots[0] }}{% if marque_mots[1] %}<b>{{ marque_mots[1] }}</b>{% endif %}</span>
 {%- endmacro -%}
 <!doctype html>
-<html lang="fr" data-accent-defaut="lavande" data-encre-partage="{{ domaine }}">
+<html lang="fr" data-accent-defaut="lavande" data-encre-partage="{{ domaine }}" data-hub-version="{{ version }}">
 <head>
 {% include "_head.html" %}
   <title>{% block titre %}{{ cfg.NOM_SITE }}{% endblock %}</title>

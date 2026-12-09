@@ -23,7 +23,9 @@ def _version() -> str:
         return v
     from .modules import dossiers_statiques
     h = hashlib.sha1()
-    for racine in [os.path.join(os.path.dirname(__file__), "static"), *dossiers_statiques()]:
+    ici = os.path.dirname(__file__)
+    # L'interface commune (commun/v1) compte aussi : le hub la charge sur chaque page.
+    for racine in [os.path.join(ici, "static"), os.path.join(ici, "commun"), *dossiers_statiques()]:
         for dossier, sous, fichiers in sorted(os.walk(racine)):
             sous.sort()
             for nom in sorted(fichiers):
@@ -75,6 +77,11 @@ def create_app(config: Config | None = None) -> Flask:
         db.init_db()
     modules.demarrer_taches(app)   # ex. surveillance des sites (une seule fois malgré gunicorn)
     app.add_template_filter(date_fr, "date_fr")
+
+    @app.get("/api/hub/version")
+    def version_hub():
+        """Les pages ouvertes la relisent : si le hub a changé (mise à jour), elles se rechargent toutes seules."""
+        return {"ok": True, "version": app.config["VERSION"]}
 
     @app.after_request
     def entetes(resp):

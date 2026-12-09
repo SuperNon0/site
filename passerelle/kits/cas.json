@@ -28,7 +28,7 @@
     {"nom": "interface commune servie depuis la copie de l'agent", "requete": {"chemin": "/commun/v1/commun.css", "qui": "aucun"}, "attendu": {"statut": 200, "contient": "--essai", "entetes": {"Cache-Control": "no-cache"}}},
     {"nom": "interface commune : version inconnue", "requete": {"chemin": "/commun/v9/commun.css", "qui": "aucun"}, "attendu": {"statut": 404}},
     {"nom": "interface commune : chemin interdit", "requete": {"chemin": "/commun/v1/.cache", "qui": "aucun"}, "attendu": {"statut": 404}},
-    {"nom": "version et empreinte de l'interface copiée", "requete": {"chemin": "/api/commun/version", "qui": "membre"}, "attendu": {"statut": 200, "json": {"version": "0.1.0", "commun.v1": "abc"}}},
+    {"nom": "version et empreinte de l'interface copiée", "requete": {"chemin": "/api/commun/version", "qui": "membre"}, "attendu": {"statut": 200, "json": {"version": "0.1.0", "commun.v1": "abc"}, "contient": "\"etat\""}},
     {"nom": "nouveautés", "requete": {"chemin": "/api/commun/nouveautes", "qui": "hub"}, "attendu": {"statut": 200, "json": {"nouveautes[0].version": "0.1.0"}}},
     {"nom": "export Mes données (admin)", "requete": {"chemin": "/api/commun/donnees/export", "qui": "admin"}, "attendu": {"statut": 200, "json": {"format": "essai-export/1", "site": "essai"}}},
     {"nom": "export Mes données refusé à un membre", "requete": {"chemin": "/api/commun/donnees/export", "qui": "membre"}, "attendu": {"statut": 403}},

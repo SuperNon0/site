@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import collections
 import hmac
+import hashlib
 import json
 import os
 import re
@@ -822,6 +823,13 @@ class Kit:
                 options.update(venu["options"])
         return {"actif": actif, "options": options}
 
+    def empreinte_etat(self) -> str:
+        """Change quand un module est allumé ou coupé, ou que l'identité change : les pages ouvertes se
+        rechargent alors toutes seules (Veille de l'interface commune)."""
+        etat = {"modules": {m: self.module(m) for m in sorted(self.modules)}, "identite": self.mode_identite(),
+                "maintenance": bool(self.maintenance().get("actif"))}
+        return hashlib.sha256(json.dumps(etat, sort_keys=True, default=str).encode()).hexdigest()[:12]
+
     def actif(self, m: str) -> bool:
         x = self.module(m)
         return bool(x and x["actif"])
@@ -1133,7 +1141,7 @@ class Kit:
         # --- contrat, version, réglages
         regle("/api/commun/contrat", "contrat", lambda: jsonify(kit.contrat()))
         regle("/api/commun/version", "version", lambda: jsonify({"ok": True, "version": kit.version(),
-                                                                 "commun": kit.commun_copie()}))
+                                                                 "commun": kit.commun_copie(), "etat": kit.empreinte_etat()}))
 
         @hub_ou_admin
         def reglages():

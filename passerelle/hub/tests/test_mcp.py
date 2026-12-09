@@ -72,3 +72,29 @@ def test_relais_de_l_outil_site(client, adm, site):  # noqa: F811
     r = client.post("/api/site/v1/ordres", json={"action": "revenir"}, headers={**J, "X-Passerelle-Groupes": "authentik Admins"})
     assert r.status_code == 200 and r.get_json()["ordre"]
     assert [x["action"] for x in bat(client, jeton).get_json()["ordres"]] == ["revenir"]
+
+
+def test_mise_a_jour_depuis_le_site(client, adm, site):  # noqa: F811
+    """Paramètres → Mise à jour sur le site lui-même : même état que dans le panel, même ordre pour l'agent."""
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"version": "0.1.0", "commit": "abcdef1", "precedente": True})
+    J = {"Authorization": f"Bearer {jeton}", "X-Passerelle-Pour": "noe@exemple.fr"}
+    A = {**J, "X-Passerelle-Groupes": "authentik Admins"}
+    assert client.get("/api/site/v1/maj", headers={**J, "X-Passerelle-Groupes": "Membres"}).status_code == 403
+    e = client.get("/api/site/v1/maj", headers=A).get_json()
+    assert e["mode"] == "agent" and e["version"]["id"] == "0.1.0" and e["precedente"] and e["nom"]
+    # Le même état, vu depuis le panel
+    p = client.get(f"/api/panel/sites/{site}/maj", headers=adm).get_json()
+    assert p["version"] == e["version"] and p["nom"] == e["nom"]
+    r = client.post("/api/site/v1/ordres", json={"action": "mettre_a_jour", "via": "site"}, headers=A)
+    assert r.status_code == 200
+    assert client.get("/api/site/v1/maj", headers=A).get_json()["maj"]["etat"] == "en_attente"
+    r = client.post("/api/site/v1/ordres", json={"action": "mettre_a_jour", "via": "site"}, headers=A)
+    assert r.status_code == 409                       # pas deux à la fois
+    journal = client.get("/api/panel/sites/%d/ordres" % site, headers=adm).get_json()["ordres"]
+    assert journal[0]["qui"] == "noe@exemple.fr"      # pas « Claude »
+
+
+def test_version_du_hub(client, adm):
+    v = client.get("/api/hub/version", headers=adm).get_json()["version"]
+    assert v and f'data-hub-version="{v}"' in client.get("/parametres", headers=adm).data.decode()

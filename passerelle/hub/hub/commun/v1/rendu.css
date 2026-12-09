@@ -36,3 +36,37 @@
 .cm-cl-lien { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; color: var(--soft); }
 .cm-cl-lien .mono { overflow-wrap: anywhere; font-size: calc(13px * var(--tt, 1)); }
 .cm-cl-deco { margin-top: 18px; }
+
+/* Fenêtre d'avancement (Commun.tache) : grande, ou réduite en pastille en bas à gauche. */
+.cm-t-ligne { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
+.cm-t-ligne b { flex: 1; min-width: 0; font-weight: 600; }
+.cm-t-pct { color: var(--soft); font-size: calc(13px * var(--tt)); }
+.cm-t-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 99px; background: var(--acc-dim); color: var(--accent); flex: none; }
+.cm-t-f .pg.epais { height: 8px; }
+.pg.cm-t-err i { background: var(--danger); }
+.cm-t-det { margin-top: 14px; }
+.cm-t-det summary { cursor: pointer; color: var(--soft); font-size: calc(13.5px * var(--tt)); }
+.cm-t-det .maj-journal { margin-top: 8px; max-height: 40vh; overflow: auto; }
+.cm-t-pastille {
+  position: fixed; z-index: 65; left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: calc(14px + var(--tab-h) + 10px + env(safe-area-inset-bottom, 0px));
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px;
+  width: min(250px, calc(100vw - 24px)); padding: 10px 14px 10px 10px; text-align: left;
+  background: var(--pop); color: var(--text); border: 1px solid var(--line2); border-radius: 18px; box-shadow: var(--sh-tab);
+  font: inherit; cursor: pointer; animation: toast-in .25s var(--ease);
+}
+.cm-t-pastille .cm-t-ic { width: 30px; height: 30px; grid-row: span 2; }
+.cm-t-pastille .tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.cm-t-pastille .tx b { font-size: calc(13.5px * var(--tt)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-t-pastille .tx small { font-size: calc(12px * var(--tt)); color: var(--soft); }
+.cm-t-pastille .pg { grid-column: 2; height: 4px; }
+.cm-t-pastille.err { border-color: var(--danger); }
+.cm-t-pastille.err .cm-t-ic { background: var(--danger-dim); color: var(--danger); }
+.cm-t-pastille.ok .cm-t-ic { background: var(--ok-dim); color: var(--ok); }
+.cm-t-pastille:active { transform: scale(.98); }
+/* Sans barre d'onglets (sites sans menu du bas, ordinateur) : tout en bas à gauche, à droite du menu s'il y en a un. */
+body:not(:has(.tabbar)) .cm-t-pastille { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 1000px) {
+  .cm-t-pastille { bottom: 20px; left: 20px; }
+  body:has(.side) .cm-t-pastille { left: calc(var(--side-w) + 20px); }
+}

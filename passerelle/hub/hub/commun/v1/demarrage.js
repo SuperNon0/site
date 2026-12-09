@@ -54,7 +54,8 @@
       } catch (x) { /* hors ligne */ }
       try {
         const r = await fetch("/api/commun/version", { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" } });
-        if (r.ok) v = (await r.json()).version || null;
+        // La version du site, et l'empreinte de ses modules (un module allumé ou coupé recharge aussi la page).
+        if (r.ok) { const j = await r.json(); v = j.version ? `${j.version}|${j.etat || ""}` : null; }
       } catch (x) { /* hors ligne */ }
       return { e, v };
     },
@@ -94,6 +95,7 @@
   async function demarrer() {
     marque();
     C.lanceur.brancher(C.sourceSite);
+    C.tache.reprendre();   // une mise à jour suivie avant le rechargement : sa pastille revient
     Veille.demarrer();
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
