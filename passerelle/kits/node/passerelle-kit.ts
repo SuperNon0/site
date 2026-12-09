@@ -573,12 +573,22 @@ export class Kit {
     return `${hub}/api/botpanel/action/${this.prefixeBotpanel()}/${nom}`;
   }
 
+  /** Quand la notification part, en une phrase simple (montrée dans la bulle « ? »). */
+  private quand(sur: string): string {
+    if (!sur) return "Envoyée par le site quand il en a besoin.";
+    const [type, quoi] = sur.split(".");
+    const mots: Record<string, string> = { ajoute: "ajout", change: "changement", supprime: "suppression" };
+    const t = this.types[type];
+    if (t && mots[quoi]) return `Part toute seule à chaque ${mots[quoi]} dans « ${t.titre} ».`;
+    return `Part toute seule à chaque événement « ${sur} ».`;
+  }
+
   /** Ce que montre Paramètres → BotPanel : chaque notification (slug complet, variables, message proposé,
    *  boutons) et chaque action (adresse du webhook, données à envoyer). */
   fichesBotpanel() {
     const modele = (d: Record<string, string>) => Object.fromEntries(Object.keys(d).map((k) => [k, `{var:${k}}`]));
     const notifications = Object.values(this.notifications).map((n) => ({
-      slug: this.slugBotpanel(n.slug), court: n.slug, titre: n.titre, sur: n.sur,
+      slug: this.slugBotpanel(n.slug), court: n.slug, titre: n.titre, sur: n.sur, quand: this.quand(n.sur),
       message: n.message || Object.entries(n.variables).map(([k, v]) => `${v} : {var:${k}}`).join("\n") || n.titre,
       boutons: n.boutons.map(([libelle, act]) => ({ libelle, action: act, url: this.adresseAction(act),
         donnees: modele(this.actions[act]?.donnees ?? {}) })),

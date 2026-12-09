@@ -64,6 +64,7 @@ class Section:
     groupe: str                       # un des GROUPES
     gabarit: str                      # écran du panneau, ex. "apparence/section.html"
     sous: str | Callable = ""         # petite ligne sous le titre (texte, ou fonction(v) -> texte)
+    aide: str = ""                    # explication de la section : dans le « ? » à côté du titre (jamais en texte affiché)
     ordre: int = 50
     admin: bool = False               # visible seulement par les admins
     contexte: Callable | None = None  # fonction() -> dict passé au gabarit

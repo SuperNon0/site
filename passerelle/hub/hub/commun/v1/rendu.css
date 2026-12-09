@@ -26,17 +26,7 @@
 .cm-ici { font-size: calc(13px * var(--tt)); font-weight: 600; color: var(--accent); }
 .cm-etapes { margin: 12px 0 4px; padding-left: 22px; display: grid; gap: 6px; font-size: calc(14px * var(--tt, 1)); color: var(--soft); }
 .cm-etapes li::marker { color: var(--accent); font-family: var(--f-mono); }
-/* BotPanel (module à la carte) : une fiche par notification ou action */
-.cm-bp { padding: 14px 0; border-top: 1px solid var(--line); }
-.cm-bp:first-child { border-top: 0; padding-top: 0; }
-.cm-bp .lbl-mono { margin-top: 10px; }
-.cm-bp-vars { display: grid; gap: 4px; margin: 8px 0; font-size: calc(13.5px * var(--tt, 1)); }
-.cm-bp-vars div { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 10px; color: var(--soft); }
-.cm-bp-vars code { font-family: var(--f-mono); color: var(--accent); }
-.cm-bp-msg { margin: 6px 0; padding: 10px 12px; background: var(--creux); border: 1px solid var(--line); border-radius: 10px;
-  white-space: pre-wrap; word-break: break-word; font-family: var(--f-mono); font-size: calc(13px * var(--tt, 1)); color: var(--soft); }
-.cm-bp-b { margin: 6px 0; font-size: calc(13.5px * var(--tt, 1)); color: var(--soft); word-break: break-word; }
-.cm-bp-essai { margin-top: 10px; gap: 8px; }
-.cm-bp-essai .input { flex: 1; min-width: 100px; }
-.cm-bp .reg-l .tx { min-width: 0; }
-.cm-bp .mono { overflow-wrap: anywhere; word-break: break-all; }
+/* BotPanel (module à la carte) : une ligne par message, le détail dans la bulle « ? » */
+.cm-bp-g { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.cm-bp-g + .liste-r { margin-bottom: 18px; }
+.cm-bp-attention { color: var(--accent) !important; }

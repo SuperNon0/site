@@ -692,6 +692,17 @@ class Kit:
         hub = str((self.site_json() or {}).get("hub") or "").rstrip("/")
         return f"{hub}/api/botpanel/action/{self.prefixe_botpanel()}/{nom}"
 
+    def _quand(self, sur: str) -> str:
+        """Quand la notification part, en une phrase simple (montrée dans la bulle « ? »)."""
+        if not sur:
+            return "Envoyée par le site quand il en a besoin."
+        type_, _, quoi = sur.partition(".")
+        mots = {"ajoute": "ajout", "change": "changement", "supprime": "suppression"}
+        t = self.types.get(type_)
+        if t and quoi in mots:
+            return f"Part toute seule à chaque {mots[quoi]} dans « {t.titre} »."
+        return f"Part toute seule à chaque événement « {sur} »."
+
     def fiches_botpanel(self) -> dict:
         """Ce que montre Paramètres → BotPanel : chaque notification (slug complet, variables, message
         proposé, boutons) et chaque action (adresse du webhook, données à envoyer)."""
@@ -704,6 +715,7 @@ class Kit:
                 boutons.append({"libelle": libelle, "action": act, "url": self._adresse_action(act),
                                 "donnees": {k: f"{{var:{k}}}" for k in (a.donnees if a else {})}})
             notifs.append({"slug": self.slug_botpanel(n.slug), "court": n.slug, "titre": n.titre, "sur": n.sur,
+                           "quand": self._quand(n.sur),
                            "message": message, "boutons": boutons,
                            "variables": [{"nom": k, "texte": v} for k, v in n.variables.items()]})
         actions = [{"nom": a.nom, "titre": a.titre, "url": self._adresse_action(a.nom),

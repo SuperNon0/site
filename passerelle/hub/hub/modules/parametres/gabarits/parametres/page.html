@@ -32,7 +32,7 @@
     <a class="btn sm gh reg-retour" href="#">{{ ic("chevl", "s18") }}Paramètres</a>
     {% for gid, gtitre, rangees in groupes %}{% for r in rangees %}
     <section class="carte reg-panneau" data-panneau="{{ r.s.id }}"{% if not (loop.first and loop.index0 == 0 and gid == groupes[0][0]) %} hidden{% endif %}>
-      <h2>{{ ic(r.s.icone, "s22 acc") }}{{ r.s.titre }}</h2>
+      <h2>{{ ic(r.s.icone, "s22 acc") }}{{ r.s.titre }}{% if r.s.aide %} <button type="button" class="q" data-t="{{ r.s.titre }}" data-d="{{ r.s.aide }}" aria-label="Aide">?</button>{% endif %}</h2>
       {% with ctx = r.ctx %}{% include r.s.gabarit %}{% endwith %}
     </section>
     {% endfor %}{% endfor %}

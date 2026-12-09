@@ -55,7 +55,8 @@ CONTRAT = Contrat(
     id="apparence", titre="Apparence", commun=True, js=True,
     description="Couleur, thème, taille du texte, contraste et animations, partagés par tous les sites.",
     sections=[Section("apparence", "Apparence", "palette", "compte", "apparence/section.html",
-                      sous="Couleur, thème, texte, pour tous les sites", ordre=10)],
+                      sous="Couleur, thème, texte, pour tous les sites", ordre=10,
+                      aide="Tout s'enregistre dès que tu changes un réglage, et s'applique à tous tes sites et à tous tes appareils.")],
     raccourcis=_raccourcis, schema=SCHEMA, migrer=migrer,
 )
 

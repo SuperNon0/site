@@ -129,8 +129,8 @@
     return x && o in x ? x[o] : defaut;
   };
 
-  const APPARENCE = `<p class="intro">Tout s'enregistre dès que tu changes un réglage, et s'applique à tous tes sites et à tous tes appareils.</p>
-<div class="reg-sec"><div class="lbl-mono">Couleur d'accent</div>
+  const AIDE_APPARENCE = "Tout s'enregistre dès que tu changes un réglage, et s'applique à tous tes sites et à tous tes appareils.";
+  const APPARENCE = `<div class="reg-sec"><div class="lbl-mono">Couleur d'accent</div>
   <div class="pastilles" data-encre-accent role="radiogroup" aria-label="Couleur d'accent">
     <button type="button" class="past" data-v="or" role="radio"><i></i>Or</button><button type="button" class="past" data-v="ambre" role="radio"><i></i>Ambre</button><button type="button" class="past" data-v="corail" role="radio"><i></i>Corail</button><button type="button" class="past" data-v="rose" role="radio"><i></i>Rose</button><button type="button" class="past" data-v="lavande" role="radio"><i></i>Lavande</button>
   </div></div>
@@ -139,13 +139,12 @@
 <div class="reg-sec"><div class="lbl-mono">Taille du texte</div>
   <div class="seg seg-tailles" data-encre-taille role="group" aria-label="Taille du texte"><button type="button" data-v="normale" aria-label="Normale"><span class="t-a t1">A</span></button><button type="button" data-v="grande" aria-label="Grande"><span class="t-a t2">A</span></button><button type="button" data-v="plus-grande" aria-label="Plus grande"><span class="t-a t3">A</span></button><button type="button" data-v="tres-grande" aria-label="Très grande"><span class="t-a t4">A</span></button></div></div>
 <div class="reg-sec"><div class="lbl-mono">Confort</div>
-  <label class="reg-l"><span class="tx"><b>Contraste renforcé</b><span>Textes et traits plus marqués.</span></span><input type="checkbox" class="sw" data-encre-interrupteur="contraste" data-oui="renforce" data-non="normal"></label>
-  <label class="reg-l"><span class="tx"><b>Moins d'animations</b><span>Les pages et les fenêtres s'affichent sans mouvement.</span></span><input type="checkbox" class="sw" data-encre-interrupteur="mouvement" data-oui="reduit" data-non="normal"></label></div>`;
+  <label class="reg-l"><span class="tx"><b>Contraste renforcé <button type="button" class="q" data-t="Contraste renforcé" data-d="Textes et traits plus marqués." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-encre-interrupteur="contraste" data-oui="renforce" data-non="normal"></label>
+  <label class="reg-l"><span class="tx"><b>Moins d'animations <button type="button" class="q" data-t="Moins d'animations" data-d="Les pages et les fenêtres s'affichent sans mouvement." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-encre-interrupteur="mouvement" data-oui="reduit" data-non="normal"></label></div>`;
 
   function ecranAccueil(nom) {
     const n = esc(nom);
-    return `<p class="intro">${n} s'installe comme une appli, sans store, avec sa propre icône : sur le téléphone, la tablette et l'ordinateur.</p>
-<div class="pwa"><figure class="pwa-ic"><img src="/icone-192.png" width="64" height="64" alt=""><figcaption>${n}</figcaption></figure>
+    return `<div class="pwa"><figure class="pwa-ic"><img src="/icone-192.png" width="64" height="64" alt=""><figcaption>${n}</figcaption></figure>
   <div class="pwa-tx"><p data-encre-installer-etat>Utilise l'icône d'installation dans la barre d'adresse, ou le menu du navigateur.</p>
   <button type="button" class="btn pri" data-encre-installer="${n}" hidden>${ic("download", "s18")}Installer</button></div></div>
 <div class="faq">
@@ -157,95 +156,100 @@
 
   function monCompte(k) {
     const m = k.moi || {};
-    return `<p class="intro">Ton compte est le même sur tous les sites : il se gère dans la Passerelle.</p>
-<div class="liste-r"><div class="li"><span class="li-ic acc">${ic("user")}</span><span class="tx">${esc(m.nom || m.email || "")}<small>${esc(m.email || "")}</small></span>${m.admin ? '<span class="cm-ici">Admin</span>' : ""}</div></div>
+    return `<div class="liste-r"><div class="li"><span class="li-ic acc">${ic("user")}</span><span class="tx">${esc(m.nom || m.email || "")}<small>${esc(m.email || "")}</small></span>${m.admin ? '<span class="cm-ici">Admin</span>' : ""}</div></div>
 <div class="cm-actions"><a class="btn sm" href="${esc((k.site && k.site.hub) || "")}/parametres#compte">${ic("external", "s16")}Gérer mon compte</a></div>`;
   }
 
   function donnees(k, source) {
     const imp = option(k, "donnees", "import", true);
-    return `<p class="intro">Toutes les données de ${esc(k.site.nom)} dans un seul fichier, pour les garder ou les remettre.</p>
-<div class="cm-actions">${source.exporter ? `<a class="btn sm" href="${esc(source.exporter)}" download>${ic("download", "s16")}Exporter</a>` : `<span class="statut">L'export se fait depuis le site.</span>`}
+    return `<div class="cm-actions">${source.exporter ? `<a class="btn sm" href="${esc(source.exporter)}" download>${ic("download", "s16")}Exporter</a>` : `<span class="statut">L'export se fait depuis le site.</span>`}
 ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-importer>${ic("upload", "s16")}Importer…</button>` : ""}</div>
-${imp ? "" : `<p class="statut">L'import est coupé pour ce site.</p>`}`;
+`;
   }
 
   /* Claude (MCP) : le lien du connecteur de ce site, comme la section Claude du hub. */
   function claude(k, source, fiche) {
     const base = fiche ? (source.lienSite || "") : location.origin;
     const lien = `${base}/api/mcp`, nom = esc((k.site && k.site.nom) || "ce site");
-    return `<p class="intro">Branche Claude sur ${nom} : il peut lire l'état du site et utiliser ses outils, toujours après ton accord pour ce qui change quelque chose.</p>
-<div class="reg-l"><div class="tx"><b>Lien à coller dans Claude</b><span class="mono">${esc(lien)}</span></div><button type="button" class="btn sm" data-cm-copier="${esc(lien)}">${ic("copy", "s16")}Copier</button></div>
-<ol class="cm-etapes">
-  <li>Dans Claude : Paramètres → Connecteurs → Ajouter un connecteur personnalisé.</li>
-  <li>Colle le lien, puis « Se connecter ».</li>
-  <li>${nom} demande « Autoriser Claude ? » : réponds Autoriser. C'est tout.</li>
-</ol>
-${fiche ? "" : `<div class="cm-actions"><button type="button" class="btn sm dn" data-cm-mcp-deconnecter>${ic("logout", "s16")}Déconnecter Claude</button></div>
-<p class="statut">Déconnecter Claude coupe le connecteur de ce site ; il faudra refaire « Se connecter » dans Claude.</p>`}`;
+    return `<div class="reg-l"><div class="tx"><b>Lien du connecteur <button type="button" class="q" data-t="Lien du connecteur" data-d="${esc(lien)}" aria-label="Voir le lien">?</button></b></div>
+<button type="button" class="btn sm" data-cm-copier="${esc(lien)}">${ic("copy", "s16")}Copier</button>
+${fiche ? "" : `<button type="button" class="ib" data-cm-mcp-menu aria-label="Plus">${ic("dots")}</button>`}</div>`;
   }
 
   /* ------------------------------------------------------------ BotPanel (module à la carte) */
-  /* Paramètres → BotPanel : ce qu'il faut créer dans BotPanel pour chaque notification (slug, variables,
-     message proposé, boutons) et chaque action (adresse du webhook, données). Le même dessin sert au hub
-     pour ses propres notifications (modèle de référence). src = { lire(), agir(quoi, corps) }. */
+  /* Paramètres → BotPanel : une ligne par message (titre, prêt ou à créer, « ? », « ⋯ »). Tout le détail
+     (quand il part, nom, message, variables, adresses) est dans la bulle « ? » : règle de Noë, rien d'écrit
+     sous les lignes. Le même dessin sert au hub pour ses propres notifications (modèle de référence).
+     src = { lire(), agir(quoi, corps) }. */
   function texteFiche(n) {
     const l = [`Nom : ${n.titre}`, `Slug : ${n.slug}`, `Message :`, n.message, ""];
     if ((n.variables || []).length) l.push("Variables :", ...n.variables.map((v) => `  {var:${v.nom}} : ${v.texte}`), "");
     (n.boutons || []).forEach((b) => l.push(`Bouton « ${b.libelle} » : webhook ${b.url}`, `  Données JSON : ${JSON.stringify(b.donnees || {})}`));
     return l.join("\n").trim();
   }
+  let bpNumero = 0;
   C.botpanel = async function (el, src) {
-    el.innerHTML = `<p class="statut">Chargement…</p>`;
+    el.innerHTML = `<div class="liste-r"><div class="li"><span class="sk" style="height: 34px; width: 100%"></span></div></div>`;
     let d;
     try { d = await src.lire(); } catch (e) { el.innerHTML = `<p class="statut err">${esc(e.message)}</p>`; return; }
     const existe = Array.isArray(d.existe) ? new Set(d.existe) : null;
     const notifs = d.notifications || [], actions = d.actions || [];
-    const etat = (slug) => existe === null ? `<span class="statut">?</span>`
-      : existe.has(slug) ? `<span class="statut ok">Dans BotPanel</span>` : `<span class="statut warn">À créer</span>`;
-    let h = d.actif === false ? `<p class="statut warn">Le module BotPanel est coupé pour ce site : rien ne part. Il s'allume dans la fiche du site, onglet Modules.</p>` : "";
+    const B = E().bulles, id = `bp${++bpNumero}`;
+    notifs.forEach((n, i) => {
+      const vars = (n.variables || []).map((v) => `{var:${v.nom}}  ${v.texte}`).join("\n");
+      const boutons = (n.boutons || []).map((b) => `« ${b.libelle} »`).join(", ");
+      B[`${id}-n${i}`] = { t: n.titre, d: n.quand || "", k: "À mettre dans BotPanel",
+        pre: `Nom : ${n.slug}\n\nMessage :\n${n.message}${vars ? `\n\nVariables :\n${vars}` : ""}${boutons ? `\n\nBoutons : ${boutons}` : ""}` };
+    });
+    actions.forEach((a, i) => {
+      B[`${id}-a${i}`] = { t: a.titre, d: "Un bouton ou une commande BotPanel lance cette action sur le site. La Passerelle vérifie d'abord que l'appel vient bien de BotPanel.",
+        k: "Webhook à mettre dans BotPanel", pre: `Adresse :\n${a.url}\n\nDonnées JSON :\n${JSON.stringify(a.modele || {})}` };
+    });
+    B[`${id}-aide`] = { t: "Messages envoyés", d: "Les messages que ce site t'envoie sur Discord, par BotPanel. « Prête » : elle existe déjà dans BotPanel. « À créer » : touche ⋯ pour la créer, ou copier sa fiche." };
+    B[`${id}-actions`] = { t: "Ce que Discord peut faire ici", d: "Les boutons et commandes de BotPanel qui agissent sur ce site. Touche ⋯ pour copier l'adresse à mettre dans BotPanel, ou pour essayer." };
+    const etat = (slug) => existe === null ? "" : existe.has(slug) ? "Prête dans BotPanel" : "À créer dans BotPanel";
+    const ligne = (icone, titre, sous, q, cle, attention) => `<div class="li"><span class="li-ic acc">${ic(icone)}</span>
+  <span class="tx">${esc(titre)}${sous ? `<small${attention ? ' class="cm-bp-attention"' : ""}>${esc(sous)}</small>` : ""}</span>
+  <button type="button" class="q" data-q="${q}" aria-label="Détails">?</button>
+  ${src.agir ? `<button type="button" class="ib" data-bp-menu="${cle}" aria-label="Actions">${ic("dots")}</button>` : ""}</div>`;
+    let h = "";
+    if (d.actif === false) h += `<p class="statut warn">BotPanel est coupé pour ce site : rien ne part.</p>`;
     if (d.botpanel) h += `<p class="statut warn">${esc(d.botpanel)}</p>`;
-    h += notifs.map((n, i) => `<div class="cm-bp">
-  <div class="reg-l"><div class="tx"><b>${esc(n.titre)}</b><span class="mono">${esc(n.slug)}</span></div>${etat(n.slug)}</div>
-  ${n.sur ? `<p class="muted petit">Part toute seule à chaque « ${esc(n.sur)} ».</p>` : ""}
-  ${(n.variables || []).length ? `<div class="cm-bp-vars">${n.variables.map((v) => `<div><code>{var:${esc(v.nom)}}</code><span>${esc(v.texte)}</span></div>`).join("")}</div>` : ""}
-  <div class="lbl-mono">Message proposé</div><pre class="cm-bp-msg">${esc(n.message)}</pre>
-  ${(n.boutons || []).map((b) => `<p class="cm-bp-b">Bouton <b>${esc(b.libelle)}</b> : webhook <span class="mono">${esc(b.url)}</span>, données <span class="mono">${esc(JSON.stringify(b.donnees || {}))}</span></p>`).join("")}
-  <div class="cm-actions"><button type="button" class="btn sm" data-bp-copier="${i}">${ic("copy", "s16")}Copier la fiche</button>
-  ${src.agir && !(existe && existe.has(n.slug)) ? `<button type="button" class="btn sm pri" data-bp-creer="${i}">${ic("plus", "s16")}Créer dans BotPanel</button>` : ""}
-  ${src.agir ? `<button type="button" class="btn sm gh" data-bp-essai="${i}">${ic("bell", "s16")}Envoyer un essai</button>` : ""}</div>
-</div>`).join("");
-    if (actions.length) {
-      h += `<div class="lbl-mono" style="margin-top: 18px">Actions : BotPanel agit sur le site</div>
-<p class="muted petit">Pour un bouton « Webhook » ou une commande : colle l'adresse, et les données JSON. La Passerelle vérifie la signature de BotPanel puis passe l'action au site.</p>`;
-      h += actions.map((a, i) => `<div class="cm-bp">
-  <div class="reg-l"><div class="tx"><b>${esc(a.titre)}</b><span class="mono">${esc(a.nom)}</span></div></div>
-  <div class="reg-l"><div class="tx"><b>Adresse du webhook</b><span class="mono">${esc(a.url)}</span></div><button type="button" class="btn sm" data-cm-copier="${esc(a.url)}">${ic("copy", "s16")}Copier</button></div>
-  <div class="reg-l"><div class="tx"><b>Données JSON</b><span class="mono">${esc(JSON.stringify(a.modele || {}))}</span></div><button type="button" class="btn sm" data-cm-copier="${esc(JSON.stringify(a.modele || {}))}">${ic("copy", "s16")}Copier</button></div>
-  ${(a.donnees || []).length ? `<div class="cm-bp-vars">${a.donnees.map((v) => `<div><code>${esc(v.nom)}</code><span>${esc(v.texte)}</span></div>`).join("")}</div>` : ""}
-  ${src.agir ? `<form class="ligne cm-bp-essai" data-bp-action="${i}">${(a.donnees || []).map((v) => `<input class="input" name="${esc(v.nom)}" placeholder="${esc(v.nom)}" aria-label="${esc(v.texte)}" autocomplete="off">`).join("")}<button type="submit" class="btn sm gh">${ic("play", "s16")}Essayer</button></form>` : ""}
-</div>`).join("");
-    }
-    if (!notifs.length && !actions.length) h += `<div class="vide">${ic("bell")}<b>Rien de déclaré</b><span>Le site déclare ses notifications avec kit.notification et ses actions avec kit.action.</span></div>`;
+    if (notifs.length) h += `<div class="reg-g cm-bp-g">Messages envoyés <button type="button" class="q" data-q="${id}-aide" aria-label="Aide">?</button></div>
+<div class="liste-r">${notifs.map((n, i) => ligne("bell", n.titre, etat(n.slug), `${id}-n${i}`, `n${i}`, existe !== null && !existe.has(n.slug))).join("")}</div>`;
+    if (actions.length) h += `<div class="reg-g cm-bp-g">Ce que Discord peut faire ici <button type="button" class="q" data-q="${id}-actions" aria-label="Aide">?</button></div>
+<div class="liste-r">${actions.map((a, i) => ligne("play", a.titre, "", `${id}-a${i}`, `a${i}`, false)).join("")}</div>`;
+    if (!notifs.length && !actions.length) h += `<div class="vide">${ic("bell")}<b>Rien pour l'instant</b><span>Ce site n'envoie aucun message sur Discord.</span></div>`;
     el.innerHTML = h;
-    const occupe = (b, f) => (E().occupe ? E().occupe(b, f) : f());
-    E().$$("[data-bp-copier]", el).forEach((b) => b.addEventListener("click", () => E().copier(texteFiche(notifs[+b.dataset.bpCopier]), b)));
-    E().$$("[data-cm-copier]", el).forEach((b) => b.addEventListener("click", () => E().copier(b.dataset.cmCopier, b)));
-    E().$$("[data-bp-creer]", el).forEach((b) => b.addEventListener("click", () => occupe(b, async () => {
-      try { E().toast((await src.agir("creer", { slug: notifs[+b.dataset.bpCreer].slug })).message); C.botpanel(el, src); }
+    const agir = async (quoi, corps, recharger) => {
+      try { E().toast((await src.agir(quoi, corps)).message || "Fait."); if (recharger) C.botpanel(el, src); }
       catch (e) { E().toastErr(e); }
-    })));
-    E().$$("[data-bp-essai]", el).forEach((b) => b.addEventListener("click", () => occupe(b, async () => {
-      try { E().toast((await src.agir("essai", { slug: notifs[+b.dataset.bpEssai].slug })).message); } catch (e) { E().toastErr(e); }
-    })));
-    E().$$("[data-bp-action]", el).forEach((f) => f.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      const a = actions[+f.dataset.bpAction], donnees = {};
-      (a.donnees || []).forEach((v) => { donnees[v.nom] = f.elements[v.nom].value; });
-      occupe(f.querySelector("button"), async () => {
-        try { const r = await src.agir("essai-action", { action: a.nom, donnees }); E().toast(r.message || "Fait."); }
-        catch (e) { E().toastErr(e); }
-      });
+    };
+    E().$$("[data-bp-menu]", el).forEach((b) => b.addEventListener("click", () => {
+      const type = b.dataset.bpMenu[0], i = +b.dataset.bpMenu.slice(1);
+      if (type === "n") {
+        const n = notifs[i];
+        E().menu(b, [
+          !(existe && existe.has(n.slug)) ? { texte: "Créer dans BotPanel", icone: "plus", action: () => agir("creer", { slug: n.slug }, true) } : null,
+          { texte: "Envoyer un essai", icone: "bell", action: () => agir("essai", { slug: n.slug }) },
+          { texte: "Copier la fiche", icone: "copy", action: () => E().copier(texteFiche(n), b) },
+        ].filter(Boolean), { titre: n.titre });
+      } else {
+        const a = actions[i];
+        E().menu(b, [
+          { texte: "Essayer", icone: "play", action: async () => {
+            const donnees = {};
+            for (const v of a.donnees || []) {
+              const r = await E().demander(a.titre, { label: v.texte, ok: "Continuer" });
+              if (r === null || r === undefined) return;
+              donnees[v.nom] = r;
+            }
+            agir("essai-action", { action: a.nom, donnees });
+          } },
+          { texte: "Copier l'adresse", icone: "copy", action: () => E().copier(a.url, b) },
+          { texte: "Copier les données", icone: "copy", action: () => E().copier(JSON.stringify(a.modele || {}), b) },
+        ], { titre: a.titre });
+      }
     }));
   };
 
@@ -254,34 +258,40 @@ ${fiche ? "" : `<div class="cm-actions"><button type="button" class="btn sm dn" 
     const moi = k.moi || {}, admin = fiche || !!moi.admin, out = [];
     const nom = (k.site && k.site.nom) || "Ce site";
     if (!fiche) {
-      out.push({ id: "apparence", titre: "Apparence", icone: "palette", groupe: "compte", sous: "Couleur, thème, texte, pour tous les sites", html: APPARENCE });
+      out.push({ id: "apparence", titre: "Apparence", icone: "palette", groupe: "compte", sous: "Couleur, thème, texte, pour tous les sites", html: APPARENCE, aide: AIDE_APPARENCE });
       if (k.identite && k.identite.mode === "plusieurs" && moi.email)
-        out.push({ id: "compte", titre: "Mon compte", icone: "user", groupe: "compte", sous: moi.email, html: monCompte(k) });
+        out.push({ id: "compte", titre: "Mon compte", icone: "user", groupe: "compte", sous: moi.email, html: monCompte(k), aide: "Ton compte est le même sur tous les sites : il se gère dans la Passerelle." });
       if (actif(k, "ecran_accueil"))
-        out.push({ id: "ecran-accueil", titre: "Ajouter à l'écran d'accueil", icone: "download", groupe: "compte", sous: "Installer comme une appli", html: ecranAccueil(nom) });
+        out.push({ id: "ecran-accueil", titre: "Ajouter à l'écran d'accueil", icone: "download", groupe: "compte", sous: "Installer comme une appli", html: ecranAccueil(nom), aide: `${nom} s'installe comme une appli, sans store, avec sa propre icône : sur le téléphone, la tablette et l'ordinateur.` });
     }
     (k.sections || []).forEach((s) => {
       if (s.admin && !admin) return;
       out.push({ ...s, groupe: s.groupe || "site", declaree: true });
     });
     if (admin) {
-      if (actif(k, "donnees")) out.push({ id: "donnees", titre: "Mes données", icone: "layers", groupe: "administration", sous: "Exporter, importer", html: donnees(k, source) });
-      if (actif(k, "mcp")) out.push({ id: "claude", titre: "Claude (MCP)", icone: "chat", groupe: "administration", sous: "Brancher Claude sur ce site", html: claude(k, source, fiche) });
+      if (actif(k, "donnees")) out.push({ id: "donnees", titre: "Mes données", icone: "layers", groupe: "administration", sous: "Exporter, importer", html: donnees(k, source),
+        aide: `Toutes les données de ${nom} dans un seul fichier, pour les garder ou les remettre.${option(k, "donnees", "import", true) ? "" : " L'import est coupé pour ce site."}` });
+      if (actif(k, "mcp")) out.push({ id: "claude", titre: "Claude (MCP)", icone: "chat", groupe: "administration", sous: "Brancher Claude sur ce site", html: claude(k, source, fiche),
+        aide: `Branche Claude sur ${nom} : il lit l'état du site et utilise ses outils, toujours après ton accord pour ce qui change quelque chose.`,
+        pre: "1. Dans Claude : Paramètres → Connecteurs → Ajouter un connecteur personnalisé.\n2. Colle le lien, puis « Se connecter ».\n3. Le site demande « Autoriser Claude ? » : réponds Autoriser.", k: "Pour le brancher" });
       const bp = k.botpanel || {};
       if (actif(k, "botpanel") && (bp.notifications || bp.actions)) out.push({ id: "botpanel", titre: "BotPanel", icone: "bell", groupe: "administration",
         sous: [bp.notifications ? `${bp.notifications} notification${bp.notifications > 1 ? "s" : ""}` : "", bp.actions ? `${bp.actions} action${bp.actions > 1 ? "s" : ""}` : ""].filter(Boolean).join(", "), charger: "botpanel" });
       if (actif(k, "journal")) out.push({ id: "erreurs", titre: "Journal et erreurs", icone: "clock", groupe: "administration", sous: "Erreurs et ce qui s'est passé", charger: "erreurs" });
       if (actif(k, "maj")) out.push({ id: "maj", titre: "Mise à jour", icone: "download", groupe: "administration", sous: "Depuis le panel",
-        html: `<p class="intro">Les mises à jour de ${esc(nom)} se font depuis le panel de la Passerelle : nouveautés, mise à jour, retour en arrière, sauvegardes.</p><div class="cm-actions"><a class="btn sm" href="${esc((k.site && k.site.hub) || "")}/panel">${ic("layers", "s16")}Ouvrir le panel</a></div>` });
+        aide: `Les mises à jour de ${nom} se font depuis le panel de la Passerelle : nouveautés, mise à jour, retour en arrière, sauvegardes.`,
+        html: `<div class="cm-actions"><a class="btn sm" href="${esc((k.site && k.site.hub) || "")}/panel">${ic("layers", "s16")}Ouvrir le panel</a></div>` });
       if (actif(k, "maintenance")) {
         const mt = k.maintenance || {};
         out.push({ id: "maintenance", titre: "Maintenance", icone: "wrench", groupe: "administration", sous: mt.actif ? "En cours" : "Le site est ouvert",
-          html: `<p class="intro">${mt.actif ? `Maintenance en cours${mt.message ? ` : « ${esc(mt.message)} »` : ""}. Les admins voient le site, les autres une page d'attente.` : "Le site est ouvert à tous."} Elle se lance et s'arrête depuis le panel.</p>` });
+          aide: "Pendant une maintenance, les admins voient le site, les autres une page d'attente. Elle se lance et s'arrête depuis le panel.",
+          html: `<p class="statut${mt.actif ? " warn" : " ok"}">${mt.actif ? `Maintenance en cours${mt.message ? ` : « ${esc(mt.message)} »` : ""}` : "Le site est ouvert à tous."}</p>` });
       }
     }
     if (actif(k, "version")) out.push({ id: "version", titre: "Version et nouveautés", icone: "sparkle", groupe: "version", sous: `Version ${(k.site && k.site.version) || "?"}`, charger: "nouveautes" });
     if (actif(k, "aide") && !fiche) out.push({ id: "aide", titre: "Aide et à propos", icone: "help", groupe: "aide", sous: nom,
-      html: `<p class="intro">${esc(nom)}, version ${esc((k.site && k.site.version) || "?")}. Il fait partie de tes sites de la Passerelle : touche le logo en haut pour passer à un autre site. Les « ? » à côté des réglages expliquent chacun d'eux.</p>` });
+      aide: "Ce site fait partie de tes sites de la Passerelle : touche le logo en haut pour passer à un autre site. Les « ? » expliquent chaque réglage.",
+      html: `<p class="statut">${esc(nom)}, version ${esc((k.site && k.site.version) || "?")}</p>` });
     return out;
   }
 
@@ -329,17 +339,22 @@ ${fiche ? "" : `<div class="cm-actions"><button type="button" class="btn sm dn" 
         + `</div></div>`;
     }).join("");
     const panneaux = secs.map((x) => {
-      let corps = x.html || "";
+      let corps = x.html || "", aideSec = x.aide || "";
       if (x.declaree) {
-        corps = (x.intro ? `<p class="intro">${esc(x.intro)}</p>` : "")
-          + (x.libre && !fiche ? `<div data-cm-libre="${esc(x.id)}"></div>` : "")
-          + (x.libre && fiche ? `<p class="intro">Sur le site, cette section a sa propre présentation ; ici, ses réglages sous leur forme commune.${source.lienSite ? ` <a href="${esc(source.lienSite)}/parametres#${esc(x.id)}" target="_blank" rel="noopener">L'ouvrir sur le site</a>` : ""}</p>` : "")
+        aideSec = [x.aide || x.intro || "", x.libre && fiche ? "Sur le site, cette section a sa propre présentation ; ici, ses réglages sous leur forme commune." : ""].filter(Boolean).join(" ");
+        corps = (x.libre && !fiche ? `<div data-cm-libre="${esc(x.id)}"></div>` : "")
+          + (x.libre && fiche && source.lienSite ? `<div class="cm-actions"><a class="btn sm gh" href="${esc(source.lienSite)}/parametres#${esc(x.id)}" target="_blank" rel="noopener">${ic("external", "s16")}L'ouvrir sur le site</a></div>` : "")
           // Une section libre se dessine elle-même sur le site ; ses réglages déclarés sont montrés sous
           // la forme commune dans le hub (le hub ne lance jamais le code d'un site), ou si elle n'a pas de dessin.
           + (!x.libre || fiche || !LIBRES[x.id] ? (x.reglages || []).map((r) => dessinerReglage(r, valeurs[r.cle])).join("") : "");
       }
       if (x.charger) corps = `<div data-cm-charger="${x.charger}"></div>`;
-      return `<section class="carte reg-panneau" data-panneau="${esc(x.id)}" hidden><h2>${ic(x.icone || "gear", "s22 acc")}${esc(x.titre)}</h2>${corps}</section>`;
+      let q = "";
+      if (aideSec || x.pre) {
+        E().bulles[`cm-sec-${x.id}`] = { t: x.titre, d: aideSec, pre: x.pre || "", k: x.k || "" };
+        q = ` <button type="button" class="q" data-q="cm-sec-${esc(x.id)}" aria-label="Aide">?</button>`;
+      }
+      return `<section class="carte reg-panneau" data-panneau="${esc(x.id)}" hidden><h2>${ic(x.icone || "gear", "s22 acc")}${esc(x.titre)}${q}</h2>${corps}</section>`;
     }).join("");
     const sortie = !fiche ? `<div><div class="liste-r"><a class="li dn" href="${esc((k.site && k.site.hub) || "")}/deconnexion"><span class="li-ic">${ic("logout")}</span><span class="tx">Se déconnecter<small>De tous les sites</small></span></a></div></div>` : "";
     el.innerHTML = `<div class="reglages" data-encre-parametres${fiche ? ' data-cm-fiche' : ""}>
@@ -381,12 +396,13 @@ ${fiche ? "" : `<div class="cm-actions"><button type="button" class="btn sm dn" 
     const imp = reg.querySelector("[data-cm-importer]");
     if (imp) imp.addEventListener("click", () => importer(source));
     E().$$("[data-cm-copier]", reg).forEach((b) => b.addEventListener("click", () => E().copier(b.dataset.cmCopier, b)));
-    const deco = reg.querySelector("[data-cm-mcp-deconnecter]");
-    if (deco) deco.addEventListener("click", async () => {
-      const ok = await E().confirmer("Déconnecter Claude de ce site ?", { titre: "Claude (MCP)", ok: "Déconnecter", danger: true });
+    const deco = reg.querySelector("[data-cm-mcp-menu]");
+    if (deco) deco.addEventListener("click", () => E().menu(deco, [{ texte: "Déconnecter Claude", icone: "logout", action: async () => {
+      const ok = await E().confirmer("Déconnecter Claude de ce site ?", { titre: "Claude (MCP)", ok: "Déconnecter", danger: true,
+        detail: "Il faudra refaire « Se connecter » dans Claude." });
       if (!ok) return;
       try { await C.api("POST", "/api/mcp/oauth/deconnecter", {}); E().toast("Claude est déconnecté."); } catch (e) { E().toastErr(e); }
-    });
+    } }], { titre: "Claude (MCP)" }));
     C.contrat = C.contrat || k;
     return k;
   };

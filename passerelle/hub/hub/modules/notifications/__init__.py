@@ -26,31 +26,31 @@ def fiches() -> list[dict]:
     c = cfg()
     hub = c.HUB_URL.rstrip("/")
 
-    def f(slug, titre, variables, message, boutons=()):
-        return {"slug": slug, "court": slug, "titre": titre, "message": message, "sur": "",
+    def f(slug, titre, quand, variables, message, boutons=()):
+        return {"slug": slug, "court": slug, "titre": titre, "quand": quand, "message": message, "sur": "",
                 "variables": [{"nom": k, "texte": v} for k, v in variables.items()], "boutons": list(boutons)}
     decision = lambda libelle, action: {"libelle": libelle, "action": action, "url": f"{hub}/api/botpanel/decision",
                                         "donnees": {"action": action, "id": "{var:id}"}}
     return [
-        f(c.BOTPANEL_SLUG_DEMANDE, "Nouvelle demande d'accès",
+        f(c.BOTPANEL_SLUG_DEMANDE, "Nouvelle demande d'accès", "Quand quelqu'un demande à entrer, avec Accepter et Refuser.",
           {"nom_complet": "Prénom et nom", "email": "Son adresse e-mail", "message": "Le mot laissé dans la demande",
            "lien": "La page des demandes", "id": "Numéro de la demande", "site": "Nom de la Passerelle"},
           "🔑 **{var:nom_complet}** ({var:email}) demande l'accès\n{var:message}",
           [decision("Accepter", "accepter"), decision("Refuser", "refuser")]),
-        f(c.BOTPANEL_SLUG_PANNE, "Un site ne répond plus",
+        f(c.BOTPANEL_SLUG_PANNE, "Un site ne répond plus", "Quand la surveillance voit un site en panne.",
           {**V_SITE, "adresse": "Adresse locale du site", "probleme": "Ce qui ne va pas", "depuis": "Depuis quand"},
           "🔴 **{var:site}** ne répond plus : {var:probleme} (depuis {var:depuis})"),
-        f(c.BOTPANEL_SLUG_RETABLI, "Le site répond de nouveau",
+        f(c.BOTPANEL_SLUG_RETABLI, "Le site répond de nouveau", "Quand un site en panne répond de nouveau.",
           {**V_SITE, "adresse": "Adresse locale du site", "depuis": "Depuis quand il était en panne"},
           "🟢 **{var:site}** répond de nouveau"),
-        f("site_maj_reussie", "Panel : mise à jour faite", {**V_SITE, "version": "La nouvelle version"},
+        f("site_maj_reussie", "Mise à jour faite", "Quand le panel a mis un site à jour.", {**V_SITE, "version": "La nouvelle version"},
           "⬆️ **{var:site}** est à jour : version {var:version}"),
-        f("site_maj_annulee", "Panel : mise à jour ratée", V_SITE,
+        f("site_maj_annulee", "Mise à jour ratée", "Quand une mise à jour rate et que le site revient à la version d'avant.", V_SITE,
           "↩️ **{var:site}** : la mise à jour a raté, retour à la version d'avant.\n{var:message}"),
-        f("agent_deconnecte", "Panel : l'agent ne donne plus de nouvelles", {**V_SITE, "depuis": "Dernières nouvelles"},
+        f("agent_deconnecte", "Agent sans nouvelles", "Quand l'agent d'un site ne répond plus au panel.", {**V_SITE, "depuis": "Dernières nouvelles"},
           "⚠️ **{var:site}** : l'agent ne donne plus de nouvelles (depuis {var:depuis})"),
-        f("sauvegarde_ratee", "Panel : une sauvegarde a échoué", V_SITE, "⚠️ **{var:site}** : {var:message}"),
-        f("site_erreurs_en_boucle", "Panel : erreurs en boucle", {**V_SITE, "nombre": "Nombre d'erreurs"},
+        f("sauvegarde_ratee", "Sauvegarde ratée", "Quand une sauvegarde d'un site échoue.", V_SITE, "⚠️ **{var:site}** : {var:message}"),
+        f("site_erreurs_en_boucle", "Erreurs en boucle", "Quand un site note beaucoup d'erreurs en peu de temps.", {**V_SITE, "nombre": "Nombre d'erreurs"},
           "⚠️ **{var:site}** : {var:nombre} erreurs en quelques minutes"),
     ]
 
@@ -63,7 +63,10 @@ CONTRAT = Contrat(
     id="notifications", titre="Notifications", commun=True, js=True,
     description="Les notifications envoyées par BotPanel : ce qu'il faut y créer, et un essai.",
     sections=[Section("notifications", "Notifications", "bell", "administration", "notifications/section.html",
-                      sous="Par BotPanel", ordre=10, admin=True)],
+                      sous="Par BotPanel", ordre=10, admin=True,
+                      aide="Le hub n'envoie rien sur Discord lui-même : il demande à BotPanel, qui met en forme et envoie. "
+                           "Chaque notification se crée une fois dans BotPanel ; les sites décrivent les leurs de la même façon, "
+                           "dans leurs Paramètres → BotPanel. Un essai libre envoie les variables {var:site} et {var:qui}.")],
     raccourcis=lambda v: [{"titre": "Notifications", "sous": "BotPanel, essai", "icone": "bell",
                            "mots": "botpanel discord alerte webhook", "href": "/parametres#notifications"}]
     if v.admin else [],

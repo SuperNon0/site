@@ -37,6 +37,9 @@ pages, ses routes, ses outils MCP et sa liste `PARCOURS` (`mcp.py`), ses réglag
    un clic à côté ni Échap) : pas de fenêtre faite maison.
 5 bis. Chaque réglage tient en une phrase, l'explication va dans une bulle « ? » (`class="q"`).
    **Chaque nouvelle fonction a son « ? ».** Liste vide : `.vide` ; chargement : squelettes `.sk`.
+   **Règle ferme de Noë** : toute description, explication, variable ou détail technique va dans une bulle « ? »
+   (`class="q"` ou `Encre.bulles`), jamais en texte affiché sous l'élément. Un écran = un titre, un état court, un « ? »,
+   et les actions rangées (un bouton principal au plus, le reste dans un menu « ⋯ »).
 5 ter. Toute page qui modifie quelque chose : `Encre.saisie.suivre(form, { enregistrer })`
    (barre Annuler / Enregistrer, Ctrl+S, alerte avant de quitter sans enregistrer).
 6. Icônes du sprite (`{{ ic("nom") }}`), jamais d'emoji. Zoom autorisé, champs en 16 px, rien ne déborde à 360 px.
