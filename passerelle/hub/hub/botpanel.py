@@ -1,6 +1,8 @@
 """BotPanel : notification Discord d'une demande d'accès, et webhook des boutons.
 
-1. Le hub appelle  POST {BOTPANEL_URL}/api/notify  {"id": slug, "vars": {...}}.
+Le hub est le SEUL branché à BotPanel (une clé, BOTPANEL_JETON) : les sites lui passent leurs notifications.
+1. Le hub appelle  POST {BOTPANEL_URL}/api/notify  {"id": slug, "vars": {...}}, avec sa clé
+   (Authorization: Bearer, et X-API-Key pour les BotPanel d'avant les clés par appareil).
 2. Dans BotPanel, la notification a deux boutons « Webhook » (Accepter /
    Refuser) qui appellent  POST https://DOMAINE/api/botpanel/decision.
 3. Le hub vérifie la signature HMAC (secret webhook de BotPanel) avant d'agir.
@@ -30,6 +32,7 @@ def notifier(slug: str, **variables) -> bool:
         r = requests.post(
             f"{cfg.BOTPANEL_URL}/api/notify",
             json={"id": slug, "vars": {k: str(v) for k, v in variables.items()}},
+            headers=_cle(cfg.BOTPANEL_JETON),
             timeout=8,
         )
         if r.status_code >= 300:
@@ -41,10 +44,17 @@ def notifier(slug: str, **variables) -> bool:
         return False
 
 
+def _cle(cle: str) -> dict:
+    """La clé du hub, sous les deux formes que BotPanel accepte (jamais dans l'adresse ni dans un journal)."""
+    h = {"Accept": "application/json", "User-Agent": "passerelle-hub"}
+    if cle:
+        h.update({"Authorization": f"Bearer {cle}", "X-API-Key": cle})
+    return h
+
+
 def _machine() -> tuple[str, dict]:
     cfg = current_app.config["HUB"]
-    return cfg.BOTPANEL_URL, {"X-API-Key": cfg.BOTPANEL_JETON, "Accept": "application/json",
-                              "User-Agent": "passerelle-hub"}
+    return cfg.BOTPANEL_URL, {"X-API-Key": "", **_cle(cfg.BOTPANEL_JETON)}
 
 
 _CACHE: dict = {"t": 0.0, "slugs": None}
@@ -93,7 +103,7 @@ def creer(fiche: dict) -> tuple[bool, str]:
         return False, "BotPanel ne répond pas."
     if r.status_code in (404, 405):
         return False, ("Ce BotPanel ne sait pas encore créer une notification tout seul : lance le prompt "
-                       "« botpanel-integration » dans le projet BotPanel, ou copie la fiche à la main.")
+                       "« botpanel-rejoint-le-panel » dans le projet BotPanel, ou copie la fiche à la main.")
     if r.status_code == 401:
         return False, "BotPanel refuse la clé API (Paramètres → Connexions)."
     if r.status_code >= 300:

@@ -280,13 +280,22 @@ def relais_ordre():
     action = str((request.get_json(silent=True) or {}).get("action") or "")
     if action not in ACTIONS_MCP:
         return json_err("Action refusée.", 422)
-    from ..agents import ordonner, site_info
+    from ..agents import agent, ordonner, site_info
+    # « via » : depuis la page Mise à jour du site lui-même, ou par Claude (outil « site »).
+    depuis_site = (request.get_json(silent=True) or {}).get("via") == "site"
+    par = p.email if depuis_site else f"Claude ({p.email})"
+    if depuis_site and action != "chercher_maj":
+        from ..maj import _etat_agent
+        if not agent(a["site_id"])["connecte"]:
+            return json_err("L'agent de ce site ne répond pas : regarde dans le conteneur (systemctl status passerelle-agent).", 409)
+        if _etat_agent(agent(a["site_id"]))["maj"]["etat"] in ("en_attente", "en_cours"):
+            return json_err("Une mise à jour est déjà en cours.", 409)
     try:
-        oid = ordonner(a["site_id"], action, par=f"Claude ({p.email})")
+        oid = ordonner(a["site_id"], action, par=par)
     except ValueError as e:
         return json_err(str(e), 409)
     nom = (site_info(a["site_id"]) or {}).get("nom", "?")
-    journaliser(f"Claude ({p.email})", f"{nom} : {ACTIONS_MCP[action].lower()} demandée par Claude")
+    journaliser(par, f"{nom} : {ACTIONS_MCP[action].lower()} demandée " + ("depuis le site" if depuis_site else "par Claude"))
     return jsonify({"ok": True, "ordre": oid, "message": f"{ACTIONS_MCP[action]} demandée : l'agent la fait dans "
                                                          "les secondes qui viennent (sauvegarde avant)."})
 

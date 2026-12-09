@@ -25,7 +25,7 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
   Claude du hub, outil `sites`), `nouveau` (assistant « Nouveau site » : Authentik, agent, `passerelle.json`, prompt).
 - Modules qui se parlent (chantier en cours, cahier : https://claude.ai/artifact/22jzhYoyaRL414jBkuUvrh) : brique 3 = événements
   (`kit.sur`, `kit.emettre`, journal `/api/commun/evenements`) et module à la carte BotPanel (`kit.notification`,
-  `kit.action`, module hub `botpanel`, dessin commun `Commun.botpanel`, prompt `prompts/botpanel-integration.md`) ;
+  `kit.action`, module hub `botpanel`, dessin commun `Commun.botpanel`, prompt `prompts/botpanel-rejoint-le-panel.md`) ;
   brique 2 = registre de données des kits
   (`kit.type_donnees` / `kit.typeDonnees`, outil Claude `donnees`, export/import), brique 1 = module
   `comptes` (personnes de chaque site dans `site.json`, `kit.comptes()`).

@@ -16,7 +16,7 @@ Les notifications et les actions BotPanel que chaque site déclare avec son kit.
   lui-même sont décrites pareil dans Paramètres → Notifications (modèle de référence).
 - **Savoir si elle existe / créer** : `GET /api/integration/notifications` et `POST /api/integration/notifications`
   de BotPanel, avec la clé API (`BOTPANEL_JETON`, Paramètres → Connexions). La création demande une version de
-  BotPanel qui l'accepte (prompt `passerelle/prompts/botpanel-integration.md`) ; sinon le hub le dit.
+  BotPanel qui l'accepte (prompt `passerelle/prompts/botpanel-rejoint-le-panel.md`) ; sinon le hub le dit.
 - **Actions** : un bouton webhook ou une commande BotPanel appelle
   `POST /api/botpanel/action/<site>/<action>` (chemin ouvert dans Authentik). Le hub vérifie la signature HMAC
   (`BOTPANEL_WEBHOOK_SECRET`, comme Accepter / Refuser), trouve le site, puis appelle

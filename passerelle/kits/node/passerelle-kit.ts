@@ -1101,6 +1101,23 @@ export class Kit {
         res.status(code).json({ ...d, ok: !!d.ok && code === 200 });
       } catch (e) { next(e); }
     });
+    // --- Mise à jour du site, depuis ses propres Paramètres (comme depuis le panel) : le hub donne l'ordre à l'agent.
+    app.get("/api/commun/maj", async (req: any, res: any, next: any) => {
+      try {
+        if (!personneAdmin(req)) return refus(req, res, 403, "Réservé aux administrateurs.");
+        const [code, d] = await kit.relayer(req, "GET", "/api/site/v1/maj");
+        res.status(code).json(d);
+      } catch (e) { next(e); }
+    });
+    app.post("/api/commun/maj/:action", async (req: any, res: any, next: any) => {
+      try {
+        if (!personneAdmin(req)) return refus(req, res, 403, "Réservé aux administrateurs.");
+        const action = String(req.params.action);
+        if (!["mettre_a_jour", "revenir"].includes(action)) return refus(req, res, 404, "Action inconnue.");
+        const [code, d] = await kit.relayer(req, "POST", "/api/site/v1/ordres", { action, via: "site" });
+        res.status(code).json(d);
+      } catch (e) { next(e); }
+    });
     app.post("/api/commun/botpanel/action/:nom", async (req: any, res: any, next: any) => {
       try {
         if (!kit.hub(req)) return refus(req, res, 403, "Seule la Passerelle lance une action BotPanel.");

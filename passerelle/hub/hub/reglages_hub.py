@@ -42,7 +42,8 @@ CHAMPS = [
     ("BOTPANEL_URL", "Adresse locale de BotPanel", False, "Ex. http://192.168.0.170:8080, sans / à la fin."),
     ("BOTPANEL_WEBHOOK_SECRET", "Secret webhook de BotPanel", True, "BotPanel → Paramètres → Intégrations."),
     ("BOTPANEL_JETON", "Clé API de BotPanel", True,
-     "BotPanel → Paramètres → Intégrations (clé API). Sert à voir quelles notifications existent et à les créer."),
+     "La clé « Passerelle » créée dans BotPanel (Paramètres → Intégrations). C'est la seule connexion à BotPanel : "
+     "tous les sites passent par le hub, qui envoie leurs notifications avec cette clé."),
     ("BOTPANEL_SLUG_PANNE", "Notification « site en panne »", False,
      "Nom de la notification BotPanel envoyée quand un site ne répond plus. Variables : {var:site} {var:adresse} {var:probleme} {var:depuis}."),
     ("BOTPANEL_SLUG_RETABLI", "Notification « site rétabli »", False,

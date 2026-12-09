@@ -1238,6 +1238,23 @@ class Kit:
             return jsonify({**d, "ok": d.get("ok", False) and code == 200}), code
         regle("/api/commun/botpanel/essai-action", "botpanel_essai_action", botpanel_essai_action, ("POST",))
 
+        # --- Mise à jour du site, depuis ses propres Paramètres (comme depuis le panel) : le hub donne l'ordre à l'agent.
+        def maj_etat():
+            if not personne_admin():
+                return refus(403, "Réservé aux administrateurs.")
+            code, d = kit._relayer("GET", "/api/site/v1/maj")
+            return jsonify(d), code
+        regle("/api/commun/maj", "maj_etat", maj_etat)
+
+        def maj_agir(action):
+            if not personne_admin():
+                return refus(403, "Réservé aux administrateurs.")
+            if action not in ("mettre_a_jour", "revenir"):
+                return refus(404, "Action inconnue.")
+            code, d = kit._relayer("POST", "/api/site/v1/ordres", {"action": action, "via": "site"})
+            return jsonify(d), code
+        regle("/api/commun/maj/<action>", "maj_agir", maj_agir, ("POST",))
+
         def botpanel_action(nom):
             if not kit._hub():
                 return refus(403, "Seule la Passerelle lance une action BotPanel.")

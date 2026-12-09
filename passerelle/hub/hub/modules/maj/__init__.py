@@ -32,7 +32,8 @@ def _utc(t: str) -> str:
 
 
 def _etat_agent(a) -> dict:
-    """Le même format que service.etat(), mais lu dans le panel (agent de la Passerelle)."""
+    """Le même format que service.etat(), mais lu dans le panel (agent du site : la Passerelle ou un autre).
+    C'est ce que lit la fenêtre de mise à jour commune (Commun.maj), partout : hub, panel, chaque site."""
     from ...db import get_db
     db = get_db()
     e, dispo = A._json(a["etat"], {}), A._json(a["maj_dispo"], {})
@@ -43,22 +44,24 @@ def _etat_agent(a) -> dict:
         n = int(dispo.get("nombre") or 0)
         d = {"etat": "nouveau" if n else "a_jour", "nombre": n, "verifie_le": _utc(a["maj_cherchee_le"]),
              "nouveautes": [{"titre": c} for c in (dispo.get("commits") or [])[:30]]}
-    o = db.execute("SELECT * FROM ordres WHERE site_id = 0 AND action IN ('mettre_a_jour', 'revenir') "
-                   "ORDER BY id DESC LIMIT 1").fetchone()
+    sid = a["site_id"]
+    o = db.execute("SELECT * FROM ordres WHERE site_id = ? AND action IN ('mettre_a_jour', 'revenir') "
+                   "ORDER BY id DESC LIMIT 1", (sid,)).fetchone()
     maj = {"etat": ""}
     if o:
         maj = {"etat": ETATS_ORDRE.get(o["etat"], ""), "debut": _utc(o["cree_le"]), "fin": _utc(o["fini_le"] or ""),
-               "message": o["message"], "action": o["action"]}
-    cherche = db.execute("SELECT 1 FROM ordres WHERE site_id = 0 AND action = 'chercher_maj' AND etat IN "
-                         "('attente', 'envoye', 'en_cours')").fetchone()
-    return {"mode": "agent", "service": bool(a["connecte"]), "version": version, "dispo": d, "maj": maj,
+               "message": o["message"], "action": o["action"], "ordre": o["id"]}
+    cherche = db.execute("SELECT 1 FROM ordres WHERE site_id = ? AND action = 'chercher_maj' AND etat IN "
+                         "('attente', 'envoye', 'en_cours')", (sid,)).fetchone()
+    nom = "Passerelle" if sid == 0 else (A.site_info(sid) or {}).get("nom", "")
+    return {"mode": "agent", "nom": nom, "service": bool(a["connecte"]), "version": version, "dispo": d, "maj": maj,
             "journal": o["journal"] if o and maj["etat"] in ("en_cours", "echec") else "",
             "verification_demandee": bool(cherche), "precedente": bool(e.get("precedente"))}
 
 
 def etat() -> dict:
     a = _agent()
-    return _etat_agent(a) if a is not None else {"mode": "service", **M.etat(cfg())}
+    return _etat_agent(a) if a is not None else {"mode": "service", "nom": "Passerelle", **M.etat(cfg())}
 
 
 def _sous(_v) -> str:
@@ -149,3 +152,26 @@ def api_revenir():
     if _agent() is None:
         return json_err("Il faut l'agent du panel sur la Passerelle pour revenir en arrière.", 409)
     return _par_agent("revenir", "Retour à la version d'avant lancé. Le hub va redémarrer pendant quelques instants.")
+
+
+# ------------------------------------------------------------------ les autres sites : même fenêtre, même état
+@bp.get("/api/panel/sites/<int:site_id>/maj")
+@admin
+def api_maj_site(site_id):
+    """L'état de mise à jour d'un site, pour la fenêtre commune lancée depuis le panel."""
+    if site_id == 0:
+        return api_maj()
+    a = A.agent(site_id)
+    if a is None or a["revoque"]:
+        return json_err("Ce site n'a pas d'agent branché.", 409)
+    return jsonify({"ok": True, **_etat_agent(a)})
+
+
+@bp.get("/api/site/v1/maj")
+def relais_maj():
+    """Le site lit son propre état de mise à jour (Paramètres → Mise à jour, sur le site). Jeton du site."""
+    from ..commun import _agent_appelant, _personne
+    a = _agent_appelant()
+    if not _personne().admin:
+        return json_err("Réservé aux administrateurs.", 403)
+    return jsonify({"ok": True, **_etat_agent(a)})
