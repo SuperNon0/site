@@ -625,7 +625,7 @@ def main() -> int:
               "ou crée un jeton API administrateur dans Authentik et lance :\n"
               "  AUTHENTIK_BOOTSTRAP_TOKEN=<jeton> docker compose run --rm hub python -m hub.configurer")
         return 1
-    ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60)
+    ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60, patience=180)
     if not ak.joignable():
         print(f"Authentik ne répond pas sur {cfg.AUTHENTIK_URL_INTERNE}. Attends une minute et relance.")
         return 1

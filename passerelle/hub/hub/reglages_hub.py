@@ -147,7 +147,7 @@ def reconfigurer_authentik(app, qui: str) -> None:
                 journaliser(qui, "Réglages : pas de jeton administrateur, lance mettre-a-jour.sh pour les appliquer")
                 return
             try:
-                ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60)
+                ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60, patience=60)
                 with contextlib.redirect_stdout(io.StringIO()):
                     Configurateur(ak, cfg).connexion_et_emails()
                 journaliser(qui, "Réglages appliqués à Authentik (nom, Google, e-mails)")
