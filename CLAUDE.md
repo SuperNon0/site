@@ -23,7 +23,10 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
   changement se fait dans les deux kits. Sites d'essai : `passerelle/site-essai/python` et `node`.
 - Étape 4 (modules du hub) : `erreurs`, `nouveautes` (Quoi de neuf), `idees`, `acces`, `verification`, `mcp` (connecteur
   Claude du hub, outil `sites`), `nouveau` (assistant « Nouveau site » : Authentik, agent, `passerelle.json`, prompt).
-- Modules qui se parlent (chantier en cours, cahier : https://claude.ai/artifact/22jzhYoyaRL414jBkuUvrh) : brique 2 = registre de données des kits
+- Modules qui se parlent (chantier en cours, cahier : https://claude.ai/artifact/22jzhYoyaRL414jBkuUvrh) : brique 3 = événements
+  (`kit.sur`, `kit.emettre`, journal `/api/commun/evenements`) et module à la carte BotPanel (`kit.notification`,
+  `kit.action`, module hub `botpanel`, dessin commun `Commun.botpanel`, prompt `prompts/botpanel-integration.md`) ;
+  brique 2 = registre de données des kits
   (`kit.type_donnees` / `kit.typeDonnees`, outil Claude `donnees`, export/import), brique 1 = module
   `comptes` (personnes de chaque site dans `site.json`, `kit.comptes()`).
 - Panel (chantier en cours) : `passerelle/panel/ARCHITECTURE.md` (contrats ; §0 = les fichiers de référence à suivre avant de coder) et `passerelle/panel/SUIVI.md` (liste à cocher).

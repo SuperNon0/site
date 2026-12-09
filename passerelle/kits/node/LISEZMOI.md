@@ -11,6 +11,10 @@ les deux (`python3 kits/tester.py node`).
   `/api/commun/donnees/export|import`, `/reglages` → `/parametres` ;
 - les **comptes du site** (modules qui se parlent, brique 1) : `kit.comptes(groupe?)`, `kit.compte(id)` rendent les personnes qui peuvent
   ouvrir le site (id = e-mail, comme `proprietaire`), pour CHOISIR une personne ; « Moi seul » : `moi` seul ;
+- les **événements** (brique 3) : `kit.sur("tache.ajoute", (donnee, evt, req) => …)`, `kit.emettre(nom, donnee, req)` ;
+  mêmes règles que le kit Python (journal `/api/commun/evenements`, 5 en chaîne au plus) ;
+- le module à la carte **BotPanel** : `kit.notification(slug, titre, { variables, sur, message, boutons })`,
+  `kit.notifier(slug, variables)`, `kit.action(nom, titre, donnees, (d, qui, req) => texte)` ;
 - le **registre de données** (brique 2) : `const taches = kit.typeDonnees("tache", "Tâches", [champ("titre", "texte", { requis: true }),
   champ("pour", "compte"), champ("pour_le", "date"), champ("priorite", "liste", { choix: [...] }), champ("faite", "oui_non")])`
   puis `taches.ajouter(valeurs, req)`, `lire(id, req)`, `changer(id, valeurs, req)`, `supprimer(id, req)`, `liste(req, filtres)`.

@@ -59,9 +59,9 @@ TYPES = ("texte", "nombre", "interrupteur", "liste")
 
 # Modules communs qu'un site peut avoir (mêmes noms que le catalogue du hub, modules/panel).
 MODULES_COMMUNS = ("parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
-                   "journal", "statut", "aide", "maintenance", "mcp")
+                   "journal", "statut", "aide", "maintenance", "mcp", "botpanel")
 # Les seuls modules que le hub peut couper (onglet Modules) ; les autres sont la base, toujours là.
-MODULES_A_LA_CARTE = ("mcp",)
+MODULES_A_LA_CARTE = ("mcp", "botpanel")
 VERSIONS_MCP = ("2025-06-18", "2025-03-26", "2024-11-05")
 # Adresses du guichet OAuth du MCP ouvertes sans connexion (docs/mcp-oauth.md). /api/mcp/oauth/autoriser
 # reste derrière Authentik : c'est là que la personne dit « Autoriser ».
@@ -101,6 +101,33 @@ OUTIL_DONNEES = {"name": "donnees", "description": "Lire les données du site : 
                      "action": {"type": "string", "enum": ["types", "liste", "lire"]},
                      "type": {"type": "string"}, "id": {"type": "integer"}, "filtres": {"type": "object"}},
                      "required": ["action"]}}
+
+
+# ------------------------------------------------------------------ événements et BotPanel (modules qui se parlent, 3)
+RE_EVENEMENT = re.compile(r"[a-z][a-z0-9_]{0,30}\.[a-z][a-z0-9_]{0,30}")
+RE_ABONNEMENT = re.compile(r"\*|[a-z][a-z0-9_]{0,30}\.(\*|[a-z][a-z0-9_]{0,30})")
+RE_SLUG = re.compile(r"[a-z][a-z0-9_]{0,40}")
+PROFONDEUR_MAX = 5       # un événement qui en déclenche un autre… au plus 5 de suite (pas de boucle sans fin)
+
+
+@dataclass
+class Notification:
+    """Une notification BotPanel déclarée par le site (kit.notification). slug : court, sans le préfixe du site."""
+    slug: str
+    titre: str
+    variables: dict = field(default_factory=dict)     # {nom: explication}
+    sur: str = ""                                     # événement qui l'envoie toute seule
+    message: str = ""                                 # message proposé pour BotPanel
+    boutons: list = field(default_factory=list)       # [(libellé, action déclarée)]
+
+
+@dataclass
+class Action:
+    """Une action que BotPanel peut lancer sur le site (bouton ou commande), par le hub (kit.action)."""
+    nom: str
+    titre: str
+    donnees: dict = field(default_factory=dict)       # {nom: explication}
+    fonction: Callable | None = None
 
 
 @dataclass
@@ -201,7 +228,8 @@ class TypeDonnees:
         if not has_request_context():
             return "moi" if self.kit.mode_identite() == "seul" else "site", "site", "site"
         if self.kit._hub():
-            return "moi" if self.kit.mode_identite() == "seul" else "hub", "hub", "hub"
+            via = g.get("_pk_via") or "hub"          # « botpanel » : une action lancée depuis Discord
+            return "moi" if self.kit.mode_identite() == "seul" else via, via, via
         u = self.kit.utilisateur()
         auteur = "moi" if self.kit.mode_identite() == "seul" else (u.email.lower() if u else "site")
         return self.kit.proprietaire(), auteur, g.get("_pk_via") or "site"
@@ -375,6 +403,15 @@ class Section:
     admin: bool = True      # réglages du site : admins (et hub) seulement, par défaut
 
 
+def _nb_parametres(f: Callable) -> int:
+    import inspect
+    try:
+        return len([p for p in inspect.signature(f).parameters.values()
+                    if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)])
+    except (TypeError, ValueError):
+        return 1
+
+
 def _maintenant_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -420,6 +457,12 @@ class Kit:
         self._verrou = threading.Lock()
         self._erreurs = collections.deque(maxlen=200)
         self._charger_erreurs()
+        self._abonnes: dict[str, list[Callable]] = {}
+        self._evenements = collections.deque(maxlen=200)
+        self._charger_evenements()
+        self._fil = threading.local()
+        self.notifications: dict[str, Notification] = {}
+        self.actions: dict[str, Action] = {}
         self._brancher()
 
     # ------------------------------------------------------------ déclarations du site
@@ -474,7 +517,214 @@ class Kit:
         return db
 
     def _emettre(self, evenement: str, donnee: dict, **autres) -> None:
-        """Les événements du registre (« note.ajoute »…) : branchés à l'étape 3 (modules qui se parlent)."""
+        self.emettre(evenement, donnee)
+
+    # ------------------------------------------------------------ événements (modules qui se parlent, 3)
+    def sur(self, evenement: str, fonction: Callable | None = None):
+        """Abonne une fonction à un événement : « tache.ajoute », « tache.* » (tout un type) ou « * ».
+
+            @kit.sur("tache.ajoute")
+            def prevenir(tache, evt): ...       # evt : {nom, quand, qui, via, donnee}
+
+        La fonction reçoit la donnée (et l'événement si elle prend deux paramètres). Une erreur dans un
+        abonné est notée dans le journal du site et n'empêche jamais l'action qui a émis l'événement."""
+        if not RE_ABONNEMENT.fullmatch(evenement):
+            raise ValueError(f"Événement invalide : {evenement} (type.quoi, type.* ou *)")
+
+        def deco(f: Callable):
+            self._abonnes.setdefault(evenement, []).append(f)
+            return f
+        return deco(fonction) if fonction is not None else deco
+
+    def emettre(self, evenement: str, donnee: dict | None = None) -> dict:
+        """Émet un événement (« type.quoi ») : il est noté dans le journal des événements, puis chaque abonné
+        est appelé, dans l'ordre. Le registre émet tout seul <type>.ajoute, <type>.change, <type>.supprime."""
+        if not RE_EVENEMENT.fullmatch(evenement):
+            raise ValueError(f"Événement invalide : {evenement} (type.quoi)")
+        donnee = dict(donnee or {})
+        qui, via = "site", "site"
+        if has_request_context():
+            if self._hub():
+                qui, via = "hub", g.get("_pk_via") or "hub"
+            else:
+                u = self.utilisateur()
+                qui = "moi" if self.mode_identite() == "seul" else (u.email.lower() if u else "site")
+                via = g.get("_pk_via") or "site"
+        evt = {"nom": evenement, "quand": _maintenant_iso(), "qui": qui, "via": via, "donnee": donnee}
+        self._noter_evenement(evt)
+        profondeur = getattr(self._fil, "profondeur", 0)
+        if profondeur >= PROFONDEUR_MAX:
+            self.noter_erreur(f"Événement {evenement} : trop d'événements en chaîne, arrêt (boucle ?)")
+            return evt
+        type_ = evenement.split(".", 1)[0]
+        abonnes = self._abonnes.get(evenement, []) + self._abonnes.get(f"{type_}.*", []) + self._abonnes.get("*", [])
+        self._fil.profondeur = profondeur + 1
+        try:
+            for f in abonnes:
+                try:
+                    f(donnee, evt) if _nb_parametres(f) >= 2 else f(donnee)
+                except Exception as e:  # noqa: BLE001 (un abonné ne casse jamais l'action)
+                    self.noter_erreur(f"Événement {evenement} : {getattr(f, '__name__', 'abonné')} a échoué ({e})",
+                                      traceback.format_exc())
+        finally:
+            self._fil.profondeur = profondeur
+        return evt
+
+    def _fichier_evenements(self) -> Path:
+        return self.dossier / "evenements.jsonl"
+
+    def _charger_evenements(self) -> None:
+        try:
+            for ligne in self._fichier_evenements().read_text(encoding="utf-8").splitlines()[-200:]:
+                try:
+                    self._evenements.append(json.loads(ligne))
+                except ValueError:
+                    pass
+        except OSError:
+            pass
+
+    def _noter_evenement(self, evt: dict) -> None:
+        """Le journal garde le nom, qui, par où, et seulement le numéro et le type de la donnée (pas son contenu)."""
+        d = evt["donnee"]
+        trace = {"nom": evt["nom"], "quand": evt["quand"], "qui": evt["qui"], "via": evt["via"]}
+        for k in ("id", "type", "action"):
+            if isinstance(d.get(k), (int, str)):
+                trace[k] = d[k] if isinstance(d[k], int) else str(d[k])[:60]
+        with self._verrou:
+            self._evenements.append(trace)
+            try:
+                _ecrire_atomique(self._fichier_evenements(),
+                                 "\n".join(json.dumps(x, ensure_ascii=False) for x in self._evenements) + "\n")
+            except OSError:
+                pass
+
+    def evenements(self) -> list[dict]:
+        """Les derniers événements, les plus récents d'abord (Journal du site, fiche du hub)."""
+        return list(reversed(self._evenements))[:50]
+
+    # ------------------------------------------------------------ BotPanel (module à la carte)
+    def prefixe_botpanel(self) -> str:
+        """Le début de chaque slug de ce site (« essai »), pour ne jamais se mélanger avec un autre site."""
+        sj = self.site_json() or {}
+        return re.sub(r"[^a-z0-9]+", "_", str(sj.get("site") or self.id).lower()).strip("_") or "site"
+
+    def slug_botpanel(self, slug: str) -> str:
+        return f"{self.prefixe_botpanel()}_{slug}"
+
+    def notification(self, slug: str, titre: str, variables: dict | None = None, sur: str = "",
+                     message: str = "", boutons: list | tuple = ()) -> Notification:
+        """Déclare une notification BotPanel (module à la carte « botpanel ») :
+
+            kit.notification("tache_ajoutee", "Nouvelle tâche", sur="tache.ajoute",
+                             variables={"titre": "Titre de la tâche", "pour": "Personne concernée"},
+                             boutons=[("Marquer faite", "tache_faite")])
+
+        sur : un événement qui l'envoie toute seule, avec les champs de la donnée du même nom que les
+        variables (un champ « compte » donne le nom de la personne). Sinon : kit.notifier(slug, **variables).
+        Paramètres → BotPanel montre le slug complet, les variables, le message proposé, et si elle existe."""
+        if not RE_SLUG.fullmatch(slug) or slug in self.notifications:
+            raise ValueError(f"Slug de notification invalide ou déjà pris : {slug}")
+        variables = {str(k): str(v) for k, v in (variables or {}).items()}
+        for k in variables:
+            if not RE_NOM_DONNEE.fullmatch(k):
+                raise ValueError(f"Nom de variable invalide : {k}")
+        n = Notification(slug, titre, variables, sur, message, [list(b) for b in boutons])
+        for b in n.boutons:
+            if len(b) != 2 or not RE_SLUG.fullmatch(str(b[1])):
+                raise ValueError("boutons : [(libellé, action déclarée avec kit.action)]")
+        self.notifications[slug] = n
+        if sur:
+            def envoyer(donnee, evt, n=n):
+                self.notifier(n.slug, **self._variables_de(n, donnee, evt))
+            envoyer.__name__ = f"botpanel_{slug}"
+            self.sur(sur, envoyer)
+        return n
+
+    def _variables_de(self, n: Notification, donnee: dict, evt: dict) -> dict:
+        out = {}
+        champs_compte = {c.nom for t in self.types.values() for c in t.champs if c.type == "compte"}
+        for k in n.variables:
+            v = donnee.get(k)
+            if k in champs_compte and isinstance(v, str):
+                c = self.compte(v)
+                v = c["nom"] if c else v
+            elif k == "site":
+                v = self.nom
+            elif k == "qui" and v is None:
+                v = evt.get("qui")
+            out[k] = "" if v is None else ("oui" if v is True else "non" if v is False else v)
+        return out
+
+    def notifier(self, slug: str, attendre: bool = False, **variables) -> bool | tuple[bool, str]:
+        """Envoie une notification déclarée, par le hub puis BotPanel. Sans effet si le module est coupé.
+        Par défaut l'envoi part en arrière-plan (rend True) ; attendre=True rend (ok, message)."""
+        if slug not in self.notifications:
+            raise ValueError(f"Notification non déclarée : {slug} (kit.notification)")
+        if not self.actif("botpanel"):
+            return (False, "Le module BotPanel est coupé pour ce site.") if attendre else False
+        corps = {"slug": self.slug_botpanel(slug), "vars": {str(k): str(v)[:1000] for k, v in variables.items()}}
+        if not attendre:
+            threading.Thread(target=self._appeler_hub, args=("POST", "/api/site/v1/botpanel/notifier", corps),
+                             daemon=True).start()
+            return True
+        code, d = self._appeler_hub("POST", "/api/site/v1/botpanel/notifier", corps)
+        return code == 200, str(d.get("message") or d.get("erreur") or "")
+
+    def action(self, nom: str, titre: str, donnees: dict | None = None):
+        """Déclare une action que BotPanel peut lancer (bouton d'une notification, commande), par le hub :
+
+            @kit.action("tache_faite", "Marquer la tâche faite", donnees={"id": "Numéro de la tâche"})
+            def faite(d, qui):
+                taches.changer(d["id"], {"faite": True})
+                return "Tâche marquée faite"
+
+        d : les données envoyées par BotPanel (textes) ; qui : le nom Discord de la personne qui a cliqué.
+        Le texte rendu s'affiche dans Discord. ErreurOutil("…") pour un refus lisible."""
+        if not RE_SLUG.fullmatch(nom) or nom in self.actions:
+            raise ValueError(f"Nom d'action invalide ou déjà pris : {nom}")
+
+        def deco(f: Callable):
+            self.actions[nom] = Action(nom, titre, {str(k): str(v) for k, v in (donnees or {}).items()}, f)
+            return f
+        return deco
+
+    def _adresse_action(self, nom: str) -> str:
+        hub = str((self.site_json() or {}).get("hub") or "").rstrip("/")
+        return f"{hub}/api/botpanel/action/{self.prefixe_botpanel()}/{nom}"
+
+    def fiches_botpanel(self) -> dict:
+        """Ce que montre Paramètres → BotPanel : chaque notification (slug complet, variables, message
+        proposé, boutons) et chaque action (adresse du webhook, données à envoyer)."""
+        notifs = []
+        for n in self.notifications.values():
+            message = n.message or "\n".join(f"{v} : {{var:{k}}}" for k, v in n.variables.items()) or n.titre
+            boutons = []
+            for libelle, act in n.boutons:
+                a = self.actions.get(act)
+                boutons.append({"libelle": libelle, "action": act, "url": self._adresse_action(act),
+                                "donnees": {k: f"{{var:{k}}}" for k in (a.donnees if a else {})}})
+            notifs.append({"slug": self.slug_botpanel(n.slug), "court": n.slug, "titre": n.titre, "sur": n.sur,
+                           "message": message, "boutons": boutons,
+                           "variables": [{"nom": k, "texte": v} for k, v in n.variables.items()]})
+        actions = [{"nom": a.nom, "titre": a.titre, "url": self._adresse_action(a.nom),
+                    "donnees": [{"nom": k, "texte": v} for k, v in a.donnees.items()],
+                    "modele": {k: f"{{var:{k}}}" for k in a.donnees}} for a in self.actions.values()]
+        return {"actif": self.actif("botpanel"), "prefixe": self.prefixe_botpanel(),
+                "notifications": notifs, "actions": actions}
+
+    def _lancer_action(self, nom: str, donnees: Any, qui: str) -> tuple[int, dict]:
+        a = self.actions.get(nom)
+        if a is None or not self.actif("botpanel"):
+            return 404, {"ok": False, "message": "Action inconnue sur ce site."}
+        donnees = donnees if isinstance(donnees, dict) else {}
+        d = {k: str(donnees.get(k, "")) for k in a.donnees}
+        g._pk_via = "botpanel"
+        try:
+            texte = a.fonction(d, qui) if a.fonction else ""
+        except ErreurOutil as e:
+            return 200, {"ok": False, "message": f"❌ {e}"}
+        self.emettre("botpanel.action", {"action": nom})
+        return 200, {"ok": True, "message": str(texte or f"{a.titre} : fait.")[:1500]}
 
     def _exporter_registre(self) -> dict:
         return {nom: t.tout() for nom, t in self.types.items()}
@@ -717,16 +967,26 @@ class Kit:
 
     # ------------------------------------------------------------ relais vers le hub
     def _relayer(self, methode: str, chemin: str, corps: dict | None = None) -> tuple[int, dict]:
-        sj = self.site_json() or {}
-        hub, jeton, u = str(sj.get("hub") or ""), str(sj.get("jeton") or ""), self.utilisateur()
-        if not hub.startswith(("https://", "http://127.0.0.1", "http://localhost")) or not jeton or u is None:
+        """Au nom de la personne connectée (le hub lit qui dans X-Passerelle-Pour)."""
+        u = self.utilisateur()
+        if u is None:
             return 503, {"ok": False, "erreur": "La Passerelle n'est pas branchée à ce site."}
+        return self._appeler_hub(methode, chemin, corps, u)
+
+    def _appeler_hub(self, methode: str, chemin: str, corps: dict | None = None,
+                     u: pa.Utilisateur | None = None) -> tuple[int, dict]:
+        """Le site parle au hub avec son jeton (site.json) ; u : la personne pour qui, si besoin."""
+        sj = self.site_json() or {}
+        hub, jeton = str(sj.get("hub") or ""), str(sj.get("jeton") or "")
+        if not hub.startswith(("https://", "http://127.0.0.1", "http://localhost")) or not jeton:
+            return 503, {"ok": False, "erreur": "La Passerelle n'est pas branchée à ce site."}
+        entetes = {"Authorization": f"Bearer {jeton}", "Content-Type": "application/json",
+                   "Accept": "application/json", "User-Agent": f"passerelle-kit/{VERSION_KIT}"}
+        if u is not None:
+            entetes.update({"X-Passerelle-Pour": u.email, "X-Passerelle-Groupes": "|".join(u.groupes)})
         req = urllib.request.Request(hub.rstrip("/") + chemin, method=methode,
                                      data=json.dumps(corps).encode() if corps is not None else None,
-                                     headers={"Authorization": f"Bearer {jeton}", "Content-Type": "application/json",
-                                              "Accept": "application/json", "User-Agent": f"passerelle-kit/{VERSION_KIT}",
-                                              "X-Passerelle-Pour": u.email,
-                                              "X-Passerelle-Groupes": "|".join(u.groupes)})
+                                     headers=entetes)
         try:
             with urllib.request.urlopen(req, timeout=4) as r:   # noqa: S310 (adresse du hub, de site.json)
                 return r.status, json.loads(r.read(1 << 20) or b"{}")
@@ -762,6 +1022,7 @@ class Kit:
             "valeurs": self.valeurs(admin=admin),
             "maintenance": self.maintenance(),
             "types": [t.schema() for t in self.types.values()],
+            "botpanel": {"notifications": len(self.notifications), "actions": len(self.actions)},
         }
 
     # ------------------------------------------------------------ pages d'attente
@@ -900,6 +1161,66 @@ class Kit:
                 l = []
             return jsonify({"ok": True, "nouveautes": l if isinstance(l, list) else []})
         regle("/api/commun/nouveautes", "nouveautes", nouveautes)
+
+        # --- événements (modules qui se parlent, 3)
+        regle("/api/commun/evenements", "evenements",
+              hub_ou_admin(lambda: jsonify({"ok": True, "evenements": kit.evenements()})))
+
+        # --- BotPanel (module à la carte) : fiches, essai, création, actions lancées par le hub
+        @hub_ou_admin
+        def botpanel():
+            f = kit.fiches_botpanel()
+            if f["actif"] and not kit._hub() and (f["notifications"] or f["actions"]):
+                code, d = kit._appeler_hub("GET", "/api/site/v1/botpanel/existe")
+                f["existe"] = d.get("slugs") if code == 200 else None
+                f["botpanel"] = "" if code == 200 else str(d.get("message") or d.get("erreur") or "BotPanel injoignable.")
+            return jsonify({"ok": True, **f})
+        regle("/api/commun/botpanel", "botpanel", botpanel)
+
+        def personne_admin():
+            return kit.utilisateur() is not None and kit.est_admin()
+
+        def botpanel_essai():
+            if not personne_admin():
+                return refus(403, "Réservé aux administrateurs.")
+            slug = str((request.get_json(silent=True) or {}).get("slug") or "")
+            n = next((x for x in kit.notifications.values() if kit.slug_botpanel(x.slug) == slug), None)
+            if n is None:
+                return jsonify({"ok": False, "erreur": "Notification inconnue."}), 404
+            ok, texte = kit.notifier(n.slug, attendre=True, **{k: f"({v})" for k, v in n.variables.items()})
+            if not ok:
+                return jsonify({"ok": False, "erreur": texte or "Pas envoyée."}), 502
+            return jsonify({"ok": True, "message": f"« {slug} » est partie : regarde Discord."})
+        regle("/api/commun/botpanel/essai", "botpanel_essai", botpanel_essai, ("POST",))
+
+        def botpanel_creer():
+            if not personne_admin():
+                return refus(403, "Réservé aux administrateurs.")
+            slug = str((request.get_json(silent=True) or {}).get("slug") or "")
+            fiche = next((x for x in kit.fiches_botpanel()["notifications"] if x["slug"] == slug), None)
+            if fiche is None:
+                return jsonify({"ok": False, "erreur": "Notification inconnue."}), 404
+            code, d = kit._relayer("POST", "/api/site/v1/botpanel/creer", fiche)
+            return jsonify(d), code
+        regle("/api/commun/botpanel/creer", "botpanel_creer", botpanel_creer, ("POST",))
+
+        def botpanel_essai_action():
+            if not personne_admin():
+                return refus(403, "Réservé aux administrateurs.")
+            corps = request.get_json(silent=True) or {}
+            u = kit.utilisateur()
+            code, d = kit._lancer_action(str(corps.get("action") or ""), corps.get("donnees"),
+                                         f"essai ({u.nom or u.email})")
+            return jsonify({**d, "ok": d.get("ok", False) and code == 200}), code
+        regle("/api/commun/botpanel/essai-action", "botpanel_essai_action", botpanel_essai_action, ("POST",))
+
+        def botpanel_action(nom):
+            if not kit._hub():
+                return refus(403, "Seule la Passerelle lance une action BotPanel.")
+            corps = request.get_json(silent=True) or {}
+            code, d = kit._lancer_action(nom, corps.get("donnees"), str(corps.get("qui") or "BotPanel")[:80])
+            return jsonify(d), code
+        regle("/api/commun/botpanel/action/<nom>", "botpanel_action", botpanel_action, ("POST",))
 
         # --- Mes données (format commun <site>-export/1)
         @hub_ou_admin

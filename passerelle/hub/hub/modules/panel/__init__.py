@@ -44,13 +44,14 @@ MODULES_SITE = {
     "journal": ("Journal et erreurs", "Ce qui s'est passé", "clock"),
     "statut": ("Statut", "Surveillance par le hub", "signal"),
     "mcp": ("Claude (MCP)", "Connecteur Claude", "sparkle"),
+    "botpanel": ("BotPanel", "Notifications et actions Discord déclarées par le site", "bell"),
     "aide": ("Aide « ? »", "Bulles d'aide", "help"),
     "maintenance": ("Maintenance", "Bandeau pour tous", "wrench"),
 }
 # Les seuls modules qu'on allume ou coupe site par site (onglet Modules). Tous les autres sont la base :
 # toujours là, sur chaque site, sans interrupteur (Noë, 9/12/2026). « Plusieurs comptes » est l'option
 # du module Identité (Moi seul / Plusieurs personnes), montrée à part.
-A_LA_CARTE = ("mcp",)
+A_LA_CARTE = ("mcp", "botpanel")
 BASE = tuple(m for m in MODULES_SITE if m not in A_LA_CARTE)
 ONGLETS = [("resume", "Résumé"), ("parametres", "Paramètres"), ("modules", "Modules"), ("sauvegardes", "Sauvegardes"),
            ("journal", "Journal"), ("acces", "Accès"), ("verification", "Vérification"), ("proxmox", "Proxmox"),

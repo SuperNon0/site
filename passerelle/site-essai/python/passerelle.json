@@ -7,7 +7,7 @@
   "installer": [".venv/bin/pip install --quiet -r requirements.txt"],
   "sante": "http://127.0.0.1:8100/sante",
   "sauvegarde": {"chemins": ["donnees/"], "exclure": []},
-  "modules": ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "aide", "maintenance"],
+  "modules": ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "aide", "maintenance", "mcp", "botpanel"],
   "nouveautes": "nouveautes.json",
   "idees": "IDEES.md"
 }

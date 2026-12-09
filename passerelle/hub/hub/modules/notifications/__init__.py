@@ -1,5 +1,7 @@
-"""Notifications : tout passe par BotPanel (jamais Discord en direct). Section Paramètres avec
-l'état de BotPanel, les notifications utilisées par le hub et un bouton d'essai."""
+"""Notifications : tout passe par BotPanel (jamais Discord en direct). Section Paramètres avec l'état de
+BotPanel et les notifications du hub, décrites comme un site décrit les siennes (kit.notification) : le hub
+est le modèle de référence du module BotPanel. Même dessin que Paramètres → BotPanel des sites
+(Commun.botpanel, interface commune), mêmes boutons : Copier la fiche, Créer dans BotPanel, Envoyer un essai."""
 
 from __future__ import annotations
 
@@ -7,7 +9,7 @@ import re
 
 from flask import jsonify, request
 
-from ...botpanel import notifier
+from ...botpanel import creer, notifier, slugs_existants
 from ...db import journaliser
 from ...identite import admin
 from ...outils import cfg, json_err, qui
@@ -16,29 +18,64 @@ from .. import Contrat, Section, blueprint
 bp = blueprint("notifications", __name__)
 RE_SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,59}$")
 
+V_SITE = {"site": "Nom du site", "message": "Ce qui se passe, en une phrase"}
 
-def _contexte() -> dict:
+
+def fiches() -> list[dict]:
+    """Les notifications du hub, avec leurs variables (ce que le hub envoie vraiment) et un message proposé."""
     c = cfg()
-    return {"utilisees": [
-        (c.BOTPANEL_SLUG_DEMANDE, "Nouvelle demande d'accès, avec les boutons Accepter / Refuser"),
-        (c.BOTPANEL_SLUG_PANNE, "Un site ne répond plus"),
-        (c.BOTPANEL_SLUG_RETABLI, "Le site répond de nouveau"),
-        ("site_maj_reussie", "Panel : mise à jour faite"),
-        ("site_maj_annulee", "Panel : mise à jour ratée, le site est revenu à la version d'avant"),
-        ("agent_deconnecte", "Panel : l'agent d'un site ne donne plus de nouvelles"),
-        ("sauvegarde_ratee", "Panel : une sauvegarde a échoué"),
-    ]}
+    hub = c.HUB_URL.rstrip("/")
+
+    def f(slug, titre, variables, message, boutons=()):
+        return {"slug": slug, "court": slug, "titre": titre, "message": message, "sur": "",
+                "variables": [{"nom": k, "texte": v} for k, v in variables.items()], "boutons": list(boutons)}
+    decision = lambda libelle, action: {"libelle": libelle, "action": action, "url": f"{hub}/api/botpanel/decision",
+                                        "donnees": {"action": action, "id": "{var:id}"}}
+    return [
+        f(c.BOTPANEL_SLUG_DEMANDE, "Nouvelle demande d'accès",
+          {"nom_complet": "Prénom et nom", "email": "Son adresse e-mail", "message": "Le mot laissé dans la demande",
+           "lien": "La page des demandes", "id": "Numéro de la demande", "site": "Nom de la Passerelle"},
+          "🔑 **{var:nom_complet}** ({var:email}) demande l'accès\n{var:message}",
+          [decision("Accepter", "accepter"), decision("Refuser", "refuser")]),
+        f(c.BOTPANEL_SLUG_PANNE, "Un site ne répond plus",
+          {**V_SITE, "adresse": "Adresse locale du site", "probleme": "Ce qui ne va pas", "depuis": "Depuis quand"},
+          "🔴 **{var:site}** ne répond plus : {var:probleme} (depuis {var:depuis})"),
+        f(c.BOTPANEL_SLUG_RETABLI, "Le site répond de nouveau",
+          {**V_SITE, "adresse": "Adresse locale du site", "depuis": "Depuis quand il était en panne"},
+          "🟢 **{var:site}** répond de nouveau"),
+        f("site_maj_reussie", "Panel : mise à jour faite", {**V_SITE, "version": "La nouvelle version"},
+          "⬆️ **{var:site}** est à jour : version {var:version}"),
+        f("site_maj_annulee", "Panel : mise à jour ratée", V_SITE,
+          "↩️ **{var:site}** : la mise à jour a raté, retour à la version d'avant.\n{var:message}"),
+        f("agent_deconnecte", "Panel : l'agent ne donne plus de nouvelles", {**V_SITE, "depuis": "Dernières nouvelles"},
+          "⚠️ **{var:site}** : l'agent ne donne plus de nouvelles (depuis {var:depuis})"),
+        f("sauvegarde_ratee", "Panel : une sauvegarde a échoué", V_SITE, "⚠️ **{var:site}** : {var:message}"),
+        f("site_erreurs_en_boucle", "Panel : erreurs en boucle", {**V_SITE, "nombre": "Nombre d'erreurs"},
+          "⚠️ **{var:site}** : {var:nombre} erreurs en quelques minutes"),
+    ]
+
+
+def _fiche(slug: str) -> dict | None:
+    return next((x for x in fiches() if x["slug"] == slug), None)
 
 
 CONTRAT = Contrat(
     id="notifications", titre="Notifications", commun=True, js=True,
-    description="Les notifications envoyées par BotPanel, et un essai.",
+    description="Les notifications envoyées par BotPanel : ce qu'il faut y créer, et un essai.",
     sections=[Section("notifications", "Notifications", "bell", "administration", "notifications/section.html",
-                      sous="Par BotPanel", ordre=10, admin=True, contexte=_contexte)],
+                      sous="Par BotPanel", ordre=10, admin=True)],
     raccourcis=lambda v: [{"titre": "Notifications", "sous": "BotPanel, essai", "icone": "bell",
-                           "mots": "botpanel discord alerte", "href": "/parametres#notifications"}]
+                           "mots": "botpanel discord alerte webhook", "href": "/parametres#notifications"}]
     if v.admin else [],
 )
+
+
+@bp.get("/api/notifications/fiches")
+@admin
+def api_fiches():
+    slugs, erreur = slugs_existants(frais=request.args.get("frais") == "1")
+    return jsonify({"ok": True, "actif": True, "prefixe": "", "notifications": fiches(), "actions": [],
+                    "existe": slugs, "botpanel": erreur})
 
 
 @bp.post("/api/notifications/essai")
@@ -49,8 +86,23 @@ def api_essai():
         return json_err("Écris le nom de la notification, par exemple essai.", 422)
     if not cfg().BOTPANEL_URL:
         return json_err("BotPanel n'est pas réglé : remplis son adresse dans « Connexions ».", 409)
-    if not notifier(slug, site=cfg().NOM_SITE, qui=qui()):
+    f = _fiche(slug)
+    variables = {v["nom"]: f"({v['texte']})" for v in f["variables"]} if f else {}
+    if not notifier(slug, **{**variables, "site": cfg().NOM_SITE, "qui": qui()}):
         return json_err(f"BotPanel n'a pas envoyé « {slug} » : vérifie qu'elle existe dans BotPanel "
                         "et que le hub peut le joindre.", 502)
     journaliser(qui(), f"a envoyé la notification d'essai « {slug} »")
     return jsonify({"ok": True, "message": f"« {slug} » est partie : regarde Discord."})
+
+
+@bp.post("/api/notifications/creer")
+@admin
+def api_creer():
+    f = _fiche(str((request.get_json(silent=True) or {}).get("slug") or ""))
+    if f is None:
+        return json_err("Notification inconnue.", 404)
+    ok, message = creer(f)
+    if not ok:
+        return json_err(message, 502)
+    journaliser(qui(), f"notification « {f['slug']} » créée dans BotPanel")
+    return jsonify({"ok": True, "message": message})

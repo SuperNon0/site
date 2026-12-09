@@ -1,13 +1,10 @@
 {% from "_macros.html" import ic %}
-<p class="intro">Le hub n'envoie rien sur Discord lui-même : il demande à BotPanel, qui met en forme et envoie. Chaque notification se crée une fois dans BotPanel, avec son nom.</p>
+<p class="intro">Le hub n'envoie rien sur Discord lui-même : il demande à BotPanel, qui met en forme et envoie. Chaque notification se crée une fois dans BotPanel, avec son nom (slug), ses variables et son message. Les sites décrivent les leurs de la même façon, dans leur Paramètres → BotPanel.</p>
 <div class="reg-l"><div class="tx"><b>BotPanel</b><span>{{ cfg.BOTPANEL_URL or "Pas encore réglé (Connexions)" }}</span></div>{% if cfg.BOTPANEL_URL %}<span class="statut ok">Réglé</span>{% else %}<span class="statut warn">À régler</span>{% endif %}</div>
-<div class="lbl-mono" style="margin-top: 18px">Utilisées par le hub</div>
-{% for slug, texte in ctx.utilisees %}
-<div class="reg-l"><div class="tx"><b>{{ slug }}</b><span>{{ texte }}</span></div></div>
-{% endfor %}
-<form class="ligne" id="form-notif" style="margin-top: 14px">
-  <label class="lbl" for="f-notif" style="flex-basis: 100%">Nom de la notification à essayer</label>
+<div data-notif-fiches style="margin-top: 14px"><p class="statut">Chargement…</p></div>
+<form class="ligne" id="form-notif" style="margin-top: 18px">
+  <label class="lbl" for="f-notif" style="flex-basis: 100%">Essayer une autre notification (son nom dans BotPanel)</label>
   <input class="input" id="f-notif" name="slug" value="essai" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex: 1; min-width: 140px">
-  <button type="submit" class="btn pri">{{ ic("bell", "s18") }}Envoyer un essai</button>
+  <button type="submit" class="btn">{{ ic("bell", "s18") }}Envoyer un essai</button>
 </form>
-<p class="hub-aide">Variables envoyées : {var:site} et {var:qui}.</p>
+<p class="hub-aide">Variables envoyées pour un essai libre : {var:site} et {var:qui}.</p>

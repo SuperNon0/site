@@ -42,11 +42,13 @@
     exporter: "/api/commun/donnees/export",
     importer: (corps) => C.api("POST", "/api/commun/donnees/import", corps),
     mesSites: () => C.api("GET", "/api/commun/mes-sites"),
+    agirBotpanel: (quoi, corps) => C.api("POST", `/api/commun/botpanel/${quoi}`, corps),
   };
   C.sourceHub = (siteId, lienSite) => ({
     contrat: () => C.api("GET", `/api/panel/sites/${siteId}/commun/contrat`),
     reglages: (valeurs) => C.api("PUT", `/api/panel/sites/${siteId}/commun/reglages`, { valeurs }),
     lire: (quoi) => C.api("GET", `/api/panel/sites/${siteId}/commun/${quoi}`),
+    agirBotpanel: (quoi, corps) => C.api("POST", `/api/panel/sites/${siteId}/commun/botpanel/${quoi}`, corps),
     lienSite,
   });
 
@@ -183,6 +185,70 @@ ${fiche ? "" : `<div class="cm-actions"><button type="button" class="btn sm dn" 
 <p class="statut">Déconnecter Claude coupe le connecteur de ce site ; il faudra refaire « Se connecter » dans Claude.</p>`}`;
   }
 
+  /* ------------------------------------------------------------ BotPanel (module à la carte) */
+  /* Paramètres → BotPanel : ce qu'il faut créer dans BotPanel pour chaque notification (slug, variables,
+     message proposé, boutons) et chaque action (adresse du webhook, données). Le même dessin sert au hub
+     pour ses propres notifications (modèle de référence). src = { lire(), agir(quoi, corps) }. */
+  function texteFiche(n) {
+    const l = [`Nom : ${n.titre}`, `Slug : ${n.slug}`, `Message :`, n.message, ""];
+    if ((n.variables || []).length) l.push("Variables :", ...n.variables.map((v) => `  {var:${v.nom}} : ${v.texte}`), "");
+    (n.boutons || []).forEach((b) => l.push(`Bouton « ${b.libelle} » : webhook ${b.url}`, `  Données JSON : ${JSON.stringify(b.donnees || {})}`));
+    return l.join("\n").trim();
+  }
+  C.botpanel = async function (el, src) {
+    el.innerHTML = `<p class="statut">Chargement…</p>`;
+    let d;
+    try { d = await src.lire(); } catch (e) { el.innerHTML = `<p class="statut err">${esc(e.message)}</p>`; return; }
+    const existe = Array.isArray(d.existe) ? new Set(d.existe) : null;
+    const notifs = d.notifications || [], actions = d.actions || [];
+    const etat = (slug) => existe === null ? `<span class="statut">?</span>`
+      : existe.has(slug) ? `<span class="statut ok">Dans BotPanel</span>` : `<span class="statut warn">À créer</span>`;
+    let h = d.actif === false ? `<p class="statut warn">Le module BotPanel est coupé pour ce site : rien ne part. Il s'allume dans la fiche du site, onglet Modules.</p>` : "";
+    if (d.botpanel) h += `<p class="statut warn">${esc(d.botpanel)}</p>`;
+    h += notifs.map((n, i) => `<div class="cm-bp">
+  <div class="reg-l"><div class="tx"><b>${esc(n.titre)}</b><span class="mono">${esc(n.slug)}</span></div>${etat(n.slug)}</div>
+  ${n.sur ? `<p class="muted petit">Part toute seule à chaque « ${esc(n.sur)} ».</p>` : ""}
+  ${(n.variables || []).length ? `<div class="cm-bp-vars">${n.variables.map((v) => `<div><code>{var:${esc(v.nom)}}</code><span>${esc(v.texte)}</span></div>`).join("")}</div>` : ""}
+  <div class="lbl-mono">Message proposé</div><pre class="cm-bp-msg">${esc(n.message)}</pre>
+  ${(n.boutons || []).map((b) => `<p class="cm-bp-b">Bouton <b>${esc(b.libelle)}</b> : webhook <span class="mono">${esc(b.url)}</span>, données <span class="mono">${esc(JSON.stringify(b.donnees || {}))}</span></p>`).join("")}
+  <div class="cm-actions"><button type="button" class="btn sm" data-bp-copier="${i}">${ic("copy", "s16")}Copier la fiche</button>
+  ${src.agir && !(existe && existe.has(n.slug)) ? `<button type="button" class="btn sm pri" data-bp-creer="${i}">${ic("plus", "s16")}Créer dans BotPanel</button>` : ""}
+  ${src.agir ? `<button type="button" class="btn sm gh" data-bp-essai="${i}">${ic("bell", "s16")}Envoyer un essai</button>` : ""}</div>
+</div>`).join("");
+    if (actions.length) {
+      h += `<div class="lbl-mono" style="margin-top: 18px">Actions : BotPanel agit sur le site</div>
+<p class="muted petit">Pour un bouton « Webhook » ou une commande : colle l'adresse, et les données JSON. La Passerelle vérifie la signature de BotPanel puis passe l'action au site.</p>`;
+      h += actions.map((a, i) => `<div class="cm-bp">
+  <div class="reg-l"><div class="tx"><b>${esc(a.titre)}</b><span class="mono">${esc(a.nom)}</span></div></div>
+  <div class="reg-l"><div class="tx"><b>Adresse du webhook</b><span class="mono">${esc(a.url)}</span></div><button type="button" class="btn sm" data-cm-copier="${esc(a.url)}">${ic("copy", "s16")}Copier</button></div>
+  <div class="reg-l"><div class="tx"><b>Données JSON</b><span class="mono">${esc(JSON.stringify(a.modele || {}))}</span></div><button type="button" class="btn sm" data-cm-copier="${esc(JSON.stringify(a.modele || {}))}">${ic("copy", "s16")}Copier</button></div>
+  ${(a.donnees || []).length ? `<div class="cm-bp-vars">${a.donnees.map((v) => `<div><code>${esc(v.nom)}</code><span>${esc(v.texte)}</span></div>`).join("")}</div>` : ""}
+  ${src.agir ? `<form class="ligne cm-bp-essai" data-bp-action="${i}">${(a.donnees || []).map((v) => `<input class="input" name="${esc(v.nom)}" placeholder="${esc(v.nom)}" aria-label="${esc(v.texte)}" autocomplete="off">`).join("")}<button type="submit" class="btn sm gh">${ic("play", "s16")}Essayer</button></form>` : ""}
+</div>`).join("");
+    }
+    if (!notifs.length && !actions.length) h += `<div class="vide">${ic("bell")}<b>Rien de déclaré</b><span>Le site déclare ses notifications avec kit.notification et ses actions avec kit.action.</span></div>`;
+    el.innerHTML = h;
+    const occupe = (b, f) => (E().occupe ? E().occupe(b, f) : f());
+    E().$$("[data-bp-copier]", el).forEach((b) => b.addEventListener("click", () => E().copier(texteFiche(notifs[+b.dataset.bpCopier]), b)));
+    E().$$("[data-cm-copier]", el).forEach((b) => b.addEventListener("click", () => E().copier(b.dataset.cmCopier, b)));
+    E().$$("[data-bp-creer]", el).forEach((b) => b.addEventListener("click", () => occupe(b, async () => {
+      try { E().toast((await src.agir("creer", { slug: notifs[+b.dataset.bpCreer].slug })).message); C.botpanel(el, src); }
+      catch (e) { E().toastErr(e); }
+    })));
+    E().$$("[data-bp-essai]", el).forEach((b) => b.addEventListener("click", () => occupe(b, async () => {
+      try { E().toast((await src.agir("essai", { slug: notifs[+b.dataset.bpEssai].slug })).message); } catch (e) { E().toastErr(e); }
+    })));
+    E().$$("[data-bp-action]", el).forEach((f) => f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const a = actions[+f.dataset.bpAction], donnees = {};
+      (a.donnees || []).forEach((v) => { donnees[v.nom] = f.elements[v.nom].value; });
+      occupe(f.querySelector("button"), async () => {
+        try { const r = await src.agir("essai-action", { action: a.nom, donnees }); E().toast(r.message || "Fait."); }
+        catch (e) { E().toastErr(e); }
+      });
+    }));
+  };
+
   /* La liste des sections, rangées comme la page Paramètres du hub (groupes de la charte). */
   function sectionsDe(k, source, fiche) {
     const moi = k.moi || {}, admin = fiche || !!moi.admin, out = [];
@@ -201,7 +267,10 @@ ${fiche ? "" : `<div class="cm-actions"><button type="button" class="btn sm dn" 
     if (admin) {
       if (actif(k, "donnees")) out.push({ id: "donnees", titre: "Mes données", icone: "layers", groupe: "administration", sous: "Exporter, importer", html: donnees(k, source) });
       if (actif(k, "mcp")) out.push({ id: "claude", titre: "Claude (MCP)", icone: "chat", groupe: "administration", sous: "Brancher Claude sur ce site", html: claude(k, source, fiche) });
-      if (actif(k, "journal")) out.push({ id: "erreurs", titre: "Journal et erreurs", icone: "clock", groupe: "administration", sous: "Les dernières erreurs", charger: "erreurs" });
+      const bp = k.botpanel || {};
+      if (actif(k, "botpanel") && (bp.notifications || bp.actions)) out.push({ id: "botpanel", titre: "BotPanel", icone: "bell", groupe: "administration",
+        sous: [bp.notifications ? `${bp.notifications} notification${bp.notifications > 1 ? "s" : ""}` : "", bp.actions ? `${bp.actions} action${bp.actions > 1 ? "s" : ""}` : ""].filter(Boolean).join(", "), charger: "botpanel" });
+      if (actif(k, "journal")) out.push({ id: "erreurs", titre: "Journal et erreurs", icone: "clock", groupe: "administration", sous: "Erreurs et ce qui s'est passé", charger: "erreurs" });
       if (actif(k, "maj")) out.push({ id: "maj", titre: "Mise à jour", icone: "download", groupe: "administration", sous: "Depuis le panel",
         html: `<p class="intro">Les mises à jour de ${esc(nom)} se font depuis le panel de la Passerelle : nouveautés, mise à jour, retour en arrière, sauvegardes.</p><div class="cm-actions"><a class="btn sm" href="${esc((k.site && k.site.hub) || "")}/panel">${ic("layers", "s16")}Ouvrir le panel</a></div>` });
       if (actif(k, "maintenance")) {
@@ -219,6 +288,7 @@ ${fiche ? "" : `<div class="cm-actions"><button type="button" class="btn sm dn" 
   const GROUPES = [["compte", "Mon compte"], ["site", "Ce site"], ["administration", "Administration"], ["version", ""], ["aide", ""]];
 
   async function chargerListe(el, source, quoi) {
+    if (quoi === "botpanel") return C.botpanel(el, { lire: () => source.lire("botpanel"), agir: source.agirBotpanel });
     el.innerHTML = `<p class="statut">Chargement…</p>`;
     try {
       const d = await source.lire(quoi);
@@ -228,8 +298,14 @@ ${fiche ? "" : `<div class="cm-actions"><button type="button" class="btn sm dn" 
           : `<div class="vide">${ic("sparkle")}<b>Rien de noté pour l'instant</b></div>`;
       } else {
         const l = d.erreurs || [];
-        el.innerHTML = l.length ? `<div class="liste-r">${l.slice(0, 50).map((x) => `<div class="li"><span class="li-ic err">${ic("alert")}</span><span class="tx">${esc(x.message)}<small>${esc(x.quand || "")}${x.chemin ? ` · ${esc(x.chemin)}` : ""}</small></span></div>`).join("")}</div>`
-          : `<div class="vide">${ic("check")}<b>Aucune erreur</b><span>Tout va bien.</span></div>`;
+        el.innerHTML = (l.length ? `<div class="liste-r">${l.slice(0, 50).map((x) => `<div class="li"><span class="li-ic err">${ic("alert")}</span><span class="tx">${esc(x.message)}<small>${esc(x.quand || "")}${x.chemin ? ` · ${esc(x.chemin)}` : ""}</small></span></div>`).join("")}</div>`
+          : `<div class="vide">${ic("check")}<b>Aucune erreur</b><span>Tout va bien.</span></div>`) + `<div data-cm-evts></div>`;
+        // Ce qui s'est passé : les événements du site (modules qui se parlent). Un vieux kit n'en a pas : rien.
+        source.lire("evenements").then((e) => {
+          const ev = (e && e.evenements) || [], zone = el.querySelector("[data-cm-evts]");
+          if (!ev.length || !zone) return;
+          zone.innerHTML = `<div class="lbl-mono" style="margin-top: 18px">Ce qui s'est passé</div><div class="liste-r">${ev.slice(0, 30).map((x) => `<div class="li"><span class="li-ic">${ic("clock")}</span><span class="tx"><span class="mono">${esc(x.nom)}</span>${x.id !== undefined ? ` n° ${esc(x.id)}` : ""}${x.action ? ` · ${esc(x.action)}` : ""}<small>${esc(x.quand || "")} · ${esc(x.qui || "")}${x.via && x.via !== "site" ? ` · par ${esc(x.via)}` : ""}</small></span></div>`).join("")}</div>`;
+        }).catch(() => {});
       }
     } catch (e) { el.innerHTML = `<p class="statut err">${esc(e.message)}</p>`; }
   }

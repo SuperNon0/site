@@ -10,6 +10,14 @@
   `/api/commun/donnees/export|import` ;
 - les **comptes du site** (modules qui se parlent, brique 1) : `kit.comptes(groupe=None)`, `kit.compte(id)` rendent les personnes qui peuvent
   ouvrir le site (id = e-mail, comme `proprietaire`), pour CHOISIR une personne ; « Moi seul » : `moi` seul ;
+- les **événements** (brique 3) : `@kit.sur("tache.ajoute")` (ou `"tache.*"`, `"*"`) reçoit la donnée (et
+  l'événement) ; `kit.emettre("type.quoi", donnee)` ; le registre émet seul `<type>.ajoute|change|supprime`. Une
+  erreur d'abonné est notée sans casser l'action ; 5 événements en chaîne au plus. Journal : `kit.evenements()`,
+  `/api/commun/evenements` (sans le contenu des données) ;
+- le module à la carte **BotPanel** : `kit.notification(slug, titre, variables={…}, sur="tache.ajoute",
+  message=…, boutons=[("Marquer faite", "tache_faite")])`, `kit.notifier(slug, **variables)` (par le hub) et
+  `@kit.action(nom, titre, donnees={…})` (lancée par BotPanel, par le hub qui vérifie la signature) ;
+  Paramètres → BotPanel montre tout ce qu'il faut créer dans BotPanel ;
 - le **registre de données** (brique 2) : `taches = kit.type_donnees("tache", "Tâches", [Champ("titre", "texte", requis=True),
   Champ("pour", "compte"), Champ("pour_le", "date"), Champ("priorite", "liste", choix=[...]), Champ("faite", "oui_non")])`
   puis `taches.ajouter/lire/changer/supprimer/liste(**filtres)`. Types de champ : texte, nombre, date, oui_non, liste, compte.

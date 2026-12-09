@@ -377,7 +377,7 @@ def fiche_reglages(site_id):
     return jsonify(d), code
 
 
-@bp.get("/api/panel/sites/<int:site_id>/commun/<any(erreurs, nouveautes):quoi>")
+@bp.get("/api/panel/sites/<int:site_id>/commun/<any(erreurs, nouveautes, evenements):quoi>")
 @admin
 def fiche_lire(site_id, quoi):
     try:

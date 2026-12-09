@@ -41,6 +41,71 @@ def notifier(slug: str, **variables) -> bool:
         return False
 
 
+def _machine() -> tuple[str, dict]:
+    cfg = current_app.config["HUB"]
+    return cfg.BOTPANEL_URL, {"X-API-Key": cfg.BOTPANEL_JETON, "Accept": "application/json",
+                              "User-Agent": "passerelle-hub"}
+
+
+_CACHE: dict = {"t": 0.0, "slugs": None}
+CACHE_S = 60
+
+
+def slugs_existants(frais: bool = False) -> tuple[list[str] | None, str]:
+    """Les slugs des notifications qui existent dans BotPanel (GET /api/integration/notifications, clé API).
+    Rend (liste, "") ou (None, message lisible). Gardé 60 s."""
+    url, entetes = _machine()
+    if not url:
+        return None, "BotPanel n'est pas réglé (Connexions)."
+    if not entetes["X-API-Key"]:
+        return None, "Ajoute la clé API de BotPanel dans Paramètres → Connexions pour voir ce qui existe."
+    if not frais and _CACHE["slugs"] is not None and time.time() - _CACHE["t"] < CACHE_S:
+        return list(_CACHE["slugs"]), ""
+    try:
+        r = requests.get(f"{url}/api/integration/notifications", headers=entetes, timeout=6)
+    except requests.RequestException:
+        return None, "BotPanel ne répond pas."
+    if r.status_code == 401:
+        return None, "BotPanel refuse la clé API (Paramètres → Connexions)."
+    try:
+        liste = r.json()
+        slugs = sorted({str(n.get("slug")) for n in liste if isinstance(n, dict) and n.get("slug")})
+    except (ValueError, TypeError, AttributeError):
+        return None, f"Réponse illisible de BotPanel ({r.status_code})."
+    _CACHE.update(t=time.time(), slugs=slugs)
+    return list(slugs), ""
+
+
+def creer(fiche: dict) -> tuple[bool, str]:
+    """Crée (ou met à jour) une notification dans BotPanel : POST /api/integration/notifications, par slug.
+    fiche : slug, titre, message, boutons [{libelle, url, donnees}] (boutons webhook)."""
+    url, entetes = _machine()
+    if not url or not entetes["X-API-Key"]:
+        return False, "Règle d'abord l'adresse et la clé API de BotPanel (Paramètres → Connexions)."
+    import json as _json
+    corps = {"slug": fiche["slug"], "title": fiche["titre"][:256], "message": fiche["message"][:4000],
+             "buttons": [{"label": b["libelle"][:80], "style": "primary", "action": "webhook", "url": b["url"],
+                          "ha_data_json": _json.dumps(b.get("donnees") or {}, ensure_ascii=False)}
+                         for b in fiche.get("boutons") or []][:5]}
+    try:
+        r = requests.post(f"{url}/api/integration/notifications", json=corps, headers=entetes, timeout=8)
+    except requests.RequestException:
+        return False, "BotPanel ne répond pas."
+    if r.status_code in (404, 405):
+        return False, ("Ce BotPanel ne sait pas encore créer une notification tout seul : lance le prompt "
+                       "« botpanel-integration » dans le projet BotPanel, ou copie la fiche à la main.")
+    if r.status_code == 401:
+        return False, "BotPanel refuse la clé API (Paramètres → Connexions)."
+    if r.status_code >= 300:
+        try:
+            detail = str(r.json().get("detail") or "")[:200]
+        except (ValueError, AttributeError):
+            detail = ""
+        return False, f"BotPanel a refusé ({r.status_code}){' : ' + detail if detail else ''}."
+    _CACHE["slugs"] = None
+    return True, f"« {fiche['slug']} » est créée dans BotPanel."
+
+
 def signature_valide(corps: bytes, horodatage: str, signature: str, secret: str,
                      maintenant: float | None = None) -> bool:
     if not (secret and horodatage and signature):

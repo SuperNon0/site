@@ -88,6 +88,21 @@ kit.outil("finir_tache", "Marque une tâche faite (son id).", { id: { type: "int
   return { message: `Tâche n° ${t.id} faite.`, tache: t };
 });
 
+// ------------------------------------------------------------------ BotPanel (modules qui se parlent, brique 3)
+// Une notification qui part toute seule quand une tâche arrive (événement « tache.ajoute »), avec un bouton
+// « Marquer faite » qui lance l'action « tache_faite » du site, par le hub (qui vérifie la signature de BotPanel).
+kit.notification("tache_ajoutee", "Nouvelle tâche", {
+  sur: "tache.ajoute",
+  variables: { titre: "Titre de la tâche", pour: "Personne concernée", id: "Numéro de la tâche" },
+  message: "📝 **{var:titre}** pour {var:pour} (tâche n° {var:id})",
+  boutons: [["Marquer faite", "tache_faite"]],
+});
+
+kit.action("tache_faite", "Marquer la tâche faite", { id: "Numéro de la tâche" }, (d, qui, req) => {
+  const t = taches.changer(d.id, { faite: true }, req);
+  return `✅ Tâche n° ${t.id} « ${t.titre} » faite (par ${qui}).`;
+});
+
 // ------------------------------------------------------------------ pages (même HTML que les gabarits Python)
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 const icone = (nom: string, classe = "") => `<svg class="i${classe ? " " + classe : ""}" aria-hidden="true"><use href="/commun/v1/icones.svg#i-${nom}"/></svg>`;

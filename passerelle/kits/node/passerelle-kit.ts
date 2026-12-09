@@ -36,9 +36,9 @@ export const VERSION_KIT = "1.0.0";
 export const VERSIONS_COMMUNES = ["v1"];
 const TYPES = ["texte", "nombre", "interrupteur", "liste"];
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
-  "journal", "statut", "aide", "maintenance", "mcp"];
+  "journal", "statut", "aide", "maintenance", "mcp", "botpanel"];
 /** Les seuls modules que le hub peut couper (onglet Modules) ; les autres sont la base, toujours là. */
-export const MODULES_A_LA_CARTE = ["mcp"];
+export const MODULES_A_LA_CARTE = ["mcp", "botpanel"];
 const VERSIONS_MCP = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const PUBLICS_MCP = ["/api/mcp", "/api/mcp/oauth/inscription", "/api/mcp/oauth/jeton",
   "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource"];
@@ -74,6 +74,18 @@ export const OUTIL_DONNEES = {
 };
 
 /** Un champ d'un type de données : texte, nombre, date, oui_non, liste (avec choix), compte (une personne). */
+// ------------------------------------------------------------------ événements et BotPanel (modules qui se parlent, 3)
+const RE_EVENEMENT = /^[a-z][a-z0-9_]{0,30}\.[a-z][a-z0-9_]{0,30}$/;
+const RE_ABONNEMENT = /^(\*|[a-z][a-z0-9_]{0,30}\.(\*|[a-z][a-z0-9_]{0,30}))$/;
+const RE_SLUG = /^[a-z][a-z0-9_]{0,40}$/;
+const PROFONDEUR_MAX = 5;    // un événement qui en déclenche un autre… au plus 5 de suite (pas de boucle sans fin)
+export interface Evenement { nom: string; quand: string; qui: string; via: string; donnee: Donnee }
+export type Abonne = (donnee: Donnee, evt: Evenement, req?: any) => unknown;
+/** Une notification BotPanel déclarée par le site (kit.notification). slug : court, sans le préfixe du site. */
+export interface Notification { slug: string; titre: string; variables: Record<string, string>; sur: string; message: string; boutons: [string, string][] }
+/** Une action que BotPanel peut lancer sur le site (bouton ou commande), par le hub (kit.action). */
+export interface Action { nom: string; titre: string; donnees: Record<string, string>; f: (d: Record<string, string>, qui: string, req: any) => unknown }
+
 export interface Champ { nom: string; type: string; titre: string; requis: boolean; choix: unknown[] }
 export function champ(nom: string, type = "texte", o: { titre?: string; requis?: boolean; choix?: unknown[] } = {}): Champ {
   if (!RE_NOM_DONNEE.test(nom) || RESERVES.includes(nom)) throw new Error(`Nom de champ invalide ou réservé : ${nom}`);
@@ -157,7 +169,10 @@ export class TypeDonnees {
   private qui(req?: any): [string, string, string] {
     const seul = this.kit.modeIdentite() === "seul";
     if (!req) return [seul ? "moi" : "site", "site", "site"];
-    if (this.kit.hub(req)) return [seul ? "moi" : "hub", "hub", "hub"];
+    if (this.kit.hub(req)) {
+      const via = etat(req).via ?? "hub";     // « botpanel » : une action lancée depuis Discord
+      return [seul ? "moi" : via, via, via];
+    }
     const u = this.kit.utilisateur(req);
     const auteur = seul ? "moi" : (u ? u.email.toLowerCase() : "site");
     return [this.kit.proprietaire(req), auteur, etat(req).via ?? "site"];
@@ -194,7 +209,7 @@ export class TypeDonnees {
     const r = this.kit.registre().prepare("INSERT INTO registre (type, proprietaire, auteur, via, cree, modifie, valeurs) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run(this.nom, proprietaire, auteur, via, t, t, JSON.stringify(v));
     const d = this.brut(r.lastInsertRowid) as Donnee;
-    this.kit.emettre(`${this.nom}.ajoute`, d);
+    this.kit.emettre(`${this.nom}.ajoute`, d, req);
     return d;
   }
 
@@ -213,7 +228,7 @@ export class TypeDonnees {
     this.kit.registre().prepare("UPDATE registre SET valeurs = ?, modifie = ?, auteur = ?, via = ? WHERE type = ? AND id = ?")
       .run(JSON.stringify(v), maintenantIso(), auteur, via, this.nom, d.id);
     const apres = this.brut(d.id) as Donnee;
-    this.kit.emettre(`${this.nom}.change`, apres, { avant: d });
+    this.kit.emettre(`${this.nom}.change`, apres, req);
     return apres;
   }
 
@@ -221,7 +236,7 @@ export class TypeDonnees {
     const d = this.brut(id);
     if (!d || !this.peut(d, req)) throw new ErreurDonnees(`${this.titre} n° ${id} : introuvable.`);
     this.kit.registre().prepare("DELETE FROM registre WHERE type = ? AND id = ?").run(this.nom, d.id);
-    this.kit.emettre(`${this.nom}.supprime`, d);
+    this.kit.emettre(`${this.nom}.supprime`, d, req);
     return d;
   }
 
@@ -340,6 +355,11 @@ export class Kit {
   private exporter: (() => unknown) | null = null;
   private importer: ((d: unknown, confirmer: boolean) => string | Promise<string>) | null = null;
   private listeErreurs: any[] = [];
+  private abonnes: Record<string, Abonne[]> = {};
+  private listeEvenements: any[] = [];
+  private profondeur = 0;
+  notifications: Record<string, Notification> = {};
+  actions: Record<string, Action> = {};
 
   constructor(app: any, o: Options) {
     const identite = o.identite ?? "plusieurs";
@@ -358,6 +378,7 @@ export class Kit {
       if (opts === false) delete this.modules[m]; else this.modules[m] = { ...(opts || {}) };
     }
     this.chargerErreurs();
+    this.chargerEvenements();
     this.preparerMcp();
     this.brancher();
   }
@@ -406,8 +427,183 @@ export class Kit {
     return this.baseRegistre;
   }
 
-  /** Les événements du registre (« tache.ajoute »…) : branchés à l'étape 3 (modules qui se parlent). */
-  emettre(_evenement: string, _donnee: Donnee, _autres: Record<string, unknown> = {}): void {}
+  // -------------------------------------------------------------- événements (modules qui se parlent, 3)
+  /** Abonne une fonction à un événement : « tache.ajoute », « tache.* » (tout un type) ou « * ».
+   *    kit.sur("tache.ajoute", (tache, evt, req) => { ... });     // evt : { nom, quand, qui, via, donnee }
+   *  Une erreur dans un abonné est notée dans le journal du site et n'empêche jamais l'action. */
+  sur(evenement: string, f: Abonne): Abonne {
+    if (!RE_ABONNEMENT.test(evenement)) throw new Error(`Événement invalide : ${evenement} (type.quoi, type.* ou *)`);
+    (this.abonnes[evenement] ??= []).push(f);
+    return f;
+  }
+
+  /** Émet un événement (« type.quoi ») : noté dans le journal des événements, puis chaque abonné est appelé,
+   *  dans l'ordre. Le registre émet tout seul <type>.ajoute, <type>.change, <type>.supprime. */
+  emettre(evenement: string, donnee: Donnee = {}, req?: any): Evenement {
+    if (!RE_EVENEMENT.test(evenement)) throw new Error(`Événement invalide : ${evenement} (type.quoi)`);
+    let qui = "site", via = "site";
+    if (req) {
+      if (this.hub(req)) { qui = "hub"; via = etat(req).via ?? "hub"; }
+      else {
+        const u = this.utilisateur(req);
+        qui = this.modeIdentite() === "seul" ? "moi" : (u ? u.email.toLowerCase() : "site");
+        via = etat(req).via ?? "site";
+      }
+    }
+    const evt: Evenement = { nom: evenement, quand: maintenantIso(), qui, via, donnee: { ...(donnee ?? {}) } };
+    this.noterEvenement(evt);
+    if (this.profondeur >= PROFONDEUR_MAX) {
+      this.noterErreur(`Événement ${evenement} : trop d'événements en chaîne, arrêt (boucle ?)`);
+      return evt;
+    }
+    const type = evenement.split(".")[0];
+    const abonnes = [...(this.abonnes[evenement] ?? []), ...(this.abonnes[`${type}.*`] ?? []), ...(this.abonnes["*"] ?? [])];
+    this.profondeur++;
+    try {
+      for (const f of abonnes) {
+        try {
+          const r: any = f(evt.donnee, evt, req);
+          if (r && typeof r.catch === "function") {
+            r.catch((e: any) => this.noterErreur(`Événement ${evenement} : ${f.name || "abonné"} a échoué (${e?.message ?? e})`, String(e?.stack ?? "")));
+          }
+        } catch (e: any) {
+          this.noterErreur(`Événement ${evenement} : ${f.name || "abonné"} a échoué (${e?.message ?? e})`, String(e?.stack ?? ""));
+        }
+      }
+    } finally { this.profondeur--; }
+    return evt;
+  }
+
+  private fichierEvenements() { return join(this.dossier, "evenements.jsonl"); }
+  private chargerEvenements() {
+    try {
+      for (const l of readFileSync(this.fichierEvenements(), "utf8").split("\n").filter(Boolean).slice(-200)) {
+        try { this.listeEvenements.push(JSON.parse(l)); } catch { /* ligne abîmée */ }
+      }
+    } catch { /* pas encore d'événements */ }
+  }
+
+  /** Le journal garde le nom, qui, par où, et seulement le numéro et le type de la donnée (pas son contenu). */
+  private noterEvenement(evt: Evenement) {
+    const d = evt.donnee, trace: Record<string, unknown> = { nom: evt.nom, quand: evt.quand, qui: evt.qui, via: evt.via };
+    for (const k of ["id", "type", "action"]) {
+      if (typeof d[k] === "number" && Number.isInteger(d[k])) trace[k] = d[k];
+      else if (typeof d[k] === "string") trace[k] = d[k].slice(0, 60);
+    }
+    this.listeEvenements.push(trace);
+    this.listeEvenements = this.listeEvenements.slice(-200);
+    try { ecrireAtomique(this.fichierEvenements(), this.listeEvenements.map((x) => JSON.stringify(x)).join("\n") + "\n"); } catch { /* disque */ }
+  }
+
+  /** Les derniers événements, les plus récents d'abord (Journal du site, fiche du hub). */
+  evenements(): any[] { return [...this.listeEvenements].reverse().slice(0, 50); }
+
+  // -------------------------------------------------------------- BotPanel (module à la carte)
+  /** Le début de chaque slug de ce site (« essai »), pour ne jamais se mélanger avec un autre site. */
+  prefixeBotpanel(): string {
+    const sj = this.siteJson() ?? {};
+    return String(sj.site ?? this.id).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "site";
+  }
+  slugBotpanel(slug: string): string { return `${this.prefixeBotpanel()}_${slug}`; }
+
+  /** Déclare une notification BotPanel (module à la carte « botpanel ») :
+   *    kit.notification("tache_ajoutee", "Nouvelle tâche", { sur: "tache.ajoute",
+   *      variables: { titre: "Titre de la tâche", pour: "Personne concernée" }, boutons: [["Marquer faite", "tache_faite"]] });
+   *  sur : un événement qui l'envoie toute seule, avec les champs de la donnée du même nom que les variables
+   *  (un champ « compte » donne le nom de la personne). Sinon : kit.notifier(slug, variables). */
+  notification(slug: string, titre: string, o: { variables?: Record<string, string>; sur?: string; message?: string; boutons?: [string, string][] } = {}): Notification {
+    if (!RE_SLUG.test(slug) || this.notifications[slug]) throw new Error(`Slug de notification invalide ou déjà pris : ${slug}`);
+    const variables: Record<string, string> = {};
+    for (const [k, v] of Object.entries(o.variables ?? {})) {
+      if (!RE_NOM_DONNEE.test(k)) throw new Error(`Nom de variable invalide : ${k}`);
+      variables[k] = String(v);
+    }
+    const boutons = (o.boutons ?? []).map((b) => [String(b[0]), String(b[1])] as [string, string]);
+    for (const b of boutons) if (!RE_SLUG.test(b[1])) throw new Error("boutons : [[libellé, action déclarée avec kit.action]]");
+    const n: Notification = { slug, titre, variables, sur: o.sur ?? "", message: o.message ?? "", boutons };
+    this.notifications[slug] = n;
+    if (n.sur) {
+      const envoyer = (donnee: Donnee, evt: Evenement) => { this.notifier(n.slug, this.variablesDe(n, donnee, evt)); };
+      Object.defineProperty(envoyer, "name", { value: `botpanel_${slug}` });
+      this.sur(n.sur, envoyer);
+    }
+    return n;
+  }
+
+  private variablesDe(n: Notification, donnee: Donnee, evt: Evenement): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    const comptes = new Set(Object.values(this.types).flatMap((t) => t.champs.filter((c) => c.type === "compte").map((c) => c.nom)));
+    for (const k of Object.keys(n.variables)) {
+      let v: unknown = donnee[k];
+      if (comptes.has(k) && typeof v === "string") { const c = this.compte(v); v = c ? c.nom : v; }
+      else if (k === "site") v = this.nom;
+      else if (k === "qui" && (v === undefined || v === null)) v = evt.qui;
+      out[k] = v === undefined || v === null ? "" : v === true ? "oui" : v === false ? "non" : v;
+    }
+    return out;
+  }
+
+  /** Envoie une notification déclarée, par le hub puis BotPanel. Sans effet si le module est coupé.
+   *  Par défaut l'envoi part en arrière-plan ; attendre: true rend [ok, message] une fois fait. */
+  notifier(slug: string, variables: Record<string, unknown> = {}, o: { attendre?: boolean } = {}): Promise<[boolean, string]> {
+    if (!this.notifications[slug]) throw new Error(`Notification non déclarée : ${slug} (kit.notification)`);
+    if (!this.actif("botpanel")) return Promise.resolve([false, "Le module BotPanel est coupé pour ce site."]);
+    const vars: Record<string, string> = {};
+    for (const [k, v] of Object.entries(variables)) vars[k] = String(v).slice(0, 1000);
+    const envoi = this.appelerHub("POST", "/api/site/v1/botpanel/notifier", { slug: this.slugBotpanel(slug), vars })
+      .then(([code, d]) => [code === 200, String(d?.message ?? d?.erreur ?? "")] as [boolean, string]);
+    if (!o.attendre) envoi.catch(() => undefined);
+    return envoi;
+  }
+
+  /** Déclare une action que BotPanel peut lancer (bouton d'une notification, commande), par le hub :
+   *    kit.action("tache_faite", "Marquer la tâche faite", { id: "Numéro de la tâche" }, (d, qui, req) => {
+   *      taches.changer(d.id, { faite: true }, req); return "Tâche marquée faite"; });
+   *  d : les données envoyées par BotPanel (textes) ; qui : le nom Discord de la personne qui a cliqué.
+   *  Le texte rendu s'affiche dans Discord. throw new ErreurOutil("…") pour un refus lisible. */
+  action(nom: string, titre: string, donnees: Record<string, string>, f: Action["f"]): Action {
+    if (!RE_SLUG.test(nom) || this.actions[nom]) throw new Error(`Nom d'action invalide ou déjà pris : ${nom}`);
+    const d: Record<string, string> = {};
+    for (const [k, v] of Object.entries(donnees ?? {})) d[k] = String(v);
+    return (this.actions[nom] = { nom, titre, donnees: d, f });
+  }
+
+  private adresseAction(nom: string): string {
+    const hub = String((this.siteJson() ?? {}).hub ?? "").replace(/\/$/, "");
+    return `${hub}/api/botpanel/action/${this.prefixeBotpanel()}/${nom}`;
+  }
+
+  /** Ce que montre Paramètres → BotPanel : chaque notification (slug complet, variables, message proposé,
+   *  boutons) et chaque action (adresse du webhook, données à envoyer). */
+  fichesBotpanel() {
+    const modele = (d: Record<string, string>) => Object.fromEntries(Object.keys(d).map((k) => [k, `{var:${k}}`]));
+    const notifications = Object.values(this.notifications).map((n) => ({
+      slug: this.slugBotpanel(n.slug), court: n.slug, titre: n.titre, sur: n.sur,
+      message: n.message || Object.entries(n.variables).map(([k, v]) => `${v} : {var:${k}}`).join("\n") || n.titre,
+      boutons: n.boutons.map(([libelle, act]) => ({ libelle, action: act, url: this.adresseAction(act),
+        donnees: modele(this.actions[act]?.donnees ?? {}) })),
+      variables: Object.entries(n.variables).map(([nom, texte]) => ({ nom, texte })),
+    }));
+    const actions = Object.values(this.actions).map((a) => ({ nom: a.nom, titre: a.titre, url: this.adresseAction(a.nom),
+      donnees: Object.entries(a.donnees).map(([nom, texte]) => ({ nom, texte })), modele: modele(a.donnees) }));
+    return { actif: this.actif("botpanel"), prefixe: this.prefixeBotpanel(), notifications, actions };
+  }
+
+  async lancerAction(nom: string, donnees: any, qui: string, req: any): Promise<[number, any]> {
+    const a = this.actions[nom];
+    if (!a || !this.actif("botpanel")) return [404, { ok: false, message: "Action inconnue sur ce site." }];
+    const src = donnees && typeof donnees === "object" && !Array.isArray(donnees) ? donnees : {};
+    const d: Record<string, string> = {};
+    for (const k of Object.keys(a.donnees)) d[k] = String(src[k] ?? "");
+    etat(req).via = "botpanel";
+    let texte: unknown;
+    try { texte = await a.f(d, qui, req); } catch (e) {
+      if (e instanceof ErreurOutil) return [200, { ok: false, message: `❌ ${e.message}` }];
+      throw e;
+    }
+    this.emettre("botpanel.action", { action: nom }, req);
+    return [200, { ok: true, message: String(texte || `${a.titre} : fait.`).slice(0, 1500) }];
+  }
 
   private exporterRegistre(): Record<string, Donnee[]> {
     const out: Record<string, Donnee[]> = {};
@@ -635,17 +831,27 @@ export class Kit {
   erreurs(): any[] { return [...this.listeErreurs].reverse().slice(0, 50); }
 
   // -------------------------------------------------------------- relais vers le hub
+  /** Au nom de la personne connectée (le hub lit qui dans X-Passerelle-Pour). */
   async relayer(req: any, methode: string, chemin: string, corps?: unknown): Promise<[number, any]> {
+    const u = this.utilisateur(req);
+    if (!u) return [503, { ok: false, erreur: "La Passerelle n'est pas branchée à ce site." }];
+    return this.appelerHub(methode, chemin, corps, u);
+  }
+
+  /** Le site parle au hub avec son jeton (site.json) ; u : la personne pour qui, si besoin. */
+  async appelerHub(methode: string, chemin: string, corps?: unknown, u?: pa.Utilisateur | null): Promise<[number, any]> {
     const sj = this.siteJson() ?? {};
-    const hub = String(sj.hub ?? ""), jeton = String(sj.jeton ?? ""), u = this.utilisateur(req);
-    if (!/^(https:\/\/|http:\/\/127\.0\.0\.1|http:\/\/localhost)/.test(hub) || !jeton || !u) {
+    const hub = String(sj.hub ?? ""), jeton = String(sj.jeton ?? "");
+    if (!/^(https:\/\/|http:\/\/127\.0\.0\.1|http:\/\/localhost)/.test(hub) || !jeton) {
       return [503, { ok: false, erreur: "La Passerelle n'est pas branchée à ce site." }];
     }
+    const entetes: Record<string, string> = { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json",
+      Accept: "application/json", "User-Agent": `passerelle-kit-node/${VERSION_KIT}` };
+    if (u) { entetes["X-Passerelle-Pour"] = u.email; entetes["X-Passerelle-Groupes"] = u.groupes.join("|"); }
     try {
       const r = await fetch(hub.replace(/\/$/, "") + chemin, {
         method: methode, body: corps !== undefined ? JSON.stringify(corps) : undefined, signal: AbortSignal.timeout(4000),
-        headers: { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json", Accept: "application/json",
-          "User-Agent": `passerelle-kit-node/${VERSION_KIT}`, "X-Passerelle-Pour": u.email, "X-Passerelle-Groupes": u.groupes.join("|") },
+        headers: entetes,
       });
       let d: any;
       try { d = await r.json(); } catch { d = { ok: false, erreur: `La Passerelle a répondu ${r.status}.` }; }
@@ -672,7 +878,8 @@ export class Kit {
       site: { id: String(sj.site ?? this.id), nom: this.nom, version: this.version(), hub: String(sj.hub ?? "") },
       moi: hub ? null : this.moi(req), identite: { mode: this.modeIdentite() }, modules, sections,
       valeurs: this.valeurs(admin), maintenance: this.maintenance(),
-      types: Object.values(this.types).map((t) => t.schema()) };
+      types: Object.values(this.types).map((t) => t.schema()),
+      botpanel: { notifications: Object.keys(this.notifications).length, actions: Object.keys(this.actions).length } };
   }
 
   // -------------------------------------------------------------- pages d'attente
@@ -808,6 +1015,60 @@ export class Kit {
     app.get("/api/commun/nouveautes", (_req: any, res: any) => {
       const l = lireJson(kit.fichierNouveautes);
       res.json({ ok: true, nouveautes: Array.isArray(l) ? l : [] });
+    });
+
+    // --- événements (modules qui se parlent, 3)
+    app.get("/api/commun/evenements", hubOuAdmin((_req, res) => res.json({ ok: true, evenements: kit.evenements() })));
+
+    // --- BotPanel (module à la carte) : fiches, essai, création, actions lancées par le hub
+    app.get("/api/commun/botpanel", hubOuAdmin(async (req, res) => {
+      const f: any = kit.fichesBotpanel();
+      if (f.actif && !kit.hub(req) && (f.notifications.length || f.actions.length)) {
+        const [code, d] = await kit.appelerHub("GET", "/api/site/v1/botpanel/existe");
+        f.existe = code === 200 ? d.slugs : null;
+        f.botpanel = code === 200 ? "" : String(d?.message || d?.erreur || "BotPanel injoignable.");
+      }
+      res.json({ ok: true, ...f });
+    }));
+    const personneAdmin = (req: any) => !!kit.utilisateur(req) && kit.estAdmin(req);
+    app.post("/api/commun/botpanel/essai", async (req: any, res: any, next: any) => {
+      try {
+        if (!personneAdmin(req)) return refus(req, res, 403, "Réservé aux administrateurs.");
+        const slug = String(((await corps(req)) ?? {}).slug ?? "");
+        const n = Object.values(kit.notifications).find((x) => kit.slugBotpanel(x.slug) === slug);
+        if (!n) return res.status(404).json({ ok: false, erreur: "Notification inconnue." });
+        const vars = Object.fromEntries(Object.entries(n.variables).map(([k, v]) => [k, `(${v})`]));
+        const [ok, texte] = await kit.notifier(n.slug, vars, { attendre: true });
+        if (!ok) return res.status(502).json({ ok: false, erreur: texte || "Pas envoyée." });
+        res.json({ ok: true, message: `« ${slug} » est partie : regarde Discord.` });
+      } catch (e) { next(e); }
+    });
+    app.post("/api/commun/botpanel/creer", async (req: any, res: any, next: any) => {
+      try {
+        if (!personneAdmin(req)) return refus(req, res, 403, "Réservé aux administrateurs.");
+        const slug = String(((await corps(req)) ?? {}).slug ?? "");
+        const fiche = kit.fichesBotpanel().notifications.find((x) => x.slug === slug);
+        if (!fiche) return res.status(404).json({ ok: false, erreur: "Notification inconnue." });
+        const [code, d] = await kit.relayer(req, "POST", "/api/site/v1/botpanel/creer", fiche);
+        res.status(code).json(d);
+      } catch (e) { next(e); }
+    });
+    app.post("/api/commun/botpanel/essai-action", async (req: any, res: any, next: any) => {
+      try {
+        if (!personneAdmin(req)) return refus(req, res, 403, "Réservé aux administrateurs.");
+        const c = (await corps(req)) ?? {};
+        const u = kit.utilisateur(req) as pa.Utilisateur;
+        const [code, d] = await kit.lancerAction(String(c.action ?? ""), c.donnees, `essai (${u.nom || u.email})`, req);
+        res.status(code).json({ ...d, ok: !!d.ok && code === 200 });
+      } catch (e) { next(e); }
+    });
+    app.post("/api/commun/botpanel/action/:nom", async (req: any, res: any, next: any) => {
+      try {
+        if (!kit.hub(req)) return refus(req, res, 403, "Seule la Passerelle lance une action BotPanel.");
+        const c = (await corps(req)) ?? {};
+        const [code, d] = await kit.lancerAction(String(req.params.nom), c.donnees, String(c.qui ?? "BotPanel").slice(0, 80), req);
+        res.status(code).json(d);
+      } catch (e) { next(e); }
     });
 
     // --- Mes données (format commun <site>-export/1)

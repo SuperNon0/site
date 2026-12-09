@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib
 import json
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -351,3 +352,60 @@ def test_registre_valeurs(essai):
                                  ({"km": 1, "payee": "peut-être"}, "oui ou non"), ({"km": 1, "x": 1}, "Champ inconnu")):
             with pytest.raises(Exception, match=message):
                 t.ajouter(mauvais)
+
+
+def test_evenements_abonnes(essai):
+    """Brique 3 : un abonné reçoit la donnée ; une erreur dans un abonné est notée sans casser l'action ;
+    une chaîne sans fin s'arrête."""
+    app, _ = essai
+    kit = app.kit
+    t = kit.type_donnees("note", "Notes", {"titre": "texte"})
+    recus, tout = [], []
+    kit.sur("note.ajoute", lambda d: recus.append(d["titre"]))
+    kit.sur("note.*", lambda d, evt: tout.append(evt["nom"]))
+
+    @kit.sur("note.ajoute")
+    def casse(_d):
+        raise RuntimeError("abonné en panne")
+    with app.app.test_request_context(headers=personne()):
+        n = t.ajouter({"titre": "Pain"})
+        t.changer(n["id"], {"titre": "Pain complet"})
+    assert recus == ["Pain"] and tout == ["note.ajoute", "note.change"]
+    assert any("abonné en panne" in e["message"] for e in kit.erreurs())
+    assert [e["nom"] for e in kit.evenements()[:2]] == ["note.change", "note.ajoute"]
+    assert "Pain" not in json.dumps(kit.evenements())          # le journal ne garde pas le contenu
+    # Une boucle (un abonné qui réémet son propre événement) s'arrête au bout de 5
+    kit.sur("boucle.tour", lambda d: kit.emettre("boucle.tour", d))
+    kit.emettre("boucle.tour", {})
+    assert sum(1 for e in kit.evenements() if e["nom"] == "boucle.tour") == 6
+    with pytest.raises(ValueError):
+        kit.sur("pas un nom", lambda d: None)
+
+
+def test_botpanel_declarations(essai, monkeypatch):
+    app, _ = essai
+    kit = app.kit
+    t = kit.type_donnees("note", "Notes", {"titre": "texte", "pour": "compte"})
+    envois = []
+    monkeypatch.setattr(kit, "_appeler_hub", lambda m, c, corps=None, u=None: envois.append((c, corps)) or (200, {}))
+    kit.notification("note_ajoutee", "Nouvelle note", {"titre": "Titre", "pour": "Pour qui"}, sur="note.ajoute",
+                     boutons=[("Faite", "note_faite")])
+
+    @kit.action("note_faite", "Marquer faite", {"id": "Numéro"})
+    def _faite(d, qui):
+        return f"ok {d['id']} {qui}"
+    with pytest.raises(ValueError):
+        kit.notification("note_ajoutee", "Encore")
+    with pytest.raises(ValueError):
+        kit.notifier("inconnue")
+    with app.app.test_request_context(headers=personne()):
+        t.ajouter({"titre": "Pain", "pour": "moi"})
+    for _ in range(50):                       # l'envoi part en arrière-plan
+        if envois:
+            break
+        time.sleep(0.02)
+    assert envois and envois[0][0] == "/api/site/v1/botpanel/notifier"
+    assert envois[0][1]["slug"].endswith("_note_ajoutee") and envois[0][1]["vars"]["titre"] == "Pain"
+    n = next(x for x in kit.fiches_botpanel()["notifications"] if x["court"] == "note_ajoutee")
+    assert n["boutons"][0]["donnees"] == {"id": "{var:id}"}
+    assert "Titre : {var:titre}" in n["message"]

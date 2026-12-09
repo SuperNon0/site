@@ -119,6 +119,21 @@ def finir_tache(id):  # noqa: A002
     return {"message": f"Tâche n° {t['id']} faite.", "tache": t}
 
 
+# ------------------------------------------------------------------ BotPanel (modules qui se parlent, brique 3)
+# Une notification qui part toute seule quand une tâche arrive (événement « tache.ajoute »), avec un bouton
+# « Marquer faite » qui lance l'action « tache_faite » du site, par le hub (qui vérifie la signature de BotPanel).
+kit.notification("tache_ajoutee", "Nouvelle tâche", sur="tache.ajoute",
+                 variables={"titre": "Titre de la tâche", "pour": "Personne concernée", "id": "Numéro de la tâche"},
+                 message="📝 **{var:titre}** pour {var:pour} (tâche n° {var:id})",
+                 boutons=[("Marquer faite", "tache_faite")])
+
+
+@kit.action("tache_faite", "Marquer la tâche faite", donnees={"id": "Numéro de la tâche"})
+def action_tache_faite(d, qui):
+    t = taches.changer(d["id"], {"faite": True})
+    return f"✅ Tâche n° {t['id']} « {t['titre']} » faite (par {qui})."
+
+
 # ------------------------------------------------------------------ pages
 @app.get("/")
 def accueil():
