@@ -455,13 +455,22 @@ class Configurateur:
                 "not_configured_action": "deny", "webauthn_user_verification": "required"})
             login = self.assurer("/stages/user_login/", {"name": "hub-face-id-connexion"}, {
                 "name": "hub-face-id-connexion", "session_duration": self.cfg.DUREE_SESSION})
-            flux = self.flux("hub-face-id", "Connexion avec Face ID", "Connexion avec Face ID",
+            flux = self.flux("hub-face-id", "Connexion avec une clé d'accès", "Connexion avec une clé d'accès",
                              "authentication")
             self.lier(flux["pk"], seule["pk"], 10)
             self.lier(flux["pk"], login["pk"], 100)
             self.ak.patch(f"/stages/identification/{ident_pk}/", {
                 "webauthn_stage": val["pk"], "passwordless_flow": flux["pk"]})
-            ok("clé d'accès (Face ID) : bouton « Utiliser une clé de sécurité » sur la page de connexion")
+            # La clé d'accès est une porte d'entrée à part, pas une 2e étape après le mot de passe :
+            # le contrôle « MFA » du flux par mot de passe ne la demande plus (Noë, 9/12/2026).
+            # Trois façons d'entrer, chacune seule : mot de passe, Google, clé d'accès.
+            mfa = self.ak.premier("/stages/authenticator/validate/",
+                                  name="default-authentication-mfa-validation")
+            if mfa and "webauthn" in (mfa.get("device_classes") or []):
+                classes = [c for c in mfa["device_classes"] if c != "webauthn"] or ["totp"]
+                self.ak.patch(f"/stages/authenticator/validate/{mfa['pk']}/", {
+                    "device_classes": classes, "not_configured_action": "skip"})
+            ok("clé d'accès : bouton « Se connecter avec une clé d'accès », et plus demandée après le mot de passe")
         except AuthentikErreur as exc:
             print(f"  ! clé d'accès pas activée : {exc}")
 
