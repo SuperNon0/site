@@ -25,7 +25,7 @@
       if (!e.service) { texte = "Service pas installé"; badge = "À installer"; }
       else if (etat === "en_attente") { texte = "Démarrage de la mise à jour…"; badge = "En cours"; classe = "warn"; }
       else if (etat === "en_cours") { texte = "Mise à jour en cours depuis " + dateFr(m.debut) + "…"; badge = "En cours"; classe = "warn"; }
-      else if (etat === "echec") { texte = "La dernière mise à jour a échoué (" + dateFr(m.fin) + "). Le journal est ci-dessous."; badge = "Échec"; classe = "err"; }
+      else if (etat === "echec") { texte = m.message || ("La dernière mise à jour a échoué" + (m.fin ? " (" + dateFr(m.fin) + ")" : "") + ". Le journal est ci-dessous."); badge = "Échec"; classe = "err"; }
       else if (e.verification_demandee) { texte = "Vérification en cours…"; badge = "…"; }
       else if (dispo.etat === "nouveau") { texte = `${dispo.nombre} nouveauté${dispo.nombre > 1 ? "s" : ""} (vérifié ${dateFr(dispo.verifie_le)})`; badge = "Nouveau"; classe = "ok"; }
       else if (dispo.etat === "a_jour") { texte = "Tout est à jour (vérifié " + dateFr(dispo.verifie_le) + ")"; badge = "À jour"; classe = "ok"; }

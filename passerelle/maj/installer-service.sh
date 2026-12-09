@@ -44,6 +44,7 @@ OnUnitActiveSec=6h
 WantedBy=timers.target
 UNIT
 systemctl daemon-reload
+systemctl reset-failed passerelle-maj.path passerelle-maj.service >/dev/null 2>&1 || true   # un ancien blocage ne gêne plus
 systemctl enable --now passerelle-maj.path passerelle-maj-verif.timer >/dev/null 2>&1
 echo "service" > data/hub/maj/service
 chmod 644 data/hub/maj/service
