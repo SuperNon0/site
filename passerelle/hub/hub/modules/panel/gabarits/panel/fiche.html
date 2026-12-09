@@ -6,6 +6,7 @@
   <a class="ib" href="/panel" aria-label="Retour au panel">{{ ic("chevl", "s18") }}</a>
   <h1 class="page-t">{{ s.nom }}</h1>
   <span class="esp"></span>
+  {% if s.id != 0 %}<a class="btn sm" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Modifier</a>{% endif %}
   {% if s.lien %}<a class="btn sm" href="{{ s.lien }}" target="_blank" rel="noopener">{{ ic("external", "s16") }}Ouvrir</a>{% endif %}
 </div>
 <div class="pn-fiche" data-site="{{ s.id }}" data-nom="{{ s.nom }}" data-agent="{{ s.agent }}" data-maint="{{ 1 if s.maintenance.actif else 0 }}">
