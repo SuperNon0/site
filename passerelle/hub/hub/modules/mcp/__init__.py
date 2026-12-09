@@ -43,6 +43,20 @@ OUTIL = {"name": "sites", "description": "Le panel de tous les sites : liste, et
              "confirm": {"type": "string"}}, "required": ["action"]}}
 
 
+# Ce que Claude peut faire avec l'outil « sites », montré par Commun.claude (même écran que les sites).
+CAPACITES = [
+    {"titre": "Voir la liste de tes sites", "genre": "lire"},
+    {"titre": "Voir l'état d'un site", "genre": "lire"},
+    {"titre": "Lire les erreurs d'un site", "genre": "lire"},
+    {"titre": "Vérifier un site (charte)", "genre": "lire"},
+    {"titre": "Chercher les mises à jour", "genre": "lire"},
+    {"titre": "Sauvegarder un site, après ton accord", "genre": "modifier"},
+    {"titre": "Redémarrer un site, après ton accord", "genre": "modifier"},
+    {"titre": "Mettre à jour un site, après ton accord", "genre": "modifier"},
+    {"titre": "Revenir à la version d'avant, après ton accord", "genre": "modifier"},
+]
+
+
 class ErreurOutil(Exception):
     pass
 
@@ -253,14 +267,17 @@ def deconnecter():
 
 
 def _contexte() -> dict:
-    return {"lien": _base() + "/api/mcp"}
+    return {"lien": _base() + "/api/mcp", "capacites": CAPACITES}
 
 
 CONTRAT = Contrat(
     id="mcp", titre="Claude (MCP)", commun=True, js=True,
     description="Un connecteur Claude pour le panel : un seul outil « sites ».",
     sections=[Section("mcp", "Claude (MCP)", "chat", "administration", "mcp/section.html",
-                      sous="Un lien à coller dans Claude", ordre=20, admin=True, contexte=_contexte)],
+                      sous="Un lien à coller dans Claude", ordre=20, admin=True, contexte=_contexte,
+                      aide="Branche Claude sur le panel : il voit tous tes sites d'un coup et peut agir dessus, toujours "
+                           "après ton accord pour ce qui change quelque chose. Chaque site a aussi son propre lien, "
+                           "dans ses Paramètres → Claude (MCP).")],
     raccourcis=lambda v: [{"titre": "Claude (MCP)", "sous": "Connecteur du panel", "icone": "chat",
                            "mots": "claude mcp connecteur", "href": "/parametres#mcp"}] if v.admin else [],
 )

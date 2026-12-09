@@ -71,6 +71,7 @@ export const OUTIL_DONNEES = {
   inputSchema: { type: "object", properties: {
     action: { type: "string", enum: ["types", "liste", "lire"] },
     type: { type: "string" }, id: { type: "integer" }, filtres: { type: "object" } }, required: ["action"] },
+  annotations: { readOnlyHint: true },
 };
 
 /** Un champ d'un type de données : texte, nombre, date, oui_non, liste (avec choix), compte (une personne). */
@@ -263,6 +264,18 @@ export class TypeDonnees {
 /** UN SEUL outil commun, description courte (chaque outil est redécrit à Claude à chaque conversation). */
 export const MOI = { id: "moi", nom: "Moi", email: "", groupes: [] as string[], admin: true };
 export interface Compte { id: string; nom: string; email: string; groupes: string[]; admin: boolean }
+/** Ce que Claude peut faire, montré dans Paramètres → Claude (MCP), rangé par genre (même liste dans les deux kits). */
+export const GENRES_OUTIL = ["lire", "modifier", "supprimer"] as const;
+export type GenreOutil = typeof GENRES_OUTIL[number];
+export const CAPACITES_SITE: [string, GenreOutil, string][] = [
+  ["Voir l'état du site", "lire", "site"],
+  ["Lire le journal des erreurs", "lire", "site"],
+  ["Vérifier que les pages s'ouvrent", "lire", "site"],
+  ["Voir les personnes du site", "lire", "site"],
+  ["Mettre à jour le site, après ton accord", "modifier", "site"],
+  ["Revenir à la version d'avant, après ton accord", "modifier", "site"],
+];
+
 export const OUTIL_SITE = {
   name: "site", description: "Gérer le site : etat, journal (erreurs récentes), verifier (ouvre chaque page), "
     + "comptes (les personnes du site, avec leur id), mettre_a_jour, revenir (version précédente). Ces deux-là : confirm=\"OUI\".",
@@ -347,7 +360,7 @@ export class Kit {
   app: any; id: string; nom: string; identiteDefaut: string; dossier: string; fichierNouveautes: string;
   dossierIcones: string; couleurFond: string; publics: string[]; sections: Section[] = [];
   modules: Record<string, Record<string, unknown>> = {};
-  outils: Record<string, { f: (args: any, req: any) => unknown; schema: unknown }> = {};
+  outils: Record<string, { f: (args: any, req: any) => unknown; schema: unknown; genre: GenreOutil; titre: string }> = {};
   /** Pages ouvertes par l'action « verifier » de l'outil site (charte E14) : le site AJOUTE les siennes. */
   parcours: string[] = ["/", "/parametres", "/statut", "/manifest.webmanifest", "/sw.js", "/api/commun/contrat", "/api/commun/version"];
   types: Record<string, TypeDonnees> = {};
@@ -397,10 +410,25 @@ export class Kit {
     this.modules.donnees = { import: !!importer, ...options };
   }
 
-  /** Un outil MCP propre au site (description courte). f(args, req) rend un objet ou un texte ; ErreurOutil pour un message. */
-  outil(nom: string, description: string, proprietes: Record<string, unknown>, requis: string[], f: (args: any, req: any) => unknown) {
+  /** Un outil MCP propre au site (description courte). f(args, req) rend un objet ou un texte ; ErreurOutil pour un message.
+   *  options.genre : lire, modifier (défaut) ou supprimer ; options.titre : ce que la personne lit dans Paramètres → Claude. */
+  outil(nom: string, description: string, proprietes: Record<string, unknown>, requis: string[], f: (args: any, req: any) => unknown,
+    options: { genre?: GenreOutil; titre?: string } = {}) {
     if (!/^[a-z][a-z0-9_]{1,40}$/.test(nom) || nom === "site" || nom === "donnees") throw new Error(`Nom d'outil invalide : ${nom}`);
-    this.outils[nom] = { f, schema: { name: nom, description, inputSchema: { type: "object", properties: proprietes, required: requis } } };
+    const genre = options.genre ?? "modifier";
+    if (!GENRES_OUTIL.includes(genre)) throw new Error(`Genre d'outil invalide : ${genre} (lire, modifier ou supprimer)`);
+    const titre = options.titre || description.replace(/\.$/, "");
+    this.outils[nom] = { f, genre, titre, schema: { name: nom, description, inputSchema: { type: "object", properties: proprietes, required: requis },
+      annotations: { title: titre, readOnlyHint: genre === "lire", destructiveHint: genre === "supprimer" } } };
+  }
+
+  /** Ce que Claude peut faire sur ce site : [{titre, genre, outil}], communs d'abord puis ceux du site. */
+  capacitesMcp(): { titre: string; genre: GenreOutil; outil: string }[] {
+    const out = CAPACITES_SITE.map(([titre, genre, outil]) => ({ titre, genre, outil }));
+    const types = Object.values(this.types);
+    if (types.length) out.push({ titre: "Lire les données : " + types.map((t) => t.titre).join(", "), genre: "lire", outil: "donnees" });
+    for (const n of Object.keys(this.outils).sort()) out.push({ titre: this.outils[n].titre, genre: this.outils[n].genre, outil: n });
+    return out;
   }
 
   /** Déclare un type de données rangé par le kit (modules qui se parlent, brique 2) :
@@ -889,7 +917,8 @@ export class Kit {
       moi: hub ? null : this.moi(req), identite: { mode: this.modeIdentite() }, modules, sections,
       valeurs: this.valeurs(admin), maintenance: this.maintenance(),
       types: Object.values(this.types).map((t) => t.schema()),
-      botpanel: { notifications: Object.keys(this.notifications).length, actions: Object.keys(this.actions).length } };
+      botpanel: { notifications: Object.keys(this.notifications).length, actions: Object.keys(this.actions).length },
+      mcp: { capacites: this.capacitesMcp() } };
   }
 
   // -------------------------------------------------------------- pages d'attente

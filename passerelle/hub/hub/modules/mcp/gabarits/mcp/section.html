@@ -1,11 +1,1 @@
-{% from "_macros.html" import ic %}
-<p class="intro">Branche Claude sur le panel : il voit tous tes sites d'un coup (état, erreurs, vérification) et peut lancer une mise à jour, un retour ou une sauvegarde, toujours après ton accord. Chaque site a aussi son propre lien, dans ses Paramètres.</p>
-<div class="reg-l"><div class="tx"><b>Lien à coller dans Claude</b><span class="mono">{{ ctx.lien }}</span></div><button type="button" class="btn sm" data-copier="{{ ctx.lien }}">{{ ic("copy", "s16") }}Copier</button></div>
-<ol class="hub-etapes">
-  <li>Dans Claude : Paramètres → Connecteurs → Ajouter un connecteur personnalisé.</li>
-  <li>Colle le lien, puis « Se connecter ».</li>
-  <li>Le hub demande « Autoriser Claude ? » : réponds Autoriser. C'est tout.</li>
-</ol>
-<div class="reg-l"><div class="tx"><b>Un seul outil : « sites »</b><span>liste, etat, erreurs, verifier, chercher_maj, et avec ton accord : sauvegarder, redemarrer, mettre_a_jour, revenir.</span></div></div>
-<div class="ligne" style="margin-top: 14px"><button type="button" class="btn dn" data-mcp-deconnecter>{{ ic("logout", "s18") }}Déconnecter Claude</button></div>
-<p class="hub-aide">Déconnecter Claude coupe tous les connecteurs branchés sur le hub ; il faudra refaire « Se connecter » dans Claude.</p>
+<div data-claude data-lien="{{ ctx.lien }}" data-capacites="{{ ctx.capacites | tojson | forceescape }}"><p class="statut">Chargement…</p></div>

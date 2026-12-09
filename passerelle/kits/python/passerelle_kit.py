@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS registre (
 CREATE INDEX IF NOT EXISTS registre_type ON registre (type, id);
 """
 OUTIL_DONNEES = {"name": "donnees", "description": "Lire les données du site : types (la liste et leurs champs), "
-                 "liste (type, filtres), lire (type, id).",
+                 "liste (type, filtres), lire (type, id).", "annotations": {"readOnlyHint": True},
                  "inputSchema": {"type": "object", "properties": {
                      "action": {"type": "string", "enum": ["types", "liste", "lire"]},
                      "type": {"type": "string"}, "id": {"type": "integer"}, "filtres": {"type": "object"}},
@@ -323,6 +323,17 @@ class TypeDonnees:
     def tout(self) -> list[dict]:
         return list(reversed(self.liste(tous=True, limite=5000)))
 
+
+# Ce que Claude peut faire, montré dans Paramètres → Claude (MCP), rangé par genre (même liste dans les deux kits).
+GENRES_OUTIL = ("lire", "modifier", "supprimer")
+CAPACITES_SITE = (
+    ("Voir l'état du site", "lire", "site"),
+    ("Lire le journal des erreurs", "lire", "site"),
+    ("Vérifier que les pages s'ouvrent", "lire", "site"),
+    ("Voir les personnes du site", "lire", "site"),
+    ("Mettre à jour le site, après ton accord", "modifier", "site"),
+    ("Revenir à la version d'avant, après ton accord", "modifier", "site"),
+)
 
 # UN SEUL outil commun, description courte (chaque outil est redécrit à Claude à chaque conversation).
 MOI = {"id": "moi", "nom": "Moi", "email": "", "groupes": [], "admin": True}
@@ -1035,6 +1046,7 @@ class Kit:
             "maintenance": self.maintenance(),
             "types": [t.schema() for t in self.types.values()],
             "botpanel": {"notifications": len(self.notifications), "actions": len(self.actions)},
+            "mcp": {"capacites": self.capacites_mcp()},
         }
 
     # ------------------------------------------------------------ pages d'attente
@@ -1311,22 +1323,40 @@ class Kit:
         self._brancher_mcp()
 
     # ------------------------------------------------------------ MCP (Claude) : un lien, un outil commun « site »
-    def outil(self, nom: str, description: str, proprietes: dict | None = None, requis: list | None = None):
+    def outil(self, nom: str, description: str, proprietes: dict | None = None, requis: list | None = None,
+              genre: str = "modifier", titre: str = ""):
         """Ajoute un outil MCP propre au site (description courte : elle coûte des crédits à chaque conversation).
 
-            @kit.outil("chercher", "Cherche un titre.", {"texte": {"type": "string"}}, requis=["texte"])
+            @kit.outil("chercher", "Cherche un titre.", {"texte": {"type": "string"}}, requis=["texte"],
+                       genre="lire", titre="Chercher un titre")
             def chercher(texte): return {"resultats": [...]}
 
-        Un outil rend un dict (ou un texte) ; lever ErreurOutil("…") pour un message à Claude. Toute
-        suppression ou mise à jour demande confirm="OUI" (règle commune)."""
+        genre : lire, modifier ou supprimer (rangement de Paramètres → Claude, et indice donné à Claude) ;
+        titre : ce que la personne lit dans cette liste (sinon la description). Un outil rend un dict (ou un
+        texte) ; lever ErreurOutil("…") pour un message à Claude. Toute suppression ou mise à jour demande
+        confirm="OUI" (règle commune)."""
         if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", nom) or nom in ("site", "donnees"):
             raise ValueError(f"Nom d'outil invalide : {nom}")
+        if genre not in GENRES_OUTIL:
+            raise ValueError(f"Genre d'outil invalide : {genre} (lire, modifier ou supprimer)")
 
         def deco(f: Callable):
-            self.outils[nom] = {"f": f, "schema": {"name": nom, "description": description, "inputSchema": {
-                "type": "object", "properties": proprietes or {}, "required": list(requis or [])}}}
+            self.outils[nom] = {"f": f, "genre": genre, "titre": titre or description.rstrip("."), "schema": {
+                "name": nom, "description": description, "inputSchema": {
+                    "type": "object", "properties": proprietes or {}, "required": list(requis or [])},
+                "annotations": {"title": titre or description.rstrip("."), "readOnlyHint": genre == "lire",
+                                "destructiveHint": genre == "supprimer"}}}
             return f
         return deco
+
+    def capacites_mcp(self) -> list[dict]:
+        """Ce que Claude peut faire sur ce site : [{titre, genre, outil}], communs d'abord puis ceux du site."""
+        out = [{"titre": t, "genre": g, "outil": o} for t, g, o in CAPACITES_SITE]
+        if self.types:
+            out.append({"titre": "Lire les données : " + ", ".join(t.titre for t in self.types.values()),
+                        "genre": "lire", "outil": "donnees"})
+        out += [{"titre": o["titre"], "genre": o["genre"], "outil": n} for n, o in sorted(self.outils.items())]
+        return out
 
     def base_publique(self) -> str:
         """https://essai.super-nono.cc : PASSERELLE_URL_SITE, sinon l'adresse donnée par le hub (site.json)."""

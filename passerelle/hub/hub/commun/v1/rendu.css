@@ -30,3 +30,9 @@
 .cm-bp-g { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .cm-bp-g + .liste-r { margin-bottom: 18px; }
 .cm-bp-attention { color: var(--accent) !important; }
+
+/* Claude (MCP) : bouton coloré, le lien à côté, le « ? » du pas à pas ; Déconnecter en rouge en bas. */
+.cm-cl-co { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 18px; }
+.cm-cl-lien { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; color: var(--soft); }
+.cm-cl-lien .mono { overflow-wrap: anywhere; font-size: calc(13px * var(--tt, 1)); }
+.cm-cl-deco { margin-top: 18px; }

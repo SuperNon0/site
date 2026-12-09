@@ -28,7 +28,9 @@
 - la maintenance (page d'attente pour les non-admins) et le journal des erreurs ;
 - `/reglages` → `/parametres` ;
 - le MCP : `/api/mcp` + guichet OAuth, outil commun `site` (etat, journal, verifier, comptes, mettre_a_jour, revenir,
-  ces deux-là via le hub et l'agent, avec `confirm="OUI"`), outils propres au site avec `@kit.outil(...)`,
+  ces deux-là via le hub et l'agent, avec `confirm="OUI"`), outils propres au site avec `@kit.outil(...)`
+  (`genre="lire"|"modifier"|"supprimer"` et `titre=` : Paramètres → Claude (MCP) range ainsi ce que Claude peut
+  faire, `kit.capacites_mcp()`),
   pages ouvertes par « verifier » dans `kit.parcours`.
 
 Il s'appuie sur `passerelle_auth.py` (kit d'identification et MCP, `hub/hub/static/kit/`), à mettre à côté.

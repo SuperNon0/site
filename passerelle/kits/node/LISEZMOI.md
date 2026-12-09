@@ -21,7 +21,8 @@ les deux (`python3 kits/tester.py node`).
   Mêmes types, mêmes règles « qui voit quoi » et même outil Claude `donnees` que le kit Python (`node:sqlite`, Node 22.5+) ;
 - maintenance, journal des erreurs ;
 - MCP : `/api/mcp` + guichet OAuth, outil commun `site` (etat, journal, verifier, comptes, mettre_a_jour, revenir),
-  outils propres au site avec `kit.outil(...)`.
+  outils propres au site avec `kit.outil(...)` ; chaque outil dit son genre (`lire`, `modifier` ou `supprimer`) et
+  un titre simple : Paramètres → Claude (MCP) range ainsi ce que Claude peut faire (`kit.capacitesMcp()`).
 
 ```ts
 import express from "express";
@@ -33,7 +34,8 @@ kit.section({ id: "cine", titre: "Ciné", icone: "film", reglages: [
   reglage("cine_tri", "liste", "date", "Tri par défaut", { choix: [["date", "Date"], ["titre", "Titre"]] }),
 ] });
 kit.donnees(() => ({ films: lireFilms() }), (d, confirmer) => confirmer ? importer(d) : "Remplacer les films ?");
-kit.outil("chercher", "Cherche un film.", { texte: { type: "string" } }, ["texte"], (a) => chercher(a.texte));
+kit.outil("chercher", "Cherche un film.", { texte: { type: "string" } }, ["texte"], (a) => chercher(a.texte),
+  { genre: "lire", titre: "Chercher un film" });
 
 // … les routes du site : kit.utilisateur(req), kit.estAdmin(req), kit.proprietaire(req), kit.reglage("cine_tri")
 

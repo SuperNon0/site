@@ -167,14 +167,58 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
 `;
   }
 
-  /* Claude (MCP) : le lien du connecteur de ce site, comme la section Claude du hub. */
-  function claude(k, source, fiche) {
-    const base = fiche ? (source.lienSite || "") : location.origin;
-    const lien = `${base}/api/mcp`, nom = esc((k.site && k.site.nom) || "ce site");
-    return `<div class="reg-l"><div class="tx"><b>Lien du connecteur <button type="button" class="q" data-t="Lien du connecteur" data-d="${esc(lien)}" aria-label="Voir le lien">?</button></b></div>
-<button type="button" class="btn sm" data-cm-copier="${esc(lien)}">${ic("copy", "s16")}Copier</button>
-${fiche ? "" : `<button type="button" class="ib" data-cm-mcp-menu aria-label="Plus">${ic("dots")}</button>`}</div>`;
-  }
+  /* ------------------------------------------------------------ Claude (MCP) (module à la carte) */
+  /* Paramètres → Claude (MCP) : le même écran pour le hub et pour chaque site.
+     - un bouton coloré « Se connecter à Claude » (copie le lien et ouvre les connecteurs de Claude), le lien
+       à côté, le pas à pas dans le « ? » ;
+     - ce que Claude peut faire, rangé Lire / Modifier / Supprimer (capacites = [{titre, genre}], donné par
+       le kit : kit.capacites_mcp() / capacitesMcp(), ou par le hub pour son outil « sites ») ;
+     - « Déconnecter Claude » en rouge, si o.deconnecter est donné (pas dans la fiche d'un site vue du hub).
+     o = { lien, capacites, deconnecter: async () => message } */
+  let bpNumero = 0;
+  const CONNECTEURS_CLAUDE = "https://claude.ai/customize/connectors";
+  const GENRES_CLAUDE = [
+    ["lire", "Lire", "eye", "Ce que Claude peut regarder, sans rien changer."],
+    ["modifier", "Modifier", "edit", "Ce que Claude peut changer. Pour ce qui compte, il demande d'abord ton accord dans la conversation."],
+    ["supprimer", "Supprimer", "trash", "Ce que Claude peut effacer, toujours après ton accord."],
+  ];
+  C.claude = function (el, o) {
+    const B = E().bulles, id = `cl${++bpNumero}`, lien = o.lien || "";
+    B[`${id}-tuto`] = { t: "Brancher Claude", d: "Une seule fois, sur claude.ai : ensuite Claude retrouve ce site dans toutes tes conversations.",
+      k: "Pas à pas", pre: "1. Touche « Se connecter à Claude » : le lien est copié et Claude s'ouvre sur ses connecteurs.\n"
+        + "2. Choisis « Ajouter un connecteur personnalisé ».\n3. Colle le lien, puis « Ajouter ».\n"
+        + "4. Touche « Se connecter » à côté du nouveau connecteur.\n5. La page « Autoriser Claude ? » s'ouvre : réponds Autoriser." };
+    const caps = o.capacites || [];
+    let h = `<div class="cm-cl-co">
+  <a class="btn pri" href="${CONNECTEURS_CLAUDE}" target="_blank" rel="noopener" data-cl-co>${ic("plug", "s18")}Se connecter à Claude</a>
+  <span class="cm-cl-lien"><span class="mono">${esc(lien)}</span><button type="button" class="ib" data-cl-copier aria-label="Copier le lien">${ic("copy", "s16")}</button></span>
+  <button type="button" class="q" data-q="${id}-tuto" aria-label="Comment faire">?</button></div>`;
+    for (const [g, titre, icone, aide] of GENRES_CLAUDE) {
+      const l = caps.filter((c) => (c.genre || "modifier") === g);
+      if (!l.length) continue;
+      B[`${id}-${g}`] = { t: titre, d: aide };
+      h += `<div class="reg-g cm-bp-g">${titre} <button type="button" class="q" data-q="${id}-${g}" aria-label="Aide">?</button></div>
+<div class="liste-r">${l.map((c) => `<div class="li"><span class="li-ic${g === "supprimer" ? " err" : " acc"}">${ic(icone)}</span><span class="tx">${esc(c.titre)}</span></div>`).join("")}</div>`;
+    }
+    if (o.deconnecter) h += `<div class="cm-actions cm-cl-deco"><button type="button" class="btn dn plein" data-cl-deco>${ic("logout", "s18")}Déconnecter Claude</button></div>`;
+    el.innerHTML = h;
+    const copier = async () => {
+      try { await navigator.clipboard.writeText(lien); return true; } catch (e) { return false; }
+    };
+    el.querySelector("[data-cl-co]").addEventListener("click", () => {
+      // Le lien s'ouvre tout de suite (pas de blocage de fenêtre) ; la copie suit.
+      copier().then((ok) => E().toast(ok ? "Lien copié : dans Claude, « Ajouter un connecteur personnalisé » puis colle-le."
+        : "Copie impossible ici : utilise le bouton à côté du lien."));
+    });
+    el.querySelector("[data-cl-copier]").addEventListener("click", (e) => E().copier(lien, e.currentTarget));
+    const deco = el.querySelector("[data-cl-deco]");
+    if (deco) deco.addEventListener("click", async () => {
+      const ok = await E().confirmer("Déconnecter Claude ?", { titre: "Claude (MCP)", ok: "Déconnecter", danger: true,
+        detail: "Il faudra refaire « Se connecter » dans Claude." });
+      if (!ok) return;
+      try { E().toast((await o.deconnecter()) || "Claude est déconnecté."); } catch (x) { E().toastErr(x); }
+    });
+  };
 
   /* ------------------------------------------------------------ BotPanel (module à la carte) */
   /* Paramètres → BotPanel : une ligne par message (titre, prêt ou à créer, « ? », « ⋯ »). Tout le détail
@@ -187,7 +231,6 @@ ${fiche ? "" : `<button type="button" class="ib" data-cm-mcp-menu aria-label="Pl
     (n.boutons || []).forEach((b) => l.push(`Bouton « ${b.libelle} » : webhook ${b.url}`, `  Données JSON : ${JSON.stringify(b.donnees || {})}`));
     return l.join("\n").trim();
   }
-  let bpNumero = 0;
   C.botpanel = async function (el, src) {
     el.innerHTML = `<div class="liste-r"><div class="li"><span class="sk" style="height: 34px; width: 100%"></span></div></div>`;
     let d;
@@ -271,9 +314,9 @@ ${fiche ? "" : `<button type="button" class="ib" data-cm-mcp-menu aria-label="Pl
     if (admin) {
       if (actif(k, "donnees")) out.push({ id: "donnees", titre: "Mes données", icone: "layers", groupe: "administration", sous: "Exporter, importer", html: donnees(k, source),
         aide: `Toutes les données de ${nom} dans un seul fichier, pour les garder ou les remettre.${option(k, "donnees", "import", true) ? "" : " L'import est coupé pour ce site."}` });
-      if (actif(k, "mcp")) out.push({ id: "claude", titre: "Claude (MCP)", icone: "chat", groupe: "administration", sous: "Brancher Claude sur ce site", html: claude(k, source, fiche),
+      if (actif(k, "mcp")) out.push({ id: "claude", titre: "Claude (MCP)", icone: "chat", groupe: "administration", sous: "Brancher Claude sur ce site", html: `<div data-cm-claude></div>`,
         aide: `Branche Claude sur ${nom} : il lit l'état du site et utilise ses outils, toujours après ton accord pour ce qui change quelque chose.`,
-        pre: "1. Dans Claude : Paramètres → Connecteurs → Ajouter un connecteur personnalisé.\n2. Colle le lien, puis « Se connecter ».\n3. Le site demande « Autoriser Claude ? » : réponds Autoriser.", k: "Pour le brancher" });
+ });
       const bp = k.botpanel || {};
       if (actif(k, "botpanel") && (bp.notifications || bp.actions)) out.push({ id: "botpanel", titre: "BotPanel", icone: "bell", groupe: "administration",
         sous: [bp.notifications ? `${bp.notifications} notification${bp.notifications > 1 ? "s" : ""}` : "", bp.actions ? `${bp.actions} action${bp.actions > 1 ? "s" : ""}` : ""].filter(Boolean).join(", "), charger: "botpanel" });
@@ -396,13 +439,10 @@ ${fiche ? "" : `<button type="button" class="ib" data-cm-mcp-menu aria-label="Pl
     const imp = reg.querySelector("[data-cm-importer]");
     if (imp) imp.addEventListener("click", () => importer(source));
     E().$$("[data-cm-copier]", reg).forEach((b) => b.addEventListener("click", () => E().copier(b.dataset.cmCopier, b)));
-    const deco = reg.querySelector("[data-cm-mcp-menu]");
-    if (deco) deco.addEventListener("click", () => E().menu(deco, [{ texte: "Déconnecter Claude", icone: "logout", action: async () => {
-      const ok = await E().confirmer("Déconnecter Claude de ce site ?", { titre: "Claude (MCP)", ok: "Déconnecter", danger: true,
-        detail: "Il faudra refaire « Se connecter » dans Claude." });
-      if (!ok) return;
-      try { await C.api("POST", "/api/mcp/oauth/deconnecter", {}); E().toast("Claude est déconnecté."); } catch (e) { E().toastErr(e); }
-    } }], { titre: "Claude (MCP)" }));
+    const zoneClaude = reg.querySelector("[data-cm-claude]");
+    if (zoneClaude) C.claude(zoneClaude, { lien: `${fiche ? (source.lienSite || "") : location.origin}/api/mcp`,
+      capacites: (k.mcp && k.mcp.capacites) || [],
+      deconnecter: fiche ? null : async () => { await C.api("POST", "/api/mcp/oauth/deconnecter", {}); return "Claude est déconnecté de ce site."; } });
     C.contrat = C.contrat || k;
     return k;
   };

@@ -63,7 +63,8 @@ kit.donnees(() => ({ notes: notes() }), (donnees: any, confirmer: boolean) => {
 
 // Un outil MCP propre au site, en plus de l'outil commun « site » (exemple à recopier).
 kit.outil("essai_bonjour", "Dit bonjour (outil d'exemple du site d'essai).",
-  { nom: { type: "string", description: "À qui dire bonjour" } }, ["nom"], (a) => ({ message: `Bonjour ${a.nom} !` }));
+  { nom: { type: "string", description: "À qui dire bonjour" } }, ["nom"], (a) => ({ message: `Bonjour ${a.nom} !` }),
+  { genre: "lire", titre: "Dire bonjour" });
 
 // ------------------------------------------------------------------ des tâches rangées par le kit (registre)
 // Modules qui se parlent, brique 2 : déclarées en une ligne, elles passent seules dans Mes données, les
@@ -81,12 +82,19 @@ kit.outil("ajouter_tache", "Ajoute une tâche (titre, pour = id d'une personne d
     priorite: { type: "string", enum: ["basse", "normale", "haute"] } }, ["titre"], (a, req) => {
     const t = taches.ajouter(a, req);
     return { message: `Tâche n° ${t.id} ajoutée.`, tache: t };
-  });
+  }, { titre: "Ajouter une tâche" });
 
 kit.outil("finir_tache", "Marque une tâche faite (son id).", { id: { type: "integer" } }, ["id"], (a, req) => {
   const t = taches.changer(a.id, { faite: true }, req);
   return { message: `Tâche n° ${t.id} faite.`, tache: t };
-});
+}, { titre: "Marquer une tâche faite" });
+
+kit.outil("supprimer_tache", "Supprime une tâche (son id), confirm=\"OUI\".",
+  { id: { type: "integer" }, confirm: { type: "string" } }, ["id"], (a, req) => {
+    if (a.confirm !== "OUI") throw new ErreurOutil("Demande d'abord l'accord de Noë, puis relance avec confirm=\"OUI\".");
+    taches.supprimer(a.id, req);
+    return { message: `Tâche n° ${a.id} supprimée.` };
+  }, { genre: "supprimer", titre: "Supprimer une tâche, après ton accord" });
 
 // ------------------------------------------------------------------ BotPanel (modules qui se parlent, brique 3)
 // Une notification qui part toute seule quand une tâche arrive (événement « tache.ajoute »), avec un bouton

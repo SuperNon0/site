@@ -23,7 +23,7 @@ for chemin in (ICI.parent.parent / "kits" / "python", ICI.parent.parent / "hub" 
     if chemin.is_dir() and str(chemin) not in sys.path:
         sys.path.insert(0, str(chemin))
 
-from passerelle_kit import Champ, Kit, Reglage  # noqa: E402
+from passerelle_kit import Champ, ErreurOutil, Kit, Reglage  # noqa: E402
 
 app = Flask(__name__)
 kit = Kit(app, id="essai", nom="Essai", donnees=os.environ.get("ESSAI_DONNEES", ICI / "donnees"),
@@ -88,7 +88,8 @@ kit.donnees(_exporter, _importer)
 
 # Un outil MCP propre au site, en plus de l'outil commun « site » (exemple à recopier).
 @kit.outil("essai_bonjour", "Dit bonjour (outil d'exemple du site d'essai).",
-           {"nom": {"type": "string", "description": "À qui dire bonjour"}}, requis=["nom"])
+           {"nom": {"type": "string", "description": "À qui dire bonjour"}}, requis=["nom"],
+           genre="lire", titre="Dire bonjour")
 def essai_bonjour(nom):
     return {"message": f"Bonjour {nom} !"}
 
@@ -107,16 +108,28 @@ taches = kit.type_donnees("tache", "Tâches", {
 
 @kit.outil("ajouter_tache", "Ajoute une tâche (titre, pour = id d'une personne du site, pour_le AAAA-MM-JJ).",
            {"titre": {"type": "string"}, "pour": {"type": "string"}, "pour_le": {"type": "string"},
-            "priorite": {"type": "string", "enum": ["basse", "normale", "haute"]}}, requis=["titre"])
+            "priorite": {"type": "string", "enum": ["basse", "normale", "haute"]}}, requis=["titre"],
+           titre="Ajouter une tâche")
 def ajouter_tache(**valeurs):
     t = taches.ajouter(valeurs)
     return {"message": f"Tâche n° {t['id']} ajoutée.", "tache": t}
 
 
-@kit.outil("finir_tache", "Marque une tâche faite (son id).", {"id": {"type": "integer"}}, requis=["id"])
+@kit.outil("finir_tache", "Marque une tâche faite (son id).", {"id": {"type": "integer"}}, requis=["id"],
+           titre="Marquer une tâche faite")
 def finir_tache(id):  # noqa: A002
     t = taches.changer(id, {"faite": True})
     return {"message": f"Tâche n° {t['id']} faite.", "tache": t}
+
+
+@kit.outil("supprimer_tache", "Supprime une tâche (son id), confirm=\"OUI\".",
+           {"id": {"type": "integer"}, "confirm": {"type": "string"}}, requis=["id"],
+           genre="supprimer", titre="Supprimer une tâche, après ton accord")
+def supprimer_tache(id, confirm=""):  # noqa: A002
+    if confirm != "OUI":
+        raise ErreurOutil("Demande d'abord l'accord de Noë, puis relance avec confirm=\"OUI\".")
+    taches.supprimer(id)
+    return {"message": f"Tâche n° {id} supprimée."}
 
 
 # ------------------------------------------------------------------ BotPanel (modules qui se parlent, brique 3)
