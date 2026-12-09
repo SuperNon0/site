@@ -167,9 +167,9 @@ def fiche(site_id):
     verif = None
     g_ = get_db().execute("SELECT * FROM verifications WHERE site_id = ?", (site_id,)).fetchone()
     if g_:
-        from ..verification import resume
+        from ..verification import resume as bilan
         res = json.loads(g_["resultats"])
-        verif = {"le": g_["le"], "res": res, **resume(res)}
+        verif = {"le": g_["le"], "res": res, **bilan(res)}
     return render_template("panel/fiche.html", s=r, dispo=dispo, graphe=svg(dispo["barres"]), site=ligne,
                            modules=modules, catalogue=MODULES_SITE, ordres=ordres, libelles=LIBELLES,
                            rubriques=ONGLETS, proxmox=proxmox, verif=verif, page="panel")
