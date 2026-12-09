@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.3",
+    "date": "2026-12-09",
+    "titre": "L'interface commune, servie à tous les sites",
+    "resume": "Le hub publie l'apparence, la page Paramètres et la liste de tes sites ; chaque site en garde une copie.",
+    "ajouts": [
+      "Le logo ouvre « Mes sites » : on passe d'un site à l'autre comme dans un seul site",
+      "Fiche d'un site : l'onglet Paramètres montre et change les réglages du site lui-même",
+      "Fiche d'un site : « Qui utilise ce site » (moi seul ou plusieurs personnes)",
+      "Un site d'essai, pour essayer chaque module avant les vrais sites"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.2",
     "date": "2026-12-08",
     "titre": "Paramètres commune et confort de lecture",
@@ -11,7 +24,9 @@
       "Version et nouveautés, et une aide, dans Paramètres",
       "Adresse /statut : l'état du hub, comme pour les sites"
     ],
-    "corrections": ["L'icône de l'iPhone n'a plus de transparence"]
+    "corrections": [
+      "L'icône de l'iPhone n'a plus de transparence"
+    ]
   },
   {
     "version": "1.1",

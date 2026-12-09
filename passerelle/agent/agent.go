@@ -17,6 +17,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -29,6 +30,9 @@ type Agent struct {
 	lourde    bool                 // une action lourde tourne
 	vus       map[int64]bool       // ordres déjà reçus (jamais deux fois)
 	config    string               // empreinte de site.json appliquée
+	communOcc atomic.Bool          // une copie de l'interface commune tourne
+	communErr atomic.Bool          // la dernière copie a échoué : on réessaie
+	communLe  time.Time            // dernière tentative
 	dernierEt time.Time
 	majTentee time.Time
 }
@@ -128,6 +132,8 @@ func (a *Agent) battement(ctx context.Context) error {
 		if err := a.appliquerConfig(ctx); err != nil {
 			log.Printf("site.json : %v", err)
 		}
+	} else if a.communErr.Load() && time.Since(a.communLe) > 30*time.Second {
+		a.lancerCopieCommun(ctx)
 	}
 	for _, o := range rep.Ordres {
 		a.recevoir(ctx, o, rep.Garder)
@@ -254,7 +260,30 @@ func (a *Agent) appliquerConfig(ctx context.Context) error {
 		groupeDuSite(chemin, p.Utilisateur)
 	}
 	a.config = verif.Empreinte
+	a.lancerCopieCommun(ctx)
 	return nil
+}
+
+// lancerCopieCommun : copie l'interface commune à côté de la boucle (le battement continue).
+func (a *Agent) lancerCopieCommun(ctx context.Context) {
+	b, err := os.ReadFile(filepath.Join(dossierEtat, "site.json"))
+	if err != nil || len(aCopier(versionsVoulues(b))) == 0 {
+		a.communErr.Store(false)
+		return
+	}
+	if !a.communOcc.CompareAndSwap(false, true) {
+		return
+	}
+	a.communLe = time.Now()
+	go func() {
+		defer a.communOcc.Store(false)
+		if err := a.synchroniserCommun(ctx, b); err != nil {
+			log.Print(err)
+			a.communErr.Store(true)
+			return
+		}
+		a.communErr.Store(false)
+	}()
 }
 
 // tourner : la boucle principale. Un jeton refusé : on ralentit (le hub peut l'avoir révoqué).

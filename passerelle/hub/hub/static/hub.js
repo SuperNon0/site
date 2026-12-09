@@ -81,6 +81,10 @@
     filtre($("#filtre-sites"), $$(".hub-site"), "nom", $("#filtre-vide"), $$("[data-groupe]"));
     $$("[data-copier]").forEach((b) => b.addEventListener("click", () => Encre.copier(b.dataset.copier, b)));
     $$(".anim").forEach((el) => Encre.animerEntree(el));
+    // Le logo ouvre « Mes sites » (2.6), avec le même dessin que sur chaque site (/commun/v1/rendu.js).
+    if (window.Commun && document.body.dataset.compte === "1") {
+      Commun.lanceur.brancher({ mesSites: () => api("GET", "/api/lanceur") });
+    }
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
     pret = true;
     enAttente.splice(0).forEach(lancer);

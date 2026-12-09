@@ -60,33 +60,30 @@ CONTRAT = Contrat(
 )
 
 
-@bp.get("/api/apparence")
-@connecte
-def lire():
+def lire_pour(email: str) -> dict | None:
+    """L'apparence gardée sur le compte (None : jamais choisie). Aussi pour les sites (relais, étape 3)."""
     l = get_db().execute("SELECT accent, theme, taille, contraste, mouvement, t FROM apparence WHERE email = ?",
-                         (visiteur().email.lower(),)).fetchone()
-    return jsonify({"ok": True, "apparence": dict(l) if l else None})
+                         (email.lower(),)).fetchone()
+    return dict(l) if l else None
 
 
-@bp.put("/api/apparence")
-@connecte
-def enregistrer():
-    d = request.get_json(silent=True) or {}
+def enregistrer_pour(email: str, d: dict) -> str:
+    """Garde un choix d'apparence. Rend "" si c'est bon, sinon le message d'erreur."""
     try:
         t = int(d.get("t") or 0)
     except (TypeError, ValueError):
         t = 0
     if t <= 0 or d.get("accent") not in CHOIX["accent"] or d.get("theme") not in CHOIX["theme"]:
-        return json_err("Apparence inconnue.", 422)
+        return "Apparence inconnue."
     for cle in ("taille", "contraste", "mouvement"):   # absents : un site encore en Encre 1.4
         if cle in d and d[cle] not in CHOIX[cle]:
-            return json_err("Apparence inconnue.", 422)
+            return "Apparence inconnue."
     t = min(t, int(time.time() * 1000) + 60_000)   # pas de choix « dans le futur »
     db = get_db()
-    email = visiteur().email.lower()
+    email = email.lower()
     avant = db.execute("SELECT * FROM apparence WHERE email = ?", (email,)).fetchone()
     if avant and avant["t"] >= t:
-        return jsonify({"ok": True})   # un choix plus récent est déjà gardé
+        return ""   # un choix plus récent est déjà gardé
     p = {k: d.get(k) or (avant[k] if avant else DEFAUT[k]) for k in CHOIX}
     db.execute("""INSERT INTO apparence (email, accent, theme, taille, contraste, mouvement, t)
                   VALUES (:email, :accent, :theme, :taille, :contraste, :mouvement, :t)
@@ -95,4 +92,17 @@ def enregistrer():
                     t = excluded.t
                   WHERE excluded.t > apparence.t""", {**p, "email": email, "t": t})
     db.commit()
-    return jsonify({"ok": True})
+    return ""
+
+
+@bp.get("/api/apparence")
+@connecte
+def lire():
+    return jsonify({"ok": True, "apparence": lire_pour(visiteur().email)})
+
+
+@bp.put("/api/apparence")
+@connecte
+def enregistrer():
+    err = enregistrer_pour(visiteur().email, request.get_json(silent=True) or {})
+    return json_err(err, 422) if err else jsonify({"ok": True})

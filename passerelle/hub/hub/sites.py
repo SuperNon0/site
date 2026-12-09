@@ -27,6 +27,9 @@ SKIP_HUB = "\n".join([
     # Panel : l'agent de chaque LXC (jeton dans l'en-tête) et ses fichiers d'installation.
     r"^/api/agent/v1/.*$",
     r"^/agent/(installer\.sh|passerelle-agent-linux-(amd64|arm64))$",
+    # Interface commune (CSS, JS, icônes : rien de secret), copiée par les agents ; relais des sites (jeton).
+    r"^/commun/v[0-9]+/.*$",
+    r"^/api/site/v1/.*$",
 ])
 
 # Le MCP et son guichet OAuth (docs/mcp-oauth.md). « $ » à la fin = ce chemin exactement, sans ce qui est dessous :

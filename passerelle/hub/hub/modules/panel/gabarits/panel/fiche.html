@@ -35,12 +35,26 @@
 </section>
 
 <section class="pn-panneau" data-panneau="parametres" role="tabpanel" hidden>
-  <div class="carte"><div class="vide">{{ ic("gear") }}<b>Les réglages du site, ici</b><span>Arrivent avec l'interface commune (étape 3) : le site déclarera ses réglages et tu les changeras d'ici.</span></div></div>
+  {% if s.id == 0 %}
+  <div class="carte"><div class="vide">{{ ic("gear") }}<b>Les Paramètres de la Passerelle</b><span>Ce sont ceux du hub lui-même.</span><a class="btn sm" href="/parametres">{{ ic("gear", "s16") }}Ouvrir les Paramètres</a></div></div>
+  {% else %}
+  <p class="intro-p">Les Paramètres du site, tels qu'il les montre (sans ce qui est personnel : apparence, compte). Ce que tu changes ici part dans le site.</p>
+  <div data-pn-parametres data-lien="{{ s.lien }}"></div>
+  {% endif %}
 </section>
 
 <section class="pn-panneau" data-panneau="modules" role="tabpanel" hidden>
   {% if modules %}
   <p class="intro-p">Ce que le site sait faire (son passerelle.json). Couper un module le retire du site, sans toucher à son code.</p>
+  {% if "identite" in modules %}{% set mode = modules.identite.options.get("mode", "plusieurs") %}
+  <div class="carte pn-pad pn-identite">
+    <div class="lbl-mono">Qui utilise ce site</div>
+    <div class="seg" data-pn-identite role="group" aria-label="Qui utilise ce site">
+      <button type="button" data-v="seul" class="{{ 'on' if mode == 'seul' }}">Moi seul</button><button type="button" data-v="plusieurs" class="{{ 'on' if mode != 'seul' }}">Plusieurs personnes</button>
+    </div>
+    <p class="muted petit">« Moi seul » : le site est derrière la connexion mais ne lit pas qui est connecté, et n'a pas de Mon compte. « Plusieurs personnes » : chacun a ses propres données, les droits viennent des groupes. Qui peut entrer se règle dans Accès.</p>
+  </div>
+  {% endif %}
   <div class="carte pn-pad">
     {% for m, reg in modules.items() %}{% set c = catalogue.get(m, (m, "", "layers")) %}
     <label class="reg-l"><span class="li-ic acc">{{ ic(c[2]) }}</span><span class="tx"><b>{{ c[0] }}</b><span>{{ c[1] }}</span></span><input type="checkbox" class="sw" data-pn-module="{{ m }}"{{ ' checked' if reg.actif }}></label>

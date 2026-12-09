@@ -151,8 +151,32 @@ var actions = map[string]Action{
 	"appliquer_config": {false, func(ctx context.Context, a *Agent, _ Journal, _ json.RawMessage) (any, error) {
 		return map[string]bool{"ok": true}, a.appliquerConfig(ctx)
 	}},
-	"copier_commun": {false, func(context.Context, *Agent, Journal, json.RawMessage) (any, error) {
-		return nil, errors.New("l'interface commune arrive à l'étape 3 du panel")
+	"copier_commun": {false, func(ctx context.Context, a *Agent, j Journal, params json.RawMessage) (any, error) {
+		var q struct {
+			Version string `json:"version"`
+		}
+		_ = json.Unmarshal(params, &q)
+		versions := []string{}
+		if q.Version != "" {
+			versions = append(versions, q.Version)
+		} else {
+			b, err := os.ReadFile(filepath.Join(dossierEtat, "site.json"))
+			if err != nil {
+				return nil, errors.New("pas encore de site.json : rien à copier")
+			}
+			for v := range versionsVoulues(b) {
+				versions = append(versions, v)
+			}
+		}
+		var res []*ResultatCommun
+		for _, v := range versions {
+			r, err := a.copierCommun(ctx, j, v)
+			if err != nil {
+				return res, err
+			}
+			res = append(res, r)
+		}
+		return res, nil
 	}},
 	"maj_agent": {true, func(ctx context.Context, a *Agent, j Journal, _ json.RawMessage) (any, error) {
 		return a.majAgent(ctx, j)

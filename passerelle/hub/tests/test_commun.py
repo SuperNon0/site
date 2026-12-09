@@ -1,0 +1,156 @@
+"""Étape 3 : interface commune servie par le hub (1.2), relais des sites, fiche → site (2.2), lanceur (2.6)."""
+
+from __future__ import annotations
+
+import hashlib
+
+import pytest
+
+from test_agents import X, bat, brancher, sans_authentik, site  # noqa: F401 (fixtures)
+
+
+def test_manifeste_et_fichiers(client):
+    r = client.get("/commun/v1/manifeste.json")
+    assert r.status_code == 200
+    m = r.get_json()
+    assert m["version"] == "v1" and len(m["empreinte"]) == 16
+    for f in ("commun.css", "commun.js", "rendu.js", "rendu.css", "icones.svg", "marque.json", "sw.js",
+              "polices/archivo-latin.woff2"):
+        assert f in m["fichiers"], f
+    # Chaque fichier servi a bien l'empreinte annoncée (l'agent la vérifie avant de garder le fichier).
+    for chemin, info in m["fichiers"].items():
+        b = client.get(f"/commun/v1/{chemin}")
+        assert b.status_code == 200, chemin
+        assert hashlib.sha256(b.data).hexdigest() == info["sha256"] and len(b.data) == info["taille"]
+    js = client.get("/commun/v1/commun.js")
+    assert js.headers["Content-Type"].startswith("text/javascript")
+    corps = js.data.decode()
+    # Les deux lignes suffisent : début (apparence avant l'affichage), Encre, dessin commun, démarrage.
+    assert corps.index("encre-apparence") < corps.index("encre.js — les comportements") < corps.index("window.Commun") \
+        < corps.index("démarrage sur un site")
+    css = client.get("/commun/v1/commun.css").data.decode()
+    assert "@font-face" in css and ".cm-bandeau" in css
+    # Revalidation : 304 si rien n'a changé.
+    etag = js.headers["ETag"]
+    assert client.get("/commun/v1/commun.js", headers={"If-None-Match": etag}).status_code == 304
+    # Rien d'autre n'est servi.
+    for mauvais in ("/commun/v1/../config.py", "/commun/v1/inconnu.js", "/commun/v9/manifeste.json", "/commun/x/commun.js"):
+        assert client.get(mauvais).status_code == 404, mauvais
+
+
+def test_changement_de_couleur_change_l_empreinte(client, monkeypatch, tmp_path):
+    """Une couleur changée dans Encre → nouvelle empreinte → les agents copient (1.2)."""
+    from hub.modules import commun
+    faux = tmp_path / "encre"
+    faux.mkdir()
+    for f in commun.ENCRE.iterdir():
+        if f.is_file():
+            (faux / f.name).write_bytes(f.read_bytes())
+    (faux / "polices").mkdir()
+    monkeypatch.setattr(commun, "ENCRE", faux)
+    avant = client.get("/commun/v1/manifeste.json").get_json()["empreinte"]
+    css = (faux / "encre.css").read_text()
+    (faux / "encre.css").write_text(css + "\n:root { --essai-couleur: #c084fc; }\n")
+    apres = client.get("/commun/v1/manifeste.json").get_json()["empreinte"]
+    assert apres != avant
+    assert b"--essai-couleur" in client.get("/commun/v1/commun.css").data
+
+
+def test_v2_publiee_v1_reste(client, monkeypatch):
+    from hub.modules import commun
+    v1 = client.get("/commun/v1/manifeste.json").get_json()
+    monkeypatch.setitem(commun.VERSIONS, "v2", lambda: commun.Version("v2", {"commun.js": [lambda: b"/* v2 */"]}))
+    monkeypatch.setattr(commun, "DERNIERE", "v2")
+    assert client.get("/commun/v2/commun.js").data == b"/* v2 */"
+    assert client.get("/commun/v1/manifeste.json").get_json() == v1
+    assert client.get("/commun/v1/commun.js").status_code == 200
+
+
+def test_site_json_annonce_l_interface(app, client, adm, site, sans_authentik):  # noqa: F811
+    jeton = brancher(client, adm, site)
+    cfg = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()
+    m = client.get("/commun/v1/manifeste.json").get_json()
+    assert cfg["commun"]["version"] == "v1" and cfg["commun"]["empreinte"] == m["empreinte"]
+    assert cfg["commun"]["versions"]["v1"] == m["empreinte"]
+    assert cfg["groupes"]["admins"] == "authentik Admins"
+
+
+def test_relais_mes_sites_et_apparence(app, client, adm, site, sans_authentik):  # noqa: F811
+    from hub.db import get_db
+    with app.app_context():
+        db = get_db()
+        db.execute("INSERT INTO sites (nom, sous_domaine, cible, lien, type, acces) VALUES "
+                   "('Secret', 'secret', 'http://1.2.3.4:1', 'https://secret.super-nono.cc', 'protege', 'admins')")
+        db.execute("INSERT INTO sites (nom, sous_domaine, cible, lien, type, groupes) VALUES "
+                   "('Famille', 'famille', 'http://1.2.3.5:1', 'https://famille.super-nono.cc', 'protege', 'famille')")
+        db.commit()
+    jeton = brancher(client, adm, site)
+    b = {"Authorization": f"Bearer {jeton}"}
+    # Sans jeton, ou sans personne : refusé.
+    assert client.get("/api/site/v1/mes-sites", headers={"X-Passerelle-Pour": "a@b.fr"}).status_code == 401
+    assert client.get("/api/site/v1/mes-sites", headers=b).status_code == 422
+    noms = lambda r: [s["nom"] for s in r.get_json()["sites"]]  # noqa: E731
+    r = client.get("/api/site/v1/mes-sites", headers={**b, "X-Passerelle-Pour": "ami@exemple.fr", "X-Passerelle-Groupes": "Membres"})
+    assert noms(r) == ["Passerelle", "Essai"]                          # ni Secret (admins) ni Famille
+    assert [s["actuel"] for s in r.get_json()["sites"]] == [False, True]
+    r = client.get("/api/site/v1/mes-sites", headers={**b, "X-Passerelle-Pour": "ami@exemple.fr", "X-Passerelle-Groupes": "Membres|famille"})
+    assert "Famille" in noms(r) and "Secret" not in noms(r)
+    r = client.get("/api/site/v1/mes-sites", headers={**b, "X-Passerelle-Pour": "noe@exemple.fr", "X-Passerelle-Groupes": "authentik Admins"})
+    assert "Secret" in noms(r)
+    # Apparence : écrite par le relais d'un site, lue par le hub pour la même personne.
+    p = {**b, "X-Passerelle-Pour": "noe@exemple.fr"}
+    assert client.put("/api/site/v1/apparence", json={"accent": "vert", "theme": "auto", "t": 5}, headers=p).status_code == 422
+    assert client.put("/api/site/v1/apparence", json={"accent": "rose", "theme": "sombre", "t": 10}, headers=p).status_code == 200
+    assert client.get("/api/apparence", headers=adm).get_json()["apparence"]["accent"] == "rose"
+    assert client.get("/api/site/v1/apparence", headers=p).get_json()["apparence"]["theme"] == "sombre"
+    # Jeton révoqué : plus de relais.
+    client.post(f"/api/panel/sites/{site}/agent/revoquer", headers={**adm, **X})
+    assert client.get("/api/site/v1/mes-sites", headers=p).status_code == 401
+
+
+def test_lanceur_du_hub(client, adm, membre, site):  # noqa: F811
+    r = client.get("/api/lanceur", headers=membre).get_json()
+    assert r["sites"][0]["actuel"] is True and r["sites"][0]["id"] == 0
+
+
+class FauxSite:
+    """Le kit d'un site, vu du hub : note les appels (adresse, jeton) et rend des réponses."""
+    def __init__(self):
+        self.appels, self.reglages = [], {"essai_titre": "Bonjour"}
+
+    def request(self, methode, url, json=None, timeout=None, headers=None, allow_redirects=None):  # noqa: A002
+        self.appels.append((methode, url, headers.get("Authorization")))
+        if methode == "PUT":
+            self.reglages.update(json["valeurs"])
+        corps = {"ok": True, "site": {"nom": "Essai"}, "valeurs": self.reglages}
+
+        class R:
+            status_code = 200
+            def json(self_):  # noqa: N805
+                return corps
+        return R()
+
+
+def test_fiche_passe_par_le_site(app, client, adm, membre, site, sans_authentik, monkeypatch):  # noqa: F811
+    from hub.modules import commun
+    assert client.get(f"/api/panel/sites/{site}/commun/contrat", headers=adm).status_code == 502   # pas d'agent
+    jeton = brancher(client, adm, site)
+    faux = FauxSite()
+    monkeypatch.setattr(commun.requests, "request", faux.request)
+    assert client.get(f"/api/panel/sites/{site}/commun/contrat", headers=membre).status_code == 403
+    r = client.get(f"/api/panel/sites/{site}/commun/contrat", headers=adm)
+    assert r.status_code == 200 and r.get_json()["valeurs"]["essai_titre"] == "Bonjour"
+    assert faux.appels[-1] == ("GET", "http://192.168.0.50:8000/api/commun/contrat", f"Bearer {jeton}")
+    r = client.put(f"/api/panel/sites/{site}/commun/reglages", json={"valeurs": {"essai_titre": "Salut"}}, headers={**adm, **X})
+    assert r.status_code == 200 and faux.reglages["essai_titre"] == "Salut"
+    # Le hub n'en garde aucune copie : rien dans sa base.
+    from hub.db import get_db
+    with app.app_context():
+        assert not get_db().execute("SELECT 1 FROM reglages WHERE valeur LIKE '%Salut%'").fetchone()
+
+
+@pytest.mark.parametrize("chemin", ["/commun/v1/commun.js", "/api/site/v1/mes-sites"])
+def test_chemins_ouverts_dans_authentik(chemin):
+    import re
+    from hub.sites import SKIP_HUB
+    assert any(re.match(rx, chemin) for rx in SKIP_HUB.split("\n"))

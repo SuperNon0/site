@@ -1,0 +1,239 @@
+"""Kit Python (étape 3) essayé sur le site d'essai : clé du site, réglages, modules, Identité, erreurs,
+maintenance, interface commune servie depuis la copie de l'agent."""
+
+from __future__ import annotations
+
+import importlib
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ICI = Path(__file__).resolve().parent
+PASSERELLE = ICI.parent.parent.parent
+sys.path.insert(0, str(PASSERELLE / "site-essai" / "python"))
+sys.path.insert(0, str(PASSERELLE / "kits" / "python"))
+sys.path.insert(0, str(PASSERELLE / "hub" / "hub" / "static" / "kit"))
+
+CLE = "cle-du-site-" + "s" * 40
+JETON = "jeton-du-site-" + "j" * 40
+
+
+def ecrire_site_json(etat: Path, **plus) -> None:
+    d = {"format": 1, "site": "essai", "hub": "http://127.0.0.1:9", "jeton": JETON, "cles": [{"valeur": CLE}],
+         "modules": {}, "maintenance": {"actif": False, "message": "", "fin": None},
+         "groupes": {"admins": "authentik Admins"}}
+    d.update(plus)
+    (etat / "site.json").write_text(json.dumps(d))
+    import passerelle_auth
+    passerelle_auth._SITE["lu"] = 0   # relire tout de suite (sinon une fois par seconde)
+    passerelle_auth._SITE["mtime"] = None
+
+
+@pytest.fixture()
+def essai(tmp_path, monkeypatch):
+    etat = tmp_path / "etat"
+    (etat / "commun" / "v1").mkdir(parents=True)
+    (etat / "commun" / "v1" / "manifeste.json").write_text('{"empreinte": "abc"}')
+    (etat / "commun" / "v1" / "commun.css").write_text(":root{--essai:1}")
+    (etat / "commun" / "v1" / "sw.js").write_text("// sw")
+    monkeypatch.setenv("PASSERELLE_SITE_JSON", str(etat / "site.json"))
+    monkeypatch.setenv("ESSAI_DONNEES", str(tmp_path / "donnees"))
+    for k in ("PASSERELLE_CLE", "PASSERELLE_DEV_EMAIL", "ESSAI_TITRE", "ESSAI_IDENTITE"):
+        monkeypatch.delenv(k, raising=False)
+    ecrire_site_json(etat)
+    sys.modules.pop("app", None)
+    app = importlib.import_module("app")
+    app.app.config["TESTING"] = True
+    return app, etat
+
+
+def personne(email="noe@exemple.fr", admin=True, cle=CLE):
+    return {"X-Passerelle-Cle": cle, "X-Authentik-Email": email, "X-Authentik-Username": email,
+            "X-Authentik-Name": email.split("@")[0], "X-Authentik-Groups": "authentik Admins" if admin else "Membres"}
+
+
+HUB = {"Authorization": f"Bearer {JETON}"}
+X = {"X-Site": "1"}
+
+
+def test_entree_seulement_avec_la_cle_du_site(essai):
+    app, etat = essai
+    c = app.app.test_client()
+    assert c.get("/sante").data == b"ok"                         # adresse locale, ouverte
+    assert c.get("/").status_code == 401                          # personne
+    assert c.get("/", headers=personne(cle="mauvaise-cle-" + "x" * 30)).status_code == 401
+    assert c.get("/", headers=personne()).status_code == 200
+    assert c.get("/api/commun/contrat", headers={"Authorization": "Bearer faux" + "x" * 40}).status_code == 401
+    # Révocation : site.json sans clé → plus personne.
+    ecrire_site_json(etat, cles=[])
+    assert c.get("/", headers=personne()).status_code == 401
+    # site.json abîmé : fermé aussi.
+    (etat / "site.json").write_text("{pas du json")
+    import passerelle_auth
+    passerelle_auth._SITE["lu"] = 0
+    assert c.get("/", headers=personne()).status_code == 401
+
+
+def test_interface_commune_servie_depuis_la_copie(essai):
+    app, etat = essai
+    c = app.app.test_client()
+    r = c.get("/commun/v1/commun.css")
+    assert r.status_code == 200 and b"--essai" in r.data and r.headers["Cache-Control"] == "no-cache"
+    assert c.get("/commun/v1/../site.json").status_code == 404
+    assert c.get("/commun/v9/commun.css").status_code == 404
+    sw = c.get("/sw.js")
+    assert sw.status_code == 200 and sw.headers["Service-Worker-Allowed"] == "/"
+    m = c.get("/manifest.webmanifest").get_json()
+    assert m["display"] == "standalone" and {i["purpose"] for i in m["icons"]} == {"any", "maskable"}
+    for f in ("/icone-192.png", "/icone-512.png", "/icone-maskable.png", "/apple-touch-icon.png", "/favicon.ico"):
+        assert c.get(f).status_code == 200, f
+    # Pas encore de copie : on le dit, sans planter.
+    import shutil
+    shutil.rmtree(etat / "commun")
+    assert c.get("/commun/v1/commun.css").status_code == 503
+    assert "Interface commune pas encore copiée" in " ".join(c.get("/statut").get_json()["problemes"])
+
+
+def test_reglages_depuis_le_site_et_depuis_le_hub(essai, monkeypatch):
+    app, _ = essai
+    c = app.app.test_client()
+    k = c.get("/api/commun/contrat", headers=personne()).get_json()
+    essai_s = next(s for s in k["sections"] if s["id"] == "essai")
+    assert [r["type"] for r in essai_s["reglages"]] == ["texte", "interrupteur", "liste"]
+    assert all(r["aide"] for r in essai_s["reglages"])          # bulle « ? » pour chacun
+    assert k["valeurs"]["essai_titre"] == "Bonjour"
+    # .env avant le défaut, enregistré avant le .env
+    monkeypatch.setenv("ESSAI_TITRE", "Depuis le .env")
+    assert app.kit.reglage("essai_titre") == "Depuis le .env"
+    # Depuis le site (admin) : X-Site exigé
+    assert c.put("/api/commun/reglages", json={"valeurs": {"essai_titre": "Site"}}, headers=personne()).status_code == 403
+    r = c.put("/api/commun/reglages", json={"valeurs": {"essai_titre": "Site"}}, headers={**personne(), **X})
+    assert r.status_code == 200 and r.get_json()["valeurs"]["essai_titre"] == "Site"
+    # Le hub voit la même chose, et ce qu'il écrit se voit sur le site.
+    assert c.get("/api/commun/contrat", headers=HUB).get_json()["valeurs"]["essai_titre"] == "Site"
+    assert c.put("/api/commun/reglages", json={"valeurs": {"essai_carte": False, "essai_couleur": "rose"}}, headers=HUB).status_code == 200
+    v = c.get("/api/commun/contrat", headers=personne()).get_json()["valeurs"]
+    assert v["essai_carte"] is False and v["essai_couleur"] == "rose" and v["essai_titre"] == "Site"
+    assert b"essai-rose" not in c.get("/", headers=personne()).data   # carte coupée
+    # Valeurs refusées
+    for mauvais in ({"essai_couleur": "vert"}, {"essai_carte": "oui"}, {"inconnu": 1}, {"essai_titre": "x" * 3000}):
+        assert c.put("/api/commun/reglages", json={"valeurs": mauvais}, headers=HUB).status_code == 422, mauvais
+    # Un membre ne voit ni ne change les réglages du site
+    m = personne("ami@exemple.fr", admin=False)
+    km = c.get("/api/commun/contrat", headers=m).get_json()
+    assert km["sections"] == [] and km["valeurs"] == {}
+    assert c.put("/api/commun/reglages", json={"valeurs": {"essai_titre": "Pirate"}}, headers={**m, **X}).status_code == 403
+
+
+def test_module_coupe_par_le_hub(essai):
+    app, etat = essai
+    c = app.app.test_client()
+    assert c.get("/api/commun/contrat", headers=HUB).get_json()["modules"]["donnees"]["actif"] is True
+    assert c.get("/api/commun/donnees/export", headers=personne()).status_code == 200
+    ecrire_site_json(etat, modules={"donnees": {"actif": False, "options": {}}})
+    k = c.get("/api/commun/contrat", headers=HUB).get_json()
+    assert k["modules"]["donnees"]["actif"] is False
+    assert c.get("/api/commun/donnees/export", headers=personne()).status_code == 404
+    # Une option seulement : Mes données sans import
+    ecrire_site_json(etat, modules={"donnees": {"actif": True, "options": {"import": False}}})
+    r = c.post("/api/commun/donnees/import", json={"donnees": {}, "confirmer": False}, headers={**personne(), **X})
+    assert r.status_code == 403
+
+
+def test_export_puis_import(essai):
+    app, _ = essai
+    c = app.app.test_client()
+    c.put("/api/essai/note", json={"note": "avant"}, headers={**personne(), **X})
+    export = json.loads(c.get("/api/commun/donnees/export", headers=personne()).data)
+    assert export["format"] == "essai-export/1" and export["donnees"]["notes"]["noe@exemple.fr"] == "avant"
+    c.put("/api/essai/note", json={"note": "après"}, headers={**personne(), **X})
+    r = c.post("/api/commun/donnees/import", json={"donnees": export, "confirmer": False}, headers={**personne(), **X})
+    assert "Remplacer" in r.get_json()["apercu"]
+    assert "après" in c.get("/", headers=personne()).data.decode()   # rien changé avant confirmation
+    c.post("/api/commun/donnees/import", json={"donnees": export, "confirmer": True}, headers={**personne(), **X})
+    assert "avant" in c.get("/", headers=personne()).data.decode()
+    autre = {**export, "format": "cine-export/1"}
+    assert c.post("/api/commun/donnees/import", json={"donnees": autre}, headers={**personne(), **X}).status_code == 422
+
+
+def test_identite_une_personne_ou_plusieurs(essai):
+    app, etat = essai
+    c = app.app.test_client()
+    a, b = personne("a@exemple.fr"), personne("b@exemple.fr", admin=False)
+    # Plusieurs personnes : chacun sa note, Mon compte possible
+    c.put("/api/essai/note", json={"note": "note de A"}, headers={**a, **X})
+    c.put("/api/essai/note", json={"note": "note de B"}, headers={**b, **X})
+    assert "note de A" in c.get("/", headers=a).data.decode() and "note de B" not in c.get("/", headers=a).data.decode()
+    assert "note de B" in c.get("/", headers=b).data.decode()
+    k = c.get("/api/commun/contrat", headers=b).get_json()
+    assert k["identite"]["mode"] == "plusieurs" and k["moi"]["email"] == "b@exemple.fr" and k["moi"]["admin"] is False
+    # Moi seul (choisi dans la fiche du hub) : personne n'est lu, une seule note
+    ecrire_site_json(etat, modules={"identite": {"actif": True, "options": {"mode": "seul"}}})
+    k = c.get("/api/commun/contrat", headers=a).get_json()
+    assert k["identite"]["mode"] == "seul" and k["moi"]["email"] == "" and k["moi"]["seul"] is True
+    c.put("/api/essai/note", json={"note": "la note du site"}, headers={**a, **X})
+    assert "la note du site" in c.get("/", headers=b).data.decode()
+    assert "a@exemple.fr" not in c.get("/", headers=a).data.decode()
+
+
+def test_erreur_notee_et_statut(essai):
+    app, _ = essai
+    c = app.app.test_client()
+    r = c.post("/api/essai/erreur", json={}, headers={**personne(), **X})
+    assert r.status_code == 500 and "journal" in r.get_json()["erreur"]
+    e = c.get("/api/commun/erreurs", headers=HUB).get_json()["erreurs"]
+    assert e[0]["message"].startswith("RuntimeError") and e[0]["chemin"] == "/api/essai/erreur"
+    assert "Traceback" in e[0]["detail"]
+    assert c.get("/statut").get_json()["erreurs_1h"] == 1
+    assert c.get("/api/commun/erreurs", headers=personne("ami@exemple.fr", admin=False)).status_code == 403
+    # Gardée après un redémarrage (fichier)
+    sys.modules.pop("app", None)
+    app2 = importlib.import_module("app")
+    assert app2.kit.erreurs()[0]["chemin"] == "/api/essai/erreur"
+
+
+def test_maintenance(essai):
+    app, etat = essai
+    c = app.app.test_client()
+    ecrire_site_json(etat, maintenance={"actif": True, "message": "Changement de serveur", "fin": None})
+    r = c.get("/", headers=personne("ami@exemple.fr", admin=False))
+    assert r.status_code == 503 and "Changement de serveur" in r.data.decode()
+    assert c.get("/api/essai/x", headers=personne("ami@exemple.fr", admin=False)).status_code == 503
+    assert c.get("/", headers=personne()).status_code == 200                       # l'admin passe
+    assert c.get("/api/commun/contrat", headers=HUB).get_json()["maintenance"]["actif"] is True
+    assert c.get("/statut").get_json()["maintenance"] is True
+    # Module Maintenance coupé : pas de page d'attente
+    ecrire_site_json(etat, maintenance={"actif": True, "message": "", "fin": None}, modules={"maintenance": {"actif": False}})
+    assert c.get("/", headers=personne("ami@exemple.fr", admin=False)).status_code == 200
+
+
+def test_relais_vers_la_passerelle(essai, monkeypatch):
+    """Apparence et « Mes sites » : le kit relaie avec SON jeton et la personne qu'il a vérifiée."""
+    app, _ = essai
+    import passerelle_kit
+    vus = []
+
+    class Rep:
+        status = 200
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def read(self, n):
+            return b'{"ok": true, "sites": [{"nom": "Passerelle"}]}'
+
+    def faux_urlopen(req, timeout):
+        vus.append((req.full_url, dict(req.header_items())))
+        return Rep()
+    monkeypatch.setattr(passerelle_kit.urllib.request, "urlopen", faux_urlopen)
+    c = app.app.test_client()
+    r = c.get("/api/commun/mes-sites", headers=personne(admin=False))
+    assert r.get_json()["sites"][0]["nom"] == "Passerelle"
+    url, h = vus[-1]
+    assert url == "http://127.0.0.1:9/api/site/v1/mes-sites"
+    assert h["Authorization"] == f"Bearer {JETON}" and h["X-passerelle-pour"] == "noe@exemple.fr"
+    assert h["X-passerelle-groupes"] == "Membres"
+    assert c.get("/api/commun/mes-sites").status_code == 401     # personne : rien ne part
+    assert len(vus) == 1

@@ -218,12 +218,20 @@ def api_module(site_id, module):
     if site_info(site_id) is None or module not in modules_site(site_id):
         return json_err("Ce site n'a pas ce module.", 404)
     d = request.get_json(silent=True) or {}
-    options = d.get("options") if isinstance(d.get("options"), dict) else {}
+    avant = get_db().execute("SELECT options FROM site_modules WHERE site_id = ? AND module = ?",
+                             (site_id, module)).fetchone()
+    # Sans « options » : on garde celles d'avant (allumer ou couper ne perd pas « Qui utilise ce site »).
+    options = d["options"] if isinstance(d.get("options"), dict) else _json(avant["options"] if avant else "", {})
+    if module == "identite" and options.get("mode", "plusieurs") not in ("seul", "plusieurs"):
+        return json_err("Choix inconnu.", 422)
     get_db().execute("INSERT INTO site_modules (site_id, module, actif, options) VALUES (?, ?, ?, ?) "
                      "ON CONFLICT(site_id, module) DO UPDATE SET actif = excluded.actif, options = excluded.options",
                      (site_id, module, int(bool(d.get("actif"))), json.dumps(options)[:4000]))
     get_db().commit()
-    journaliser(qui(), f"{site_info(site_id)['nom']} : module {module} {'allumé' if d.get('actif') else 'coupé'}")
+    quoi = f"module {module} {'allumé' if d.get('actif') else 'coupé'}"
+    if module == "identite" and "mode" in options:
+        quoi = "qui utilise ce site : " + ("moi seul" if options["mode"] == "seul" else "plusieurs personnes")
+    journaliser(qui(), f"{site_info(site_id)['nom']} : {quoi}")
     return jsonify({"ok": True})
 
 

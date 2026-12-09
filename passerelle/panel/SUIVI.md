@@ -119,37 +119,37 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 ## Étape 3 : l'interface servie par le hub (1.2, 1.3, 2.2, 2.6, 3.8)
 
 **1.2 Interface commune**
-- [ ] `/commun/v1/` + `manifeste.json` (empreintes) servis par le hub.
-- [ ] L'agent copie l'interface en moins d'une minute après un changement ; le site la sert depuis sa propre adresse.
-- [ ] Deux lignes à mettre dans l'en-tête d'une page de site.
-- [ ] Rechargement sans perte (tout seul si rien n'est en cours, sinon « Recharger »).
-- [ ] Test : couleur changée sur le hub → site d'essai à jour en moins d'une minute.
-- [ ] Test : hub arrêté → site d'essai marche.
-- [ ] Test : v2 publiée → v1 toujours servie.
+- [x] `/commun/v1/` + `manifeste.json` (empreintes) servis par le hub.
+- [x] L'agent copie l'interface en moins d'une minute après un changement ; le site la sert depuis sa propre adresse.
+- [x] Deux lignes à mettre dans l'en-tête d'une page de site.
+- [x] Rechargement sans perte (tout seul si rien n'est en cours, sinon « Recharger »).
+- [x] Test : couleur changée sur le hub → site d'essai à jour en moins d'une minute.
+- [x] Test : hub arrêté → site d'essai marche.
+- [x] Test : v2 publiée → v1 toujours servie.
 
 **1.3 Sections et modules propres**
-- [ ] Réglages déclarés en une ligne (nom, type, défaut, phrase, aide « ? ») dessinés comme les communs.
-- [ ] Section dessinée par le site lui-même.
-- [ ] Module commun réglable ou éteint par site ; aucune valeur bloquée.
-- [ ] Test : section « Essai » (texte, interrupteur, liste) + section libre ; mêmes résultats depuis le site et le hub ; Mes données éteint → disparaît des deux côtés.
+- [x] Réglages déclarés en une ligne (nom, type, défaut, phrase, aide « ? ») dessinés comme les communs.
+- [x] Section dessinée par le site lui-même.
+- [x] Module commun réglable ou éteint par site ; aucune valeur bloquée.
+- [x] Test : section « Essai » (texte, interrupteur, liste) + section libre ; mêmes résultats depuis le site et le hub ; Mes données éteint → disparaît des deux côtés.
 
 **1.3 bis Une personne ou plusieurs (module Identité)**
-- [ ] Choix par site « Qui utilise ce site » : « Moi seul » (aucune identité lue, pas de Mon compte) ou « Plusieurs personnes » (identité lue, données par personne, droits par groupes Authentik).
-- [ ] Aucun compte ni mot de passe dans les sites ; l'entrée se règle dans Accès (2.7).
-- [ ] Test : site d'essai dans les deux modes ; deux comptes de test ont chacun leurs données.
+- [x] Choix par site « Qui utilise ce site » : « Moi seul » (aucune identité lue, pas de Mon compte) ou « Plusieurs personnes » (identité lue, données par personne, droits par groupes Authentik).
+- [x] Aucun compte ni mot de passe dans les sites ; l'entrée se règle dans Accès (2.7).
+- [x] Test : site d'essai dans les deux modes ; deux comptes de test ont chacun leurs données. *(tests du kit, comptes simulés ; à refaire avec de vrais comptes Authentik)*
 
 **2.2 Réglages d'un site depuis le hub**
-- [ ] Onglet Paramètres de la fiche = mêmes sections, mêmes bulles « ? » ; aucune copie gardée par le hub.
-- [ ] Test : changement sur le hub → visible sur le site, et l'inverse.
+- [x] Onglet Paramètres de la fiche = mêmes sections, mêmes bulles « ? » ; aucune copie gardée par le hub.
+- [x] Test : changement sur le hub → visible sur le site, et l'inverse.
 
 **2.6 Lanceur**
-- [ ] Logo en haut de chaque site → liste de mes sites (même filtre que l'accueil), site actuel en avant.
-- [ ] Même fenêtre par défaut ; appui long / Ctrl+clic → à part ; chaque site garde son adresse et son appli.
-- [ ] Test : hub → essai Python → essai Node → retour, téléphone et ordinateur ; site interdit absent.
+- [x] Logo en haut de chaque site → liste de mes sites (même filtre que l'accueil), site actuel en avant.
+- [x] Même fenêtre par défaut ; appui long / Ctrl+clic → à part ; chaque site garde son adresse et son appli.
+- [ ] Test : hub → essai Python → essai Node → retour, téléphone et ordinateur ; site interdit absent. *(fait : hub ↔ essai Python, site interdit absent ; essai Node à l'étape 4)*
 
 **3.8 Site d'essai**
-- [ ] `site-essai/python/` : modules communs + section « Essai » + bouton « Provoquer une erreur » ; règle PWA complète.
-- [ ] Commande de création du petit LXC (1 cœur, 512 Mo), adresses essai et essai-node, admins seulement.
+- [x] `site-essai/python/` : modules communs + section « Essai » + bouton « Provoquer une erreur » ; règle PWA complète.
+- [x] Commande de création du petit LXC (1 cœur, 512 Mo), adresses essai et essai-node, admins seulement. *(`site-essai/creer-lxc.sh`, essai Python ; essai-node s’ajoute à l’étape 4)*
 - [ ] Test (avec Noë) : installé dans son LXC, agent connecté.
 
 ## Étape 4 : le reste (1.9, 2.1, 2.4, 2.5, 2.7, 2.8, 3.7, MCP)
@@ -216,4 +216,9 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 - 2026-12-08, 1.6 : l'ancienne clé reste acceptée le temps d'une connexion (30 j), pas 2 min : Authentik fige l'en-tête à la connexion. La clé du site n'est posée dans Authentik que quand le site sait lire `site.json` (module `identite`).
 - 2026-12-08, 1.4 : agent muet 20 s → « Déconnecté » (veille toutes les 5 s, l'agent réessaie toutes les 15 s au plus, rien les 45 s après le démarrage du hub).
 
+- 2026-12-09, 1.2 : la page relit `/commun/v1/manifeste.json` du site toutes les 15 s (et au retour sur l'onglet) ; nouvelle adresse de kit `GET /api/commun/version` pour voir qu'un site a été mis à jour.
+- 2026-12-09, 1.3 : une section libre se dessine elle-même sur le site ; dans la fiche du hub, ses réglages déclarés s'affichent sous la forme commune (le hub ne lance jamais le code d'un site, pour la sécurité).
+- 2026-12-09, 1.3 bis : en « Moi seul », les droits admin viennent quand même du groupe Authentik des admins (au cas où le site serait ouvert à d'autres) ; seules les données par personne et Mon compte disparaissent.
+- 2026-12-09, 2.6 : relais `/api/site/v1/mes-sites` et `/api/site/v1/apparence` : le kit passe la personne qu'il a vérifiée (`X-Passerelle-Pour`, `X-Passerelle-Groupes`) avec le jeton du site. La liste est gardée sur l'appareil pour quand la Passerelle ne répond pas.
+- 2026-12-09, 3.8 : le kit Python (`kits/python/passerelle_kit.py`) s'appuie encore sur `passerelle_auth.py` du hub ; leur rangement définitif (et le kit Node) arrive à l'étape 4.
 - 2026-12-08, étape 5 : Noë essaie chaque prompt sur une copie du site qu'il fait lui-même (aucun risque sur le vrai).

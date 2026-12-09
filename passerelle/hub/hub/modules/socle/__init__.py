@@ -40,8 +40,8 @@ def _pastilles(v) -> dict:
 @bp.before_app_request
 def garde_api():
     """Les appels qui modifient quelque chose viennent du hub lui-même (pas d'un autre site)."""
-    # /api/botpanel/ (signé HMAC) et /api/agent/ (jeton de l'agent) viennent de machines, pas du hub.
-    if request.path.startswith("/api/") and not request.path.startswith(("/api/botpanel/", "/api/agent/")) \
+    # /api/botpanel/ (signé HMAC), /api/agent/ et /api/site/ (jeton du site) viennent de machines, pas du hub.
+    if request.path.startswith("/api/") and not request.path.startswith(("/api/botpanel/", "/api/agent/", "/api/site/")) \
             and request.method not in ("GET", "HEAD", "OPTIONS"):
         if request.headers.get("X-Hub") != "1":
             abort(403)

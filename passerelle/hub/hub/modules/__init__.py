@@ -36,6 +36,8 @@ MODULES = [
     "journal", "brancher", "connexions", "notifications", "maj", "version", "aide", "parametres",
     # Étape 2 : le panel
     "alertes", "agents", "maintenance", "disponibilite", "panel", "proxmox",
+    # Étape 3 : l'interface servie par le hub
+    "commun",
 ]
 
 # Groupes de la page Paramètres, dans l'ordre de la charte (CHARTE.md §3).

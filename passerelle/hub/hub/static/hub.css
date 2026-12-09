@@ -200,3 +200,5 @@
 .pn-commande code { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--creux, var(--pop));
   font: calc(12px * var(--tt))/1.5 var(--f-mono); overflow-wrap: anywhere; user-select: all; }
 button.li { width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.pn-identite { display: grid; gap: 10px; margin-bottom: 12px; padding-top: 16px; padding-bottom: 16px; }
+.pn-identite p { margin: 0; }

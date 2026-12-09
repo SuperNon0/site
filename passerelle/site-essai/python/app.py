@@ -1,0 +1,120 @@
+"""Site d'essai (Python) : un site vide exprès, banc d'essai des modules communs (panel, 3.8).
+
+Il n'a aucun contenu à lui : les modules communs (via le kit), une section « Essai » avec trois réglages,
+une section dessinée à la main, une note par personne (pour essayer le module Identité) et un bouton
+« Provoquer une erreur ». Il existe aussi en Node (site-essai/node/), identique à l'écran.
+
+Lancer en local :  PASSERELLE_DEV_EMAIL=moi@exemple.fr PASSERELLE_DEV_ADMIN=1 flask --app app run -p 8100
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import threading
+from pathlib import Path
+
+from flask import Flask, jsonify, render_template, request
+
+ICI = Path(__file__).resolve().parent
+# Le kit vit dans le même dépôt (passerelle/kits/python et le kit d'identification du hub).
+for chemin in (ICI.parent.parent / "kits" / "python", ICI.parent.parent / "hub" / "hub" / "static" / "kit"):
+    if chemin.is_dir() and str(chemin) not in sys.path:
+        sys.path.insert(0, str(chemin))
+
+from passerelle_kit import Kit, Reglage  # noqa: E402
+
+app = Flask(__name__)
+kit = Kit(app, id="essai", nom="Essai", donnees=os.environ.get("ESSAI_DONNEES", ICI / "donnees"),
+          identite=os.environ.get("ESSAI_IDENTITE", "plusieurs"))
+
+kit.section("essai", "Essai", icone="sparkle", sous="Trois réglages pour essayer",
+            intro="Les réglages propres à ce site. Ils s'enregistrent dès que tu les changes, ici ou depuis la Passerelle.",
+            reglages=[
+                Reglage("essai_titre", "texte", "Bonjour", "Titre de l'accueil",
+                        aide="Le grand titre en haut de la page d'accueil du site d'essai."),
+                Reglage("essai_carte", "interrupteur", True, "Montrer la carte d'essai",
+                        aide="La carte colorée sous le titre. Coupe-la pour voir l'accueil sans elle."),
+                Reglage("essai_couleur", "liste", "lavande", "Couleur de la carte",
+                        aide="Juste pour l'essai : la couleur de la carte d'accueil.",
+                        choix=[("lavande", "Lavande"), ("rose", "Rose"), ("or", "Or")]),
+            ])
+kit.section("dessin", "Section libre", icone="edit", sous="Dessinée par le site",
+            intro="Cette section est dessinée par le site lui-même (static/essai.js).", libre=True,
+            reglages=[Reglage("essai_taille", "liste", "moyenne", "Taille de la carte",
+                              choix=[("petite", "Petite"), ("moyenne", "Moyenne"), ("grande", "Grande")],
+                              aide="La hauteur de la carte d'accueil.")])
+
+# ------------------------------------------------------------------ une note par personne (module Identité)
+_verrou = threading.Lock()
+
+
+def _fichier_notes() -> Path:
+    return kit.dossier / "notes.json"
+
+
+def _notes() -> dict:
+    try:
+        d = json.loads(_fichier_notes().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _ecrire_notes(d: dict) -> None:
+    tmp = _fichier_notes().with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, _fichier_notes())
+
+
+def _exporter() -> dict:
+    return {"notes": _notes()}
+
+
+def _importer(donnees: dict, confirmer: bool) -> str:
+    notes = donnees.get("notes") if isinstance(donnees, dict) else None
+    if not isinstance(notes, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in notes.items()):
+        raise ValueError("Le fichier ne contient pas de notes lisibles.")
+    if not confirmer:
+        return f"Remplacer les {len(_notes())} notes actuelles par les {len(notes)} du fichier ?"
+    with _verrou:
+        _ecrire_notes(notes)
+    return f"{len(notes)} notes importées."
+
+
+kit.donnees(_exporter, _importer)
+
+
+# ------------------------------------------------------------------ pages
+@app.get("/")
+def accueil():
+    return render_template("accueil.html", kit=kit, page="accueil",
+                           titre=kit.reglage("essai_titre"), carte=kit.reglage("essai_carte"),
+                           couleur=kit.reglage("essai_couleur"), taille=kit.reglage("essai_taille"),
+                           note=_notes().get(kit.proprietaire(), ""), mode=kit.mode_identite(), moi=kit.moi())
+
+
+@app.get("/parametres")
+def parametres():
+    return render_template("parametres.html", kit=kit, page="parametres")
+
+
+@app.put("/api/essai/note")
+def note():
+    if request.headers.get("X-Site") != "1":
+        return jsonify({"ok": False, "erreur": "Appel refusé."}), 403
+    texte = str((request.get_json(silent=True) or {}).get("note") or "")[:2000]
+    with _verrou:
+        d = _notes()
+        d[kit.proprietaire()] = texte
+        _ecrire_notes(d)
+    return jsonify({"ok": True})
+
+
+@app.post("/api/essai/erreur")
+def provoquer_erreur():
+    """Pour l'essai seulement (2.4) : une vraie erreur, notée dans le journal du site."""
+    if request.headers.get("X-Site") != "1":
+        return jsonify({"ok": False, "erreur": "Appel refusé."}), 403
+    raise RuntimeError("Erreur provoquée exprès depuis le site d'essai")
