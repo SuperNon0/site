@@ -280,7 +280,7 @@
       await Encre.occupe(e.submitter, async () => {
         try {
           const res = await api("POST", `/api/panel/sites/${site.dataset.site}/agent`,
-            { dossier: f.dossier.value.trim(), branche: f.branche.value.trim() });
+            { dossier: f.dossier.value.trim(), branche: f.branche.value.trim(), instance: f.instance.value.trim() });
           montrerCommande(res.commande, `Brancher ${site.dataset.nom}`);
         } catch (x) { err.textContent = x.message; err.hidden = false; }
       });

@@ -30,6 +30,8 @@ SKIP_HUB = "\n".join([
     # Interface commune (CSS, JS, icônes : rien de secret), copiée par les agents ; relais des sites (jeton).
     r"^/commun/v[0-9]+/.*$",
     r"^/api/site/v1/.*$",
+    # Les kits des sites (du code, rien de secret), pour l'assistant « Nouveau site » et les prompts.
+    r"^/kit/(python|node)/[A-Za-z0-9_.-]+$",
     # MCP du hub (connecteur Claude) : /api/mcp/oauth/autoriser reste derrière Authentik.
     r"^/api/mcp$",
     r"^/api/mcp/oauth/(inscription|jeton)$",

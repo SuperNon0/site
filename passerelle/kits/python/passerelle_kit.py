@@ -638,15 +638,21 @@ class Kit:
         données du kit (les jetons de Claude restent valables quand la clé d'en-tête du site change)."""
         if not os.environ.get("PASSERELLE_MCP_SECRET"):
             f = self.dossier / "mcp-secret"
-            try:
+            import secrets as _s
+            try:   # création exclusive : plusieurs processus (gunicorn) gardent la même clé
+                fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "w", encoding="utf-8") as sortie:
+                    sortie.write(_s.token_urlsafe(32))
+            except FileExistsError:
+                pass
+            secret = ""
+            for _ in range(50):
                 secret = f.read_text(encoding="utf-8").strip()
-            except OSError:
-                secret = ""
+                if len(secret) >= 32:
+                    break
+                time.sleep(0.02)
             if len(secret) < 32:
-                import secrets as _s
-                secret = _s.token_urlsafe(32)
-                _ecrire_atomique(f, secret)
-                os.chmod(f, 0o600)
+                raise RuntimeError(f"{f} abîmé : supprime-le, le site en tire un nouveau (Claude devra se reconnecter).")
             os.environ["PASSERELLE_MCP_SECRET"] = secret
         os.environ.setdefault("PASSERELLE_MCP_FICHIER", str(self.dossier / "mcp-oauth.json"))
 

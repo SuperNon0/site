@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Crée le petit LXC du site d'essai (1 cœur, 512 Mo) et y installe le site d'essai Python.
+# Crée le petit LXC du site d'essai (1 cœur, 512 Mo) et y installe le site d'essai, en Python (port 8100,
+# adresse essai.) ET en Node (port 8101, adresse essai-node.) : les deux kits essayés côte à côte.
 # À lancer dans le shell du node Proxmox (Proxmox → le node → Shell), en root :
 #
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/SuperNon0/site/main/passerelle/site-essai/creer-lxc.sh)"
@@ -7,13 +8,15 @@
 # Pour essayer la branche du panel avant sa fusion, mets BRANCHE devant (deux fois : l'adresse et la variable) :
 #   BRANCHE=claude/project-thread-8luml2 bash -c "$(curl -fsSL https://raw.githubusercontent.com/SuperNon0/site/claude/project-thread-8luml2/passerelle/site-essai/creer-lxc.sh)"
 #
-# Ensuite, dans la Passerelle : ajoute le site « Essai » (sous-domaine essai, IP:8100, réservé aux admins),
-# puis sa fiche → Clé → « Brancher l'agent », et colle la commande dans la console du conteneur.
+# Ensuite, dans la Passerelle : ajoute les sites « Essai » (sous-domaine essai, IP:8100) et « Essai Node »
+# (essai-node, IP:8101), réservés aux admins, puis pour chacun fiche → Clé → « Brancher l'agent » (pour Essai
+# Node : « Deuxième site dans ce LXC » = essai-node), et colle les commandes dans la console du conteneur.
 set -euo pipefail
 
 DEPOT="${DEPOT:-https://github.com/SuperNon0/site.git}"
 BRANCHE="${BRANCHE:-main}"
 PORT=8100
+PORT_NODE=8101
 
 vert() { printf '\033[32m%s\033[0m\n' "$*"; }
 jaune() { printf '\033[33m%s\033[0m\n' "$*"; }
@@ -81,9 +84,9 @@ pct exec "$CTID" -- getent hosts github.com >/dev/null 2>&1 || { rouge "Pas d'In
 vert "  ✓ CT $CTID créé, réseau OK"
 
 etape "Installation du site d'essai"
-pct exec "$CTID" -- bash -s -- "$DEPOT" "$BRANCHE" "$PORT" <<'DANS_LE_CT'
+pct exec "$CTID" -- bash -s -- "$DEPOT" "$BRANCHE" "$PORT" "$PORT_NODE" <<'DANS_LE_CT'
 set -euo pipefail
-DEPOT="$1"; BRANCHE="$2"; PORT="$3"
+DEPOT="$1"; BRANCHE="$2"; PORT="$3"; PORT_NODE="$4"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq git curl ca-certificates python3 python3-venv >/dev/null
 id essai >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin essai
@@ -113,13 +116,49 @@ systemctl daemon-reload
 systemctl enable --now --quiet essai
 for _ in $(seq 1 20); do curl -fsS "http://127.0.0.1:$PORT/sante" >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS "http://127.0.0.1:$PORT/sante" >/dev/null
+
+# --- La version Node (kit Node) : Node 22 officiel, empreinte vérifiée sur nodejs.org
+ARCH="$(dpkg --print-architecture)"; [ "$ARCH" = amd64 ] && ARCH=x64
+cd /tmp
+curl -fsSLO https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt
+TAR="$(grep -oE "node-v22\.[0-9.]+-linux-$ARCH\.tar\.xz" SHASUMS256.txt | head -n1)"
+curl -fsSLO "https://nodejs.org/dist/latest-v22.x/$TAR"
+grep " $TAR\$" SHASUMS256.txt | sha256sum -c --quiet -
+tar -xJf "$TAR" -C /usr/local --strip-components=1 --exclude CHANGELOG.md --exclude LICENSE --exclude README.md
+rm -f "$TAR" SHASUMS256.txt
+SITE_NODE=/opt/site/passerelle/site-essai/node
+install -d -o essai -g essai -m 0750 /var/lib/essai-node
+(cd "$SITE_NODE" && runuser -u essai -- npm ci --omit=dev --no-audit --no-fund --silent)
+cat > /etc/systemd/system/essai-node.service <<UNITE
+[Unit]
+Description=Site d'essai de la Passerelle (Node)
+After=network-online.target
+
+[Service]
+User=essai
+WorkingDirectory=$SITE_NODE
+Environment=PORT=$PORT_NODE
+Environment=ESSAI_DONNEES=/var/lib/essai-node
+Environment=PASSERELLE_SITE_JSON=/var/lib/passerelle-agent-essai-node/site.json
+ExecStart=/usr/local/bin/node --no-warnings app.ts
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNITE
+systemctl daemon-reload
+systemctl enable --now --quiet essai-node
+for _ in $(seq 1 20); do curl -fsS "http://127.0.0.1:$PORT_NODE/sante" >/dev/null 2>&1 && break; sleep 1; done
+curl -fsS "http://127.0.0.1:$PORT_NODE/sante" >/dev/null
 DANS_LE_CT
-vert "  ✓ Site d'essai lancé (service essai, port $PORT)"
+vert "  ✓ Sites d'essai lancés (service essai, port $PORT ; service essai-node, port $PORT_NODE)"
 
 printf '\n\033[1mC\x27est fait.\033[0m\n'
 echo "  Conteneur : CT $CTID ($NOM), IP ${IP%/*}, mot de passe root : $MDP (note-le)"
 echo "  Ensuite, dans la Passerelle :"
-echo "    1. Sites → Ajouter : nom « Essai », sous-domaine « essai », adresse ${IP%/*}:$PORT, réservé aux admins."
-echo "    2. Panel → Essai → Clé → Brancher l'agent, dossier : /opt/site/passerelle/site-essai/python"
-echo "       (branche : $BRANCHE), puis colle la commande ici :  pct enter $CTID"
-echo "  Le site s'ouvre ensuite sur https://essai.<ton domaine>."
+echo "    1. Panel → Nouveau site : « Essai », sous-domaine « essai », adresse ${IP%/*}:$PORT, réservé aux admins,"
+echo "       dossier /opt/site/passerelle/site-essai/python (branche : $BRANCHE)."
+echo "    2. Panel → Nouveau site : « Essai Node », sous-domaine « essai-node », adresse ${IP%/*}:$PORT_NODE,"
+echo "       dossier /opt/site/passerelle/site-essai/node, deuxième site dans ce LXC : essai-node."
+echo "    3. Colle les deux commandes de l'agent ici :  pct enter $CTID"
+echo "  Les sites s'ouvrent ensuite sur https://essai.<ton domaine> et https://essai-node.<ton domaine>."

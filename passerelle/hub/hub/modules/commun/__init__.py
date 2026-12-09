@@ -291,6 +291,40 @@ def relais_ordre():
                                                          "les secondes qui viennent (sauvegarde avant)."})
 
 
+# ------------------------------------------------------------------ les kits à télécharger (1.9)
+KIT_AUTH = Path(__file__).resolve().parents[2] / "static" / "kit"
+FICHIERS_KIT = {
+    "python": {"passerelle_kit.py": "python/passerelle_kit.py", "LISEZMOI.md": "python/LISEZMOI.md",
+               "passerelle_auth.py": None, "cas.json": "cas.json", "tester.py": "tester.py"},
+    "node": {"passerelle-kit.ts": "node/passerelle-kit.ts", "LISEZMOI.md": "node/LISEZMOI.md",
+             "passerelle-auth.ts": None, "cas.json": "cas.json", "tester.py": "tester.py"},
+}
+
+
+def dossier_kits() -> Path:
+    import os
+    env = os.environ.get("KITS_DIR")
+    if env:
+        return Path(env)
+    image = Path("/app/kits")
+    return image if image.is_dir() else Path(__file__).resolve().parents[4] / "kits"
+
+
+@bp.get("/kit/<langage>/<fichier>")
+def kit_fichier(langage, fichier):
+    """Le kit d'un langage, fichier par fichier (l'ancien kit reste sur /static/kit/)."""
+    rel = FICHIERS_KIT.get(langage, {})
+    if fichier not in rel:
+        abort(404)
+    chemin = (KIT_AUTH / fichier) if rel[fichier] is None else dossier_kits() / rel[fichier]
+    try:
+        contenu = chemin.read_bytes()
+    except OSError:
+        abort(404)
+    return Response(contenu, mimetype="text/plain; charset=utf-8",
+                    headers={"Cache-Control": "no-cache", "Content-Disposition": f'inline; filename="{fichier}"'})
+
+
 # ------------------------------------------------------------------ fiche → site (2.2)
 def appeler_site(site_id: int, methode: str, chemin: str, corps=None, delai: float = 6):
     """Appelle le kit d'un site par son adresse locale, avec le jeton du site (ARCHITECTURE §7).

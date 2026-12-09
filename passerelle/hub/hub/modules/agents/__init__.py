@@ -53,6 +53,13 @@ LIBELLES = {
 }
 RE_DOSSIER = re.compile(r"^/(?!.*\.\.)[A-Za-z0-9._/-]{1,200}$")
 RE_BRANCHE = re.compile(r"^(?!-)(?!.*\.\.)[A-Za-z0-9/._-]{1,100}$")
+RE_INSTANCE = re.compile(r"^[a-z0-9][a-z0-9-]{0,29}$")
+
+
+def migrer(db) -> None:
+    colonnes = {r[1] for r in db.execute("PRAGMA table_info(agents)")}
+    if "instance" not in colonnes:     # base créée avant les deux agents dans un LXC (étape 4)
+        db.execute("ALTER TABLE agents ADD COLUMN instance TEXT NOT NULL DEFAULT ''")
 RE_ID_SAUVEGARDE = re.compile(r"^\d{8}-\d{6}-[a-z][a-z-]{0,19}$")
 
 SCHEMA = """
@@ -68,6 +75,7 @@ CREATE TABLE IF NOT EXISTS agents (
     revoque         INTEGER NOT NULL DEFAULT 0,    -- 1 : coupure à remettre à l'agent ; 2 : fait
     dossier         TEXT NOT NULL DEFAULT '',
     branche         TEXT NOT NULL DEFAULT '',      -- '' = la branche suivie du hub
+    instance        TEXT NOT NULL DEFAULT '',      -- '' = l'agent seul du LXC ; sinon 2e agent (ex. essai-node)
     version         TEXT NOT NULL DEFAULT '',      -- version de l'agent
     etat            TEXT NOT NULL DEFAULT '{}',    -- dernier état envoyé par l'agent
     etat_le         TEXT NOT NULL DEFAULT '',
@@ -237,20 +245,22 @@ def config_site(site_id: int) -> dict:
 
 
 # ------------------------------------------------------------------ brancher, régénérer, révoquer
-def commande_installation(jeton: str, dossier: str, branche: str = "") -> str:
+def commande_installation(jeton: str, dossier: str, branche: str = "", instance: str = "") -> str:
     c = f"curl -fsSL {cfg().HUB_URL}/agent/installer.sh | bash -s -- --jeton {jeton} --dossier {dossier}"
     if branche and branche != "main":
         c += f" --branche {branche}"
+    if instance:
+        c += f" --instance {instance}"
     return c
 
 
-def brancher(site_id: int, dossier: str, branche: str = "") -> str:
+def brancher(site_id: int, dossier: str, branche: str = "", instance: str = "") -> str:
     """Crée (ou recrée après une révocation) l'agent d'un site. Rend le jeton (montré une fois)."""
     jeton, cle = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     db = get_db()
     db.execute("DELETE FROM agents WHERE site_id = ?", (site_id,))
-    db.execute("INSERT INTO agents (site_id, jeton, jeton_sha, cle, dossier, branche) VALUES (?, ?, ?, ?, ?, ?)",
-               (site_id, jeton, _sha(jeton), cle, dossier, branche))
+    db.execute("INSERT INTO agents (site_id, jeton, jeton_sha, cle, dossier, branche, instance) VALUES (?, ?, ?, ?, ?, ?, ?)",
+               (site_id, jeton, _sha(jeton), cle, dossier, branche, instance))
     db.commit()
     return jeton
 
@@ -527,7 +537,7 @@ def _statut() -> list[str]:
 CONTRAT = Contrat(
     id="agents", titre="Agents", statut=_statut,
     description="L'agent de chaque LXC : branchement, clés, ordres (mises à jour, sauvegardes…).",
-    schema=SCHEMA,
+    schema=SCHEMA, migrer=migrer,
     demarrer=lambda app: tache_unique(app, "agents", 5, veiller),
 )
 
@@ -614,6 +624,9 @@ def api_brancher(site_id):
     d = request.get_json(silent=True) or {}
     dossier = str(d.get("dossier") or "").strip().rstrip("/")
     branche = str(d.get("branche") or "").strip()
+    instance = str(d.get("instance") or "").strip().lower()
+    if instance and not RE_INSTANCE.match(instance):
+        return json_err("Nom d'instance : lettres minuscules, chiffres et tirets (ex. essai-node).", 422, champ="instance")
     if not RE_DOSSIER.match(dossier):
         return json_err("Écris le dossier du site dans son LXC, par exemple /opt/cine.", 422, champ="dossier")
     if branche and not RE_BRANCHE.match(branche):
@@ -621,9 +634,9 @@ def api_brancher(site_id):
     a = agent(site_id)
     if a is not None and not a["revoque"]:
         return json_err("Ce site a déjà un agent : utilise « Régénérer la clé » pour en changer.", 409)
-    jeton = brancher(site_id, dossier, branche)
+    jeton = brancher(site_id, dossier, branche, instance)
     journaliser(qui(), f"{info['nom']} : agent branché ({dossier})")
-    return jsonify({"ok": True, "commande": commande_installation(jeton, dossier, branche)})
+    return jsonify({"ok": True, "commande": commande_installation(jeton, dossier, branche, instance)})
 
 
 @bp.post("/api/panel/sites/<int:site_id>/agent/regenerer")
@@ -638,7 +651,7 @@ def api_regenerer(site_id):
     except (AuthentikErreur, ValueError) as exc:
         return json_err(f"Authentik n'a pas pris la nouvelle clé, rien n'a changé : {exc}", 502)
     journaliser(qui(), f"{info['nom']} : clé de l'agent régénérée")
-    return jsonify({"ok": True, "commande": commande_installation(jeton, a["dossier"], a["branche"]),
+    return jsonify({"ok": True, "commande": commande_installation(jeton, a["dossier"], a["branche"], a["instance"]),
                     "message": "Nouvelle clé prête. L'ancien jeton est refusé : colle la commande dans le LXC."})
 
 

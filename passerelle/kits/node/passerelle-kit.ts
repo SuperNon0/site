@@ -1,0 +1,731 @@
+/**
+ * passerelle-kit.ts : le kit Node d'un site de la Passerelle (Express 4 ou 5). Même rôle, mêmes adresses,
+ * même comportement que le kit Python (kits/python/passerelle_kit.py) : la liste de cas commune
+ * (kits/cas.json) passe sur les deux.
+ *
+ *   import express from "express";
+ *   import { creerKit, reglage } from "./passerelle-kit.ts";
+ *   const app = express();
+ *   const kit = creerKit(app, { id: "essai", nom: "Essai", identite: "plusieurs" });
+ *   kit.section({ id: "essai", titre: "Essai", icone: "sparkle", reglages: [
+ *     reglage("essai_titre", "texte", "Bonjour", "Titre de l'accueil", { aide: "Le grand titre." }),
+ *   ] });
+ *   app.get("/", (req, res) => res.send(page(kit.reglage("essai_titre"))));
+ *   kit.terminer();                      // À LA FIN : erreurs notées dans le journal du site
+ *   app.listen(8101);
+ *
+ * Chaque page met deux lignes dans son <head> :
+ *   <link rel="stylesheet" href="/commun/v1/commun.css">
+ *   <script src="/commun/v1/commun.js"></script>
+ * et la page Paramètres un seul élément : <div data-commun-parametres></div>.
+ *
+ * Node 22.18 ou plus (le TypeScript se lance tel quel), ou tsx / Next.js. Besoin de passerelle-auth.ts
+ * (kit d'identification et MCP, hub/hub/static/kit/) à côté. Aucune autre dépendance : Express vient du site.
+ *
+ * Variables : PASSERELLE_SITE_JSON (site.json écrit par l'agent ; la copie de l'interface commune est à côté,
+ * dossier commun/), PASSERELLE_DONNEES (dossier des données du kit), et celles de passerelle-auth.ts.
+ */
+
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import * as pa from "./passerelle-auth.ts";
+
+export const VERSION_KIT = "1.0.0";
+export const VERSIONS_COMMUNES = ["v1"];
+const TYPES = ["texte", "nombre", "interrupteur", "liste"];
+export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
+  "journal", "statut", "aide", "maintenance", "mcp"];
+const VERSIONS_MCP = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const PUBLICS_MCP = ["/api/mcp", "/api/mcp/oauth/inscription", "/api/mcp/oauth/jeton",
+  "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource"];
+
+/** Message d'un outil MCP montré tel quel à Claude (en français simple). */
+export class ErreurOutil extends Error {}
+
+/** UN SEUL outil commun, description courte (chaque outil est redécrit à Claude à chaque conversation). */
+export const OUTIL_SITE = {
+  name: "site", description: "Gérer le site : etat, journal (erreurs récentes), verifier (ouvre chaque page), "
+    + "mettre_a_jour, revenir (version précédente). Ces deux-là : confirm=\"OUI\".",
+  inputSchema: { type: "object", properties: {
+    action: { type: "string", enum: ["etat", "journal", "verifier", "mettre_a_jour", "revenir"] },
+    confirm: { type: "string" } }, required: ["action"] },
+};
+
+// ------------------------------------------------------------------ réglages et sections
+export interface Reglage {
+  cle: string; type: string; defaut: unknown; phrase: string; aide?: string;
+  choix?: Array<[unknown, string]>; min?: number | null; max?: number | null; sous?: string;
+}
+
+/** Un réglage déclaré en une ligne (mêmes règles que Reglage du kit Python). */
+export function reglage(cle: string, type: string, defaut: unknown, phrase: string,
+  plus: { aide?: string; choix?: Array<[unknown, string] | string>; min?: number; max?: number; sous?: string } = {}): Reglage {
+  if (!/^[a-z][a-z0-9_]{0,40}$/.test(cle)) throw new Error(`Réglage « ${cle} » : nom en minuscules, chiffres et _ seulement`);
+  if (!TYPES.includes(type)) throw new Error(`Réglage « ${cle} » : type « ${type} » inconnu (${TYPES.join(", ")})`);
+  const choix = (plus.choix ?? []).map((c) => (Array.isArray(c) ? [c[0], c[1]] : [c, c]) as [unknown, string]);
+  if (type === "liste" && !choix.length) throw new Error(`Réglage « ${cle} » : une liste a besoin de choix`);
+  return { cle, type, defaut, phrase, aide: plus.aide ?? "", choix, min: plus.min ?? null, max: plus.max ?? null, sous: plus.sous ?? "" };
+}
+
+class Refus extends Error {}
+
+function lireTexte(r: Reglage, brut: string): unknown {
+  if (r.type === "interrupteur") return ["1", "oui", "true", "vrai", "on"].includes(brut.trim().toLowerCase());
+  return verifier(r, brut);
+}
+
+function verifier(r: Reglage, v: unknown): unknown {
+  if (r.type === "interrupteur") {
+    if (typeof v !== "boolean") throw new Refus("oui ou non attendu");
+    return v;
+  }
+  if (r.type === "nombre") {
+    if (typeof v === "boolean" || v === null || v === "" || Array.isArray(v)) throw new Refus("un nombre attendu");
+    const n = Number(v);
+    if (!Number.isFinite(n)) throw new Refus("un nombre attendu");
+    if ((r.min != null && n < r.min) || (r.max != null && n > r.max)) throw new Refus(`entre ${r.min} et ${r.max}`);
+    return n;
+  }
+  if (r.type === "liste") {
+    const c = (r.choix ?? []).find((x) => String(x[0]) === String(v));
+    if (!c) throw new Refus("un des choix proposés");
+    return c[0];
+  }
+  if (typeof v !== "string" || v.length > 2000) throw new Refus("un texte de 2000 signes au plus");
+  return v.trim();
+}
+
+export interface Section {
+  id: string; titre: string; icone?: string; groupe?: string; sous?: string; intro?: string;
+  reglages?: Reglage[]; libre?: boolean; admin?: boolean;
+}
+
+export interface Options {
+  id: string; nom: string; donnees?: string; identite?: "seul" | "plusieurs"; nouveautes?: string;
+  icones?: string; couleurFond?: string; modules?: Record<string, Record<string, unknown> | false>;
+  publics?: string[]; racine?: string;
+}
+
+const maintenantIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+function ecrireAtomique(chemin: string, contenu: string) {
+  writeFileSync(chemin + ".tmp", contenu, "utf8");
+  renameSync(chemin + ".tmp", chemin);
+}
+function lireJson(chemin: string): any {
+  try { return JSON.parse(readFileSync(chemin, "utf8")); } catch { return undefined; }
+}
+const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
+// État de la requête en cours (personne, hub) : gardé sur l'objet req lui-même.
+const ETAT = Symbol("passerelle-kit");
+function etat(req: any): any {
+  return req[ETAT] ?? (req[ETAT] = {});
+}
+
+// ------------------------------------------------------------------ le kit
+export class Kit {
+  app: any; id: string; nom: string; identiteDefaut: string; dossier: string; fichierNouveautes: string;
+  dossierIcones: string; couleurFond: string; publics: string[]; sections: Section[] = [];
+  modules: Record<string, Record<string, unknown>> = {};
+  outils: Record<string, { f: (args: any, req: any) => unknown; schema: unknown }> = {};
+  /** Pages ouvertes par l'action « verifier » de l'outil site (charte E14) : le site AJOUTE les siennes. */
+  parcours: string[] = ["/", "/parametres", "/statut", "/manifest.webmanifest", "/sw.js", "/api/commun/contrat", "/api/commun/version"];
+  private exporter: (() => unknown) | null = null;
+  private importer: ((d: unknown, confirmer: boolean) => string | Promise<string>) | null = null;
+  private listeErreurs: any[] = [];
+
+  constructor(app: any, o: Options) {
+    const identite = o.identite ?? "plusieurs";
+    if (!["seul", "plusieurs"].includes(identite)) throw new Error("identite : « seul » (Moi seul) ou « plusieurs » (Plusieurs personnes)");
+    this.app = app; this.id = o.id; this.nom = o.nom; this.identiteDefaut = identite;
+    const racine = o.racine ?? process.cwd();
+    this.dossier = resolve(process.env.PASSERELLE_DONNEES || o.donnees || join(racine, "donnees"));
+    mkdirSync(this.dossier, { recursive: true });
+    const nv = o.nouveautes ?? "nouveautes.json";
+    this.fichierNouveautes = isAbsolute(nv) ? nv : join(racine, nv);
+    this.dossierIcones = o.icones ? resolve(racine, o.icones) : join(racine, "static", "icones");
+    this.couleurFond = o.couleurFond ?? "#0b0f17";
+    this.publics = o.publics ?? [];
+    for (const m of MODULES_COMMUNS) if (m !== "donnees") this.modules[m] = {};
+    for (const [m, opts] of Object.entries(o.modules ?? {})) {
+      if (opts === false) delete this.modules[m]; else this.modules[m] = { ...(opts || {}) };
+    }
+    this.chargerErreurs();
+    this.preparerMcp();
+    this.brancher();
+  }
+
+  // -------------------------------------------------------------- déclarations du site
+  section(s: Section): Section {
+    if (this.sections.some((x) => x.id === s.id)) throw new Error(`Section « ${s.id} » déjà déclarée`);
+    const propre = { icone: "gear", groupe: "site", sous: "", intro: "", reglages: [], libre: false, admin: true, ...s };
+    this.sections.push(propre);
+    return propre;
+  }
+
+  /** Module « Mes données » : exporter() rend les données ; importer(donnees, confirmer) rend l'aperçu puis le message. */
+  donnees(exporter: () => unknown, importer?: (d: unknown, confirmer: boolean) => string | Promise<string>, options: Record<string, unknown> = {}) {
+    this.exporter = exporter; this.importer = importer ?? null;
+    this.modules.donnees = { import: !!importer, ...options };
+  }
+
+  /** Un outil MCP propre au site (description courte). f(args, req) rend un objet ou un texte ; ErreurOutil pour un message. */
+  outil(nom: string, description: string, proprietes: Record<string, unknown>, requis: string[], f: (args: any, req: any) => unknown) {
+    if (!/^[a-z][a-z0-9_]{1,40}$/.test(nom) || nom === "site") throw new Error(`Nom d'outil invalide : ${nom}`);
+    this.outils[nom] = { f, schema: { name: nom, description, inputSchema: { type: "object", properties: proprietes, required: requis } } };
+  }
+
+  // -------------------------------------------------------------- site.json et modules
+  siteJson(): any { return pa.siteJson(); }
+
+  module(m: string): { actif: boolean; options: Record<string, unknown> } | null {
+    if (!(m in this.modules)) return null;
+    const sj = this.siteJson() ?? {};
+    const venu = sj.modules && typeof sj.modules === "object" ? sj.modules[m] : undefined;
+    const options = { ...this.modules[m] };
+    let actif = true;
+    if (venu && typeof venu === "object") {
+      actif = venu.actif === undefined ? true : !!venu.actif;
+      if (venu.options && typeof venu.options === "object") Object.assign(options, venu.options);
+    }
+    return { actif, options };
+  }
+
+  actif(m: string): boolean { return !!this.module(m)?.actif; }
+
+  modeIdentite(): string {
+    const x = this.module("identite");
+    const mode = x && x.actif ? (x.options.mode ?? this.identiteDefaut) : "seul";
+    return mode === "seul" || mode === "plusieurs" ? (mode as string) : this.identiteDefaut;
+  }
+
+  groupeAdmins(): string {
+    const sj = this.siteJson() ?? {};
+    return (sj.groupes && typeof sj.groupes === "object" && sj.groupes.admins) || process.env.PASSERELLE_GROUPE_ADMINS || "authentik Admins";
+  }
+
+  maintenance(): { actif: boolean; message: string; fin: unknown } {
+    const m = (this.siteJson() ?? {}).maintenance;
+    const x = m && typeof m === "object" ? m : {};
+    return { actif: !!x.actif, message: String(x.message ?? ""), fin: x.fin ?? null };
+  }
+
+  version(): string {
+    const l = lireJson(this.fichierNouveautes);
+    return Array.isArray(l) && l.length ? String(l[0]?.version ?? "") : "";
+  }
+
+  // -------------------------------------------------------------- qui appelle
+  /** Le hub, avec le jeton du site (Authorization: Bearer), comparé à temps constant. */
+  hub(req: any): boolean {
+    const e = etat(req);
+    if (e.hub === undefined) {
+      const auth = String(req.headers.authorization ?? "");
+      const jeton = String((this.siteJson() ?? {}).jeton ?? "");
+      const recu = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+      const a = Buffer.from(recu), b = Buffer.from(jeton);
+      e.hub = jeton.length >= 20 && a.length === b.length && timingSafeEqual(a, b);
+    }
+    return e.hub;
+  }
+
+  /** La personne connectée (clé du site vérifiée), ou null. */
+  utilisateur(req: any): pa.Utilisateur | null {
+    const e = etat(req);
+    if (e.u === undefined) e.u = pa.lireUtilisateur(req.headers);
+    return e.u;
+  }
+
+  estAdmin(req: any): boolean {
+    const u = this.utilisateur(req);
+    return !!u && u.groupes.includes(this.groupeAdmins());
+  }
+
+  /** À qui sont les données : « moi » en mode Moi seul, l'adresse de la personne sinon. */
+  proprietaire(req: any): string {
+    const u = this.utilisateur(req);
+    return this.modeIdentite() === "seul" || !u ? "moi" : u.email.toLowerCase();
+  }
+
+  moi(req: any) {
+    const u = this.utilisateur(req);
+    if (!u) return null;
+    if (this.modeIdentite() === "seul") return { email: "", nom: "", admin: this.estAdmin(req), seul: true };
+    return { email: u.email, nom: u.nom, admin: this.estAdmin(req), seul: false };
+  }
+
+  // -------------------------------------------------------------- réglages
+  private fichierReglages() { return join(this.dossier, "reglages.json"); }
+  private enregistres(): Record<string, unknown> {
+    const d = lireJson(this.fichierReglages());
+    return d && typeof d === "object" && !Array.isArray(d) ? d : {};
+  }
+  private tousReglages(): Map<string, Reglage> {
+    const m = new Map<string, Reglage>();
+    for (const s of this.sections) for (const r of s.reglages ?? []) m.set(r.cle, r);
+    return m;
+  }
+
+  /** Enregistré (Paramètres, depuis le site ou le hub) > .env (CLE en majuscules) > défaut. */
+  reglage(cle: string): any {
+    const r = this.tousReglages().get(cle);
+    if (!r) throw new Error(`Réglage inconnu : ${cle}`);
+    const enr = this.enregistres();
+    if (cle in enr) return enr[cle];
+    const env = process.env[cle.toUpperCase()];
+    if (env !== undefined) {
+      try { return lireTexte(r, env); } catch { /* valeur du .env refusée : le défaut */ }
+    }
+    return r.defaut;
+  }
+
+  valeurs(admin = true): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const s of this.sections) if (admin || !s.admin) for (const r of s.reglages ?? []) out[r.cle] = this.reglage(r.cle);
+    return out;
+  }
+
+  /** Vérifie puis enregistre ; Refus (message lisible) si un réglage est refusé. */
+  enregistrer(changes: Record<string, unknown>) {
+    const tous = this.tousReglages();
+    const propres: Record<string, unknown> = {};
+    for (const [cle, v] of Object.entries(changes)) {
+      const r = tous.get(cle);
+      if (!r) throw new Refus(`Réglage inconnu : ${cle}`);
+      try { propres[cle] = verifier(r, v); } catch (e) { throw new Refus(`${r.phrase} : ${(e as Error).message}`); }
+    }
+    ecrireAtomique(this.fichierReglages(), JSON.stringify({ ...this.enregistres(), ...propres }, null, 1));
+    return propres;
+  }
+
+  // -------------------------------------------------------------- erreurs (Journal et erreurs, /statut)
+  private fichierErreurs() { return join(this.dossier, "erreurs.jsonl"); }
+  private chargerErreurs() {
+    try {
+      for (const l of readFileSync(this.fichierErreurs(), "utf8").split("\n").filter(Boolean).slice(-200)) {
+        try { this.listeErreurs.push(JSON.parse(l)); } catch { /* ligne abîmée */ }
+      }
+    } catch { /* pas encore d'erreurs */ }
+  }
+
+  noterErreur(message: string, detail = "", chemin = "") {
+    this.listeErreurs.push({ quand: maintenantIso(), t: Date.now() / 1000, message: message.slice(0, 500),
+      detail: detail.slice(-4000), chemin: chemin.slice(0, 200), version: this.version() });
+    this.listeErreurs = this.listeErreurs.slice(-200);
+    try { ecrireAtomique(this.fichierErreurs(), this.listeErreurs.map((x) => JSON.stringify(x)).join("\n") + "\n"); } catch { /* disque */ }
+  }
+
+  erreurs(): any[] { return [...this.listeErreurs].reverse().slice(0, 50); }
+
+  // -------------------------------------------------------------- relais vers le hub
+  async relayer(req: any, methode: string, chemin: string, corps?: unknown): Promise<[number, any]> {
+    const sj = this.siteJson() ?? {};
+    const hub = String(sj.hub ?? ""), jeton = String(sj.jeton ?? ""), u = this.utilisateur(req);
+    if (!/^(https:\/\/|http:\/\/127\.0\.0\.1|http:\/\/localhost)/.test(hub) || !jeton || !u) {
+      return [503, { ok: false, erreur: "La Passerelle n'est pas branchée à ce site." }];
+    }
+    try {
+      const r = await fetch(hub.replace(/\/$/, "") + chemin, {
+        method: methode, body: corps !== undefined ? JSON.stringify(corps) : undefined, signal: AbortSignal.timeout(4000),
+        headers: { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json", Accept: "application/json",
+          "User-Agent": `passerelle-kit-node/${VERSION_KIT}`, "X-Passerelle-Pour": u.email, "X-Passerelle-Groupes": u.groupes.join("|") },
+      });
+      let d: any;
+      try { d = await r.json(); } catch { d = { ok: false, erreur: `La Passerelle a répondu ${r.status}.` }; }
+      return [r.status, d];
+    } catch {
+      return [502, { ok: false, erreur: "La Passerelle ne répond pas." }];
+    }
+  }
+
+  // -------------------------------------------------------------- contrat
+  contrat(req: any) {
+    const hub = this.hub(req), admin = hub || this.estAdmin(req);
+    const sj = this.siteJson() ?? {};
+    const sections = this.sections.filter((s) => !s.admin || admin).map((s) => ({
+      ...s, reglages: (s.reglages ?? []).map((r) => {
+        const d: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(r)) if (!(v === null || v === "" || (Array.isArray(v) && !v.length))) d[k] = v;
+        return { ...d, defaut: r.defaut };
+      }),
+    }));
+    const modules: Record<string, unknown> = {};
+    for (const m of Object.keys(this.modules)) modules[m] = this.module(m);
+    return { ok: true, format: 1, kit: `node-${VERSION_KIT}`,
+      site: { id: String(sj.site ?? this.id), nom: this.nom, version: this.version(), hub: String(sj.hub ?? "") },
+      moi: hub ? null : this.moi(req), identite: { mode: this.modeIdentite() }, modules, sections,
+      valeurs: this.valeurs(admin), maintenance: this.maintenance() };
+  }
+
+  // -------------------------------------------------------------- pages d'attente
+  page(titre: string, texte: string, statut: number, res: any) {
+    res.status(statut).set({ "Content-Type": "text/html; charset=utf-8", "Retry-After": "120", "Cache-Control": "no-store" })
+      .send(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)} · ${esc(this.nom)}</title>
+<link rel="stylesheet" href="/commun/v1/commun.css"><script src="/commun/v1/commun.js"></script></head>
+<body><main class="cm-attente"><div class="carte"><svg class="i s22 acc" aria-hidden="true"><use href="/commun/v1/icones.svg#i-wrench"/></svg>
+<h1>${esc(titre)}</h1><p>${esc(texte)}</p></div></main></body></html>`);
+  }
+
+  // -------------------------------------------------------------- branchement Express
+  estPublic(chemin: string): boolean {
+    if (["/sante", "/statut", "/manifest.webmanifest", "/sw.js", "/favicon.ico", "/apple-touch-icon.png"].includes(chemin)) return true;
+    if (chemin.startsWith("/commun/") || /^\/icone-(192|512|maskable)\.png$/.test(chemin)) return true;
+    if (PUBLICS_MCP.includes(chemin) || chemin.startsWith("/.well-known/oauth-protected-resource/")) return true;
+    return this.publics.some((p) => chemin === p || chemin.startsWith(p.replace(/\/$/, "") + "/"));
+  }
+
+  dossierCommun(): string {
+    return join(dirname(process.env.PASSERELLE_SITE_JSON ?? "/var/lib/passerelle-agent/site.json"), "commun");
+  }
+
+  /** Les versions de l'interface commune copiées par l'agent, avec leur empreinte (vérification 2.8). */
+  communCopie(): Record<string, string> {
+    const out: Record<string, string> = {};
+    const racine = this.dossierCommun();
+    let noms: string[] = [];
+    try { noms = readdirSync(racine).filter((n) => /^v\d+$/.test(n)).sort(); } catch { /* pas encore copiée */ }
+    for (const n of noms) out[n] = String(lireJson(join(racine, n, "manifeste.json"))?.empreinte ?? "");
+    return out;
+  }
+
+  private brancher() {
+    const app = this.app, kit = this;
+    const refus = (req: any, res: any, code: number, texte: string) => {
+      if (req.path.startsWith("/api/")) return res.status(code).json({ ok: false, erreur: texte });
+      return kit.page(code === 401 ? "Connexion requise" : "Accès refusé", texte, code, res);
+    };
+    const corps = (req: any) => new Promise<any>((ok) => {
+      if (req.body !== undefined && typeof req.body === "object" && !Buffer.isBuffer(req.body)) return ok(req.body);
+      const morceaux: Buffer[] = [];
+      let taille = 0;
+      req.on("data", (c: Buffer) => { taille += c.length; if (taille <= 2 << 20) morceaux.push(c); });
+      req.on("end", () => {
+        const brut = Buffer.concat(morceaux).toString("utf8");
+        req.texteBrut = brut;
+        try { ok(brut ? JSON.parse(brut) : {}); } catch { ok(null); }
+      });
+      req.on("error", () => ok(null));
+    });
+    const hubOuAdmin = (f: (req: any, res: any) => unknown) => (req: any, res: any, next: any) => {
+      if (!(kit.hub(req) || kit.estAdmin(req))) return refus(req, res, 403, "Réservé aux administrateurs.");
+      return Promise.resolve(f(req, res)).catch(next);
+    };
+    const envoyer = (res: any, dossier: string, fichier: string, cache: string, entetes: Record<string, string> = {}) => {
+      const chemin = join(dossier, fichier);
+      if (!chemin.startsWith(dossier + "/") || !existsSync(chemin)) return res.status(404).type("text/plain").send("Introuvable.");
+      res.sendFile(chemin, { headers: { "Cache-Control": cache, ...entetes }, lastModified: true, cacheControl: false, dotfiles: "deny" });
+    };
+
+    // --- la garde : personne vérifiée, X-Site, maintenance
+    app.use((req: any, res: any, next: any) => {
+      const chemin = req.path;
+      if (kit.estPublic(chemin)) return next();
+      const hub = chemin.startsWith("/api/commun/") && kit.hub(req);
+      if (!hub && !kit.utilisateur(req)) return refus(req, res, 401, "Passe par la Passerelle pour ouvrir ce site.");
+      if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && chemin.startsWith("/api/commun/") && !hub && req.headers["x-site"] !== "1") {
+        return refus(req, res, 403, "Appel refusé (en-tête X-Site manquant).");
+      }
+      const mt = kit.maintenance();
+      if (mt.actif && kit.actif("maintenance") && !hub && !kit.estAdmin(req)) {
+        if (chemin.startsWith("/api/")) return res.status(503).json({ ok: false, erreur: "Maintenance en cours.", maintenance: mt });
+        return kit.page("Maintenance en cours", mt.message || "Le site revient très vite.", 503, res);
+      }
+      next();
+    });
+
+    // --- ancienne adresse de la page Paramètres (charte C1)
+    app.get("/reglages", (_req: any, res: any) => res.redirect(301, "/parametres"));
+
+    // --- santé et statut (le hub, par l'adresse locale)
+    app.get("/sante", (_req: any, res: any) => res.type("text/plain").send("ok"));
+    app.get("/statut", (_req: any, res: any) => {
+      const problemes: string[] = [];
+      const sj = kit.siteJson();
+      if (sj && Object.keys(sj).length === 0) problemes.push("site.json illisible : le site refuse tout le monde");
+      if (!existsSync(join(kit.dossierCommun(), "v1", "manifeste.json"))) problemes.push("Interface commune pas encore copiée par l'agent");
+      const limite = Date.now() / 1000 - 3600;
+      res.json({ ok: !problemes.length, version: kit.version(), maintenance: kit.maintenance().actif, problemes,
+        erreurs_1h: kit.listeErreurs.filter((e) => (e.t ?? 0) > limite).length });
+    });
+
+    // --- contrat, version, réglages
+    app.get("/api/commun/contrat", (req: any, res: any) => res.json(kit.contrat(req)));
+    app.get("/api/commun/version", (_req: any, res: any) => res.json({ ok: true, version: kit.version(), commun: kit.communCopie() }));
+    const reglages = hubOuAdmin(async (req, res) => {
+      if (req.method === "GET") return res.json({ ok: true, valeurs: kit.valeurs() });
+      const c = await corps(req);
+      const changes = c && typeof c.valeurs === "object" && c.valeurs && !Array.isArray(c.valeurs) ? c.valeurs : null;
+      if (!changes || !Object.keys(changes).length) return res.status(422).json({ ok: false, erreur: "Aucun réglage reçu." });
+      try { kit.enregistrer(changes); } catch (e) {
+        if (e instanceof Refus) return res.status(422).json({ ok: false, erreur: e.message });
+        throw e;
+      }
+      res.json({ ok: true, valeurs: kit.valeurs() });
+    });
+    app.get("/api/commun/reglages", reglages);
+    app.put("/api/commun/reglages", reglages);
+
+    // --- relais vers la Passerelle (compte de la personne)
+    const apparence = async (req: any, res: any) => {
+      if (!kit.utilisateur(req) || !kit.actif("apparence")) return res.status(403).json({ ok: false, erreur: "Personne connectée requise." });
+      const [code, d] = req.method === "GET" ? await kit.relayer(req, "GET", "/api/site/v1/apparence")
+        : await kit.relayer(req, "PUT", "/api/site/v1/apparence", (await corps(req)) ?? {});
+      res.status(code).json(d);
+    };
+    app.get("/api/commun/apparence", apparence);
+    app.put("/api/commun/apparence", apparence);
+    app.get("/api/commun/mes-sites", async (req: any, res: any) => {
+      if (!kit.utilisateur(req)) return res.status(403).json({ ok: false, erreur: "Personne connectée requise." });
+      const [code, d] = await kit.relayer(req, "GET", "/api/site/v1/mes-sites");
+      res.status(code).json(d);
+    });
+
+    // --- erreurs et nouveautés
+    app.get("/api/commun/erreurs", hubOuAdmin((_req, res) => res.json({ ok: true, erreurs: kit.erreurs() })));
+    app.get("/api/commun/nouveautes", (_req: any, res: any) => {
+      const l = lireJson(kit.fichierNouveautes);
+      res.json({ ok: true, nouveautes: Array.isArray(l) ? l : [] });
+    });
+
+    // --- Mes données (format commun <site>-export/1)
+    app.get("/api/commun/donnees/export", hubOuAdmin(async (req, res) => {
+      if (!kit.actif("donnees") || !kit.exporter) return refus(req, res, 404, "Mes données est coupé pour ce site.");
+      const c = { format: `${kit.id}-export/1`, site: kit.id, version: kit.version(), date: maintenantIso(), donnees: await kit.exporter() };
+      const nom = `${kit.id}-export-${new Date().toISOString().slice(0, 10)}.json`;
+      res.set({ "Content-Disposition": `attachment; filename="${nom}"`, "Cache-Control": "no-store" }).type("application/json")
+        .send(JSON.stringify(c, null, 1));
+    }));
+    app.post("/api/commun/donnees/import", hubOuAdmin(async (req, res) => {
+      const m = kit.module("donnees");
+      if (!m || !m.actif || !kit.importer || m.options.import === false) return res.status(403).json({ ok: false, erreur: "L'import est coupé pour ce site." });
+      const c = (await corps(req)) ?? {};
+      const d = c.donnees;
+      if (!d || typeof d !== "object" || d.format !== `${kit.id}-export/1`) {
+        return res.status(422).json({ ok: false, erreur: `Ce fichier n'est pas un export de ${kit.nom}.` });
+      }
+      try {
+        if (c.confirmer === true) return res.json({ ok: true, message: (await kit.importer(d.donnees, true)) || "Import fait." });
+        res.json({ ok: true, apercu: (await kit.importer(d.donnees, false)) || "Importer ce fichier ?" });
+      } catch (e) {
+        if (e instanceof Refus || e instanceof ErreurOutil) return res.status(422).json({ ok: false, erreur: e.message });
+        throw e;
+      }
+    }));
+
+    // --- interface commune, depuis la copie de l'agent
+    app.get(/^\/commun\/(v\d+)\/(.+)$/, (req: any, res: any) => {
+      const m = /^\/commun\/(v\d+)\/(.+)$/.exec(req.path);
+      const version = m?.[1] ?? "", chemin = m?.[2] ?? "";
+      if (!VERSIONS_COMMUNES.includes(version) || !/^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/.test(chemin)) {
+        return res.status(404).type("text/plain").send("Introuvable.");
+      }
+      const dossier = join(kit.dossierCommun(), version);
+      if (!existsSync(join(dossier, "manifeste.json"))) return res.status(503).type("text/plain").send("Interface commune pas encore copiée par l'agent.");
+      envoyer(res, resolve(dossier), chemin, "no-cache", chemin === "sw.js" ? { "Service-Worker-Allowed": "/" } : {});
+    });
+
+    // --- appli sur l'écran d'accueil (règle PWA de la charte)
+    app.get("/manifest.webmanifest", (_req: any, res: any) => {
+      res.type("application/manifest+json").send(JSON.stringify({
+        name: kit.nom, short_name: kit.nom.slice(0, 12), start_url: "/", scope: "/", display: "standalone", lang: "fr",
+        theme_color: kit.couleurFond, background_color: kit.couleurFond, icons: [
+          { src: "/icone-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/icone-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/icone-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] }));
+    });
+    for (const nom of ["icone-192.png", "icone-512.png", "icone-maskable.png", "apple-touch-icon.png"]) {
+      app.get(`/${nom}`, (_req: any, res: any) => envoyer(res, resolve(kit.dossierIcones), nom, "public, max-age=86400"));
+    }
+    app.get("/favicon.ico", (_req: any, res: any) => envoyer(res, resolve(kit.dossierIcones), "icone-192.png", "public, max-age=86400"));
+    app.get("/sw.js", (_req: any, res: any) => {
+      const dossier = resolve(join(kit.dossierCommun(), "v1"));
+      if (!existsSync(join(dossier, "manifeste.json"))) return res.status(503).type("text/plain").send("Interface commune pas encore copiée par l'agent.");
+      envoyer(res, dossier, "sw.js", "no-cache", { "Service-Worker-Allowed": "/" });
+    });
+
+    kit.brancherMcp(corps);
+  }
+
+  /** À appeler À LA FIN (après les routes du site) : une erreur est notée dans le journal du site. */
+  terminer() {
+    this.app.use((err: any, req: any, res: any, next: any) => {
+      if (res.headersSent) return next(err);
+      this.noterErreur(`${err?.name ?? "Error"} : ${err?.message ?? err}`, String(err?.stack ?? ""), req.path);
+      if (req.path.startsWith("/api/")) return res.status(500).json({ ok: false, erreur: "Erreur du site : elle est notée dans le journal." });
+      this.page("Oups", "Une erreur est arrivée. Elle est notée dans le journal du site.", 500, res);
+    });
+  }
+
+  // -------------------------------------------------------------- MCP (Claude) : un lien, un outil commun « site »
+  /** https://essai.super-nono.cc : PASSERELLE_URL_SITE, sinon l'adresse donnée par le hub (site.json). */
+  basePublique(req: any): string {
+    const fixe = (process.env.PASSERELLE_URL_SITE ?? "").trim().replace(/\/$/, "");
+    const lien = String((this.siteJson() ?? {}).lien ?? "").replace(/\/$/, "");
+    return fixe || (lien.startsWith("https://") ? lien : "") || pa.baseSite(req.headers);
+  }
+
+  /** Clé du guichet OAuth : PASSERELLE_MCP_SECRET, sinon une clé tirée une fois et gardée dans les données. */
+  private preparerMcp() {
+    if (!process.env.PASSERELLE_MCP_SECRET) {
+      const f = join(this.dossier, "mcp-secret");
+      let s = "";
+      try { s = readFileSync(f, "utf8").trim(); } catch { /* première fois */ }
+      if (s.length < 32) {
+        s = randomBytes(32).toString("base64url");
+        ecrireAtomique(f, s);
+        chmodSync(f, 0o600);
+      }
+      process.env.PASSERELLE_MCP_SECRET = s;
+    }
+    process.env.PASSERELLE_MCP_FICHIER ??= join(this.dossier, "mcp-oauth.json");
+  }
+
+  /** La requête Express en Request standard, avec l'adresse publique du site (pour passerelle-auth.ts). */
+  private versRequest(req: any): Request {
+    const base = new URL(this.basePublique(req));
+    const h = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) h.set(k, Array.isArray(v) ? v.join(", ") : String(v));
+    h.set("x-forwarded-host", base.host);
+    h.set("x-forwarded-proto", base.protocol.replace(":", ""));
+    const avecCorps = !["GET", "HEAD"].includes(req.method);
+    return new Request(base.origin + req.originalUrl, { method: req.method, headers: h, body: avecCorps ? (req.texteBrut ?? "") : undefined });
+  }
+
+  private async renvoyer(r: Response, res: any) {
+    res.status(r.status);
+    r.headers.forEach((v, k) => res.setHeader(k, v));
+    res.send(Buffer.from(await r.arrayBuffer()));
+  }
+
+  async outilSite(args: any, req: any): Promise<unknown> {
+    const action = String(args?.action ?? ""), confirm = String(args?.confirm ?? "");
+    if (action === "etat") {
+      const [code, hub] = await this.relayer(req, "GET", "/api/site/v1/etat");
+      const limite = Date.now() / 1000 - 3600;
+      return { site: this.nom, version: this.version(), maintenance: this.maintenance().actif,
+        erreurs_1h: this.listeErreurs.filter((e) => (e.t ?? 0) > limite).length,
+        modules: Object.keys(this.modules).filter((m) => this.actif(m)).sort(), outils: ["site", ...Object.keys(this.outils).sort()],
+        passerelle: code === 200 ? hub : { erreur: hub.erreur ?? hub.message } };
+    }
+    if (action === "journal") {
+      const [code, hub] = await this.relayer(req, "GET", "/api/site/v1/etat");
+      return { erreurs_recentes: this.erreurs().slice(0, 30), dernieres_actions: code === 200 ? hub.dernieres_actions ?? [] : [] };
+    }
+    if (action === "verifier") return this.parcourir(req);
+    if (action === "mettre_a_jour" || action === "revenir") {
+      if (confirm !== "OUI") throw new ErreurOutil("Demande d'abord l'accord de Noë, puis relance avec confirm=\"OUI\".");
+      const [code, d] = await this.relayer(req, "POST", "/api/site/v1/ordres", { action });
+      if (code !== 200) throw new ErreurOutil(d.message ?? d.erreur ?? `La Passerelle a répondu ${code}.`);
+      return d.message ?? "C'est demandé.";
+    }
+    throw new ErreurOutil("Action inconnue : etat, journal, verifier, mettre_a_jour ou revenir.");
+  }
+
+  /** Ouvre chaque page de this.parcours (adresse locale du site), comme la personne connectée. */
+  async parcourir(req: any) {
+    const u = this.utilisateur(req);
+    const cles = ((this.siteJson() ?? {}).cles ?? []).map((c: any) => c?.valeur).filter(Boolean);
+    const entetes: Record<string, string> = { "X-Passerelle-Cle": cles[0] ?? (process.env.PASSERELLE_CLE ?? ""),
+      "X-Authentik-Email": u?.email ?? "verification@site", "X-Authentik-Username": u?.email ?? "verification",
+      "X-Authentik-Groups": u ? u.groupes.join("|") : this.groupeAdmins() };
+    const ici = `http://127.0.0.1:${req.socket.localPort}`;
+    const pages: any[] = [];
+    let echecs = 0;
+    for (const chemin of this.parcours) {
+      const t0 = performance.now();
+      let statut = 500;
+      try { statut = (await fetch(ici + chemin, { headers: entetes, redirect: "manual", signal: AbortSignal.timeout(8000) })).status; } catch { /* plantée */ }
+      if (statut >= 400) echecs++;
+      pages.push({ page: chemin, statut, ok: statut < 400, ms: Math.round(performance.now() - t0) });
+    }
+    return { bilan: echecs ? `${echecs} page(s) en échec` : "tout est OK", pages };
+  }
+
+  private async mcpTraiter(m: any, req: any): Promise<any> {
+    const id = m.id, methode = m.method, p = m.params ?? {};
+    if (id === undefined || id === null) return null;
+    const ok = (result: unknown) => ({ jsonrpc: "2.0", id, result });
+    if (methode === "initialize") {
+      return ok({ protocolVersion: VERSIONS_MCP.includes(p.protocolVersion) ? p.protocolVersion : VERSIONS_MCP[0],
+        capabilities: { tools: { listChanged: false } }, serverInfo: { name: this.nom, version: this.version() || "0" },
+        instructions: `Accès à ${this.nom}. Réponds en français. Pour tester le site : outil site, action etat puis verifier. `
+          + "Demande toujours confirmation avant une suppression ou une mise à jour (confirm=\"OUI\")." });
+    }
+    if (methode === "ping") return ok({});
+    if (methode === "tools/list") return ok({ tools: [OUTIL_SITE, ...Object.values(this.outils).map((o) => o.schema)] });
+    if (methode === "tools/call") {
+      const nom = p.name, args = p.arguments ?? {};
+      const f = nom === "site" ? (a: any, r: any) => this.outilSite(a, r) : this.outils[nom]?.f;
+      if (!f) return { jsonrpc: "2.0", id, error: { code: -32602, message: `Outil inconnu : ${nom}` } };
+      try {
+        const r = await f(args, req);
+        return ok({ content: [{ type: "text", text: typeof r === "string" ? r : JSON.stringify(r, null, 1) }], isError: false });
+      } catch (e) {
+        if (e instanceof ErreurOutil) return ok({ content: [{ type: "text", text: e.message }], isError: true });
+        this.noterErreur(`Outil MCP ${nom} : ${(e as Error).name} : ${(e as Error).message}`, String((e as Error).stack ?? ""), "/api/mcp");
+        return ok({ content: [{ type: "text", text: "Erreur du site : elle est notée dans le journal." }], isError: true });
+      }
+    }
+    return { jsonrpc: "2.0", id, error: { code: -32601, message: `Méthode inconnue : ${methode}` } };
+  }
+
+  private brancherMcp(corps: (req: any) => Promise<any>) {
+    const app = this.app, kit = this;
+    const ouvert = (req: any, res: any) => {
+      if (!kit.actif("mcp")) { res.status(404).type("text/plain").send("Introuvable."); return false; }
+      return true;
+    };
+    app.all("/api/mcp", async (req: any, res: any, next: any) => {
+      try {
+        if (!ouvert(req, res)) return;
+        if (req.method === "OPTIONS") return res.status(204).set(pa.CORS).end();
+        const base = kit.basePublique(req);
+        const u = await pa.verifierJetonMcp(base, req.headers.authorization);
+        if (!u) return kit.renvoyer(pa.refusMcp(base, !!req.headers.authorization), res);
+        etat(req).u = u;                        // la personne de Claude, pour les relais vers le hub
+        if (req.method !== "POST") return res.status(405).set({ Allow: "POST", ...pa.CORS }).end();
+        const c = await corps(req);
+        res.set(pa.CORS);
+        if (Array.isArray(c)) {
+          const rep = (await Promise.all(c.slice(0, 20).filter((m) => m && typeof m === "object").map((m) => kit.mcpTraiter(m, req)))).filter(Boolean);
+          return rep.length ? res.json(rep) : res.status(202).end();
+        }
+        if (!c || typeof c !== "object") return res.status(400).json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "JSON illisible" } });
+        const r = await kit.mcpTraiter(c, req);
+        return r ? res.json(r) : res.status(202).end();
+      } catch (e) { next(e); }
+    });
+    // Le guichet OAuth (fiches, inscription, autorisation, jeton, déconnexion) : passerelle-auth.ts.
+    const guichet = async (req: any, res: any, next: any) => {
+      try {
+        if (!ouvert(req, res)) return;
+        if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.texteBrut === undefined) {
+          await new Promise<void>((ok) => {
+            const morceaux: Buffer[] = [];
+            req.on("data", (x: Buffer) => morceaux.push(x));
+            req.on("end", () => { req.texteBrut = Buffer.concat(morceaux).toString("utf8"); ok(); });
+          });
+        }
+        if (req.path === "/api/mcp/oauth/deconnecter") {
+          if (!(kit.hub(req) || kit.estAdmin(req))) return res.status(403).json({ ok: false, erreur: "Réservé aux administrateurs." });
+          return res.json({ ok: true, generation: await pa.toutDeconnecter() });
+        }
+        const r = await pa.guichetMcp(kit.versRequest(req), kit.nom);
+        if (!r) return next();
+        return kit.renvoyer(r, res);
+      } catch (e) { next(e); }
+    };
+    app.all(/^\/\.well-known\/oauth-(protected-resource|authorization-server)(\/.*)?$/, guichet);
+    app.all(/^\/api\/mcp\/oauth\/(inscription|autoriser|jeton|deconnecter)$/, guichet);
+  }
+}
+
+export function creerKit(app: any, options: Options): Kit {
+  return new Kit(app, options);
+}
+
+/** Empreinte courte d'un fichier, pour « ?v= » sur les CSS et JS du site (charte E8). */
+export function empreinte(chemin: string): string {
+  try { return createHash("sha256").update(readFileSync(chemin)).digest("hex").slice(0, 10); } catch { return "0"; }
+}

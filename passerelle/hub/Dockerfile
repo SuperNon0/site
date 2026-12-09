@@ -19,6 +19,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt && useradd -r -u 1000 -m hub && mkdir -p /data && chown hub /data
 COPY hub ./hub
 COPY --from=construction-agent /out /app/agent
+COPY --from=kits . /app/kits
 USER hub
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/sante', timeout=4)"

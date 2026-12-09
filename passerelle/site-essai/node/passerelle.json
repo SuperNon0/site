@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "nom": "Essai Node",
+  "langage": "node",
+  "utilisateur": "essai",
+  "service": {"type": "systemd", "nom": "essai-node"},
+  "installer": ["npm ci --omit=dev --no-audit --no-fund"],
+  "sante": "http://127.0.0.1:8101/sante",
+  "sauvegarde": {"chemins": ["donnees/"], "exclure": []},
+  "modules": ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "aide", "maintenance", "mcp"],
+  "nouveautes": "nouveautes.json",
+  "idees": "IDEES.md"
+}

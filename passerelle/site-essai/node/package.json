@@ -1,0 +1,10 @@
+{
+  "name": "site-essai-node",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Site d'essai de la Passerelle, version Node (identique à l'écran à la version Python).",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": { "start": "node app.ts" },
+  "dependencies": { "express": "^5.1.0" }
+}

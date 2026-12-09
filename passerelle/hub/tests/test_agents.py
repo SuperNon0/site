@@ -88,7 +88,8 @@ def test_ordres_journal_et_resultat(client, adm, site):
     assert d["etat"] == "fini" and d["journal"] == "1. Copie\n2. Archive"
     # Après une action lourde : relevé de l'état et liste des sauvegardes (dans la même réponse).
     suite = rep.get_json()["ordres"]
-    assert sorted(x["action"] for x in suite) == ["etat", "lister_sauvegardes"]
+    # (la veille du hub peut glisser une recherche de mise à jour au même moment : on ne regarde pas celle-là)
+    assert sorted(x["action"] for x in suite if x["action"] != "chercher_maj") == ["etat", "lister_sauvegardes"]
 
 
 def test_une_action_lourde_a_la_fois(client, adm, site):

@@ -8,6 +8,8 @@
     <input class="input" id="f-dossier" name="dossier" placeholder="{{ '/opt/site' if s.id == 0 else '/opt/' ~ s.sous_domaine }}" value="{{ '/opt/site' if s.id == 0 else '' }}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
     <label class="lbl" for="f-branche">Branche (laisser vide = celle du panel)</label>
     <input class="input" id="f-branche" name="branche" placeholder="main" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="lbl" for="f-instance">Deuxième site dans ce LXC ? (sinon laisser vide) <button type="button" class="q" data-t="Deux sites dans un LXC" data-d="Si ce LXC a déjà l'agent d'un autre site (comme le site d'essai Python et Node), donne un petit nom à ce second agent, par exemple essai-node. Il aura sa configuration et son service à lui.">?</button></label>
+    <input class="input" id="f-instance" name="instance" placeholder="essai-node" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[a-z0-9][a-z0-9-]{0,29}">
     <p class="hub-err" hidden></p>
     <button type="submit" class="btn pri">{{ ic("plug", "s18") }}Préparer la commande</button>
   </form>

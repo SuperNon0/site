@@ -25,6 +25,7 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setenv("PASSERELLE_CLE", CLE)
     monkeypatch.setenv("HUB_SURVEILLANCE", "0")
+    monkeypatch.setenv("HUB_TACHES", "0")        # pas de tâches de fond : les tests appellent les fonctions eux-mêmes
     monkeypatch.setenv("AUTHENTIK_TOKEN", "jeton-test")
     from hub import create_app
     a = create_app()

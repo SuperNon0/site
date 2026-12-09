@@ -3,6 +3,10 @@
 # donnée par le hub (fiche du site → Clé) :
 #   curl -fsSL {{ hub }}/agent/installer.sh | bash -s -- --jeton <jeton> --dossier <dossier du site>
 #
+# Deux sites dans le même LXC (ex. le site d'essai Python et Node) : le second a « --instance <nom> »,
+# avec sa configuration, son dossier d'état et son service à lui (passerelle-agent-<nom>). Son site lit alors
+# PASSERELLE_SITE_JSON=/var/lib/passerelle-agent-<nom>/site.json.
+#
 # Le programme vient du hub, mais il n'est installé que si son empreinte SHA-256 est celle publiée
 # sur GitHub (passerelle/agent/SHA256SUMS) : un hub modifié ne peut rien installer d'autre.
 set -euo pipefail
@@ -12,6 +16,7 @@ DEPOT="{{ depot }}"
 BRANCHE="{{ branche }}"
 JETON=""
 DOSSIER=""
+INSTANCE=""
 
 rouge() { printf '\033[31m%s\033[0m\n' "$*"; }
 vert() { printf '\033[32m%s\033[0m\n' "$*"; }
@@ -21,6 +26,7 @@ while [ $# -gt 0 ]; do
     --jeton) JETON="${2:-}"; shift 2 ;;
     --dossier) DOSSIER="${2:-}"; shift 2 ;;
     --branche) BRANCHE="${2:-}"; shift 2 ;;
+    --instance) INSTANCE="${2:-}"; shift 2 ;;
     *) rouge "Option inconnue : $1"; exit 2 ;;
   esac
 done
@@ -29,7 +35,12 @@ done
 [[ "$JETON" =~ ^[A-Za-z0-9_-]{43}$ ]] || { rouge "Jeton absent ou invalide : recopie la commande du hub en entier."; exit 2; }
 [[ "$DOSSIER" =~ ^/[A-Za-z0-9._/-]+$ ]] && [[ "$DOSSIER" != *..* ]] || { rouge "Dossier invalide : $DOSSIER"; exit 2; }
 [[ "$BRANCHE" =~ ^[A-Za-z0-9/._-]+$ ]] && [[ "$BRANCHE" != *..* ]] && [[ "$BRANCHE" != -* ]] || { rouge "Branche invalide : $BRANCHE"; exit 2; }
+[ -z "$INSTANCE" ] || [[ "$INSTANCE" =~ ^[a-z0-9][a-z0-9-]{0,29}$ ]] || { rouge "Instance invalide : $INSTANCE"; exit 2; }
 [ -d "$DOSSIER" ] || { rouge "Le dossier $DOSSIER n'existe pas dans ce LXC."; exit 1; }
+SUFFIXE="${INSTANCE:+-$INSTANCE}"
+CONF="/etc/passerelle-agent$SUFFIXE"
+ETAT="/var/lib/passerelle-agent$SUFFIXE"
+SERVICE="passerelle-agent$SUFFIXE"
 for outil in curl sha256sum systemctl git tar; do
   command -v "$outil" >/dev/null || { rouge "Il manque « $outil » : apt install $outil"; exit 1; }
 done
@@ -56,23 +67,25 @@ fi
 vert "  ✓ Empreinte vérifiée sur GitHub"
 
 install -m 0755 "$TMP/agent" /usr/local/bin/passerelle-agent
-install -d -m 0700 /etc/passerelle-agent
-install -d -m 0755 /var/lib/passerelle-agent
+install -d -m 0700 "$CONF"
+install -d -m 0755 "$ETAT"
 umask 077
 printf '{"hub": "%s", "jeton": "%s", "dossier": "%s", "branche": "%s"}\n' "$HUB" "$JETON" "$DOSSIER" "$BRANCHE" \
-  > /etc/passerelle-agent/agent.json.nouveau
-mv /etc/passerelle-agent/agent.json.nouveau /etc/passerelle-agent/agent.json
-chmod 600 /etc/passerelle-agent/agent.json
+  > "$CONF/agent.json.nouveau"
+mv "$CONF/agent.json.nouveau" "$CONF/agent.json"
+chmod 600 "$CONF/agent.json"
 umask 022
 
-cat > /etc/systemd/system/passerelle-agent.service <<'UNITE'
+cat > "/etc/systemd/system/$SERVICE.service" <<UNITE
 [Unit]
-Description=Agent du panel (passerelle)
+Description=Agent du panel (passerelle${INSTANCE:+, $INSTANCE})
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 ExecStart=/usr/local/bin/passerelle-agent
+Environment=PASSERELLE_AGENT_CONF=$CONF/agent.json
+Environment=PASSERELLE_AGENT_ETAT=$ETAT
 Restart=always
 RestartSec=5
 
@@ -80,9 +93,10 @@ RestartSec=5
 WantedBy=multi-user.target
 UNITE
 systemctl daemon-reload
-systemctl enable --quiet passerelle-agent
-systemctl restart passerelle-agent
+systemctl enable --quiet "$SERVICE"
+systemctl restart "$SERVICE"
 
 echo "→ Vérification"
-/usr/local/bin/passerelle-agent verifier || true
+PASSERELLE_AGENT_CONF="$CONF/agent.json" PASSERELLE_AGENT_ETAT="$ETAT" /usr/local/bin/passerelle-agent verifier || true
+[ -z "$INSTANCE" ] || echo "  · Le site de ce dossier doit lire PASSERELLE_SITE_JSON=$ETAT/site.json (dans son service)."
 vert "✓ Agent installé. Il apparaît « Connecté » dans le hub d'ici quelques secondes."
