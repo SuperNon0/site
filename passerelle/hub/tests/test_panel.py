@@ -252,6 +252,10 @@ def test_proxmox_choisir_a_la_main(client, adm, proxmox_regle):
     assert 'data-px-choisir="115"' in html and 'data-px-choisir="200"' not in html     # les conteneurs seulement
     assert client.post("/api/proxmox/sites/0/choisir", json={"vmid": 115, "noeud": "pve; rm"}, headers={**adm, **X}).status_code == 422
     assert client.post("/api/proxmox/sites/0/choisir", json={"vmid": 115, "noeud": "pve"}, headers={**adm, **X}).status_code == 200
+    # « Changer de conteneur » : le choix est oublié, et la liste revient (même pour la Passerelle, qui n'a pas d'IP)
+    assert client.post("/api/proxmox/sites/0/choisir", json={"noeud": ""}, headers={**adm, **X}).status_code == 200
+    html = client.get("/api/proxmox/sites/0?liste=1", headers=adm).get_json()["html"]
+    assert 'data-px-choisir="115"' in html
 
 
 def test_erreur_403_claire():

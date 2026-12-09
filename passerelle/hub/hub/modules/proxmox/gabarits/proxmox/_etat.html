@@ -14,11 +14,11 @@
   <span class="esp" style="flex: 1"></span>
   {% if e.status == "running" %}<button type="button" class="btn dn" data-px-action="reboot">{{ ic("rotate", "s18") }}Redémarrer le conteneur</button>
   {% else %}<button type="button" class="btn pri" data-px-action="start">{{ ic("play", "s18") }}Démarrer</button>{% endif %}
-  <button type="button" class="btn sm" data-px-choisir="">{{ ic("refresh", "s16") }}Retrouver par l'IP</button>
+  <button type="button" class="btn" data-px-choisir="">{{ ic("refresh", "s18") }}Changer de conteneur</button>
 </div>
 {% elif px.liste is defined %}
 <div class="carte pn-pad">
-  <p class="intro-p" style="margin: 10px 0">Aucun conteneur n'a l'adresse IP de ce site. Choisis-le :</p>
+  <p class="intro-p" style="margin: 10px 0">Choisis le conteneur de ce site{% if px.ip %} (son IP : {{ px.ip }}){% endif %} :</p>
   {% for c in px.liste %}
   <button type="button" class="li" data-px-choisir="{{ c.vmid }}" data-noeud="{{ c.node }}"><span class="li-ic acc">{{ ic("cloud") }}</span><span class="tx">{{ c.vmid }} · {{ c.name or "sans nom" }}<small>{{ c.node }} · {{ "en marche" if c.status == "running" else c.status }}</small></span></button>
   {% else %}<p class="muted">Le jeton ne voit aucun conteneur : vérifie ses droits (VM.Audit sur /vms).</p>{% endfor %}

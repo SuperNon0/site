@@ -3,11 +3,11 @@
   "use strict";
   const { api, $ } = window.Hub;
 
-  async function charger() {
+  async function charger(liste = false) {
     const zone = $("[data-px-charger]");
     if (!zone) return;
     try {
-      const { html } = await api("GET", zone.dataset.pxCharger);
+      const { html } = await api("GET", zone.dataset.pxCharger + (liste ? "?liste=1" : ""));
       zone.innerHTML = html;
     } catch (e) { zone.innerHTML = ""; Encre.toastErr(e); }
   }
@@ -34,7 +34,7 @@
       try {
         await api("POST", `/api/proxmox/sites/${site.dataset.site}/choisir`,
           c.dataset.pxChoisir ? { vmid: Number(c.dataset.pxChoisir), noeud: c.dataset.noeud } : { noeud: "" });
-        charger();
+        charger(!c.dataset.pxChoisir);
       } catch (err) { Encre.toastErr(err); }
       return;
     }

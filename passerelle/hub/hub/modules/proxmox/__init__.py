@@ -225,12 +225,13 @@ def api_site(site_id):
     if ctx["regle"]:
         try:
             c = Client()
-            ct = trouver(c, site_id)
+            ct = None if request.args.get("liste") else trouver(c, site_id)
             if ct:
                 ctx["noeud"], ctx["vmid"] = ct
                 ctx["etat"] = c.etat(*ct)
             else:
                 ctx["liste"] = sorted(c.conteneurs(), key=lambda x: int(x.get("vmid", 0)))
+                ctx["ip"] = ip_du_site(site_id)
         except ProxmoxErreur as exc:
             ctx["erreur"] = str(exc)
     return jsonify({"ok": True, "html": render_template("proxmox/_etat.html", px=ctx)})
@@ -241,14 +242,16 @@ def api_site(site_id):
 def api_choisir(site_id):
     d = request.get_json(silent=True) or {}
     noeud = str(d.get("noeud") or "")
+    db = get_db()
+    if not noeud:          # « Changer de conteneur » : on oublie le choix, la fiche remontre la liste
+        db.execute("DELETE FROM proxmox_ct WHERE site_id = ?", (site_id,))
+        db.commit()
+        return jsonify({"ok": True})
     try:
         vmid = int(d.get("vmid"))
     except (TypeError, ValueError):
         return json_err("Conteneur invalide.", 422)
-    db = get_db()
-    if not noeud:
-        db.execute("DELETE FROM proxmox_ct WHERE site_id = ?", (site_id,))     # oublier : retrouver par l'IP
-    elif not RE_NOEUD.match(noeud) or not 100 <= vmid <= 999_999_999:
+    if not RE_NOEUD.match(noeud) or not 100 <= vmid <= 999_999_999:
         return json_err("Conteneur invalide.", 422)
     else:
         db.execute("INSERT OR REPLACE INTO proxmox_ct (site_id, noeud, vmid, choisi) VALUES (?, ?, ?, 1)",
