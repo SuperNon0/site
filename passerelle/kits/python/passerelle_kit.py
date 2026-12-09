@@ -73,10 +73,13 @@ class ErreurOutil(Exception):
 
 
 # UN SEUL outil commun, description courte (chaque outil est redécrit à Claude à chaque conversation).
+MOI = {"id": "moi", "nom": "Moi", "email": "", "groupes": [], "admin": True}
 OUTIL_SITE = {"name": "site", "description": "Gérer le site : etat, journal (erreurs récentes), verifier (ouvre "
-              "chaque page), mettre_a_jour, revenir (version précédente). Ces deux-là : confirm=\"OUI\".",
+              "chaque page), comptes (les personnes du site, avec leur id), mettre_a_jour, revenir (version "
+              "précédente). Ces deux-là : confirm=\"OUI\".",
               "inputSchema": {"type": "object", "properties": {
-                  "action": {"type": "string", "enum": ["etat", "journal", "verifier", "mettre_a_jour", "revenir"]},
+                  "action": {"type": "string", "enum": ["etat", "journal", "verifier", "comptes", "mettre_a_jour",
+                                                        "revenir"]},
                   "confirm": {"type": "string"}}, "required": ["action"]}}
 
 
@@ -241,6 +244,31 @@ class Kit:
         sj = self.site_json() or {}
         g_ = (sj.get("groupes") or {}).get("admins") if isinstance(sj.get("groupes"), dict) else None
         return g_ or os.environ.get("PASSERELLE_GROUPE_ADMINS", "authentik Admins")
+
+    # ------------------------------------------------------------ comptes du site (modules qui se parlent, 1)
+    def comptes(self, groupe: str | None = None) -> list[dict]:
+        """Les personnes qui peuvent ouvrir ce site, venues d'Authentik par le hub (site.json « comptes ») :
+        [{id, nom, email, groupes, admin}], id = e-mail en minuscules (comme proprietaire()). Pour CHOISIR une
+        personne, jamais pour entrer. En « Moi seul » : une seule entrée, « moi ». groupe= : ce groupe seulement."""
+        if self.mode_identite() == "seul":
+            return [dict(MOI)]
+        sj = self.site_json() or {}
+        out = []
+        liste = sj.get("comptes") if isinstance(sj.get("comptes"), list) else []
+        for c in liste:
+            if not isinstance(c, dict) or not isinstance(c.get("id"), str) or not c["id"]:
+                continue
+            gs = [str(x) for x in c.get("groupes") or [] if isinstance(x, str)]
+            if groupe and groupe not in gs:
+                continue
+            out.append({"id": c["id"].lower(), "nom": str(c.get("nom") or c["id"]), "email": str(c.get("email") or ""),
+                        "groupes": gs, "admin": bool(c.get("admin"))})
+        return out
+
+    def compte(self, ident: str) -> dict | None:
+        """Une personne du site par son id (e-mail, ou « moi »), sinon None."""
+        ident = str(ident or "").strip().lower()
+        return next((c for c in self.comptes() if c["id"] == ident), None)
 
     def maintenance(self) -> dict:
         sj = self.site_json() or {}
@@ -536,6 +564,13 @@ class Kit:
             return jsonify(d), code
         regle("/api/commun/mes-sites", "mes_sites", mes_sites)
 
+        def comptes():
+            if kit.utilisateur() is None and not kit._hub():
+                return jsonify({"ok": False, "erreur": "Personne connectée requise."}), 403
+            return jsonify({"ok": True, "comptes": [{k: c[k] for k in ("id", "nom", "groupes", "admin")}
+                                                    for c in kit.comptes(request.args.get("groupe") or None)]})
+        regle("/api/commun/comptes", "comptes", comptes)
+
         # --- erreurs et nouveautés
         regle("/api/commun/erreurs", "erreurs", hub_ou_admin(lambda: jsonify({"ok": True, "erreurs": kit.erreurs()})))
 
@@ -660,7 +695,7 @@ class Kit:
         os.environ.setdefault("PASSERELLE_MCP_FICHIER", str(self.dossier / "mcp-oauth.json"))
 
     def _outil_site(self, action: str = "", confirm: str = "") -> Any:
-        """L'outil commun à tous les sites (charte E5) : etat, journal, verifier, mettre_a_jour, revenir."""
+        """L'outil commun à tous les sites (charte E5) : etat, journal, verifier, comptes, mettre_a_jour, revenir."""
         if action == "etat":
             code, hub = self._relayer("GET", "/api/site/v1/etat")
             return {"site": self.nom, "version": self.version(), "maintenance": self.maintenance()["actif"],
@@ -674,6 +709,8 @@ class Kit:
                     "dernieres_actions": hub.get("dernieres_actions", []) if code == 200 else []}
         if action == "verifier":
             return self._parcourir()
+        if action == "comptes":
+            return {"comptes": [{k: c[k] for k in ("id", "nom", "groupes")} for c in self.comptes()]}
         if action in ("mettre_a_jour", "revenir"):
             if confirm != "OUI":
                 raise ErreurOutil("Demande d'abord l'accord de Noë, puis relance avec confirm=\"OUI\".")
@@ -681,7 +718,7 @@ class Kit:
             if code != 200:
                 raise ErreurOutil(d.get("message") or d.get("erreur") or f"La Passerelle a répondu {code}.")
             return d.get("message") or "C'est demandé."
-        raise ErreurOutil("Action inconnue : etat, journal, verifier, mettre_a_jour ou revenir.")
+        raise ErreurOutil("Action inconnue : etat, journal, verifier, comptes, mettre_a_jour ou revenir.")
 
     def _parcourir(self) -> dict:
         """Ouvre chaque page de self.parcours en interne, comme la personne connectée, et dit ce qui ne va pas."""

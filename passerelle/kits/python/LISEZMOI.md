@@ -6,11 +6,13 @@
   (« Moi seul » / « Plusieurs personnes ») ;
 - l'interface commune servie depuis la copie de l'agent (`/commun/v1/…`), le manifeste, les icônes, `/sw.js` ;
 - la page Paramètres commune : le site déclare ses sections et ses réglages en une ligne (`Reglage(...)`) ;
-- `/sante`, `/statut`, `/api/commun/contrat|version|reglages|apparence|mes-sites|erreurs|nouveautes`,
+- `/sante`, `/statut`, `/api/commun/contrat|version|reglages|apparence|mes-sites|comptes|erreurs|nouveautes`,
   `/api/commun/donnees/export|import` ;
+- les **comptes du site** (modules qui se parlent, brique 1) : `kit.comptes(groupe=None)`, `kit.compte(id)` rendent les personnes qui peuvent
+  ouvrir le site (id = e-mail, comme `proprietaire`), pour CHOISIR une personne ; « Moi seul » : `moi` seul ;
 - la maintenance (page d'attente pour les non-admins) et le journal des erreurs ;
 - `/reglages` → `/parametres` ;
-- le MCP : `/api/mcp` + guichet OAuth, outil commun `site` (etat, journal, verifier, mettre_a_jour, revenir,
+- le MCP : `/api/mcp` + guichet OAuth, outil commun `site` (etat, journal, verifier, comptes, mettre_a_jour, revenir,
   ces deux-là via le hub et l'agent, avec `confirm="OUI"`), outils propres au site avec `@kit.outil(...)`,
   pages ouvertes par « verifier » dans `kit.parcours`.
 

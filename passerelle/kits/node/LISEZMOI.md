@@ -7,10 +7,12 @@ les deux (`python3 kits/tester.py node`).
 - vérification de la personne (clé du site dans `site.json`, sinon `PASSERELLE_CLE`), module Identité ;
 - interface commune servie depuis la copie de l'agent (`/commun/v1/…`), manifeste, icônes, `/sw.js` ;
 - page Paramètres commune : le site déclare ses sections et réglages (`reglage(...)`) ;
-- `/sante`, `/statut`, `/api/commun/contrat|version|reglages|apparence|mes-sites|erreurs|nouveautes`,
+- `/sante`, `/statut`, `/api/commun/contrat|version|reglages|apparence|mes-sites|comptes|erreurs|nouveautes`,
   `/api/commun/donnees/export|import`, `/reglages` → `/parametres` ;
+- les **comptes du site** (modules qui se parlent, brique 1) : `kit.comptes(groupe?)`, `kit.compte(id)` rendent les personnes qui peuvent
+  ouvrir le site (id = e-mail, comme `proprietaire`), pour CHOISIR une personne ; « Moi seul » : `moi` seul ;
 - maintenance, journal des erreurs ;
-- MCP : `/api/mcp` + guichet OAuth, outil commun `site` (etat, journal, verifier, mettre_a_jour, revenir),
+- MCP : `/api/mcp` + guichet OAuth, outil commun `site` (etat, journal, verifier, comptes, mettre_a_jour, revenir),
   outils propres au site avec `kit.outil(...)`.
 
 ```ts

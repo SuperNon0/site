@@ -115,6 +115,8 @@ def api_site(site_id):
     texte = {"tous": "toute personne connectée", "admins": "les admins seulement",
              "groupes": f"{s.groupes} (et les admins)"}[mode]
     journaliser(qui(), f"accès de {ligne['nom']} : {texte}")
+    from ..comptes import rafraichir_sans_erreur
+    rafraichir_sans_erreur()
     return jsonify({"ok": True, "message": f"« {ligne['nom']} » : {texte}. Authentik l'applique dans la minute."})
 
 
@@ -162,5 +164,7 @@ def api_membre(pk):
         return json_err(str(exc), exc.statut if exc.statut in (400, 404) else 502)
     nom = u.get("name") or u["username"]
     journaliser(qui(), f"{'a ajouté' if dans else 'a retiré'} {nom} {'au' if dans else 'du'} groupe {g['name']}")
+    from ..comptes import rafraichir_sans_erreur
+    rafraichir_sans_erreur()
     return jsonify({"ok": True, "message": f"{nom} {'est maintenant dans' if dans else 'ne fait plus partie de'} "
                                            f"« {g['name']} ». Prend effet à sa prochaine page ouverte."})

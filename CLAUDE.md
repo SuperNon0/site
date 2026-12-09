@@ -23,6 +23,8 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
   changement se fait dans les deux kits. Sites d'essai : `passerelle/site-essai/python` et `node`.
 - Étape 4 (modules du hub) : `erreurs`, `nouveautes` (Quoi de neuf), `idees`, `acces`, `verification`, `mcp` (connecteur
   Claude du hub, outil `sites`), `nouveau` (assistant « Nouveau site » : Authentik, agent, `passerelle.json`, prompt).
+- Modules qui se parlent (chantier en cours, cahier : https://claude.ai/artifact/22jzhYoyaRL414jBkuUvrh) : brique 1 = module
+  `comptes` (personnes de chaque site dans `site.json`, `kit.comptes()`).
 - Panel (chantier en cours) : `passerelle/panel/ARCHITECTURE.md` (contrats ; §0 = les fichiers de référence à suivre avant de coder) et `passerelle/panel/SUIVI.md` (liste à cocher).
 - MCP : `passerelle/docs/mcp-oauth.md` (chaque site est son propre guichet OAuth).
 - Prompts à copier : `passerelle/prompts/`.

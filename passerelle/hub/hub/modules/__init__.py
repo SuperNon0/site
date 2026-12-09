@@ -40,6 +40,8 @@ MODULES = [
     "commun",
     # Étape 4 : le reste
     "erreurs", "nouveautes", "idees", "acces", "verification", "mcp", "nouveau",
+    # Modules qui se parlent
+    "comptes",
 ]
 
 # Groupes de la page Paramètres, dans l'ordre de la charte (CHARTE.md §3).

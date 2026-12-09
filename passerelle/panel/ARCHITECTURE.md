@@ -177,6 +177,7 @@ elle-même a son `passerelle.json` à la racine du dépôt (installer = `passere
   "cles": [{"valeur": "…"}, {"valeur": "…", "jusqua": "2026-12-09T10:02:00Z"}],
   "modules": {"donnees": {"actif": true, "options": {"import": false}}},
   "maintenance": {"actif": false, "message": "", "fin": null},
+  "comptes": [{"id": "lea@exemple.fr", "nom": "Léa", "email": "lea@exemple.fr", "groupes": ["famille"], "admin": false}],
   "commun": {"version": "v1", "empreinte": "…", "versions": {"v1": "…"}},
   "groupes": {"admins": "authentik Admins"}
 }

@@ -46,11 +46,13 @@ const PUBLICS_MCP = ["/api/mcp", "/api/mcp/oauth/inscription", "/api/mcp/oauth/j
 export class ErreurOutil extends Error {}
 
 /** UN SEUL outil commun, description courte (chaque outil est redécrit à Claude à chaque conversation). */
+export const MOI = { id: "moi", nom: "Moi", email: "", groupes: [] as string[], admin: true };
+export interface Compte { id: string; nom: string; email: string; groupes: string[]; admin: boolean }
 export const OUTIL_SITE = {
   name: "site", description: "Gérer le site : etat, journal (erreurs récentes), verifier (ouvre chaque page), "
-    + "mettre_a_jour, revenir (version précédente). Ces deux-là : confirm=\"OUI\".",
+    + "comptes (les personnes du site, avec leur id), mettre_a_jour, revenir (version précédente). Ces deux-là : confirm=\"OUI\".",
   inputSchema: { type: "object", properties: {
-    action: { type: "string", enum: ["etat", "journal", "verifier", "mettre_a_jour", "revenir"] },
+    action: { type: "string", enum: ["etat", "journal", "verifier", "comptes", "mettre_a_jour", "revenir"] },
     confirm: { type: "string" } }, required: ["action"] },
 };
 
@@ -205,6 +207,29 @@ export class Kit {
   groupeAdmins(): string {
     const sj = this.siteJson() ?? {};
     return (sj.groupes && typeof sj.groupes === "object" && sj.groupes.admins) || process.env.PASSERELLE_GROUPE_ADMINS || "authentik Admins";
+  }
+
+  // -------------------------------------------------------------- comptes du site (modules qui se parlent, 1)
+  /** Les personnes qui peuvent ouvrir ce site, venues d'Authentik par le hub (site.json « comptes ») :
+   *  id = e-mail en minuscules (comme proprietaire()). Pour CHOISIR une personne, jamais pour entrer.
+   *  En « Moi seul » : une seule entrée, « moi ». groupe : ce groupe seulement. */
+  comptes(groupe?: string | null): Compte[] {
+    if (this.modeIdentite() === "seul") return [{ ...MOI, groupes: [] }];
+    const sj = this.siteJson() ?? {};
+    const out: Compte[] = [];
+    for (const c of Array.isArray(sj.comptes) ? sj.comptes : []) {
+      if (!c || typeof c !== "object" || typeof c.id !== "string" || !c.id) continue;
+      const gs = (Array.isArray(c.groupes) ? c.groupes : []).filter((x: unknown) => typeof x === "string");
+      if (groupe && !gs.includes(groupe)) continue;
+      out.push({ id: c.id.toLowerCase(), nom: String(c.nom || c.id), email: String(c.email ?? ""), groupes: gs, admin: !!c.admin });
+    }
+    return out;
+  }
+
+  /** Une personne du site par son id (e-mail, ou « moi »), sinon null. */
+  compte(id: string): Compte | null {
+    const x = String(id ?? "").trim().toLowerCase();
+    return this.comptes().find((c) => c.id === x) ?? null;
   }
 
   maintenance(): { actif: boolean; message: string; fin: unknown } {
@@ -482,6 +507,11 @@ export class Kit {
       const [code, d] = await kit.relayer(req, "GET", "/api/site/v1/mes-sites");
       res.status(code).json(d);
     });
+    app.get("/api/commun/comptes", (req: any, res: any) => {
+      if (!kit.utilisateur(req) && !kit.hub(req)) return res.status(403).json({ ok: false, erreur: "Personne connectée requise." });
+      const groupe = typeof req.query?.groupe === "string" && req.query.groupe ? req.query.groupe : null;
+      res.json({ ok: true, comptes: kit.comptes(groupe).map((c) => ({ id: c.id, nom: c.nom, groupes: c.groupes, admin: c.admin })) });
+    });
 
     // --- erreurs et nouveautés
     app.get("/api/commun/erreurs", hubOuAdmin((_req, res) => res.json({ ok: true, erreurs: kit.erreurs() })));
@@ -615,13 +645,14 @@ export class Kit {
       return { erreurs_recentes: this.erreurs().slice(0, 30), dernieres_actions: code === 200 ? hub.dernieres_actions ?? [] : [] };
     }
     if (action === "verifier") return this.parcourir(req);
+    if (action === "comptes") return { comptes: this.comptes().map((c) => ({ id: c.id, nom: c.nom, groupes: c.groupes })) };
     if (action === "mettre_a_jour" || action === "revenir") {
       if (confirm !== "OUI") throw new ErreurOutil("Demande d'abord l'accord de Noë, puis relance avec confirm=\"OUI\".");
       const [code, d] = await this.relayer(req, "POST", "/api/site/v1/ordres", { action });
       if (code !== 200) throw new ErreurOutil(d.message ?? d.erreur ?? `La Passerelle a répondu ${code}.`);
       return d.message ?? "C'est demandé.";
     }
-    throw new ErreurOutil("Action inconnue : etat, journal, verifier, mettre_a_jour ou revenir.");
+    throw new ErreurOutil("Action inconnue : etat, journal, verifier, comptes, mettre_a_jour ou revenir.");
   }
 
   /** Ouvre chaque page de this.parcours (adresse locale du site), comme la personne connectée. */
