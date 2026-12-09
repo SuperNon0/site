@@ -86,7 +86,7 @@ class Client:
             raise ProxmoxErreur("Proxmox refuse le jeton (identifiant ou secret faux).")
         if rep.status_code == 403:
             raise ProxmoxErreur("Le jeton n'a pas le droit de faire ça : il lui faut le rôle PasserelleHub "
-                                "(VM.Audit + VM.PowerMgmt) sur /vms, donné au jeton lui-même.")
+                                "(VM.Audit + VM.PowerMgmt) sur /vms, donné à l'utilisateur hub@pve et au jeton.")
         if rep.status_code >= 400:
             raise ProxmoxErreur(f"Proxmox a répondu {rep.status_code}.")
         try:
@@ -211,6 +211,9 @@ def api_tester():
         n = len(Client().conteneurs())
     except ProxmoxErreur as exc:
         return json_err(str(exc), 502)
+    if n == 0:
+        return jsonify({"ok": True, "message": "Proxmox répond, mais le jeton ne voit aucun conteneur : donne aussi le rôle "
+                        "PasserelleHub à l'utilisateur (pveum acl modify /vms --users hub@pve --roles PasserelleHub)."})
     return jsonify({"ok": True, "message": f"Proxmox répond : {n} conteneur{'s' if n != 1 else ''} visible{'s' if n != 1 else ''}."})
 
 

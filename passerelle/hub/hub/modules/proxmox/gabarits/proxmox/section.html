@@ -1,10 +1,11 @@
 {% from "_macros.html" import ic %}
 <p class="intro">Le hub voit l'état des conteneurs et peut les démarrer ou les redémarrer, avec un jeton <b>limité</b> : jamais le mot de passe root.</p>
 <details class="pn-commits" style="margin-bottom: 14px"><summary>Créer le jeton limité (une fois, dans le shell de Proxmox)</summary>
-<p class="muted petit" style="margin-top: 8px">Proxmox → ton nœud → Shell, puis colle ces 4 lignes. La 3ᵉ affiche le secret du jeton (une seule fois) : copie-le ci-dessous.</p>
+<p class="muted petit" style="margin-top: 8px">Proxmox → ton nœud → Shell, puis colle ces 5 lignes. La 3ᵉ affiche le secret du jeton (une seule fois) : copie-le ci-dessous.</p>
 <pre class="maj-journal">pveum role add PasserelleHub -privs "VM.Audit VM.PowerMgmt"
 pveum user add hub@pve --comment "Hub du panel"
 pveum user token add hub@pve panel --privsep 1
+pveum acl modify /vms --users hub@pve --roles PasserelleHub
 pveum acl modify /vms --tokens 'hub@pve!panel' --roles PasserelleHub</pre>
 <p class="muted petit">Ce jeton peut seulement voir les conteneurs, les démarrer et les redémarrer. Pour le retirer : <span class="mono-p">pveum user token remove hub@pve panel</span>.</p>
 </details>
