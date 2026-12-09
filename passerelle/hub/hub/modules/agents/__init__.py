@@ -36,7 +36,7 @@ MUET_S = 20             # agent sans nouvelles depuis 20 s → « Déconnecté �
 DEMARRAGE_S = 45        # juste après le démarrage du hub, les agents reviennent : pas de fausse alerte
 ORDRE_MAX_MIN = 20      # ordre envoyé sans nouvelles depuis 20 min → échec
 ATTENTE_MAX_MIN = 10    # ordre jamais pris (agent absent) → annulé après 10 min
-RECHERCHE_H = 6         # recherche de mises à jour toutes les 6 h (jamais d'installation automatique)
+RECHERCHE_MIN = 5       # recherche de mises à jour toutes les 5 min (jamais d'installation automatique)
 
 # La liste fermée (la même que l'agent, actions.go) : nom → lourde (une seule à la fois par site).
 ACTIONS = {
@@ -485,6 +485,9 @@ def veiller(_app=None) -> None:
                "fini_le = datetime('now') WHERE etat = 'attente' AND cree_le < datetime('now', ?)",
                (f"-{ATTENTE_MAX_MIN} minutes",))
     db.execute("DELETE FROM ordres WHERE cree_le < datetime('now', '-30 days')")
+    # Les recherches toutes les 5 min ne s'entassent pas : celles du panel finies partent au bout d'un jour.
+    db.execute("DELETE FROM ordres WHERE qui = 'panel' AND action IN ('chercher_maj', 'etat') AND etat IN ('fini', 'echec') "
+               "AND cree_le < datetime('now', '-1 day')")
     db.execute("DELETE FROM agents WHERE site_id != 0 AND site_id NOT IN (SELECT id FROM sites)")
     db.commit()
     for a in db.execute("SELECT * FROM agents WHERE connecte = 1 AND revoque = 0").fetchall():
@@ -495,10 +498,19 @@ def veiller(_app=None) -> None:
             except (AuthentikErreur, ValueError) as exc:
                 log.warning("Clé du site %s : %s", a["site_id"], exc)
         if not a["maj_cherchee_le"] or a["maj_cherchee_le"] < (
-                datetime.now(timezone.utc) - timedelta(hours=RECHERCHE_H)).strftime("%Y-%m-%d %H:%M:%S"):
+                datetime.now(timezone.utc) - timedelta(minutes=RECHERCHE_MIN)).strftime("%Y-%m-%d %H:%M:%S"):
             db.execute("UPDATE agents SET maj_cherchee_le = datetime('now') WHERE site_id = ?", (a["site_id"],))
             db.commit()
             ordonner(a["site_id"], "chercher_maj", par="panel")
+
+
+def a_mettre_a_jour() -> list[str]:
+    """Les noms des sites (Passerelle comprise) qui ont du nouveau sur GitHub : menu, accueil."""
+    out = []
+    for a in get_db().execute("SELECT site_id, maj_dispo FROM agents WHERE revoque = 0 ORDER BY site_id"):
+        if int(_json(a["maj_dispo"], {}).get("nombre") or 0) > 0:
+            out.append((site_info(a["site_id"]) or {"nom": f"site {a['site_id']}"})["nom"])
+    return out
 
 
 _VERIF: dict = {}

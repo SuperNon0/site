@@ -20,8 +20,7 @@
 {% endif %}
 <div class="pn-bts pn-bts-fiche">
   {% if s.id == 0 %}<a class="btn{{ ' pri' if s.maj.nombre }}" href="/parametres#maj">{{ ic("download", "s18") }}Mettre à jour</a>
-  {% else %}<button type="button" class="btn{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s18") }}Mettre à jour</button>
-  <button type="button" class="btn" data-pn-action="chercher_maj"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("refresh", "s18") }}Chercher</button>{% endif %}
+  {% else %}<button type="button" class="btn{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s18") }}Mettre à jour</button>{% endif %}
   <button type="button" class="btn" data-pn-action="redemarrer"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("rotate", "s18") }}Redémarrer</button>
   {% if s.id != 0 %}<button type="button" class="btn" data-pn-action="revenir"{% if s.ordre or s.agent != "connecte" or not s.precedente %} disabled title="Aucune version précédente gardée"{% endif %}>{{ ic("undo", "s18") }}Revenir à la version précédente</button>{% endif %}
   {% if s.id != 0 %}<label class="pn-sw"><input type="checkbox" class="sw" data-pn-maintenance{{ ' checked' if s.maintenance.actif }}{% if s.agent == "absent" %} disabled{% endif %}><span>Maintenance</span></label>{% endif %}

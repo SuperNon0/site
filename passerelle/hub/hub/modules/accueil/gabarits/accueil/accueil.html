@@ -5,6 +5,9 @@
 <div class="page-h">
   <h1 class="page-t">Bonjour {{ v.prenom }}</h1>
 </div>
+{% if v.admin and a_mettre_a_jour %}
+<a class="bandeau-c hub-bandeau" href="/panel">{{ ic("download", "s18") }}<span><b>Mise à jour prête</b> : {{ a_mettre_a_jour|join(", ") }}. Touche pour installer.</span>{{ ic("chev", "s18") }}</a>
+{% endif %}
 {% if v.admin and nb_demandes %}
 <a class="bandeau-c hub-bandeau" href="/admin/demandes">{{ ic("mail", "s18") }}<span><b>{{ nb_demandes }} demande{{ 's' if nb_demandes > 1 }} d'accès</b> en attente : touche pour répondre.</span>{{ ic("chev", "s18") }}</a>
 {% endif %}

@@ -32,7 +32,8 @@ def _pastilles(v) -> dict:
         return {}
     try:
         from ..demandes import en_attente
-        return {"demandes": en_attente()}
+        from ..agents import a_mettre_a_jour
+        return {"demandes": en_attente(), "maj": len(a_mettre_a_jour())}
     except Exception:  # noqa: BLE001 — un compteur ne doit jamais casser une page
         return {}
 

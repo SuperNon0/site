@@ -36,10 +36,10 @@ ExecStart=$DIR/maj/agent.sh --verifier
 UNIT
 cat >/etc/systemd/system/passerelle-maj-verif.timer <<UNIT
 [Unit]
-Description=Passerelle : vérifie les nouveautés toutes les 6 heures
+Description=Passerelle : vérifie les nouveautés toutes les 5 minutes
 [Timer]
-OnBootSec=10min
-OnUnitActiveSec=6h
+OnBootSec=2min
+OnUnitActiveSec=5min
 [Install]
 WantedBy=timers.target
 UNIT

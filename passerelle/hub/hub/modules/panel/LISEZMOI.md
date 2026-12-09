@@ -11,4 +11,4 @@
   régénérer, révoquer).
 - Paramètres → Panel des sites : branche suivie (main par défaut, « Branche suivie » pour essayer une branche) et
   nombre de sauvegardes gardées.
-- Jamais de mise à jour automatique : le hub cherche seulement toutes les 6 h.
+- Jamais de mise à jour automatique : le hub cherche seulement (toutes les 5 min, tout seul).

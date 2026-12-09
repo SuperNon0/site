@@ -5,7 +5,7 @@
 # systemd la voit et lance ce script en root dans le LXC.
 #   demande-verif  → regarde s'il y a du nouveau sur GitHub (dispo.json)
 #   demande-maj    → lance ./mettre-a-jour.sh (etat.json + journal.txt)
-#   --verifier     → vérification programmée (timer, toutes les 6 h)
+#   --verifier     → vérification programmée (timer, toutes les 5 min)
 #
 # Tout est dans une fonction : « git pull » peut réécrire ce fichier pendant qu'il tourne.
 principal() {

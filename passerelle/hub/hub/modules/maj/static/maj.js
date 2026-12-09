@@ -31,7 +31,7 @@
       else if (dispo.etat === "nouveau") { texte = `${dispo.nombre} nouveauté${dispo.nombre > 1 ? "s" : ""} (vérifié ${dateFr(dispo.verifie_le)})`; badge = "Nouveau"; classe = "ok"; }
       else if (dispo.etat === "a_jour") { texte = "Tout est à jour (vérifié " + dateFr(dispo.verifie_le) + ")"; badge = "À jour"; classe = "ok"; }
       else if (dispo.etat === "erreur") { texte = dispo.message || "Vérification impossible"; badge = "Erreur"; classe = "err"; }
-      else { texte = "Pas encore vérifié"; badge = "?"; }
+      else { texte = "Première vérification dans quelques minutes"; badge = "…"; }
       if (etat === "fini" && enCours) { Encre.toast("Mise à jour terminée."); setTimeout(() => location.reload(), 1200); }
       el("maj-statut-texte").textContent = texte;
       const b = el("maj-statut"); b.textContent = badge; b.className = "statut " + classe;
@@ -46,7 +46,6 @@
       el("maj-journal").hidden = !e.journal; el("maj-journal").textContent = e.journal || "";
       enCours = etat === "en_attente" || etat === "en_cours";
       el("maj-lancer").disabled = !e.service || enCours;
-      el("maj-verifier").disabled = !e.service || enCours || e.verification_demandee;
       el("maj-sans-service").hidden = !!e.service || e.mode === "agent";
       el("maj-plus").hidden = e.mode !== "agent";
       el("maj-plus").dataset.precedente = e.precedente && !enCours ? "1" : "";
@@ -67,10 +66,6 @@
     }
     function planifier(ms) { clearTimeout(minuterie); if (ms) minuterie = setTimeout(charger, ms); }
 
-    el("maj-verifier").addEventListener("click", async () => {
-      try { await api("POST", "/api/maj/verifier"); Encre.toast("Vérification lancée."); charger(); }
-      catch (err) { Encre.toastErr(err); }
-    });
     el("maj-lancer").addEventListener("click", async (ev) => {
       const b = ev.currentTarget;
       if (b.dataset.sur !== "1") {

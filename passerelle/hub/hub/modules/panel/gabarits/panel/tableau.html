@@ -3,7 +3,7 @@
 {% block titre %}Panel · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Panel <span class="n">{{ cartes|length }}</span> <button type="button" class="q" data-t="Panel" data-d="Chaque site, géré par son agent : mises à jour, sauvegardes, maintenance. La page se met à jour toute seule. Rien ne s'installe sans toi : le hub regarde seulement GitHub toutes les 6 heures." aria-label="Aide">?</button></h1>
+  <h1 class="page-t">Panel <span class="n">{{ cartes|length }}</span> <button type="button" class="q" data-t="Panel" data-d="Chaque site, géré par son agent : mises à jour, sauvegardes, maintenance. La page se met à jour toute seule. Rien ne s'installe sans toi : le hub regarde seulement GitHub, tout seul, toutes les 5 minutes." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
   <a class="btn" href="/panel/nouveau">{{ ic("plus", "s18") }}<span>Nouveau site</span></a>
   <button type="button" class="btn" id="tout" data-pn-tout="sauvegarder">{{ ic("layers", "s18") }}<span>Tout sauvegarder</span></button>
