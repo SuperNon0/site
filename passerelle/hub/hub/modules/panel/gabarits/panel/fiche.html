@@ -105,7 +105,7 @@
     <div class="reg-l"><div class="tx"><b>Adresse</b><span>{{ site.lien }} → {{ site.cible.split('//')[-1] }}</span></div></div>
     <div class="reg-l"><div class="tx"><b>Chemins ouverts sans connexion</b><span class="mono-p">{{ (site.chemins_publics or "aucun").replace("\n", " · ") }}</span></div></div>
     <div class="reg-l"><div class="tx"><b>Clé d'en-tête</b><span>{% if s.cle_active %}Propre au site{% else %}Clé commune (le site ne lit pas encore site.json){% endif %}</span></div></div>
-    <a class="btn sm" href="/admin/sites/{{ s.id }}" style="margin-top: 10px">{{ ic("edit", "s16") }}Modifier l'accès</a>
+    <div class="ligne" style="margin-top: 10px; gap: 8px"><a class="btn sm pri" href="/panel/acces">{{ ic("key", "s16") }}Changer qui l'ouvre</a><a class="btn sm" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Adresse et chemins ouverts</a></div>
     {% else %}
     <div class="reg-l"><div class="tx"><b>La passerelle</b><span>Le hub est ouvert à toute personne connectée ; les pages d'administration aux admins (groupe {{ cfg.GROUPE_ADMINS }}).</span></div></div>
     {% endif %}
@@ -113,7 +113,19 @@
 </section>
 
 <section class="pn-panneau" data-panneau="verification" role="tabpanel" hidden>
-  <div class="carte"><div class="vide">{{ ic("checks") }}<b>Vérification de la charte</b><span>La liste point par point (VERIFICATION.md), en un clic, arrive à l'étape 4.</span></div></div>
+  <div class="carte pn-pad">
+    {% if verif %}
+    <p class="muted petit">{{ verif.ok }} bon{{ 's' if verif.ok > 1 }}{% if verif.ko %} · {{ verif.ko }} à corriger{% endif %}{% if verif.nv %} · {{ verif.nv }} pas vérifiable{{ 's' if verif.nv > 1 }}{% endif %} · le {{ verif.le|date_fr(heure=true) }}</p>
+    <div class="liste-r vf-liste">
+      {% for r in verif.res %}
+      <div class="li"><span class="li-ic{{ ' acc' if r.ok is true else (' err' if r.ok is false else '') }}">{{ ic("check" if r.ok is true else ("x" if r.ok is false else "minus")) }}</span><span class="tx">{{ r.titre }}<small>{{ r.phrase }}</small></span><span class="badge vf-ref">{{ r.ref }}</span></div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="vide">{{ ic("checks") }}<b>Pas encore vérifié</b><span>Les points de la charte qu'une machine peut tester, en un clic.</span></div>
+    {% endif %}
+    <div class="ligne" style="margin-top: 12px; gap: 8px"><button type="button" class="btn sm pri" data-vf-verifier="{{ s.id }}">{{ ic("refresh", "s16") }}Vérifier</button><a class="btn sm gh" href="/panel/verification">Tous les sites</a></div>
+  </div>
 </section>
 
 <section class="pn-panneau" data-panneau="proxmox" role="tabpanel" hidden>

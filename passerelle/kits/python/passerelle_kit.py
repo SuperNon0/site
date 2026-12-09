@@ -47,7 +47,7 @@ from html import escape
 from pathlib import Path
 from typing import Any, Callable
 
-from flask import Response, abort, g, jsonify, request, send_from_directory
+from flask import Response, abort, g, jsonify, redirect, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 import passerelle_auth as pa
@@ -58,7 +58,24 @@ TYPES = ("texte", "nombre", "interrupteur", "liste")
 
 # Modules communs qu'un site peut avoir (mêmes noms que le catalogue du hub, modules/panel).
 MODULES_COMMUNS = ("parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
-                   "journal", "statut", "aide", "maintenance")
+                   "journal", "statut", "aide", "maintenance", "mcp")
+VERSIONS_MCP = ("2025-06-18", "2025-03-26", "2024-11-05")
+# Adresses du guichet OAuth du MCP ouvertes sans connexion (docs/mcp-oauth.md). /api/mcp/oauth/autoriser
+# reste derrière Authentik : c'est là que la personne dit « Autoriser ».
+PUBLICS_MCP = ("/api/mcp", "/api/mcp/oauth/inscription", "/api/mcp/oauth/jeton",
+               "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource")
+
+
+class ErreurOutil(Exception):
+    """Message d'un outil MCP montré tel quel à Claude (en français simple)."""
+
+
+# UN SEUL outil commun, description courte (chaque outil est redécrit à Claude à chaque conversation).
+OUTIL_SITE = {"name": "site", "description": "Gérer le site : etat, journal (erreurs récentes), verifier (ouvre "
+              "chaque page), mettre_a_jour, revenir (version précédente). Ces deux-là : confirm=\"OUI\".",
+              "inputSchema": {"type": "object", "properties": {
+                  "action": {"type": "string", "enum": ["etat", "journal", "verifier", "mettre_a_jour", "revenir"]},
+                  "confirm": {"type": "string"}}, "required": ["action"]}}
 
 
 @dataclass
@@ -163,6 +180,10 @@ class Kit:
                 self.modules.pop(m, None)
             else:
                 self.modules[m] = dict(opts or {})
+        self.outils: dict[str, dict] = {}
+        # Pages ouvertes par l'action « verifier » de l'outil site (charte E14) : le site AJOUTE les siennes.
+        self.parcours: list[str] = ["/", "/parametres", "/statut", "/manifest.webmanifest", "/sw.js",
+                                    "/api/commun/contrat", "/api/commun/version"]
         self._exporter: Callable | None = None
         self._importer: Callable | None = None
         self._verrou = threading.Lock()
@@ -407,6 +428,8 @@ class Kit:
             return True
         if chemin.startswith("/commun/") or re.fullmatch(r"/icone-(192|512|maskable)\.png", chemin):
             return True
+        if chemin in PUBLICS_MCP or chemin.startswith("/.well-known/oauth-protected-resource/"):
+            return True
         return any(chemin == p or chemin.startswith(p.rstrip("/") + "/") for p in self.publics)
 
     def _brancher(self) -> None:
@@ -455,6 +478,9 @@ class Kit:
         def regle(chemin, nom, f, methodes=("GET",)):
             app.add_url_rule(chemin, f"passerelle_{nom}", f, methods=list(methodes))
 
+        # --- ancienne adresse de la page Paramètres (charte C1)
+        regle("/reglages", "reglages_ancienne", lambda: redirect("/parametres", 301))
+
         # --- santé et statut (le hub, par l'adresse locale)
         regle("/sante", "sante", lambda: Response("ok", mimetype="text/plain"))
 
@@ -471,7 +497,8 @@ class Kit:
 
         # --- contrat, version, réglages
         regle("/api/commun/contrat", "contrat", lambda: jsonify(kit.contrat()))
-        regle("/api/commun/version", "version", lambda: jsonify({"ok": True, "version": kit.version()}))
+        regle("/api/commun/version", "version", lambda: jsonify({"ok": True, "version": kit.version(),
+                                                                 "commun": kit.commun_copie()}))
 
         @hub_ou_admin
         def reglages():
@@ -580,6 +607,216 @@ class Kit:
             r.headers["Service-Worker-Allowed"] = "/"
             return r
         regle("/sw.js", "sw", sw)
+        self._brancher_mcp()
+
+    # ------------------------------------------------------------ MCP (Claude) : un lien, un outil commun « site »
+    def outil(self, nom: str, description: str, proprietes: dict | None = None, requis: list | None = None):
+        """Ajoute un outil MCP propre au site (description courte : elle coûte des crédits à chaque conversation).
+
+            @kit.outil("chercher", "Cherche un titre.", {"texte": {"type": "string"}}, requis=["texte"])
+            def chercher(texte): return {"resultats": [...]}
+
+        Un outil rend un dict (ou un texte) ; lever ErreurOutil("…") pour un message à Claude. Toute
+        suppression ou mise à jour demande confirm="OUI" (règle commune)."""
+        if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", nom) or nom == "site":
+            raise ValueError(f"Nom d'outil invalide : {nom}")
+
+        def deco(f: Callable):
+            self.outils[nom] = {"f": f, "schema": {"name": nom, "description": description, "inputSchema": {
+                "type": "object", "properties": proprietes or {}, "required": list(requis or [])}}}
+            return f
+        return deco
+
+    def base_publique(self) -> str:
+        """https://essai.super-nono.cc : PASSERELLE_URL_SITE, sinon l'adresse donnée par le hub (site.json)."""
+        fixe = os.environ.get("PASSERELLE_URL_SITE", "").strip().rstrip("/")
+        lien = str((self.site_json() or {}).get("lien") or "").rstrip("/")
+        return fixe or (lien if lien.startswith("https://") else "") or pa.base_site(request.headers)
+
+    def _preparer_mcp(self) -> None:
+        """Clé du guichet OAuth : PASSERELLE_MCP_SECRET, sinon une clé tirée une fois et gardée dans les
+        données du kit (les jetons de Claude restent valables quand la clé d'en-tête du site change)."""
+        if not os.environ.get("PASSERELLE_MCP_SECRET"):
+            f = self.dossier / "mcp-secret"
+            try:
+                secret = f.read_text(encoding="utf-8").strip()
+            except OSError:
+                secret = ""
+            if len(secret) < 32:
+                import secrets as _s
+                secret = _s.token_urlsafe(32)
+                _ecrire_atomique(f, secret)
+                os.chmod(f, 0o600)
+            os.environ["PASSERELLE_MCP_SECRET"] = secret
+        os.environ.setdefault("PASSERELLE_MCP_FICHIER", str(self.dossier / "mcp-oauth.json"))
+
+    def _outil_site(self, action: str = "", confirm: str = "") -> Any:
+        """L'outil commun à tous les sites (charte E5) : etat, journal, verifier, mettre_a_jour, revenir."""
+        if action == "etat":
+            code, hub = self._relayer("GET", "/api/site/v1/etat")
+            return {"site": self.nom, "version": self.version(), "maintenance": self.maintenance()["actif"],
+                    "erreurs_1h": sum(1 for e in self._erreurs if e.get("t", 0) > time.time() - 3600),
+                    "modules": sorted(m for m in self.modules if self.actif(m)),
+                    "outils": ["site", *sorted(self.outils)],
+                    "passerelle": hub if code == 200 else {"erreur": hub.get("erreur") or hub.get("message")}}
+        if action == "journal":
+            code, hub = self._relayer("GET", "/api/site/v1/etat")
+            return {"erreurs_recentes": self.erreurs()[:30],
+                    "dernieres_actions": hub.get("dernieres_actions", []) if code == 200 else []}
+        if action == "verifier":
+            return self._parcourir()
+        if action in ("mettre_a_jour", "revenir"):
+            if confirm != "OUI":
+                raise ErreurOutil("Demande d'abord l'accord de Noë, puis relance avec confirm=\"OUI\".")
+            code, d = self._relayer("POST", "/api/site/v1/ordres", {"action": action})
+            if code != 200:
+                raise ErreurOutil(d.get("message") or d.get("erreur") or f"La Passerelle a répondu {code}.")
+            return d.get("message") or "C'est demandé."
+        raise ErreurOutil("Action inconnue : etat, journal, verifier, mettre_a_jour ou revenir.")
+
+    def _parcourir(self) -> dict:
+        """Ouvre chaque page de self.parcours en interne, comme la personne connectée, et dit ce qui ne va pas."""
+        u = self.utilisateur()
+        sj = self.site_json() or {}
+        cles = [c.get("valeur") for c in sj.get("cles") or [] if isinstance(c, dict)] or [pa._cle_passerelle()]
+        entetes = {"X-Passerelle-Cle": cles[0] or "", "X-Authentik-Email": u.email if u else "verification@site",
+                   "X-Authentik-Username": u.email if u else "verification", "X-Authentik-Groups":
+                   "|".join(u.groupes) if u else self.groupe_admins()}
+        pages, echecs = [], 0
+        client = self.app.test_client()
+        for chemin in self.parcours:
+            t0 = time.perf_counter()
+            try:
+                statut = client.get(chemin, headers=entetes).status_code
+            except Exception:  # noqa: BLE001 : une page qui plante doit apparaître, pas tout casser
+                statut = 500
+            echecs += statut >= 400
+            pages.append({"page": chemin, "statut": statut, "ok": statut < 400,
+                          "ms": round((time.perf_counter() - t0) * 1000)})
+        return {"bilan": "tout est OK" if not echecs else f"{echecs} page(s) en échec", "pages": pages}
+
+    def _mcp_traiter(self, m: dict) -> dict | None:
+        id_, methode, p = m.get("id"), m.get("method"), m.get("params") or {}
+        if id_ is None:
+            return None
+        ok = lambda r: {"jsonrpc": "2.0", "id": id_, "result": r}  # noqa: E731
+        if methode == "initialize":
+            v = p.get("protocolVersion")
+            return ok({"protocolVersion": v if v in VERSIONS_MCP else VERSIONS_MCP[0],
+                       "capabilities": {"tools": {"listChanged": False}},
+                       "serverInfo": {"name": self.nom, "version": self.version() or "0"},
+                       "instructions": f"Accès à {self.nom}. Réponds en français. Pour tester le site : outil site, "
+                                       "action etat puis verifier. Demande toujours confirmation avant une suppression "
+                                       "ou une mise à jour (confirm=\"OUI\")."})
+        if methode == "ping":
+            return ok({})
+        if methode == "tools/list":
+            return ok({"tools": [OUTIL_SITE] + [o["schema"] for o in self.outils.values()]})
+        if methode == "tools/call":
+            nom, args = p.get("name"), p.get("arguments") or {}
+            f = self._outil_site if nom == "site" else (self.outils.get(nom) or {}).get("f")
+            if f is None:
+                return {"jsonrpc": "2.0", "id": id_, "error": {"code": -32602, "message": f"Outil inconnu : {nom}"}}
+            try:
+                r = f(**args) if isinstance(args, dict) else f()
+                texte = r if isinstance(r, str) else json.dumps(r, ensure_ascii=False, indent=1, default=str)
+                return ok({"content": [{"type": "text", "text": texte}], "isError": False})
+            except ErreurOutil as e:
+                return ok({"content": [{"type": "text", "text": str(e)}], "isError": True})
+            except TypeError as e:
+                return ok({"content": [{"type": "text", "text": f"Arguments incorrects : {e}"}], "isError": True})
+            except Exception as e:  # noqa: BLE001
+                self.noter_erreur(f"Outil MCP {nom} : {type(e).__name__} : {e}", traceback.format_exc(), "/api/mcp")
+                return ok({"content": [{"type": "text", "text": "Erreur du site : elle est notée dans le journal."}],
+                           "isError": True})
+        return {"jsonrpc": "2.0", "id": id_, "error": {"code": -32601, "message": f"Méthode inconnue : {methode}"}}
+
+    def _brancher_mcp(self) -> None:
+        """/api/mcp et le guichet OAuth (passerelle_auth, modèle RecipeLog). Module « mcp » coupé = 404."""
+        app, kit = self.app, self
+        self._preparer_mcp()
+
+        def flask_(r):
+            return Response(r.corps, status=r.statut, headers=r.entetes)
+
+        def ouvert():
+            if not kit.actif("mcp"):
+                abort(404)
+            if request.method == "OPTIONS":
+                return Response(status=204, headers=pa.CORS)
+            return None
+
+        def mcp():
+            x = ouvert()
+            if x is not None:
+                return x
+            base = kit.base_publique()
+            u = pa.verifier_jeton_mcp(base, request.headers.get("Authorization", ""))
+            if u is None:
+                return flask_(pa.refus_mcp(base, bool(request.headers.get("Authorization"))))
+            g._pk_u = u                         # la personne de Claude, pour les relais vers le hub
+            if request.method != "POST":
+                return Response("", 405, {"Allow": "POST", **pa.CORS})
+            corps = request.get_json(silent=True)
+            if isinstance(corps, list):
+                rep = [r for r in (kit._mcp_traiter(m) for m in corps[:20] if isinstance(m, dict)) if r]
+                return (jsonify(rep), 200, pa.CORS) if rep else Response("", 202, pa.CORS)
+            if not isinstance(corps, dict):
+                return jsonify({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "JSON illisible"}}), 400
+            r = kit._mcp_traiter(corps)
+            return (jsonify(r), 200, pa.CORS) if r else Response("", 202, pa.CORS)
+
+        def ressource(_suite=None):
+            return ouvert() or flask_(pa.fiche_ressource(kit.base_publique(), kit.nom))
+
+        def serveur():
+            return ouvert() or flask_(pa.fiche_serveur(kit.base_publique()))
+
+        def inscription():
+            return ouvert() or flask_(pa.inscrire(kit.base_publique(), request.get_json(silent=True)))
+
+        def autoriser():
+            x = ouvert()
+            if x is not None:
+                return x
+            if request.method == "POST":
+                return flask_(pa.autoriser_post(kit.base_publique(), request.form, kit.utilisateur()))
+            return flask_(pa.autoriser_get(kit.base_publique(), request.args, kit.utilisateur()))
+
+        def jeton():
+            x = ouvert()
+            if x is not None:
+                return x
+            form = request.form if request.form else (request.get_json(silent=True) or {})
+            return flask_(pa.jeton(kit.base_publique(), form, request.headers.get("Authorization", "")))
+
+        def deconnecter():
+            if not (kit._hub() or kit.est_admin()):
+                return jsonify({"ok": False, "erreur": "Réservé aux administrateurs."}), 403
+            return jsonify({"ok": True, "generation": pa.tout_deconnecter()})
+
+        m = ["GET", "OPTIONS"]
+        app.add_url_rule("/api/mcp", "passerelle_mcp", mcp, methods=["GET", "POST", "DELETE", "OPTIONS"])
+        app.add_url_rule("/.well-known/oauth-protected-resource", "passerelle_mcp_ressource", ressource, methods=m)
+        app.add_url_rule("/.well-known/oauth-protected-resource/<path:_suite>", "passerelle_mcp_ressource2", ressource,
+                         methods=m)
+        app.add_url_rule("/.well-known/oauth-authorization-server", "passerelle_mcp_serveur", serveur, methods=m)
+        app.add_url_rule("/api/mcp/oauth/inscription", "passerelle_mcp_inscription", inscription,
+                         methods=["POST", "OPTIONS"])
+        app.add_url_rule("/api/mcp/oauth/autoriser", "passerelle_mcp_autoriser", autoriser, methods=["GET", "POST"])
+        app.add_url_rule("/api/mcp/oauth/jeton", "passerelle_mcp_jeton", jeton, methods=["POST", "OPTIONS"])
+        app.add_url_rule("/api/mcp/oauth/deconnecter", "passerelle_mcp_deconnecter", deconnecter, methods=["POST"])
+
+    def commun_copie(self) -> dict:
+        """Les versions de l'interface commune copiées par l'agent, avec leur empreinte (vérification 2.8)."""
+        out = {}
+        racine = self._dossier_commun()
+        for d in sorted(racine.glob("v[0-9]*")) if racine.is_dir() else []:
+            try:
+                out[d.name] = str(json.loads((d / "manifeste.json").read_text(encoding="utf-8")).get("empreinte") or "")
+            except (OSError, ValueError):
+                out[d.name] = ""
+        return out
 
     def _dossier_commun(self) -> Path:
         return Path(os.environ.get("PASSERELLE_SITE_JSON", "/var/lib/passerelle-agent/site.json")).parent / "commun"

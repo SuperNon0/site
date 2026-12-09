@@ -40,7 +40,8 @@ def essai(tmp_path, monkeypatch):
     (etat / "commun" / "v1" / "sw.js").write_text("// sw")
     monkeypatch.setenv("PASSERELLE_SITE_JSON", str(etat / "site.json"))
     monkeypatch.setenv("ESSAI_DONNEES", str(tmp_path / "donnees"))
-    for k in ("PASSERELLE_CLE", "PASSERELLE_DEV_EMAIL", "ESSAI_TITRE", "ESSAI_IDENTITE"):
+    for k in ("PASSERELLE_CLE", "PASSERELLE_DEV_EMAIL", "ESSAI_TITRE", "ESSAI_IDENTITE", "PASSERELLE_MCP_SECRET",
+              "PASSERELLE_MCP_FICHIER", "PASSERELLE_URL_SITE"):
         monkeypatch.delenv(k, raising=False)
     ecrire_site_json(etat)
     sys.modules.pop("app", None)
@@ -237,3 +238,55 @@ def test_relais_vers_la_passerelle(essai, monkeypatch):
     assert h["X-passerelle-groupes"] == "Membres"
     assert c.get("/api/commun/mes-sites").status_code == 401     # personne : rien ne part
     assert len(vus) == 1
+
+
+def test_mcp_outil_site(essai, monkeypatch):
+    """MCP : 401 qui fait apparaître « Se connecter », guichet ouvert, outil commun « site » + outil du site."""
+    app, etat = essai
+    import passerelle_auth as pa
+    import passerelle_kit
+    base = "https://essai.super-nono.cc"
+    ecrire_site_json(etat, lien=base)
+    c = app.app.test_client()
+    r = c.post("/api/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    assert r.status_code == 401 and f'resource_metadata="{base}/.well-known/oauth-protected-resource/api/mcp"' \
+        in r.headers["WWW-Authenticate"]
+    assert c.get("/.well-known/oauth-protected-resource/api/mcp").get_json()["authorization_servers"] == [base]
+    assert c.get("/api/mcp/oauth/autoriser").status_code == 401          # derrière Authentik
+    jeton = pa.sceller(base, "ra_", {"t": "at", "e": "noe@exemple.fr", "n": "Noë", "a": True, "g": pa.generation(),
+                                     "exp": pa._maintenant() + 600})
+    A = {"Authorization": f"Bearer {jeton}"}
+    def appel(methode, **params):
+        return c.post("/api/mcp", json={"jsonrpc": "2.0", "id": 7, "method": methode, "params": params}, headers=A).get_json()
+    assert appel("initialize", protocolVersion="2025-06-18")["result"]["serverInfo"]["name"] == "Essai"
+    noms = [o["name"] for o in appel("tools/list")["result"]["tools"]]
+    assert noms[0] == "site" and "essai_bonjour" in noms
+    # verifier : chaque page ouverte en interne
+    v = json.loads(appel("tools/call", name="site", arguments={"action": "verifier"})["result"]["content"][0]["text"])
+    assert v["bilan"] == "tout est OK", v
+    # mettre_a_jour sans accord : refusé ; avec : relayé au hub avec le jeton du site et la personne de Claude
+    r = appel("tools/call", name="site", arguments={"action": "mettre_a_jour"})["result"]
+    assert r["isError"] and "confirm" in r["content"][0]["text"]
+    vus = []
+
+    class Rep:
+        status = 200
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def read(self, n):
+            return b'{"ok": true, "message": "Mise \\u00e0 jour demand\\u00e9e"}'
+
+    monkeypatch.setattr(passerelle_kit.urllib.request, "urlopen",
+                        lambda req, timeout: vus.append((req.full_url, dict(req.header_items()), req.data)) or Rep())
+    r = appel("tools/call", name="site", arguments={"action": "mettre_a_jour", "confirm": "OUI"})["result"]
+    assert not r["isError"] and "demandée" in r["content"][0]["text"]
+    url, h, corps = vus[-1]
+    assert url == "http://127.0.0.1:9/api/site/v1/ordres" and json.loads(corps) == {"action": "mettre_a_jour"}
+    assert h["Authorization"] == f"Bearer {JETON}" and h["X-passerelle-pour"] == "noe@exemple.fr"
+    assert json.loads(appel("tools/call", name="essai_bonjour", arguments={"nom": "Léa"})["result"]["content"][0]["text"]) \
+        == {"message": "Bonjour Léa !"}
+    # Module coupé par le hub : plus de MCP du tout
+    ecrire_site_json(etat, lien=base, modules={"mcp": {"actif": False}})
+    assert c.post("/api/mcp", json={}, headers=A).status_code == 404

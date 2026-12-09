@@ -164,9 +164,15 @@ def fiche(site_id):
         proxmox = contexte_fiche(site_id)
     except Exception:  # noqa: BLE001 — Proxmox ne doit jamais casser la fiche
         proxmox = {"erreur": "Proxmox injoignable."}
+    verif = None
+    g_ = get_db().execute("SELECT * FROM verifications WHERE site_id = ?", (site_id,)).fetchone()
+    if g_:
+        from ..verification import resume
+        res = json.loads(g_["resultats"])
+        verif = {"le": g_["le"], "res": res, **resume(res)}
     return render_template("panel/fiche.html", s=r, dispo=dispo, graphe=svg(dispo["barres"]), site=ligne,
                            modules=modules, catalogue=MODULES_SITE, ordres=ordres, libelles=LIBELLES,
-                           rubriques=ONGLETS, proxmox=proxmox, page="panel")
+                           rubriques=ONGLETS, proxmox=proxmox, verif=verif, page="panel")
 
 
 @bp.get("/api/panel/sites/<int:site_id>/resume")

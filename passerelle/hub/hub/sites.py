@@ -30,6 +30,10 @@ SKIP_HUB = "\n".join([
     # Interface commune (CSS, JS, icônes : rien de secret), copiée par les agents ; relais des sites (jeton).
     r"^/commun/v[0-9]+/.*$",
     r"^/api/site/v1/.*$",
+    # MCP du hub (connecteur Claude) : /api/mcp/oauth/autoriser reste derrière Authentik.
+    r"^/api/mcp$",
+    r"^/api/mcp/oauth/(inscription|jeton)$",
+    r"^/\.well-known/oauth-(protected-resource|authorization-server)(/.*)?$",
 ])
 
 # Le MCP et son guichet OAuth (docs/mcp-oauth.md). « $ » à la fin = ce chemin exactement, sans ce qui est dessous :

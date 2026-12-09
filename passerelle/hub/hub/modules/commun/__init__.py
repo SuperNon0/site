@@ -246,6 +246,51 @@ def relais_apparence_ecrire():
     return json_err(err, 422) if err else jsonify({"ok": True})
 
 
+# Outil MCP commun « site » (kits) : l'état vu par le hub, et les deux actions lourdes passées à l'agent.
+ACTIONS_MCP = {"mettre_a_jour": "Mise à jour", "revenir": "Retour à la version précédente", "chercher_maj": "Recherche"}
+
+
+@bp.get("/api/site/v1/etat")
+def relais_etat():
+    a = _agent_appelant()
+    def lire(cle, defaut):
+        try:
+            return json.loads(a[cle] or "")
+        except ValueError:
+            return defaut
+    sauv = lire("sauvegardes", [])
+    ordres = get_db().execute("SELECT id, action, etat, message, qui, cree_le FROM ordres WHERE site_id = ? "
+                              "AND action IN ('mettre_a_jour', 'revenir', 'restaurer', 'sauvegarder', 'redemarrer') "
+                              "ORDER BY id DESC LIMIT 5", (a["site_id"],)).fetchall()
+    maj = lire("maj_dispo", {})
+    return jsonify({"ok": True, "agent": {"version": a["version"], "connecte": bool(a["connecte"]), "vu_le": a["vu_le"]},
+                    "etat": lire("etat", {}),
+                    "nouvelle_version": {k: maj.get(k) for k in ("nombre", "version", "commits") if k in maj},
+                    "derniere_sauvegarde": sauv[0] if sauv else None,
+                    "dernieres_actions": [dict(o) for o in ordres]})
+
+
+@bp.post("/api/site/v1/ordres")
+def relais_ordre():
+    """Claude (outil « site » du kit) demande une action lourde : seulement un admin, seulement ces actions."""
+    a = _agent_appelant()
+    p = _personne()
+    if not p.admin:
+        return json_err("Réservé aux administrateurs.", 403)
+    action = str((request.get_json(silent=True) or {}).get("action") or "")
+    if action not in ACTIONS_MCP:
+        return json_err("Action refusée.", 422)
+    from ..agents import ordonner, site_info
+    try:
+        oid = ordonner(a["site_id"], action, par=f"Claude ({p.email})")
+    except ValueError as e:
+        return json_err(str(e), 409)
+    nom = (site_info(a["site_id"]) or {}).get("nom", "?")
+    journaliser(f"Claude ({p.email})", f"{nom} : {ACTIONS_MCP[action].lower()} demandée par Claude")
+    return jsonify({"ok": True, "ordre": oid, "message": f"{ACTIONS_MCP[action]} demandée : l'agent la fait dans "
+                                                         "les secondes qui viennent (sauvegarde avant)."})
+
+
 # ------------------------------------------------------------------ fiche → site (2.2)
 def appeler_site(site_id: int, methode: str, chemin: str, corps=None, delai: float = 6):
     """Appelle le kit d'un site par son adresse locale, avec le jeton du site (ARCHITECTURE §7).

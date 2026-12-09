@@ -86,6 +86,13 @@ def _importer(donnees: dict, confirmer: bool) -> str:
 kit.donnees(_exporter, _importer)
 
 
+# Un outil MCP propre au site, en plus de l'outil commun « site » (exemple à recopier).
+@kit.outil("essai_bonjour", "Dit bonjour (outil d'exemple du site d'essai).",
+           {"nom": {"type": "string", "description": "À qui dire bonjour"}}, requis=["nom"])
+def essai_bonjour(nom):
+    return {"message": f"Bonjour {nom} !"}
+
+
 # ------------------------------------------------------------------ pages
 @app.get("/")
 def accueil():

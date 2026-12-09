@@ -221,7 +221,7 @@ def cles_acceptees(a) -> list[dict]:
 def config_site(site_id: int) -> dict:
     a = agent(site_id)
     info = site_info(site_id) or {"cle_site": str(site_id)}
-    corps: dict = {"format": 1, "site": info["cle_site"], "hub": cfg().HUB_URL,
+    corps: dict = {"format": 1, "site": info["cle_site"], "hub": cfg().HUB_URL, "lien": info.get("lien") or "",
                    "jeton": a["jeton"] if a else "", "cles": cles_acceptees(a),
                    "modules": {}, "maintenance": {"actif": False, "message": "", "fin": None},
                    "commun": {"version": "v1", "empreinte": ""}}

@@ -224,3 +224,9 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .ac-qui { margin: 0; }
 .ac-ajout { gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .ac-ajout .select { flex: 1; min-width: 180px; }
+/* Vérification (module verification) */
+.vf-liste .li { align-items: center; }
+.vf-ref { height: 22px; padding: 0 8px; flex: none; }
+/* Étapes numérotées (Claude (MCP), assistant Nouveau site) */
+.hub-etapes { margin: 12px 0 4px; padding-left: 22px; display: grid; gap: 6px; font-size: calc(14px * var(--tt)); color: var(--soft); }
+.hub-etapes li::marker { color: var(--accent); font-family: var(--f-mono); }

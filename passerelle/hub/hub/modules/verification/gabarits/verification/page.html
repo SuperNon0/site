@@ -1,0 +1,43 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block titre %}Vérification · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<div class="page-h">
+  <h1 class="page-t">Vérification</h1>
+  <span class="esp"></span>
+  {% if blocs %}<button type="button" class="btn sm pri" data-vf-tout>{{ ic("checks", "s16") }}Tout vérifier</button>{% endif %}
+</div>
+<p class="intro-p">Les points de la charte qu'une machine peut tester : icônes, manifeste, sécurité des en-têtes, interface commune, MCP… Le numéro renvoie à la liste de la charte. Pour le reste (style, textes), demande à Claude « vérifie le site X ».</p>
+{% if blocs %}
+<div class="faq anim" style="margin-top: 14px">
+  {% for b in blocs %}
+  <details data-vf-site="{{ b.id }}"{% if b.ko %} open{% endif %}>
+    <summary>
+      <span class="li-ic{{ ' err' if b.ko else (' acc' if b.res else '') }}">{{ ic("alert" if b.ko else ("check" if b.res else "help")) }}</span>
+      <span class="tx">{{ b.nom }}<small>{% if b.res %}{{ b.ok }} bon{{ 's' if b.ok > 1 }}{% if b.ko %} · {{ b.ko }} à corriger{% endif %}{% if b.nv %} · {{ b.nv }} pas vérifiable{{ 's' if b.nv > 1 }}{% endif %} · le {{ b.le|date_fr(heure=true) }}{% else %}Pas encore vérifié{% endif %}</small></span>
+      {{ ic("chev", "s18 chev") }}
+    </summary>
+    <div class="rep">
+      {% if b.res %}
+      <div class="liste-r vf-liste">
+        {% for r in b.res %}
+        <div class="li">
+          <span class="li-ic{{ ' acc' if r.ok is true else (' err' if r.ok is false else '') }}">{{ ic("check" if r.ok is true else ("x" if r.ok is false else "minus")) }}</span>
+          <span class="tx">{{ r.titre }}<small>{{ r.phrase }}</small></span>
+          <span class="badge vf-ref" title="Numéro dans charte/VERIFICATION.md">{{ r.ref }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="ligne err-bts">
+        <button type="button" class="btn sm{{ ' pri' if not b.ko }}" data-vf-verifier="{{ b.id }}">{{ ic("refresh", "s16") }}Vérifier</button>
+        {% if b.ko %}<button type="button" class="btn sm pri" data-copier="{{ b.claude }}">{{ ic("copy", "s16") }}Copier pour Claude</button>{% endif %}
+      </div>
+    </div>
+  </details>
+  {% endfor %}
+</div>
+{% else %}
+<div class="carte" style="margin-top: 14px"><div class="vide">{{ ic("checks") }}<b>Aucun site à vérifier</b><span>Ajoute un site protégé dans Sites.</span></div></div>
+{% endif %}
+{% endblock %}
