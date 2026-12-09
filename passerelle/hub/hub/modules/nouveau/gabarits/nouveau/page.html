@@ -1,0 +1,141 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic, champ %}
+{% block titre %}Nouveau site · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<a class="btn sm gh hub-retour" href="/panel">{{ ic("chevl", "s18") }}Panel</a>
+<div class="page-h"><h1 class="page-t">Nouveau site</h1></div>
+<p class="intro-p">Trois blocs à remplir. À la fin, le site existe dans Authentik, son agent est prêt, et tu reçois le <span class="mono-p">passerelle.json</span> et un prompt à coller dans le projet Claude du site.</p>
+
+<form class="hub-form anim" id="form-nouveau" novalidate>
+  <section class="carte hub-bloc">
+    <div class="lbl-mono">1 · Le site</div>
+    {{ champ("nom", "Nom", "", placeholder="Ex. : Recettes", requis=true, attrs='maxlength="60" autocomplete="off"') }}
+    {{ champ("description", "Description (facultatif)", "", placeholder="Ex. : Gestionnaire de recettes", attrs='maxlength="120" autocomplete="off"') }}
+    <div class="hub-champ" data-champ="sous_domaine">
+      <label class="lbl" for="f-sous_domaine">Sous-domaine</label>
+      <div class="hub-suffixe"><input class="input" id="f-sous_domaine" name="sous_domaine" placeholder="recettes" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><span>.{{ domaine }}</span></div>
+      <p class="hub-aide">L'adresse publique du site. Lettres minuscules, chiffres et tirets.</p>
+      <p class="hub-err" hidden></p>
+    </div>
+    <div class="hub-champ" data-champ="cible">
+      <label class="lbl" for="f-cible">Adresse du site sur ton réseau (IP:port)</label>
+      <div class="hub-suffixe bouton"><input class="input" id="f-cible" name="cible" placeholder="192.168.0.120:8000" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button type="button" class="btn sm" id="tester-cible">{{ ic("signal", "s16") }}Tester</button></div>
+      <p class="hub-aide">L'IP du LXC du site et le port où il écoute. Le site peut ne pas encore répondre : c'est normal pour un site neuf.</p>
+      <p class="hub-err" hidden></p>
+      <p class="statut" id="statut-cible" hidden></p>
+    </div>
+    <div class="hub-champ">
+      <span class="lbl" id="lbl-icone">Icône</span>
+      <div class="hub-icones" role="radiogroup" aria-labelledby="lbl-icone">
+        {% for nom in icones %}
+        <button type="button" role="radio" class="hub-icone{{ ' on' if loop.first }}" data-icone="{{ nom }}" aria-label="{{ nom }}" aria-checked="{{ 'true' if loop.first else 'false' }}">{{ ic(nom) }}</button>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="icone" value="{{ icones[0] }}">
+    </div>
+    <div class="hub-champ">
+      <span class="lbl">Qui peut l'ouvrir</span>
+      <div class="seg" role="radiogroup" aria-label="Qui peut l'ouvrir" data-choix="acces">
+        <button type="button" role="radio" data-v="membres" class="on">Tout le monde</button>
+        <button type="button" role="radio" data-v="groupes">Des groupes</button>
+        <button type="button" role="radio" data-v="admins">Admins</button>
+      </div>
+      <input type="hidden" name="acces" value="membres">
+    </div>
+    <div data-si-acces="groupes" hidden>
+      {{ champ("groupes", "Groupes Authentik", "", placeholder="Ex. : famille, amis", aide="Séparés par des virgules. Les admins l'ouvrent toujours. Les groupes et leurs membres se gèrent dans Panel → Accès.", attrs='maxlength="300" autocomplete="off"') }}
+    </div>
+  </section>
+
+  <section class="carte hub-bloc">
+    <div class="lbl-mono">2 · Le code</div>
+    <div class="hub-champ" data-champ="langage">
+      <span class="lbl">Langage</span>
+      <div class="seg" role="radiogroup" aria-label="Langage" data-choix="langage">
+        {% for cle, lg in langages.items() %}<button type="button" role="radio" data-v="{{ cle }}" class="{{ 'on' if loop.first }}">{{ lg.titre }}</button>{% endfor %}
+      </div>
+      <input type="hidden" name="langage" value="{{ langages|first }}">
+      <p class="hub-err" hidden></p>
+    </div>
+    <div class="hub-champ">
+      <span class="lbl">Le code du site</span>
+      <div class="seg" role="radiogroup" aria-label="Le code du site" data-choix="code">
+        <button type="button" role="radio" data-v="neuf" class="on">Site neuf</button>
+        <button type="button" role="radio" data-v="existant">Il existe déjà</button>
+      </div>
+      <input type="hidden" name="code" value="neuf">
+      <p class="hub-aide">Change seulement le début du prompt : créer le site, ou mettre à niveau celui qui existe.</p>
+    </div>
+    {{ champ("depot", "Dépôt GitHub (facultatif)", "", placeholder="SuperNon0/Recettes", aide="Écrit dans le prompt pour que Claude sache sur quel dépôt il travaille.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    <div class="hub-deux">
+      {{ champ("dossier", "Dossier dans le LXC", "", placeholder="/opt/recettes", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+      {{ champ("service", "Service systemd", "", placeholder="recettes", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    </div>
+    <div class="hub-deux">
+      {{ champ("utilisateur", "Utilisateur Linux du site", "", placeholder="recettes", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+      {{ champ("branche", "Branche (vide = celle du panel)", "", placeholder=branche, attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    </div>
+    {{ champ("sauvegarde", "Dossiers à sauvegarder", "donnees/", type="textarea", aide="Un par ligne, à partir du dossier du site. L'agent les copie avant chaque mise à jour.", attrs='spellcheck="false" rows="2"') }}
+    <details class="ns-plus">
+      <summary>Deuxième site dans un même LXC ?</summary>
+      {{ champ("instance", "Nom du second agent", "", placeholder="essai-node", aide="Seulement si ce LXC a déjà l'agent d'un autre site. Laisse vide sinon.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    </details>
+  </section>
+
+  <section class="carte hub-bloc">
+    <div class="lbl-mono">3 · Les modules</div>
+    <p class="hub-aide" style="margin-top: 0">Ce que le site saura faire. Les grisés sont indispensables au panel. Tu pourras en couper ou en rallumer ensuite dans la fiche du site (onglet Modules).</p>
+    <div class="ns-modules">
+      {% for cle, m in modules.items() %}
+      <label class="reg-l"><span class="li-ic">{{ ic(m[2]) }}</span><span class="tx"><b>{{ m[0] }}</b><span>{{ m[1] }}</span></span><input type="checkbox" class="sw" name="module" value="{{ cle }}" {{ 'checked' if cle in par_defaut or cle in obligatoires }} {{ 'disabled' if cle in obligatoires }}></label>
+      {% endfor %}
+    </div>
+    <div class="hub-champ" style="margin-top: 12px">
+      <span class="lbl">Qui utilise ce site</span>
+      <div class="seg" role="radiogroup" aria-label="Qui utilise ce site" data-choix="mode">
+        <button type="button" role="radio" data-v="plusieurs" class="on">Plusieurs personnes</button>
+        <button type="button" role="radio" data-v="seul">Moi seul</button>
+      </div>
+      <input type="hidden" name="mode" value="plusieurs">
+      <p class="hub-aide">« Moi seul » : pas de données par personne ni de « Mon compte ».</p>
+    </div>
+  </section>
+
+  <div class="hub-actions">
+    <span class="esp"></span>
+    <a class="btn gh" href="/panel">Annuler</a>
+    <button type="submit" class="btn pri">{{ ic("check", "s18") }}Créer le site</button>
+  </div>
+</form>
+
+<div id="ns-resultat" hidden>
+  <div class="carte hub-bloc">
+    <div class="lbl-mono">C'est prêt</div>
+    <p data-ns="message"></p>
+    <ol class="hub-etapes">
+      <li><b>Le code.</b> Colle le prompt dans le projet Claude du site. Il ajoute le kit, le <span class="mono-p">passerelle.json</span> et ouvre une pull request. Fusionne-la quand elle te va.</li>
+      <li><b>Le LXC.</b> Colle la commande en root dans le LXC du site (Proxmox → le conteneur → Console). Elle n'est montrée qu'une fois : en cas de perte, fiche du site → Clé → Régénérer.</li>
+      <li><b>Vérifier.</b> Quand l'agent est « Connecté », ouvre la fiche du site → Vérification.</li>
+    </ol>
+  </div>
+  <h2 class="sec-t pn-h2">Prompt pour Claude</h2>
+  <div class="carte hub-bloc pn-commande">
+    <pre class="idees-texte" data-ns="prompt"></pre>
+    <div class="bts"><button type="button" class="btn pri" data-ns-copier="prompt">{{ ic("copy", "s16") }}Copier le prompt</button></div>
+  </div>
+  <h2 class="sec-t pn-h2">Commande de l'agent</h2>
+  <div class="carte hub-bloc pn-commande">
+    <code data-ns="commande"></code>
+    <div class="bts"><button type="button" class="btn pri" data-ns-copier="commande">{{ ic("copy", "s16") }}Copier la commande</button></div>
+  </div>
+  <h2 class="sec-t pn-h2">passerelle.json</h2>
+  <div class="carte hub-bloc pn-commande">
+    <pre class="idees-texte ns-code" data-ns="passerelle_json"></pre>
+    <div class="bts"><button type="button" class="btn" data-ns-copier="passerelle_json">{{ ic("copy", "s16") }}Copier</button></div>
+  </div>
+  <div class="hub-actions">
+    <span class="esp"></span>
+    <a class="btn" data-ns="fiche" href="/panel">{{ ic("layers", "s18") }}Ouvrir la fiche du site</a>
+  </div>
+</div>
+{% endblock %}

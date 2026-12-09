@@ -202,8 +202,13 @@ chacune dans `/var/lib/passerelle-agent/commun/<version>` (lien qui bascule d'un
 Le hub appelle le kit par l'adresse locale du site avec `Authorization: Bearer <jeton>`.
 Le kit relaie vers le hub (`/api/site/v1/apparence`, `/api/site/v1/mes-sites`) avec le même jeton, et la personne qu'il a
 vérifiée dans `X-Passerelle-Pour` (adresse) et `X-Passerelle-Groupes` (jamais dans l'adresse de l'appel).
-Les envois des pages vers `/api/commun/*` portent `X-Site: 1`. Fait à l'étape 3 : kit Python `kits/python/passerelle_kit.py`
-(toutes ces adresses, sauf le MCP qui reste dans `passerelle_auth.py`).
+Les envois des pages vers `/api/commun/*` portent `X-Site: 1`. Fait à l'étape 3 : kit Python `kits/python/passerelle_kit.py`.
+Fait à l'étape 4 : kit Node `kits/node/passerelle-kit.ts` (Node ≥ 22.18, Express 5), MCP dans les deux kits (outil `site` :
+etat, journal, verifier, mettre_a_jour, revenir ; ces deux derniers passent par `POST /api/site/v1/ordres` du hub, admin,
+`confirm="OUI"`), `/reglages` → `/parametres`. Un seul comportement : `kits/cas.json` (48 cas) passe sur les deux kits
+(`python3 kits/tester.py python|node`). Le hub sert les kits sans connexion : `/kit/<python|node>/<fichier>`.
+Deux agents dans un LXC : `installer.sh --instance <nom>` (configuration, état et service à part) ; le site lit alors
+`PASSERELLE_SITE_JSON=/var/lib/passerelle-agent-<nom>/site.json`. `site.json` porte aussi `lien` (adresse publique).
 
 ## 8. Adresses du hub (nouvelles)
 
@@ -216,8 +221,12 @@ Faites à l'étape 3 : `/commun/<v>/manifeste.json` et `/commun/<v>/<fichier>` (
 
 Ouvertes dans Authentik (protégées par jeton) : `/api/agent/v1/*`, `/api/site/v1/*` (apparence, mes-sites, ordre depuis le MCP d'un site),
 `/commun/v1/*`, `/agent/*`. Derrière Authentik (admins) : `/panel` (tableau de bord), `/panel/sites/<id>` (fiche),
-`/panel/erreurs`, `/panel/alertes`, `/panel/acces`, `/panel/idees`, `/panel/nouveautes`, `/panel/nouveau-site`,
+`/panel/erreurs`, `/panel/alertes`, `/panel/acces`, `/panel/idees`, `/panel/nouveautes`, `/panel/nouveau`, `/panel/verification`,
 Réglages → Proxmox, Réglages → Mise à jour (branche suivie). Personne connectée : `GET/PUT /api/apparence`.
+Faites à l'étape 4 : `GET /api/site/v1/etat`, `POST /api/site/v1/ordres` (outil MCP `site`), `/kit/<langage>/<fichier>`
+(ouvert), `POST /api/panel/nouveau` (assistant), `/api/panel/acces/…`, `/api/panel/verification[/<id>]`,
+`/api/panel/erreurs/…`, `/api/panel/idees/relever`, et le connecteur MCP du hub (`/api/mcp` + guichet OAuth, un seul
+outil `sites`). Supprimer un site efface aussi toute ligne des modules qui le concerne (`sites.nettoyer`).
 
 ## 9. Modules
 
@@ -225,7 +234,8 @@ Un module = un dossier `hub/hub/modules/<id>/` : `__init__.py` (Blueprint `bp` +
 `static/<id>.js` (servi sous `/static/m/<id>/`), `LISEZMOI.md`. Registre : `hub/hub/modules/__init__.py`
 (liste `MODULES`, ordre des menus). Fait à l'étape 1 : socle, statut, ecran_accueil, apparence, compte, accueil,
 sites, demandes, membres, journal, brancher, connexions, notifications, maj, version, aide, parametres.
-Fait à l'étape 2 : alertes, agents, maintenance, disponibilite, panel, proxmox. Fait à l'étape 3 : commun (interface commune, relais, fiche → site). Un module peut ajouter des clés au
+Fait à l'étape 2 : alertes, agents, maintenance, disponibilite, panel, proxmox. Fait à l'étape 3 : commun (interface commune, relais, fiche → site). Fait à l'étape 4 : erreurs, nouveautes, idees,
+acces, verification, mcp, nouveau. Un module peut ajouter des clés au
 `site.json` d'un site (`Contrat.site_json`).
 
 ```python

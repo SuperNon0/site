@@ -39,7 +39,7 @@ MODULES = [
     # Étape 3 : l'interface servie par le hub
     "commun",
     # Étape 4 : le reste
-    "erreurs", "nouveautes", "idees", "acces", "verification", "mcp",
+    "erreurs", "nouveautes", "idees", "acces", "verification", "mcp", "nouveau",
 ]
 
 # Groupes de la page Paramètres, dans l'ordre de la charte (CHARTE.md §3).

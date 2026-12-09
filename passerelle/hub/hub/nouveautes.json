@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.4",
+    "date": "2026-12-09",
+    "titre": "Le panel au complet",
+    "resume": "Tout pour gérer tes sites depuis un seul endroit : ajouter un site, voir ses erreurs, ses nouveautés, ses idées, qui y a accès, et le vérifier en un clic.",
+    "ajouts": [
+      "Assistant « Nouveau site » : Authentik, agent, passerelle.json et prompt pour Claude en une page",
+      "Erreurs : celles de tous les sites, regroupées, avec « Copier pour Claude »",
+      "Quoi de neuf : les nouveautés de tous les sites, la plus récente en haut",
+      "Idées : les idées notées pour chaque site, au même endroit",
+      "Accès : qui ouvre chaque site, et les membres des groupes, sans passer par Authentik",
+      "Vérification : chaque site passé au crible de la charte en un clic",
+      "Claude (MCP) : le hub a son connecteur, et chaque site son outil « site »",
+      "Les sites en Node ont leur kit, qui fait exactement comme celui en Python"
+    ],
+    "corrections": [
+      "Supprimer un site efface aussi tout ce que le panel gardait sur lui"
+    ]
+  },
+  {
     "version": "1.3",
     "date": "2026-12-09",
     "titre": "L'interface commune, servie à tous les sites",

@@ -145,7 +145,7 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 **2.6 Lanceur**
 - [x] Logo en haut de chaque site → liste de mes sites (même filtre que l'accueil), site actuel en avant.
 - [x] Même fenêtre par défaut ; appui long / Ctrl+clic → à part ; chaque site garde son adresse et son appli.
-- [ ] Test : hub → essai Python → essai Node → retour, téléphone et ordinateur ; site interdit absent. *(fait : hub ↔ essai Python, site interdit absent ; essai Node à l'étape 4)*
+- [x] Test : hub → essai Python → essai Node → retour, téléphone et ordinateur ; site interdit absent. *(étape 4 : le lanceur du site Node relaie la même liste ; « Secret », réservé aux admins, absent pour un membre)*
 
 **3.8 Site d'essai**
 - [x] `site-essai/python/` : modules communs + section « Essai » + bouton « Provoquer une erreur » ; règle PWA complète.
@@ -155,42 +155,42 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 ## Étape 4 : le reste (1.9, 2.1, 2.4, 2.5, 2.7, 2.8, 3.7, MCP)
 
 **1.9 Kits**
-- [ ] Kit Python (Flask, notes FastAPI) et kit Node (Express, notes Next.js) avec les adresses de `ARCHITECTURE.md` §7.
-- [ ] Une seule liste de cas de test (JSON) passée sur les deux kits.
-- [ ] `site-essai/node/` identique à l'écran à la version Python.
-- [ ] Ancien kit toujours téléchargeable.
-- [ ] Test : même liste verte sur les deux kits.
+- [x] Kit Python (Flask, notes FastAPI) et kit Node (Express, notes Next.js) avec les adresses de `ARCHITECTURE.md` §7. *(`kits/python/`, `kits/node/` ; servis aussi par le hub sur `/kit/<langage>/<fichier>`)*
+- [x] Une seule liste de cas de test (JSON) passée sur les deux kits. *(`kits/cas.json`, 48 cas, `kits/tester.py`)*
+- [x] `site-essai/node/` identique à l'écran à la version Python. *(mêmes pages et fichiers ; second agent dans le même LXC avec `--instance essai-node`)*
+- [x] Ancien kit toujours téléchargeable. *(`/static/kit/`)*
+- [x] Test : même liste verte sur les deux kits. *(48/48 Python, 48/48 Node)*
 
 **2.1 Assistant « Nouveau site »**
-- [ ] Étapes : nom, sous-domaine, IP:port, langage, modules → accès Authentik, clé, commande de l'agent, `passerelle.json`, prompt prêt à coller.
-- [ ] Test : « essai-2 » créé puis supprimé, tout est nettoyé.
+- [x] Étapes : nom, sous-domaine, IP:port, langage, modules → accès Authentik, clé, commande de l'agent, `passerelle.json`, prompt prêt à coller. *(`/panel/nouveau`, module `nouveau`)*
+- [x] Test : « essai-2 » créé puis supprimé, tout est nettoyé. *(`tests/test_nouveau.py`, Authentik simulé ; « Essai Node » créé avec l'assistant dans l'essai de bout en bout. À refaire avec Noë sur le vrai Authentik)*
 
 **2.4 Journal des erreurs regroupé**
-- [ ] Page « Erreurs » : tous les sites + hub, regroupées, filtre, « Copier pour Claude », « Marquer comme vu ».
-- [ ] Journal du service lisible depuis la fiche (agent).
-- [ ] Alerte `site_erreurs_en_boucle` au-delà de 20 erreurs en 10 min.
-- [ ] Test : « Provoquer une erreur » → visible dans le hub en moins de 2 min.
+- [x] Page « Erreurs » : tous les sites + hub, regroupées, filtre, « Copier pour Claude », « Marquer comme vu ».
+- [ ] Journal du service lisible depuis la fiche (agent). *(codé : action `journal_service` ; à essayer avec Noë dans un vrai LXC, journalctl)*
+- [x] Alerte `site_erreurs_en_boucle` au-delà de 20 erreurs en 10 min. *(BotPanel : notification à créer par Noë)*
+- [x] Test : « Provoquer une erreur » → visible dans le hub en moins de 2 min. *(sites d'essai Python et Node : moins d'une minute)*
 
 **2.5 Quoi de neuf**
-- [ ] Page qui réunit les nouveautés, la plus récente en haut, « nouveau depuis ta dernière visite », filtre.
-- [ ] Test : nouveauté du site d'essai en haut, marquée « nouveau ».
+- [x] Page qui réunit les nouveautés, la plus récente en haut, « nouveau depuis ta dernière visite », filtre.
+- [x] Test : nouveauté du site d'essai en haut, marquée « nouveau ».
 
 **2.7 Accès**
-- [ ] Page « Accès » : sites × groupes et personnes ; changer l'accès d'un site ; ajouter / retirer quelqu'un d'un groupe ; écrit dans Authentik.
-- [ ] Test : groupe « famille » ajouté au site d'essai → visible et ouvrable ; retiré → refusé.
+- [x] Page « Accès » : sites × groupes et personnes ; changer l'accès d'un site ; ajouter / retirer quelqu'un d'un groupe ; écrit dans Authentik.
+- [x] Test : groupe « famille » ajouté au site d'essai → visible et ouvrable ; retiré → refusé. *(Authentik simulé ; à refaire avec Noë sur le vrai, après `hub.configurer` pour les nouveaux droits)*
 
 **2.8 Vérification en un clic**
-- [ ] « Vérifier » et « Tout vérifier » ; coche ou croix + phrase par point ; renvoi au numéro de `charte/VERIFICATION.md`.
-- [ ] Points : manifeste, icônes 192/512/maskable, Apple 180 sans transparence, favicon, service worker, fichiers ouverts sans connexion, `/sante`, `/statut`, faux en-têtes refusés, version de l'interface commune, agent connecté et à jour, `?v=` sur CSS/JS, Paramètres, adresses MCP.
-- [ ] Test : tout coché sur le site d'essai ; icône retirée → croix et bonne phrase.
+- [x] « Vérifier » et « Tout vérifier » ; coche ou croix + phrase par point ; renvoi au numéro de `charte/VERIFICATION.md`.
+- [x] Points : manifeste, icônes 192/512/maskable, Apple 180 sans transparence, favicon, service worker, fichiers ouverts sans connexion, `/sante`, `/statut`, faux en-têtes refusés, version de l'interface commune, agent connecté et à jour, `?v=` sur CSS/JS, Paramètres, adresses MCP.
+- [x] Test : tout coché sur le site d'essai ; icône retirée → croix et bonne phrase. *(sauf « fichiers ouverts sans connexion », qui demande la vraie adresse publique)*
 
 **3.7 Idées regroupées**
-- [ ] Page « Idées » (fichier `docs/IDEES.md` lu par l'agent), par site, « Copier pour Claude ».
-- [ ] Test : idée ajoutée au site d'essai → visible.
+- [x] Page « Idées » (fichier `docs/IDEES.md` lu par l'agent), par site, « Copier pour Claude ».
+- [x] Test : idée ajoutée au site d'essai → visible.
 
 **MCP**
-- [ ] Outil commun `site` dans les deux kits (etat, journal, verifier, mettre_a_jour, revenir ; `confirm="OUI"` pour les deux derniers, via le hub et l'agent).
-- [ ] Connecteur du hub avec un seul outil `sites`.
+- [x] Outil commun `site` dans les deux kits (etat, journal, verifier, mettre_a_jour, revenir ; `confirm="OUI"` pour les deux derniers, via le hub et l'agent).
+- [x] Connecteur du hub avec un seul outil `sites`.
 - [ ] Test (avec Noë) : site d'essai et hub connectés dans claude.ai, chaque action essayée.
 
 ## Étape 5 : les vrais sites (un par un, Ciné en dernier)
@@ -222,3 +222,6 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 - 2026-12-09, 2.6 : relais `/api/site/v1/mes-sites` et `/api/site/v1/apparence` : le kit passe la personne qu'il a vérifiée (`X-Passerelle-Pour`, `X-Passerelle-Groupes`) avec le jeton du site. La liste est gardée sur l'appareil pour quand la Passerelle ne répond pas.
 - 2026-12-09, 3.8 : le kit Python (`kits/python/passerelle_kit.py`) s'appuie encore sur `passerelle_auth.py` du hub ; leur rangement définitif (et le kit Node) arrive à l'étape 4.
 - 2026-12-08, étape 5 : Noë essaie chaque prompt sur une copie du site qu'il fait lui-même (aucun risque sur le vrai).
+- 2026-12-09, 2.1 : supprimer un site efface aussi tout ce que les modules gardaient sur lui (toute table avec une colonne `site_id`).
+- 2026-12-09, 1.9 : deux agents dans un même LXC (`--instance <nom>`) ; le site lit alors `PASSERELLE_SITE_JSON=/var/lib/passerelle-agent-<nom>/site.json`.
+- 2026-12-09, 2.7 : le hub a besoin de trois droits Authentik de plus (créer un groupe, y ajouter / retirer quelqu'un) : relancer `hub.configurer` après la fusion.

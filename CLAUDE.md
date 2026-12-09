@@ -17,8 +17,12 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
   `./construire.sh` avec Go 1.24.7 puis committer `SHA256SUMS`, sinon les agents refusent la mise à jour).
   Côté hub : modules `agents`, `panel`, `maintenance`, `disponibilite`, `alertes`, `proxmox`.
 - Interface commune (étape 3) : publiée par le hub sous `/commun/v1/` (sources : `static/encre/` +
-  `passerelle/hub/hub/commun/v1/`, module `commun`), copiée par l'agent, servie par chaque site. Kit Python :
-  `passerelle/kits/python/` (`cd passerelle/kits/python && pytest tests`). Site d'essai : `passerelle/site-essai/`.
+  `passerelle/hub/hub/commun/v1/`, module `commun`), copiée par l'agent, servie par chaque site. Kits :
+  `passerelle/kits/python/` et `passerelle/kits/node/`, **un seul comportement** décrit par `passerelle/kits/cas.json`
+  (`python3 passerelle/kits/tester.py python|node` ; `cd passerelle/kits/python && pytest tests` lance les deux). Un
+  changement se fait dans les deux kits. Sites d'essai : `passerelle/site-essai/python` et `node`.
+- Étape 4 (modules du hub) : `erreurs`, `nouveautes` (Quoi de neuf), `idees`, `acces`, `verification`, `mcp` (connecteur
+  Claude du hub, outil `sites`), `nouveau` (assistant « Nouveau site » : Authentik, agent, `passerelle.json`, prompt).
 - Panel (chantier en cours) : `passerelle/panel/ARCHITECTURE.md` (contrats ; §0 = les fichiers de référence à suivre avant de coder) et `passerelle/panel/SUIVI.md` (liste à cocher).
 - MCP : `passerelle/docs/mcp-oauth.md` (chaque site est son propre guichet OAuth).
 - Prompts à copier : `passerelle/prompts/`.

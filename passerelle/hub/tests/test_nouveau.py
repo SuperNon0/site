@@ -1,0 +1,122 @@
+"""Panel 2.1 : l'assistant « Nouveau site » (Authentik simulé). « essai-2 » créé puis supprimé : tout part."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+X = {"X-Hub": "1"}
+
+
+class FausseSynchro:
+    def __init__(self):
+        self.crees, self.supprimes = [], []
+
+    def creer(self, s):
+        self.crees.append(s.sous_domaine)
+        return 41, f"site-{s.sous_domaine}"
+
+    def modifier(self, prov, slug, s):
+        return prov, slug
+
+    def supprimer(self, prov, slug):
+        self.supprimes.append((prov, slug))
+
+    def etat(self):
+        return {}
+
+
+@pytest.fixture()
+def ak(monkeypatch):
+    from hub.modules import sites
+    f = FausseSynchro()
+    monkeypatch.setattr(sites, "synchro", lambda: f)
+    return f
+
+
+FORM = {"nom": "Essai 2", "sous_domaine": "essai-2", "cible": "192.168.0.52:8102", "icone": "sparkle",
+        "acces": "membres", "langage": "node", "code": "neuf", "depot": "https://github.com/SuperNon0/Essai2.git",
+        "dossier": "", "service": "", "utilisateur": "", "branche": "", "sauvegarde": "donnees/\nmedias/",
+        "instance": "", "mode": "seul", "modules": ["apparence", "mcp"]}
+
+
+def test_page(client, adm, membre):
+    assert client.get("/panel/nouveau", headers=membre).status_code in (302, 403)
+    r = client.get("/panel/nouveau", headers=adm)
+    assert r.status_code == 200 and "Créer le site" in r.get_data(as_text=True)
+
+
+def test_creer_puis_supprimer(app, client, adm, ak):
+    r = client.post("/api/panel/nouveau", json=FORM, headers={**adm, **X})
+    d = r.get_json()
+    assert r.status_code == 200, d
+    sid = d["id"]
+    assert ak.crees == ["essai-2"]
+    assert d["lien"] == "https://essai-2.super-nono.cc"
+    assert "--dossier /opt/essai-2" in d["commande"] and "--jeton " in d["commande"]
+
+    pj = json.loads(d["passerelle_json"])
+    assert pj["nom"] == "Essai 2" and pj["langage"] == "node"
+    assert pj["service"] == {"type": "systemd", "nom": "essai-2"} and pj["utilisateur"] == "essai-2"
+    assert pj["sante"] == "http://127.0.0.1:8102/sante"
+    assert pj["sauvegarde"]["chemins"] == ["donnees/", "medias/"]
+    # Les modules indispensables sont toujours là, les choisis aussi, les autres non.
+    for m in ("parametres", "identite", "statut", "maj", "version", "journal", "apparence", "mcp"):
+        assert m in pj["modules"]
+    assert "donnees" not in pj["modules"] and "notifications" not in pj["modules"]
+
+    p = d["prompt"]
+    assert "SuperNon0/Essai2" in p and "https://essai-2.super-nono.cc" in p
+    assert "/kit/node/passerelle-kit.ts" in p and "Moi seul" in p and "site **neuf**" in p
+    assert "kit.terminer()" in p and d["passerelle_json"] in p
+
+    with app.app_context():
+        from hub.db import get_db
+        db = get_db()
+        a = db.execute("SELECT * FROM agents WHERE site_id = ?", (sid,)).fetchone()
+        assert a and a["dossier"] == "/opt/essai-2" and a["jeton"] in d["commande"]
+        m = db.execute("SELECT options FROM site_modules WHERE site_id = ? AND module = 'identite'", (sid,)).fetchone()
+        assert json.loads(m["options"]) == {"mode": "seul"}
+        db.execute("INSERT INTO maintenance (site_id, message) VALUES (?, 'essai')", (sid,))
+        db.commit()
+
+    # La fiche du panel s'ouvre (agent « en attente »).
+    assert client.get(f"/panel/sites/{sid}", headers=adm).status_code == 200
+
+    r = client.delete(f"/api/sites/{sid}", headers={**adm, **X})
+    assert r.status_code == 200, r.get_json()
+    assert ak.supprimes == [(41, "site-essai-2")]
+    with app.app_context():
+        from hub.db import get_db
+        db = get_db()
+        assert db.execute("SELECT 1 FROM sites WHERE id = ?", (sid,)).fetchone() is None
+        for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"):
+            cols = {c["name"] for c in db.execute(f'PRAGMA table_info("{table}")')}
+            if "site_id" in cols:
+                assert db.execute(f'SELECT COUNT(*) FROM "{table}" WHERE site_id = ?', (sid,)).fetchone()[0] == 0, table
+
+
+def test_erreurs(client, adm, ak):
+    r = client.post("/api/panel/nouveau", json={**FORM, "langage": "cobol", "instance": "Pas Bon", "depot": "x"},
+                    headers={**adm, **X})
+    assert r.status_code == 422
+    assert set(r.get_json()["erreurs"]) >= {"langage", "instance", "depot"}
+    assert ak.crees == []                     # rien créé dans Authentik tant que le formulaire est faux
+
+    r = client.post("/api/panel/nouveau", json={**FORM, "cible": "pas une adresse"}, headers={**adm, **X})
+    assert r.status_code == 422 and "cible" in r.get_json()["erreurs"]
+
+    assert client.post("/api/panel/nouveau", json=FORM, headers={**adm, **X}).status_code == 200
+    r = client.post("/api/panel/nouveau", json=FORM, headers={**adm, **X})
+    assert r.status_code == 422 and "sous_domaine" in r.get_json()["erreurs"]
+
+
+def test_python_existant(client, adm, ak):
+    r = client.post("/api/panel/nouveau", json={**FORM, "langage": "python", "code": "existant", "instance": "essai-b",
+                                                "dossier": "/opt/autre", "modules": []}, headers={**adm, **X})
+    d = r.get_json()
+    assert r.status_code == 200, d
+    assert "--instance essai-b" in d["commande"] and "--dossier /opt/autre" in d["commande"]
+    assert "déjà écrit" in d["prompt"] and "/kit/python/passerelle_auth.py" in d["prompt"]
+    assert ".venv/bin/pip" in d["passerelle_json"]

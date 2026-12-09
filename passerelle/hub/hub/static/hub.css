@@ -204,11 +204,18 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .pn-identite p { margin: 0; }
 .err-liste summary .tx { flex: 1; min-width: 0; font-weight: 500; }
 .err-liste summary .tx small { display: block; font-weight: 400; color: var(--muted); font-size: calc(12px * var(--tt)); margin-top: 2px; }
+.faq summary .tx { flex: 1; min-width: 0; }
+.faq summary .tx small { display: block; font-weight: 400; color: var(--muted); font-size: calc(12px * var(--tt)); margin-top: 2px; }
 .err-n { font: 600 calc(12px * var(--tt))/1 var(--f-mono); color: var(--danger); background: var(--danger-dim); border-radius: 99px; padding: 5px 8px; }
 .err-vue summary { color: var(--soft); }
 .err-detail { white-space: pre-wrap; word-break: break-word; font: calc(12px * var(--tt))/1.45 var(--f-mono); background: var(--creux); border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 320px; overflow: auto; margin: 8px 0; }
 .err-bts { gap: 8px; flex-wrap: wrap; }
 /* Quoi de neuf (module nouveautes) et Idées (module idees) */
+.ns-modules { display: grid; gap: 0 18px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.ns-modules .reg-l { cursor: pointer; }
+.ns-plus { margin-top: 10px; }
+.ns-code { font-family: var(--f-mono); font-size: calc(12px * var(--tt)); line-height: 1.55; }
+.ns-plus summary { cursor: pointer; color: var(--soft); font-size: calc(14px * var(--tt)); padding: 6px 0; }
 .nv-liste { display: grid; gap: 12px; }
 .nv { display: grid; gap: 6px; }
 .nv-t { justify-content: space-between; align-items: center; gap: 8px; }

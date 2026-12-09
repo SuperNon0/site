@@ -124,14 +124,23 @@ def api_modifier(site_id):
 
 
 def _enregistrer(site_id: int | None):
+    corps, code = enregistrer(request.get_json(silent=True) or {}, site_id)
+    return jsonify(corps), code
+
+
+def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
+    """Crée ou modifie un site (base du hub + Authentik). Rend (réponse JSON, code HTTP).
+    Sert au formulaire « Ajouter un site » et à l'assistant « Nouveau site » du panel."""
+    def err(message, code, **extra):
+        return {"ok": False, "message": message, **extra}, code
+
     c = cfg()
     db = get_db()
     ancien = None
     if site_id is not None:
         ancien = db.execute("SELECT * FROM sites WHERE id=?", (site_id,)).fetchone()
         if not ancien:
-            return json_err("Ce site n'existe plus.", 404)
-    form = request.get_json(silent=True) or {}
+            return err("Ce site n'existe plus.", 404)
     s = lire_formulaire(form, c.DOMAINE)
     if s.type == "protege" and not s.erreurs.get("sous_domaine"):
         double = db.execute("SELECT id FROM sites WHERE sous_domaine=? AND id IS NOT ?",
@@ -139,7 +148,7 @@ def _enregistrer(site_id: int | None):
         if double:
             s.erreurs["sous_domaine"] = "Un autre site utilise déjà ce sous-domaine."
     if s.erreurs:
-        return json_err("Il manque quelque chose dans le formulaire.", 422, erreurs=s.erreurs)
+        return err("Il manque quelque chose dans le formulaire.", 422, erreurs=s.erreurs)
     if s.type == "lien":
         # Un simple lien n'a pas de sous-domaine propre : on garde une clé unique.
         s.sous_domaine = (ancien["sous_domaine"] if ancien and ancien["type"] == "lien"
@@ -157,7 +166,7 @@ def _enregistrer(site_id: int | None):
             sy.supprimer(prov, slug)
             prov, slug = None, None
     except AuthentikErreur as exc:
-        return json_err(str(exc), 502)
+        return err(str(exc), 502)
 
     valeurs = (s.nom, s.sous_domaine, s.cible, s.lien, s.description, s.icone, s.categorie, s.acces,
                s.groupes, s.chemins_publics, s.type, s.ordre, prov, slug)
@@ -176,7 +185,7 @@ def _enregistrer(site_id: int | None):
     message = f"« {s.nom} » est enregistré."
     if s.type == "protege":
         message += f" Il répond sur {s.lien} (compte une minute le temps qu'Authentik le prenne en compte)."
-    return jsonify({"ok": True, "message": message, "id": site_id, "lien": s.lien})
+    return {"ok": True, "message": message, "id": site_id, "lien": s.lien}, 200
 
 
 @bp.delete("/api/sites/<int:site_id>")
@@ -192,10 +201,22 @@ def api_supprimer(site_id):
         return json_err(str(exc), 502)
     from ..agents import oublier
     oublier(site_id)
+    nettoyer(db, site_id)
     db.execute("DELETE FROM sites WHERE id=?", (site_id,))
     db.commit()
     journaliser(qui(), f"a supprimé le site {ligne['nom']}")
     return jsonify({"ok": True, "message": f"« {ligne['nom']} » est supprimé (de la page et d'Authentik)."})
+
+
+def nettoyer(db, site_id: int) -> None:
+    """Le site est supprimé : tout ce que les modules gardaient sur lui part aussi (toute table qui a
+    une colonne site_id : modules allumés, maintenance, erreurs, nouveautés, idées, vérification…)."""
+    for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
+        if table.startswith("sqlite_"):
+            continue
+        colonnes = {c["name"] for c in db.execute(f'PRAGMA table_info("{table}")')}
+        if "site_id" in colonnes:
+            db.execute(f'DELETE FROM "{table}" WHERE site_id = ?', (site_id,))
 
 
 @bp.post("/api/sites/<int:site_id>/reparer")
