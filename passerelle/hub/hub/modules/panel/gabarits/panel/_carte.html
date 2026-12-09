@@ -38,7 +38,7 @@
   <div class="pn-bts">
     <button type="button" class="btn sm{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s16") }}Mettre à jour</button>
     <button type="button" class="btn sm" data-pn-action="sauvegarder"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("layers", "s16") }}Sauvegarder</button>
-    <label class="pn-sw" title="Maintenance"><input type="checkbox" class="sw" data-pn-maintenance{{ ' checked' if s.maintenance.actif }}><span>Maintenance</span></label>
+    {% if s.id != 0 %}<label class="pn-sw" title="Maintenance"><input type="checkbox" class="sw" data-pn-maintenance{{ ' checked' if s.maintenance.actif }}><span>Maintenance</span></label>{% endif %}
   </div>
   {% endif %}
 </article>

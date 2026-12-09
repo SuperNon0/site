@@ -264,3 +264,9 @@ def test_erreur_403_claire():
     c.s.request = lambda *a, **k: Rep()
     with pytest.raises(Exception, match="VM.Audit"):
         c.conteneurs()
+
+
+def test_pas_de_maintenance_pour_la_passerelle(client, adm):
+    r = client.put("/api/panel/sites/0/maintenance", json={"actif": True}, headers={**adm, "X-Hub": "1"})
+    assert r.status_code == 400
+    assert "data-pn-maintenance" not in client.get("/panel/sites/0", headers=adm).get_data(as_text=True)

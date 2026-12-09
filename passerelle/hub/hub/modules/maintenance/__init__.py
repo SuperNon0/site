@@ -29,7 +29,7 @@ MESSAGE_DEFAUT = "Le site est en maintenance : il revient très vite."
 def etat(site_id: int) -> dict:
     """{"actif", "message", "fin" (ISO ou None), "debut"} ; une maintenance dont la fin est passée est éteinte."""
     m = get_db().execute("SELECT * FROM maintenance WHERE site_id = ?", (site_id,)).fetchone()
-    if not m or (m["fin"] and m["fin"] <= maintenant()):
+    if not m or site_id == 0 or (m["fin"] and m["fin"] <= maintenant()):
         return {"actif": False, "message": "", "fin": None, "debut": None}
     fin = m["fin"].replace(" ", "T") + "Z" if m["fin"] else None
     return {"actif": True, "message": m["message"] or MESSAGE_DEFAUT, "fin": fin, "debut": m["debut"]}
@@ -67,6 +67,8 @@ def api_maintenance(site_id):
     info = site_info(site_id)
     if info is None:
         return json_err("Site inconnu.", 404)
+    if site_id == 0:     # la passerelle n'a pas de maintenance : elle ne couperait rien (Noë, 9/12)
+        return json_err("La Passerelle n'a pas de mode maintenance.", 400)
     d = request.get_json(silent=True) or {}
     db = get_db()
     if not d.get("actif"):
