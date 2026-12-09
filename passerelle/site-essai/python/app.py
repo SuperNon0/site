@@ -23,7 +23,7 @@ for chemin in (ICI.parent.parent / "kits" / "python", ICI.parent.parent / "hub" 
     if chemin.is_dir() and str(chemin) not in sys.path:
         sys.path.insert(0, str(chemin))
 
-from passerelle_kit import Kit, Reglage  # noqa: E402
+from passerelle_kit import Champ, Kit, Reglage  # noqa: E402
 
 app = Flask(__name__)
 kit = Kit(app, id="essai", nom="Essai", donnees=os.environ.get("ESSAI_DONNEES", ICI / "donnees"),
@@ -91,6 +91,32 @@ kit.donnees(_exporter, _importer)
            {"nom": {"type": "string", "description": "À qui dire bonjour"}}, requis=["nom"])
 def essai_bonjour(nom):
     return {"message": f"Bonjour {nom} !"}
+
+
+# ------------------------------------------------------------------ des tâches rangées par le kit (registre)
+# Modules qui se parlent, brique 2 : déclarées en une ligne, elles passent seules dans Mes données, les
+# sauvegardes et l'outil Claude « donnees ». Un champ « compte » = une personne du site (kit.comptes()).
+taches = kit.type_donnees("tache", "Tâches", {
+    "titre": Champ("titre", "texte", requis=True),
+    "pour": "compte",
+    "pour_le": Champ("pour_le", "date", titre="Pour le"),
+    "priorite": Champ("priorite", "liste", titre="Priorité", choix=["basse", "normale", "haute"]),
+    "faite": "oui_non",
+}, besoin=["comptes", "mcp"])
+
+
+@kit.outil("ajouter_tache", "Ajoute une tâche (titre, pour = id d'une personne du site, pour_le AAAA-MM-JJ).",
+           {"titre": {"type": "string"}, "pour": {"type": "string"}, "pour_le": {"type": "string"},
+            "priorite": {"type": "string", "enum": ["basse", "normale", "haute"]}}, requis=["titre"])
+def ajouter_tache(**valeurs):
+    t = taches.ajouter(valeurs)
+    return {"message": f"Tâche n° {t['id']} ajoutée.", "tache": t}
+
+
+@kit.outil("finir_tache", "Marque une tâche faite (son id).", {"id": {"type": "integer"}}, requis=["id"])
+def finir_tache(id):  # noqa: A002
+    t = taches.changer(id, {"faite": True})
+    return {"message": f"Tâche n° {t['id']} faite.", "tache": t}
 
 
 # ------------------------------------------------------------------ pages

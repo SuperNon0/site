@@ -187,6 +187,9 @@ Le kit relit ce fichier quand sa date change (au plus une fois par seconde). S'i
 `commun.versions` : toutes les versions de l'interface commune publiées, avec leur empreinte ; l'agent garde une copie de
 chacune dans `/var/lib/passerelle-agent/commun/<version>` (lien qui bascule d'un coup, fichiers vérifiés par SHA-256).
 `modules.identite.options.mode` : `seul` ou `plusieurs` (« Qui utilise ce site », fiche → Modules).
+`comptes` : les personnes qui ouvrent le site (module `comptes` du hub, toutes les 5 min et après Accès), lues par `kit.comptes()`.
+Registre de données (modules qui se parlent, brique 2) : propre à chaque site, dans `registre.sqlite` du dossier de données
+du kit ; les types déclarés partent dans `/api/commun/contrat` (`types`), les fiches dans l'export de Mes données.
 
 ## 7. Adresses des kits (identiques en Python et en Node)
 

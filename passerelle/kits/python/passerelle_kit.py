@@ -35,6 +35,7 @@ import hmac
 import json
 import os
 import re
+import sqlite3
 import threading
 import time
 import traceback
@@ -47,7 +48,7 @@ from html import escape
 from pathlib import Path
 from typing import Any, Callable
 
-from flask import Response, abort, g, jsonify, redirect, request, send_from_directory
+from flask import Response, abort, g, has_request_context, jsonify, redirect, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 import passerelle_auth as pa
@@ -70,6 +71,229 @@ PUBLICS_MCP = ("/api/mcp", "/api/mcp/oauth/inscription", "/api/mcp/oauth/jeton",
 
 class ErreurOutil(Exception):
     """Message d'un outil MCP montré tel quel à Claude (en français simple)."""
+
+
+class ErreurDonnees(ErreurOutil):
+    """Donnée refusée (champ manquant, valeur invalide, pas à toi) : message lisible, montré tel quel."""
+
+
+# ------------------------------------------------------------------ registre (modules qui se parlent, 2)
+TYPES_CHAMPS = ("texte", "nombre", "date", "oui_non", "liste", "compte")
+RESERVES = ("id", "type", "proprietaire", "auteur", "via", "cree", "modifie")
+RE_NOM_DONNEE = re.compile(r"[a-z][a-z0-9_]{0,30}")
+RE_DATE = re.compile(r"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?")
+SCHEMA_REGISTRE = """
+CREATE TABLE IF NOT EXISTS registre (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    type         TEXT NOT NULL,
+    proprietaire TEXT NOT NULL,
+    auteur       TEXT NOT NULL,
+    via          TEXT NOT NULL,
+    cree         TEXT NOT NULL,
+    modifie      TEXT NOT NULL,
+    valeurs      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS registre_type ON registre (type, id);
+"""
+OUTIL_DONNEES = {"name": "donnees", "description": "Lire les données du site : types (la liste et leurs champs), "
+                 "liste (type, filtres), lire (type, id).",
+                 "inputSchema": {"type": "object", "properties": {
+                     "action": {"type": "string", "enum": ["types", "liste", "lire"]},
+                     "type": {"type": "string"}, "id": {"type": "integer"}, "filtres": {"type": "object"}},
+                     "required": ["action"]}}
+
+
+@dataclass
+class Champ:
+    """Un champ d'un type de données : texte, nombre, date, oui_non, liste (avec choix), compte (une personne)."""
+    nom: str
+    type: str = "texte"  # noqa: A003
+    titre: str = ""
+    requis: bool = False
+    choix: list = field(default_factory=list)
+
+    def __post_init__(self):
+        if not RE_NOM_DONNEE.fullmatch(self.nom) or self.nom in RESERVES:
+            raise ValueError(f"Nom de champ invalide ou réservé : {self.nom}")
+        if self.type not in TYPES_CHAMPS:
+            raise ValueError(f"Type de champ inconnu : {self.type} ({', '.join(TYPES_CHAMPS)})")
+        if self.type == "liste" and not self.choix:
+            raise ValueError(f"Le champ liste « {self.nom} » a besoin de choix")
+        self.titre = self.titre or self.nom.replace("_", " ").capitalize()
+
+
+class TypeDonnees:
+    """Un type de données rangé par le kit (registre.sqlite dans le dossier des données du site).
+
+    Chaque donnée garde : id, type, proprietaire (comme kit.proprietaire()), auteur (qui l'a écrite),
+    via (site, claude ou hub), cree, modifie, et ses champs. Elle passe toute seule dans Mes données
+    (export, import), dans les sauvegardes du panel (le fichier est dans le dossier des données) et dans
+    l'outil Claude « donnees » (lecture)."""
+
+    def __init__(self, kit: "Kit", nom: str, titre: str, champs: list[Champ], besoin: tuple):
+        self.kit, self.nom, self.titre, self.champs, self.besoin = kit, nom, titre, champs, tuple(besoin)
+
+    def schema(self) -> dict:
+        return {"nom": self.nom, "titre": self.titre, "besoin": list(self.besoin),
+                "champs": [{k: v for k, v in asdict(c).items() if v not in ([], False) or k == "requis"}
+                           for c in self.champs]}
+
+    # ---------------------------------------------------------- valeurs
+    def _valider(self, valeurs: dict, avant: dict | None = None, souple: bool = False) -> dict:
+        if not isinstance(valeurs, dict):
+            raise ErreurDonnees("Les valeurs vont dans un objet {champ: valeur}.")
+        connus = {c.nom: c for c in self.champs}
+        inconnus = [k for k in valeurs if k not in connus]
+        if inconnus:
+            raise ErreurDonnees(f"Champ inconnu pour « {self.titre} » : {', '.join(inconnus)}. "
+                                f"Champs : {', '.join(connus)}.")
+        out = dict(avant or {})
+        for k, v in valeurs.items():
+            out[k] = self._valeur(connus[k], v, souple)
+        manquants = [c.titre for c in self.champs if c.requis and out.get(c.nom) in (None, "")]
+        if manquants:
+            raise ErreurDonnees(f"À remplir : {', '.join(manquants)}.")
+        return out
+
+    def _valeur(self, c: Champ, v: Any, souple: bool = False) -> Any:
+        if v is None or v == "":
+            return None
+        if c.type == "texte":
+            if not isinstance(v, (str, int, float)):
+                raise ErreurDonnees(f"« {c.titre} » : un texte.")
+            return str(v)[:5000]
+        if c.type == "nombre":
+            if isinstance(v, bool):
+                raise ErreurDonnees(f"« {c.titre} » : un nombre.")
+            try:
+                n = float(str(v).replace(",", "."))
+            except ValueError:
+                raise ErreurDonnees(f"« {c.titre} » : un nombre.") from None
+            if n != n or n in (float("inf"), float("-inf")):
+                raise ErreurDonnees(f"« {c.titre} » : un nombre.")
+            return int(n) if n.is_integer() else n
+        if c.type == "date":
+            if not isinstance(v, str) or not RE_DATE.fullmatch(v):
+                raise ErreurDonnees(f"« {c.titre} » : une date AAAA-MM-JJ.")
+            return v
+        if c.type == "oui_non":
+            if isinstance(v, bool):
+                return v
+            if str(v).lower() in ("oui", "true", "1"):
+                return True
+            if str(v).lower() in ("non", "false", "0"):
+                return False
+            raise ErreurDonnees(f"« {c.titre} » : oui ou non.")
+        if c.type == "liste":
+            if v not in c.choix:
+                raise ErreurDonnees(f"« {c.titre} » : un de {', '.join(map(str, c.choix))}.")
+            return v
+        # compte : une personne du site (kit.comptes()) ; sans liste encore reçue, une adresse suffit
+        x = str(v).strip().lower()
+        ids = {p["id"] for p in self.kit.comptes()}
+        if (ids and x not in ids and not souple) or not x or len(x) > 200:
+            raise ErreurDonnees(f"« {c.titre} » : une personne du site (action comptes de l'outil site).")
+        return x
+
+    # ---------------------------------------------------------- qui
+    def _qui(self) -> tuple[str, str, str]:
+        """(proprietaire, auteur, via) pour l'appel en cours."""
+        if not has_request_context():
+            return "moi" if self.kit.mode_identite() == "seul" else "site", "site", "site"
+        if self.kit._hub():
+            return "moi" if self.kit.mode_identite() == "seul" else "hub", "hub", "hub"
+        u = self.kit.utilisateur()
+        auteur = "moi" if self.kit.mode_identite() == "seul" else (u.email.lower() if u else "site")
+        return self.kit.proprietaire(), auteur, g.get("_pk_via") or "site"
+
+    def peut(self, d: dict) -> bool:
+        """La personne en cours peut lire et changer cette donnée : la sienne, celle qui la nomme dans un
+        champ « compte », ou n'importe laquelle pour un admin, le hub, ou en « Moi seul »."""
+        if not has_request_context() or self.kit.mode_identite() == "seul" or self.kit._hub() or self.kit.est_admin():
+            return True
+        moi = self.kit.proprietaire()
+        return d.get("proprietaire") == moi or any(
+            c.type == "compte" and d.get(c.nom) == moi for c in self.champs)
+
+    # ---------------------------------------------------------- base
+    def _ligne(self, r) -> dict:
+        try:
+            valeurs = json.loads(r["valeurs"])
+        except ValueError:
+            valeurs = {}
+        return {"id": r["id"], "type": r["type"], **{c.nom: valeurs.get(c.nom) for c in self.champs},
+                "proprietaire": r["proprietaire"], "auteur": r["auteur"], "via": r["via"],
+                "cree": r["cree"], "modifie": r["modifie"]}
+
+    def _brut(self, ident) -> dict | None:
+        try:
+            ident = int(ident)
+        except (TypeError, ValueError):
+            return None
+        with self.kit._registre() as db:
+            r = db.execute("SELECT * FROM registre WHERE type = ? AND id = ?", (self.nom, ident)).fetchone()
+        return self._ligne(r) if r else None
+
+    def ajouter(self, valeurs: dict) -> dict:
+        v = self._valider(valeurs)
+        proprietaire, auteur, via = self._qui()
+        t = _maintenant_iso()
+        with self.kit._registre() as db:
+            cur = db.execute("INSERT INTO registre (type, proprietaire, auteur, via, cree, modifie, valeurs) "
+                             "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                             (self.nom, proprietaire, auteur, via, t, t, json.dumps(v, ensure_ascii=False)))
+            ident = cur.lastrowid
+        d = self._brut(ident)
+        self.kit._emettre(f"{self.nom}.ajoute", d)
+        return d
+
+    def lire(self, ident, tous: bool = False) -> dict | None:
+        d = self._brut(ident)
+        return d if d and (tous or self.peut(d)) else None
+
+    def changer(self, ident, valeurs: dict) -> dict:
+        d = self._brut(ident)
+        if d is None or not self.peut(d):
+            raise ErreurDonnees(f"{self.titre} n° {ident} : introuvable.")
+        avant = {c.nom: d.get(c.nom) for c in self.champs}
+        v = self._valider(valeurs, avant)
+        _, auteur, via = self._qui()
+        with self.kit._registre() as db:
+            db.execute("UPDATE registre SET valeurs = ?, modifie = ?, auteur = ?, via = ? WHERE type = ? AND id = ?",
+                       (json.dumps(v, ensure_ascii=False), _maintenant_iso(), auteur, via, self.nom, d["id"]))
+        apres = self._brut(d["id"])
+        self.kit._emettre(f"{self.nom}.change", apres, avant=d)
+        return apres
+
+    def supprimer(self, ident) -> dict:
+        d = self._brut(ident)
+        if d is None or not self.peut(d):
+            raise ErreurDonnees(f"{self.titre} n° {ident} : introuvable.")
+        with self.kit._registre() as db:
+            db.execute("DELETE FROM registre WHERE type = ? AND id = ?", (self.nom, d["id"]))
+        self.kit._emettre(f"{self.nom}.supprime", d)
+        return d
+
+    def liste(self, tous: bool = False, limite: int = 200, **filtres) -> list[dict]:
+        """Les données visibles par la personne en cours (tous=True : toutes), les plus récentes d'abord.
+        filtres : champ=valeur (égalité)."""
+        connus = {c.nom for c in self.champs} | {"proprietaire", "auteur", "via"}
+        inconnus = [k for k in filtres if k not in connus]
+        if inconnus:
+            raise ErreurDonnees(f"Filtre inconnu : {', '.join(inconnus)}.")
+        with self.kit._registre() as db:
+            lignes = db.execute("SELECT * FROM registre WHERE type = ? ORDER BY id DESC", (self.nom,)).fetchall()
+        out = []
+        for r in lignes:
+            d = self._ligne(r)
+            if (tous or self.peut(d)) and all(d.get(k) == v for k, v in filtres.items()):
+                out.append(d)
+                if len(out) >= max(1, min(int(limite), 5000)):
+                    break
+        return out
+
+    def tout(self) -> list[dict]:
+        return list(reversed(self.liste(tous=True, limite=5000)))
 
 
 # UN SEUL outil commun, description courte (chaque outil est redécrit à Claude à chaque conversation).
@@ -191,6 +415,8 @@ class Kit:
                                     "/api/commun/contrat", "/api/commun/version"]
         self._exporter: Callable | None = None
         self._importer: Callable | None = None
+        self.types: dict[str, TypeDonnees] = {}
+        self._schema_pret = False
         self._verrou = threading.Lock()
         self._erreurs = collections.deque(maxlen=200)
         self._charger_erreurs()
@@ -210,6 +436,98 @@ class Kit:
         l'aperçu (confirmer=False) puis fait l'import (confirmer=True) et rend un message."""
         self._exporter, self._importer = exporter, importer
         self.modules["donnees"] = {"import": importer is not None, **options}
+
+    def type_donnees(self, nom: str, titre: str = "", champs: dict | list | None = None,
+                     besoin: tuple | list = ()) -> TypeDonnees:
+        """Déclare un type de données rangé par le kit (modules qui se parlent, brique 2) :
+
+            notes = kit.type_donnees("note", "Notes", {"titre": "texte", "pour": "compte",
+                                                       "etat": Champ("etat", "liste", choix=["à faire", "fait"])})
+            notes.ajouter({"titre": "Pain", "pour": "lea@exemple.fr"})
+
+        champs : {nom: type} ou {nom: Champ(...)} ou [Champ(...)] ; types : texte, nombre, date, oui_non,
+        liste (choix=[...]), compte (une personne de kit.comptes())."""
+        if not RE_NOM_DONNEE.fullmatch(nom) or nom in self.types:
+            raise ValueError(f"Nom de type invalide ou déjà pris : {nom}")
+        liste = []
+        for k, c in (champs.items() if isinstance(champs, dict) else enumerate(champs or [])):
+            if isinstance(c, Champ):
+                liste.append(c if isinstance(k, int) or c.nom == k else Champ(k, c.type, c.titre, c.requis, c.choix))
+            elif isinstance(c, dict):
+                liste.append(Champ(k, **c))
+            else:
+                liste.append(Champ(k, str(c)))
+        if not liste:
+            raise ValueError(f"Le type « {nom} » a besoin d'au moins un champ")
+        t = TypeDonnees(self, nom, titre or nom.capitalize(), liste, tuple(besoin))
+        self.types[nom] = t
+        return t
+
+    def _registre(self) -> sqlite3.Connection:
+        """La base du registre (registre.sqlite, dans le dossier des données : sauvegardée par le panel).
+        À utiliser en « with » : la transaction est validée à la sortie."""
+        db = sqlite3.connect(self.dossier / "registre.sqlite", timeout=15)
+        db.row_factory = sqlite3.Row
+        if not self._schema_pret:
+            db.executescript(SCHEMA_REGISTRE)
+            self._schema_pret = True
+        return db
+
+    def _emettre(self, evenement: str, donnee: dict, **autres) -> None:
+        """Les événements du registre (« note.ajoute »…) : branchés à l'étape 3 (modules qui se parlent)."""
+
+    def _exporter_registre(self) -> dict:
+        return {nom: t.tout() for nom, t in self.types.items()}
+
+    def _importer_registre(self, registre: Any, confirmer: bool) -> str:
+        if not isinstance(registre, dict):
+            raise ValueError("Le registre du fichier est illisible.")
+        a_faire = {}
+        for nom, lignes in registre.items():
+            t = self.types.get(nom)
+            if t is None or not isinstance(lignes, list):
+                continue
+            propres = []
+            for d in lignes:
+                if not isinstance(d, dict):
+                    continue
+                try:
+                    v = t._valider({c.nom: d.get(c.nom) for c in t.champs if c.nom in d}, souple=True)
+                except ErreurDonnees as e:
+                    raise ValueError(f"{t.titre} n° {d.get('id')} : {e}") from None
+                propres.append((d, v))
+            a_faire[nom] = propres
+        resume = ", ".join(f"{len(l)} {self.types[n].titre.lower()}" for n, l in a_faire.items()) or "rien"
+        if not confirmer:
+            return f"Remplacer par : {resume}."
+        t0 = _maintenant_iso()
+        with self._registre() as db:
+            for nom, lignes in a_faire.items():
+                db.execute("DELETE FROM registre WHERE type = ?", (nom,))
+                for d, v in lignes:
+                    db.execute("INSERT INTO registre (type, proprietaire, auteur, via, cree, modifie, valeurs) "
+                               "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                               (nom, str(d.get("proprietaire") or "moi")[:200], str(d.get("auteur") or "import")[:200],
+                                str(d.get("via") or "import")[:20], str(d.get("cree") or t0)[:40],
+                                str(d.get("modifie") or t0)[:40], json.dumps(v, ensure_ascii=False)))
+        return f"Importé : {resume}."
+
+    def _outil_donnees(self, action: str = "", type: str = "", id: int | None = None,  # noqa: A002
+                       filtres: dict | None = None) -> Any:
+        """L'outil Claude « donnees » (lecture seule), avec les droits de la personne qui a branché Claude."""
+        if action == "types":
+            return {"types": [t.schema() for t in self.types.values()]}
+        t = self.types.get(type)
+        if t is None:
+            raise ErreurOutil(f"Type inconnu : {type or '(vide)'}. Types : {', '.join(self.types) or 'aucun'}.")
+        if action == "liste":
+            return {"type": t.nom, "donnees": t.liste(**(filtres if isinstance(filtres, dict) else {}))}
+        if action == "lire":
+            d = t.lire(id)
+            if d is None:
+                raise ErreurOutil(f"{t.titre} n° {id} : introuvable.")
+            return d
+        raise ErreurOutil("Action inconnue : types, liste ou lire.")
 
     # ------------------------------------------------------------ site.json et modules
     def site_json(self) -> dict | None:
@@ -443,6 +761,7 @@ class Kit:
             "sections": sections,
             "valeurs": self.valeurs(admin=admin),
             "maintenance": self.maintenance(),
+            "types": [t.schema() for t in self.types.values()],
         }
 
     # ------------------------------------------------------------ pages d'attente
@@ -585,10 +904,12 @@ class Kit:
         # --- Mes données (format commun <site>-export/1)
         @hub_ou_admin
         def exporter():
-            if not kit.actif("donnees") or kit._exporter is None:
+            if not kit.actif("donnees") or (kit._exporter is None and not kit.types):
                 return refus(404, "Mes données est coupé pour ce site.")
             corps = {"format": f"{kit.id}-export/1", "site": kit.id, "version": kit.version(),
-                     "date": _maintenant_iso(), "donnees": kit._exporter()}
+                     "date": _maintenant_iso(), "donnees": kit._exporter() if kit._exporter else {}}
+            if kit.types:
+                corps["registre"] = kit._exporter_registre()
             nom = f"{kit.id}-export-{datetime.now().strftime('%Y-%m-%d')}.json"
             return Response(json.dumps(corps, ensure_ascii=False, indent=1), mimetype="application/json",
                             headers={"Content-Disposition": f'attachment; filename="{nom}"', "Cache-Control": "no-store"})
@@ -597,16 +918,25 @@ class Kit:
         @hub_ou_admin
         def importer():
             m = kit.module("donnees")
-            if not m or not m["actif"] or kit._importer is None or m["options"].get("import") is False:
+            if not m or not m["actif"] or (kit._importer is None and not kit.types) or m["options"].get("import") is False:
                 return jsonify({"ok": False, "erreur": "L'import est coupé pour ce site."}), 403
             corps = request.get_json(silent=True) or {}
             d = corps.get("donnees")
             if not isinstance(d, dict) or d.get("format") != f"{kit.id}-export/1":
                 return jsonify({"ok": False, "erreur": f"Ce fichier n'est pas un export de {kit.nom}."}), 422
+            confirmer = corps.get("confirmer") is True
             try:
-                if corps.get("confirmer") is True:
-                    return jsonify({"ok": True, "message": kit._importer(d["donnees"], True) or "Import fait."})
-                return jsonify({"ok": True, "apercu": kit._importer(d["donnees"], False) or "Importer ce fichier ?"})
+                textes = []
+                if kit.types and "registre" in d:
+                    textes.append(kit._importer_registre(d["registre"], False))   # tout vérifier avant d'écrire
+                if kit._importer is not None:
+                    textes.append(kit._importer(d.get("donnees"), confirmer) or ("Import fait." if confirmer else ""))
+                if confirmer and kit.types and "registre" in d:
+                    textes[0] = kit._importer_registre(d["registre"], True)
+                texte = " ".join(t for t in textes if t)
+                if confirmer:
+                    return jsonify({"ok": True, "message": texte or "Import fait."})
+                return jsonify({"ok": True, "apercu": texte or "Importer ce fichier ?"})
             except ValueError as e:
                 return jsonify({"ok": False, "erreur": str(e)}), 422
         regle("/api/commun/donnees/import", "importer", importer, ("POST",))
@@ -656,7 +986,7 @@ class Kit:
 
         Un outil rend un dict (ou un texte) ; lever ErreurOutil("…") pour un message à Claude. Toute
         suppression ou mise à jour demande confirm="OUI" (règle commune)."""
-        if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", nom) or nom == "site":
+        if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", nom) or nom in ("site", "donnees"):
             raise ValueError(f"Nom d'outil invalide : {nom}")
 
         def deco(f: Callable):
@@ -757,10 +1087,12 @@ class Kit:
         if methode == "ping":
             return ok({})
         if methode == "tools/list":
-            return ok({"tools": [OUTIL_SITE] + [o["schema"] for o in self.outils.values()]})
+            return ok({"tools": [OUTIL_SITE] + ([OUTIL_DONNEES] if self.types else [])
+                       + [o["schema"] for o in self.outils.values()]})
         if methode == "tools/call":
             nom, args = p.get("name"), p.get("arguments") or {}
-            f = self._outil_site if nom == "site" else (self.outils.get(nom) or {}).get("f")
+            f = self._outil_site if nom == "site" else (
+                self._outil_donnees if nom == "donnees" and self.types else (self.outils.get(nom) or {}).get("f"))
             if f is None:
                 return {"jsonrpc": "2.0", "id": id_, "error": {"code": -32602, "message": f"Outil inconnu : {nom}"}}
             try:
@@ -801,6 +1133,7 @@ class Kit:
             if u is None:
                 return flask_(pa.refus_mcp(base, bool(request.headers.get("Authorization"))))
             g._pk_u = u                         # la personne de Claude, pour les relais vers le hub
+            g._pk_via = "claude"
             if request.method != "POST":
                 return Response("", 405, {"Allow": "POST", **pa.CORS})
             corps = request.get_json(silent=True)

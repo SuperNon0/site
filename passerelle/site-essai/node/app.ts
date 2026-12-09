@@ -10,7 +10,7 @@ import express from "express";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ErreurOutil, creerKit, reglage } from "../../kits/node/passerelle-kit.ts";
+import { ErreurOutil, champ, creerKit, reglage } from "../../kits/node/passerelle-kit.ts";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const STATIQUE = join(ICI, "..", "python", "static");     // mêmes fichiers que la version Python
@@ -64,6 +64,29 @@ kit.donnees(() => ({ notes: notes() }), (donnees: any, confirmer: boolean) => {
 // Un outil MCP propre au site, en plus de l'outil commun « site » (exemple à recopier).
 kit.outil("essai_bonjour", "Dit bonjour (outil d'exemple du site d'essai).",
   { nom: { type: "string", description: "À qui dire bonjour" } }, ["nom"], (a) => ({ message: `Bonjour ${a.nom} !` }));
+
+// ------------------------------------------------------------------ des tâches rangées par le kit (registre)
+// Modules qui se parlent, brique 2 : déclarées en une ligne, elles passent seules dans Mes données, les
+// sauvegardes et l'outil Claude « donnees ». Un champ « compte » = une personne du site (kit.comptes()).
+const taches = kit.typeDonnees("tache", "Tâches", {
+  titre: champ("titre", "texte", { requis: true }),
+  pour: "compte",
+  pour_le: champ("pour_le", "date", { titre: "Pour le" }),
+  priorite: champ("priorite", "liste", { titre: "Priorité", choix: ["basse", "normale", "haute"] }),
+  faite: "oui_non",
+}, ["comptes", "mcp"]);
+
+kit.outil("ajouter_tache", "Ajoute une tâche (titre, pour = id d'une personne du site, pour_le AAAA-MM-JJ).",
+  { titre: { type: "string" }, pour: { type: "string" }, pour_le: { type: "string" },
+    priorite: { type: "string", enum: ["basse", "normale", "haute"] } }, ["titre"], (a, req) => {
+    const t = taches.ajouter(a, req);
+    return { message: `Tâche n° ${t.id} ajoutée.`, tache: t };
+  });
+
+kit.outil("finir_tache", "Marque une tâche faite (son id).", { id: { type: "integer" } }, ["id"], (a, req) => {
+  const t = taches.changer(a.id, { faite: true }, req);
+  return { message: `Tâche n° ${t.id} faite.`, tache: t };
+});
 
 // ------------------------------------------------------------------ pages (même HTML que les gabarits Python)
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));

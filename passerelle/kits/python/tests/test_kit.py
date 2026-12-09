@@ -291,3 +291,63 @@ def test_mcp_outil_site(essai, monkeypatch):
     # Module coupé par le hub : plus de MCP du tout
     ecrire_site_json(etat, lien=base, modules={"mcp": {"actif": False}})
     assert c.post("/api/mcp", json={}, headers=A).status_code == 404
+
+
+def test_registre_qui_voit_quoi(essai):
+    """Brique 2 : une donnée se voit par son propriétaire, par la personne qu'elle nomme (champ « compte »),
+    par un admin ; pas par les autres. Sans liste de comptes, une adresse suffit."""
+    app, etat = essai
+    comptes = [{"id": i, "nom": i, "groupes": [], "admin": False} for i in ("lea@exemple.fr", "paul@exemple.fr")]
+    ecrire_site_json(etat, comptes=comptes)
+    t = app.taches
+    with app.app.test_request_context(headers=personne("paul@exemple.fr", admin=False)):
+        d = t.ajouter({"titre": "Pain", "pour": "LEA@exemple.fr", "priorite": "haute", "pour_le": "2026-12-10"})
+        assert d["proprietaire"] == "paul@exemple.fr" and d["pour"] == "lea@exemple.fr" and d["via"] == "site"
+        assert [x["titre"] for x in t.liste()] == ["Pain"]
+    with app.app.test_request_context(headers=personne("lea@exemple.fr", admin=False)):
+        assert t.lire(d["id"])["titre"] == "Pain"                   # elle est nommée dans « pour »
+        assert t.changer(d["id"], {"faite": "oui"})["faite"] is True
+    with app.app.test_request_context(headers=personne("zoe@exemple.fr", admin=False)):
+        assert t.lire(d["id"]) is None and t.liste() == []
+        with pytest.raises(Exception, match="introuvable"):
+            t.supprimer(d["id"])
+        assert len(t.liste(tous=True)) == 1                         # le code du site peut tout voir s'il le veut
+    with app.app.test_request_context(headers=personne()):
+        assert t.lire(d["id"]) is not None                          # admin
+        assert t.liste(pour="lea@exemple.fr")[0]["id"] == d["id"]
+        with pytest.raises(Exception, match="Filtre inconnu"):
+            t.liste(couleur="bleu")
+        t.supprimer(d["id"])
+        assert t.liste() == []
+    # Moi seul : tout est à « moi »
+    ecrire_site_json(etat, comptes=comptes, modules={"identite": {"actif": True, "options": {"mode": "seul"}}})
+    with app.app.test_request_context(headers=personne("paul@exemple.fr", admin=False)):
+        d = t.ajouter({"titre": "Lait"})
+        assert d["proprietaire"] == "moi" and d["auteur"] == "moi"
+    # Hors requête (tâche de fond) : le site
+    d = t.ajouter({"titre": "Ménage"})
+    assert d["via"] == "site"
+    # Sans liste de comptes reçue, une adresse suffit
+    ecrire_site_json(etat)
+    with app.app.test_request_context(headers=personne()):
+        assert t.ajouter({"titre": "X", "pour": "quelquun@exemple.fr"})["pour"] == "quelquun@exemple.fr"
+
+
+def test_registre_valeurs(essai):
+    app, _ = essai
+    from passerelle_kit import Champ
+    t = app.kit.type_donnees("course", "Courses", {"prix": "nombre", "km": Champ("km", "nombre", requis=True),
+                                                   "payee": "oui_non"})
+    with pytest.raises(ValueError):
+        app.kit.type_donnees("course", "Encore", {"x": "texte"})
+    with pytest.raises(ValueError):
+        app.kit.type_donnees("autre", "Autre", {"id": "texte"})           # nom réservé
+    with pytest.raises(ValueError):
+        app.kit.type_donnees("autre", "Autre", {"x": "couleur"})          # type inconnu
+    with app.app.test_request_context(headers=personne()):
+        d = t.ajouter({"prix": "12,5", "km": "3", "payee": "non"})
+        assert d["prix"] == 12.5 and d["km"] == 3 and d["payee"] is False
+        for mauvais, message in (({"km": "beaucoup"}, "un nombre"), ({"prix": 1}, "remplir"),
+                                 ({"km": 1, "payee": "peut-être"}, "oui ou non"), ({"km": 1, "x": 1}, "Champ inconnu")):
+            with pytest.raises(Exception, match=message):
+                t.ajouter(mauvais)

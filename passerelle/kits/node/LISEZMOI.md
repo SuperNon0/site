@@ -11,6 +11,10 @@ les deux (`python3 kits/tester.py node`).
   `/api/commun/donnees/export|import`, `/reglages` → `/parametres` ;
 - les **comptes du site** (modules qui se parlent, brique 1) : `kit.comptes(groupe?)`, `kit.compte(id)` rendent les personnes qui peuvent
   ouvrir le site (id = e-mail, comme `proprietaire`), pour CHOISIR une personne ; « Moi seul » : `moi` seul ;
+- le **registre de données** (brique 2) : `const taches = kit.typeDonnees("tache", "Tâches", [champ("titre", "texte", { requis: true }),
+  champ("pour", "compte"), champ("pour_le", "date"), champ("priorite", "liste", { choix: [...] }), champ("faite", "oui_non")])`
+  puis `taches.ajouter(valeurs, req)`, `lire(id, req)`, `changer(id, valeurs, req)`, `supprimer(id, req)`, `liste(req, filtres)`.
+  Mêmes types, mêmes règles « qui voit quoi » et même outil Claude `donnees` que le kit Python (`node:sqlite`, Node 22.5+) ;
 - maintenance, journal des erreurs ;
 - MCP : `/api/mcp` + guichet OAuth, outil commun `site` (etat, journal, verifier, comptes, mettre_a_jour, revenir),
   outils propres au site avec `kit.outil(...)`.

@@ -10,6 +10,13 @@
   `/api/commun/donnees/export|import` ;
 - les **comptes du site** (modules qui se parlent, brique 1) : `kit.comptes(groupe=None)`, `kit.compte(id)` rendent les personnes qui peuvent
   ouvrir le site (id = e-mail, comme `proprietaire`), pour CHOISIR une personne ; « Moi seul » : `moi` seul ;
+- le **registre de données** (brique 2) : `taches = kit.type_donnees("tache", "Tâches", [Champ("titre", "texte", requis=True),
+  Champ("pour", "compte"), Champ("pour_le", "date"), Champ("priorite", "liste", choix=[...]), Champ("faite", "oui_non")])`
+  puis `taches.ajouter/lire/changer/supprimer/liste(**filtres)`. Types de champ : texte, nombre, date, oui_non, liste, compte.
+  Chaque fiche porte id, proprietaire, auteur, via (« claude » si elle vient du MCP), cree, modifie. Qui voit quoi : le
+  propriétaire, la personne nommée dans un champ compte, les admins, le hub ; tout le monde en « Moi seul ». Le registre
+  (`registre.sqlite`) part dans l'export de Mes données et revient à l'import ; Claude le lit par l'outil commun
+  `donnees` (types, liste, lire) dès qu'un type existe ; les types sont dans `/api/commun/contrat` ;
 - la maintenance (page d'attente pour les non-admins) et le journal des erreurs ;
 - `/reglages` → `/parametres` ;
 - le MCP : `/api/mcp` + guichet OAuth, outil commun `site` (etat, journal, verifier, comptes, mettre_a_jour, revenir,

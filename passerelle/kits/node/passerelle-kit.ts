@@ -27,6 +27,7 @@
  */
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createRequire } from "node:module";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as pa from "./passerelle-auth.ts";
@@ -44,6 +45,205 @@ const PUBLICS_MCP = ["/api/mcp", "/api/mcp/oauth/inscription", "/api/mcp/oauth/j
 
 /** Message d'un outil MCP montré tel quel à Claude (en français simple). */
 export class ErreurOutil extends Error {}
+/** Donnée refusée (champ manquant, valeur invalide, pas à toi) : message lisible, montré tel quel. */
+export class ErreurDonnees extends ErreurOutil {}
+
+// ------------------------------------------------------------------ registre (modules qui se parlent, 2)
+export const TYPES_CHAMPS = ["texte", "nombre", "date", "oui_non", "liste", "compte"];
+const RESERVES = ["id", "type", "proprietaire", "auteur", "via", "cree", "modifie"];
+const RE_NOM_DONNEE = /^[a-z][a-z0-9_]{0,30}$/;
+const RE_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/;
+const SCHEMA_REGISTRE = `
+CREATE TABLE IF NOT EXISTS registre (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    type         TEXT NOT NULL,
+    proprietaire TEXT NOT NULL,
+    auteur       TEXT NOT NULL,
+    via          TEXT NOT NULL,
+    cree         TEXT NOT NULL,
+    modifie      TEXT NOT NULL,
+    valeurs      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS registre_type ON registre (type, id);
+`;
+export const OUTIL_DONNEES = {
+  name: "donnees", description: "Lire les données du site : types (la liste et leurs champs), liste (type, filtres), lire (type, id).",
+  inputSchema: { type: "object", properties: {
+    action: { type: "string", enum: ["types", "liste", "lire"] },
+    type: { type: "string" }, id: { type: "integer" }, filtres: { type: "object" } }, required: ["action"] },
+};
+
+/** Un champ d'un type de données : texte, nombre, date, oui_non, liste (avec choix), compte (une personne). */
+export interface Champ { nom: string; type: string; titre: string; requis: boolean; choix: unknown[] }
+export function champ(nom: string, type = "texte", o: { titre?: string; requis?: boolean; choix?: unknown[] } = {}): Champ {
+  if (!RE_NOM_DONNEE.test(nom) || RESERVES.includes(nom)) throw new Error(`Nom de champ invalide ou réservé : ${nom}`);
+  if (!TYPES_CHAMPS.includes(type)) throw new Error(`Type de champ inconnu : ${type} (${TYPES_CHAMPS.join(", ")})`);
+  if (type === "liste" && !(o.choix ?? []).length) throw new Error(`Le champ liste « ${nom} » a besoin de choix`);
+  const titre = o.titre || (nom.replace(/_/g, " ").charAt(0).toUpperCase() + nom.replace(/_/g, " ").slice(1));
+  return { nom, type, titre, requis: !!o.requis, choix: [...(o.choix ?? [])] };
+}
+
+export type Donnee = Record<string, any>;
+
+/** Un type de données rangé par le kit (registre.sqlite dans le dossier des données du site). Chaque donnée
+ *  garde id, type, proprietaire, auteur, via (site, claude, hub), cree, modifie et ses champs ; elle passe
+ *  seule dans Mes données, les sauvegardes du panel et l'outil Claude « donnees » (lecture). */
+export class TypeDonnees {
+  kit: Kit; nom: string; titre: string; champs: Champ[]; besoin: string[];
+  constructor(kit: Kit, nom: string, titre: string, champs: Champ[], besoin: string[]) {
+    this.kit = kit; this.nom = nom; this.titre = titre; this.champs = champs; this.besoin = besoin;
+  }
+
+  schema() {
+    return { nom: this.nom, titre: this.titre, besoin: [...this.besoin],
+      champs: this.champs.map((c) => {
+        const d: Record<string, unknown> = { nom: c.nom, type: c.type, titre: c.titre, requis: c.requis };
+        if (c.choix.length) d.choix = c.choix;
+        return d;
+      }) };
+  }
+
+  // ---------------------------------------------------------- valeurs
+  valider(valeurs: any, avant: Record<string, unknown> | null = null, souple = false): Record<string, unknown> {
+    if (!valeurs || typeof valeurs !== "object" || Array.isArray(valeurs)) throw new ErreurDonnees("Les valeurs vont dans un objet {champ: valeur}.");
+    const connus = new Map(this.champs.map((c) => [c.nom, c]));
+    const inconnus = Object.keys(valeurs).filter((k) => !connus.has(k));
+    if (inconnus.length) throw new ErreurDonnees(`Champ inconnu pour « ${this.titre} » : ${inconnus.join(", ")}. Champs : ${[...connus.keys()].join(", ")}.`);
+    const out: Record<string, unknown> = { ...(avant ?? {}) };
+    for (const [k, v] of Object.entries(valeurs)) out[k] = this.valeur(connus.get(k) as Champ, v, souple);
+    const manquants = this.champs.filter((c) => c.requis && (out[c.nom] === null || out[c.nom] === undefined || out[c.nom] === "")).map((c) => c.titre);
+    if (manquants.length) throw new ErreurDonnees(`À remplir : ${manquants.join(", ")}.`);
+    return out;
+  }
+
+  private valeur(c: Champ, v: any, souple: boolean): unknown {
+    if (v === null || v === undefined || v === "") return null;
+    if (c.type === "texte") {
+      if (!["string", "number"].includes(typeof v)) throw new ErreurDonnees(`« ${c.titre} » : un texte.`);
+      return String(v).slice(0, 5000);
+    }
+    if (c.type === "nombre") {
+      if (typeof v === "boolean") throw new ErreurDonnees(`« ${c.titre} » : un nombre.`);
+      const t = String(v).replace(",", ".").trim();
+      const n = Number(t);
+      if (!t || !Number.isFinite(n)) throw new ErreurDonnees(`« ${c.titre} » : un nombre.`);
+      return n;
+    }
+    if (c.type === "date") {
+      if (typeof v !== "string" || !RE_DATE.test(v)) throw new ErreurDonnees(`« ${c.titre} » : une date AAAA-MM-JJ.`);
+      return v;
+    }
+    if (c.type === "oui_non") {
+      if (typeof v === "boolean") return v;
+      const t = String(v).toLowerCase();
+      if (["oui", "true", "1"].includes(t)) return true;
+      if (["non", "false", "0"].includes(t)) return false;
+      throw new ErreurDonnees(`« ${c.titre} » : oui ou non.`);
+    }
+    if (c.type === "liste") {
+      if (!c.choix.includes(v)) throw new ErreurDonnees(`« ${c.titre} » : un de ${c.choix.map(String).join(", ")}.`);
+      return v;
+    }
+    // compte : une personne du site (kit.comptes()) ; sans liste encore reçue, une adresse suffit
+    const x = String(v).trim().toLowerCase();
+    const ids = new Set(this.kit.comptes().map((p) => p.id));
+    if ((ids.size && !ids.has(x) && !souple) || !x || x.length > 200) {
+      throw new ErreurDonnees(`« ${c.titre} » : une personne du site (action comptes de l'outil site).`);
+    }
+    return x;
+  }
+
+  // ---------------------------------------------------------- qui
+  private qui(req?: any): [string, string, string] {
+    const seul = this.kit.modeIdentite() === "seul";
+    if (!req) return [seul ? "moi" : "site", "site", "site"];
+    if (this.kit.hub(req)) return [seul ? "moi" : "hub", "hub", "hub"];
+    const u = this.kit.utilisateur(req);
+    const auteur = seul ? "moi" : (u ? u.email.toLowerCase() : "site");
+    return [this.kit.proprietaire(req), auteur, etat(req).via ?? "site"];
+  }
+
+  /** La personne de req peut lire et changer cette donnée : la sienne, celle qui la nomme dans un champ
+   *  « compte », ou n'importe laquelle pour un admin, le hub, ou en « Moi seul ». Sans req : oui. */
+  peut(d: Donnee, req?: any): boolean {
+    if (!req || this.kit.modeIdentite() === "seul" || this.kit.hub(req) || this.kit.estAdmin(req)) return true;
+    const moi = this.kit.proprietaire(req);
+    return d.proprietaire === moi || this.champs.some((c) => c.type === "compte" && d[c.nom] === moi);
+  }
+
+  // ---------------------------------------------------------- base
+  private ligne(r: any): Donnee {
+    let valeurs: any = {};
+    try { valeurs = JSON.parse(r.valeurs); } catch { /* illisible */ }
+    const d: Donnee = { id: Number(r.id), type: r.type };
+    for (const c of this.champs) d[c.nom] = valeurs?.[c.nom] ?? null;
+    return { ...d, proprietaire: r.proprietaire, auteur: r.auteur, via: r.via, cree: r.cree, modifie: r.modifie };
+  }
+
+  private brut(id: unknown): Donnee | null {
+    const n = Number.parseInt(String(id), 10);
+    if (!Number.isInteger(n)) return null;
+    const r = this.kit.registre().prepare("SELECT * FROM registre WHERE type = ? AND id = ?").get(this.nom, n);
+    return r ? this.ligne(r) : null;
+  }
+
+  ajouter(valeurs: any, req?: any): Donnee {
+    const v = this.valider(valeurs);
+    const [proprietaire, auteur, via] = this.qui(req);
+    const t = maintenantIso();
+    const r = this.kit.registre().prepare("INSERT INTO registre (type, proprietaire, auteur, via, cree, modifie, valeurs) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(this.nom, proprietaire, auteur, via, t, t, JSON.stringify(v));
+    const d = this.brut(r.lastInsertRowid) as Donnee;
+    this.kit.emettre(`${this.nom}.ajoute`, d);
+    return d;
+  }
+
+  lire(id: unknown, req?: any, tous = false): Donnee | null {
+    const d = this.brut(id);
+    return d && (tous || this.peut(d, req)) ? d : null;
+  }
+
+  changer(id: unknown, valeurs: any, req?: any): Donnee {
+    const d = this.brut(id);
+    if (!d || !this.peut(d, req)) throw new ErreurDonnees(`${this.titre} n° ${id} : introuvable.`);
+    const avant: Record<string, unknown> = {};
+    for (const c of this.champs) avant[c.nom] = d[c.nom];
+    const v = this.valider(valeurs, avant);
+    const [, auteur, via] = this.qui(req);
+    this.kit.registre().prepare("UPDATE registre SET valeurs = ?, modifie = ?, auteur = ?, via = ? WHERE type = ? AND id = ?")
+      .run(JSON.stringify(v), maintenantIso(), auteur, via, this.nom, d.id);
+    const apres = this.brut(d.id) as Donnee;
+    this.kit.emettre(`${this.nom}.change`, apres, { avant: d });
+    return apres;
+  }
+
+  supprimer(id: unknown, req?: any): Donnee {
+    const d = this.brut(id);
+    if (!d || !this.peut(d, req)) throw new ErreurDonnees(`${this.titre} n° ${id} : introuvable.`);
+    this.kit.registre().prepare("DELETE FROM registre WHERE type = ? AND id = ?").run(this.nom, d.id);
+    this.kit.emettre(`${this.nom}.supprime`, d);
+    return d;
+  }
+
+  /** Les données visibles par la personne de req (tous : toutes), les plus récentes d'abord ; filtres : champ → valeur. */
+  liste(req?: any, filtres: Record<string, unknown> = {}, o: { tous?: boolean; limite?: number } = {}): Donnee[] {
+    const connus = new Set([...this.champs.map((c) => c.nom), "proprietaire", "auteur", "via"]);
+    const inconnus = Object.keys(filtres).filter((k) => !connus.has(k));
+    if (inconnus.length) throw new ErreurDonnees(`Filtre inconnu : ${inconnus.join(", ")}.`);
+    const limite = Math.max(1, Math.min(Math.trunc(Number(o.limite ?? 200)) || 200, 5000));
+    const out: Donnee[] = [];
+    for (const r of this.kit.registre().prepare("SELECT * FROM registre WHERE type = ? ORDER BY id DESC").all(this.nom)) {
+      const d = this.ligne(r);
+      if ((o.tous || this.peut(d, req)) && Object.entries(filtres).every(([k, v]) => d[k] === v)) {
+        out.push(d);
+        if (out.length >= limite) break;
+      }
+    }
+    return out;
+  }
+
+  tout(): Donnee[] { return this.liste(undefined, {}, { tous: true, limite: 5000 }).reverse(); }
+}
 
 /** UN SEUL outil commun, description courte (chaque outil est redécrit à Claude à chaque conversation). */
 export const MOI = { id: "moi", nom: "Moi", email: "", groupes: [] as string[], admin: true };
@@ -135,6 +335,8 @@ export class Kit {
   outils: Record<string, { f: (args: any, req: any) => unknown; schema: unknown }> = {};
   /** Pages ouvertes par l'action « verifier » de l'outil site (charte E14) : le site AJOUTE les siennes. */
   parcours: string[] = ["/", "/parametres", "/statut", "/manifest.webmanifest", "/sw.js", "/api/commun/contrat", "/api/commun/version"];
+  types: Record<string, TypeDonnees> = {};
+  private baseRegistre: any = null;
   private exporter: (() => unknown) | null = null;
   private importer: ((d: unknown, confirmer: boolean) => string | Promise<string>) | null = null;
   private listeErreurs: any[] = [];
@@ -176,8 +378,95 @@ export class Kit {
 
   /** Un outil MCP propre au site (description courte). f(args, req) rend un objet ou un texte ; ErreurOutil pour un message. */
   outil(nom: string, description: string, proprietes: Record<string, unknown>, requis: string[], f: (args: any, req: any) => unknown) {
-    if (!/^[a-z][a-z0-9_]{1,40}$/.test(nom) || nom === "site") throw new Error(`Nom d'outil invalide : ${nom}`);
+    if (!/^[a-z][a-z0-9_]{1,40}$/.test(nom) || nom === "site" || nom === "donnees") throw new Error(`Nom d'outil invalide : ${nom}`);
     this.outils[nom] = { f, schema: { name: nom, description, inputSchema: { type: "object", properties: proprietes, required: requis } } };
+  }
+
+  /** Déclare un type de données rangé par le kit (modules qui se parlent, brique 2) :
+   *    const taches = kit.typeDonnees("tache", "Tâches", { titre: champ("titre", "texte", { requis: true }), pour: "compte" });
+   *    taches.ajouter({ titre: "Pain", pour: "lea@exemple.fr" }, req);
+   *  champs : { nom: type } ou { nom: champ(...) } ; types : texte, nombre, date, oui_non, liste (choix), compte. */
+  typeDonnees(nom: string, titre = "", champs: Record<string, string | Champ> | Champ[] = {}, besoin: string[] = []): TypeDonnees {
+    if (!RE_NOM_DONNEE.test(nom) || nom in this.types) throw new Error(`Nom de type invalide ou déjà pris : ${nom}`);
+    const liste: Champ[] = Array.isArray(champs) ? champs.map((c) => champ(c.nom, c.type, c))
+      : Object.entries(champs).map(([k, c]) => typeof c === "string" ? champ(k, c) : champ(k, c.type, c));
+    if (!liste.length) throw new Error(`Le type « ${nom} » a besoin d'au moins un champ`);
+    const t = new TypeDonnees(this, nom, titre || nom.charAt(0).toUpperCase() + nom.slice(1), liste, [...besoin]);
+    this.types[nom] = t;
+    return t;
+  }
+
+  /** La base du registre (registre.sqlite, dans le dossier des données : sauvegardée par le panel). */
+  registre(): any {
+    if (!this.baseRegistre) {
+      const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
+      this.baseRegistre = new DatabaseSync(join(this.dossier, "registre.sqlite"));
+      this.baseRegistre.exec("PRAGMA busy_timeout = 15000;" + SCHEMA_REGISTRE);
+    }
+    return this.baseRegistre;
+  }
+
+  /** Les événements du registre (« tache.ajoute »…) : branchés à l'étape 3 (modules qui se parlent). */
+  emettre(_evenement: string, _donnee: Donnee, _autres: Record<string, unknown> = {}): void {}
+
+  private exporterRegistre(): Record<string, Donnee[]> {
+    const out: Record<string, Donnee[]> = {};
+    for (const [nom, t] of Object.entries(this.types)) out[nom] = t.tout();
+    return out;
+  }
+
+  private importerRegistre(registre: any, confirmer: boolean): string {
+    if (!registre || typeof registre !== "object" || Array.isArray(registre)) throw new ErreurDonnees("Le registre du fichier est illisible.");
+    const aFaire: Record<string, Array<[any, Record<string, unknown>]>> = {};
+    for (const [nom, lignes] of Object.entries(registre)) {
+      const t = this.types[nom];
+      if (!t || !Array.isArray(lignes)) continue;
+      const propres: Array<[any, Record<string, unknown>]> = [];
+      for (const d of lignes) {
+        if (!d || typeof d !== "object") continue;
+        const v: Record<string, unknown> = {};
+        for (const c of t.champs) if (c.nom in d) v[c.nom] = d[c.nom];
+        try { propres.push([d, t.valider(v, null, true)]); } catch (e) {
+          throw new ErreurDonnees(`${t.titre} n° ${d.id} : ${(e as Error).message}`);
+        }
+      }
+      aFaire[nom] = propres;
+    }
+    const resume = Object.entries(aFaire).map(([n, l]) => `${l.length} ${this.types[n].titre.toLowerCase()}`).join(", ") || "rien";
+    if (!confirmer) return `Remplacer par : ${resume}.`;
+    const t0 = maintenantIso(), db = this.registre();
+    const coupe = (x: unknown, n: number, defaut: string) => String(x || defaut).slice(0, n);
+    db.exec("BEGIN");
+    try {
+      for (const [nom, lignes] of Object.entries(aFaire)) {
+        db.prepare("DELETE FROM registre WHERE type = ?").run(nom);
+        const ins = db.prepare("INSERT INTO registre (type, proprietaire, auteur, via, cree, modifie, valeurs) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        for (const [d, v] of lignes) {
+          ins.run(nom, coupe(d.proprietaire, 200, "moi"), coupe(d.auteur, 200, "import"), coupe(d.via, 20, "import"),
+            coupe(d.cree, 40, t0), coupe(d.modifie, 40, t0), JSON.stringify(v));
+        }
+      }
+      db.exec("COMMIT");
+    } catch (e) { db.exec("ROLLBACK"); throw e; }
+    return `Importé : ${resume}.`;
+  }
+
+  /** L'outil Claude « donnees » (lecture seule), avec les droits de la personne qui a branché Claude. */
+  outilDonnees(args: any, req: any): unknown {
+    const action = String(args?.action ?? "");
+    if (action === "types") return { types: Object.values(this.types).map((t) => t.schema()) };
+    const t = this.types[String(args?.type ?? "")];
+    if (!t) throw new ErreurOutil(`Type inconnu : ${args?.type || "(vide)"}. Types : ${Object.keys(this.types).join(", ") || "aucun"}.`);
+    if (action === "liste") {
+      const f = args?.filtres && typeof args.filtres === "object" && !Array.isArray(args.filtres) ? args.filtres : {};
+      return { type: t.nom, donnees: t.liste(req, f) };
+    }
+    if (action === "lire") {
+      const d = t.lire(args?.id, req);
+      if (!d) throw new ErreurOutil(`${t.titre} n° ${args?.id} : introuvable.`);
+      return d;
+    }
+    throw new ErreurOutil("Action inconnue : types, liste ou lire.");
   }
 
   // -------------------------------------------------------------- site.json et modules
@@ -382,7 +671,8 @@ export class Kit {
     return { ok: true, format: 1, kit: `node-${VERSION_KIT}`,
       site: { id: String(sj.site ?? this.id), nom: this.nom, version: this.version(), hub: String(sj.hub ?? "") },
       moi: hub ? null : this.moi(req), identite: { mode: this.modeIdentite() }, modules, sections,
-      valeurs: this.valeurs(admin), maintenance: this.maintenance() };
+      valeurs: this.valeurs(admin), maintenance: this.maintenance(),
+      types: Object.values(this.types).map((t) => t.schema()) };
   }
 
   // -------------------------------------------------------------- pages d'attente
@@ -522,23 +812,33 @@ export class Kit {
 
     // --- Mes données (format commun <site>-export/1)
     app.get("/api/commun/donnees/export", hubOuAdmin(async (req, res) => {
-      if (!kit.actif("donnees") || !kit.exporter) return refus(req, res, 404, "Mes données est coupé pour ce site.");
-      const c = { format: `${kit.id}-export/1`, site: kit.id, version: kit.version(), date: maintenantIso(), donnees: await kit.exporter() };
+      if (!kit.actif("donnees") || (!kit.exporter && !Object.keys(kit.types).length)) return refus(req, res, 404, "Mes données est coupé pour ce site.");
+      const c: Record<string, unknown> = { format: `${kit.id}-export/1`, site: kit.id, version: kit.version(), date: maintenantIso(),
+        donnees: kit.exporter ? await kit.exporter() : {} };
+      if (Object.keys(kit.types).length) c.registre = kit.exporterRegistre();
       const nom = `${kit.id}-export-${new Date().toISOString().slice(0, 10)}.json`;
       res.set({ "Content-Disposition": `attachment; filename="${nom}"`, "Cache-Control": "no-store" }).type("application/json")
         .send(JSON.stringify(c, null, 1));
     }));
     app.post("/api/commun/donnees/import", hubOuAdmin(async (req, res) => {
       const m = kit.module("donnees");
-      if (!m || !m.actif || !kit.importer || m.options.import === false) return res.status(403).json({ ok: false, erreur: "L'import est coupé pour ce site." });
+      const avecRegistre = Object.keys(kit.types).length > 0;
+      if (!m || !m.actif || (!kit.importer && !avecRegistre) || m.options.import === false) return res.status(403).json({ ok: false, erreur: "L'import est coupé pour ce site." });
       const c = (await corps(req)) ?? {};
       const d = c.donnees;
       if (!d || typeof d !== "object" || d.format !== `${kit.id}-export/1`) {
         return res.status(422).json({ ok: false, erreur: `Ce fichier n'est pas un export de ${kit.nom}.` });
       }
+      const confirmer = c.confirmer === true;
       try {
-        if (c.confirmer === true) return res.json({ ok: true, message: (await kit.importer(d.donnees, true)) || "Import fait." });
-        res.json({ ok: true, apercu: (await kit.importer(d.donnees, false)) || "Importer ce fichier ?" });
+        const textes: string[] = [];
+        const registre = avecRegistre && "registre" in d;
+        if (registre) textes.push(kit.importerRegistre(d.registre, false));      // tout vérifier avant d'écrire
+        if (kit.importer) textes.push((await kit.importer(d.donnees, confirmer)) || (confirmer ? "Import fait." : ""));
+        if (confirmer && registre) textes[0] = kit.importerRegistre(d.registre, true);
+        const texte = textes.filter(Boolean).join(" ");
+        if (confirmer) return res.json({ ok: true, message: texte || "Import fait." });
+        res.json({ ok: true, apercu: texte || "Importer ce fichier ?" });
       } catch (e) {
         if (e instanceof Refus || e instanceof ErreurOutil) return res.status(422).json({ ok: false, erreur: e.message });
         throw e;
@@ -686,10 +986,13 @@ export class Kit {
           + "Demande toujours confirmation avant une suppression ou une mise à jour (confirm=\"OUI\")." });
     }
     if (methode === "ping") return ok({});
-    if (methode === "tools/list") return ok({ tools: [OUTIL_SITE, ...Object.values(this.outils).map((o) => o.schema)] });
+    if (methode === "tools/list") {
+      return ok({ tools: [OUTIL_SITE, ...(Object.keys(this.types).length ? [OUTIL_DONNEES] : []), ...Object.values(this.outils).map((o) => o.schema)] });
+    }
     if (methode === "tools/call") {
       const nom = p.name, args = p.arguments ?? {};
-      const f = nom === "site" ? (a: any, r: any) => this.outilSite(a, r) : this.outils[nom]?.f;
+      const f = nom === "site" ? (a: any, r: any) => this.outilSite(a, r)
+        : nom === "donnees" && Object.keys(this.types).length ? (a: any, r: any) => this.outilDonnees(a, r) : this.outils[nom]?.f;
       if (!f) return { jsonrpc: "2.0", id, error: { code: -32602, message: `Outil inconnu : ${nom}` } };
       try {
         const r = await f(args, req);
@@ -717,6 +1020,7 @@ export class Kit {
         const u = await pa.verifierJetonMcp(base, req.headers.authorization);
         if (!u) return kit.renvoyer(pa.refusMcp(base, !!req.headers.authorization), res);
         etat(req).u = u;                        // la personne de Claude, pour les relais vers le hub
+        etat(req).via = "claude";
         if (req.method !== "POST") return res.status(405).set({ Allow: "POST", ...pa.CORS }).end();
         const c = await corps(req);
         res.set(pa.CORS);
