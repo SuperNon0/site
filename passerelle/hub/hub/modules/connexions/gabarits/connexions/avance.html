@@ -1,5 +1,4 @@
 {% from "_macros.html" import ic %}
-<p class="intro">Ce que le hub utilise. Nom, Google, e-mails et BotPanel se changent dans « Connexions ».</p>
 <div class="reg-l"><div class="tx"><b>Authentik</b><span>{{ cfg.AUTH_URL }}</span></div><a class="btn sm" href="{{ cfg.lien_admin_authentik }}" target="_blank" rel="noopener">{{ ic("external", "s16") }}Ouvrir</a></div>
 <div class="reg-l"><div class="tx"><b>Formulaire de demande</b><span>{{ cfg.HUB_URL }}/demande</span></div><button type="button" class="btn sm" data-copier="{{ cfg.HUB_URL }}/demande">{{ ic("copy", "s16") }}Copier</button></div>
 <div class="reg-l"><div class="tx"><b>BotPanel</b><span>{{ cfg.BOTPANEL_URL or "pas configuré" }} · notification « {{ cfg.BOTPANEL_SLUG_DEMANDE }} »</span></div>{% if cfg.BOTPANEL_URL and cfg.BOTPANEL_WEBHOOK_SECRET %}<span class="statut ok">Prêt</span>{% else %}<span class="statut">À régler</span>{% endif %}</div>

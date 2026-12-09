@@ -3,11 +3,10 @@
 {% block titre %}Vérification · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Vérification</h1>
+  <h1 class="page-t">Vérification <button type="button" class="q" data-t="Vérification" data-d="Les points de la charte qu'une machine peut tester : icônes, manifeste, sécurité des en-têtes, interface commune, MCP… Le numéro renvoie à la liste de la charte. Pour le reste (style, textes), demande à Claude « vérifie le site X »." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
   {% if blocs %}<button type="button" class="btn sm pri" data-vf-tout>{{ ic("checks", "s16") }}Tout vérifier</button>{% endif %}
 </div>
-<p class="intro-p">Les points de la charte qu'une machine peut tester : icônes, manifeste, sécurité des en-têtes, interface commune, MCP… Le numéro renvoie à la liste de la charte. Pour le reste (style, textes), demande à Claude « vérifie le site X ».</p>
 {% if blocs %}
 <div class="faq anim" style="margin-top: 14px">
   {% for b in blocs %}

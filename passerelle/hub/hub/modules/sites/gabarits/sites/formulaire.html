@@ -18,15 +18,13 @@
 
     <div data-pour="protege">
       <div class="hub-champ" data-champ="sous_domaine">
-        <label class="lbl" for="f-sous_domaine">Sous-domaine</label>
+        <label class="lbl" for="f-sous_domaine">Sous-domaine <button type="button" class="q" data-t="Sous-domaine" data-d="L'adresse publique du site. Lettres minuscules, chiffres et tirets." aria-label="Aide">?</button></label>
         <div class="hub-suffixe"><input class="input" id="f-sous_domaine" name="sous_domaine" value="{{ site.sous_domaine if site.type == 'protege' }}" placeholder="recettes" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><span>.{{ domaine }}</span></div>
-        <p class="hub-aide">L'adresse publique du site. Lettres minuscules, chiffres et tirets.</p>
         <p class="hub-err" hidden></p>
       </div>
       <div class="hub-champ" data-champ="cible">
-        <label class="lbl" for="f-cible">Adresse du site sur ton réseau (IP:port)</label>
+        <label class="lbl" for="f-cible">Adresse du site sur ton réseau (IP:port) <button type="button" class="q" data-t="Adresse du site sur ton réseau (IP:port)" data-d="Là où le LXC du site écoute. Ajoute https:// devant si le site ne parle qu'en https." aria-label="Aide">?</button></label>
         <div class="hub-suffixe bouton"><input class="input" id="f-cible" name="cible" value="{{ site.cible }}" placeholder="192.168.1.20:8080" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button type="button" class="btn sm" id="tester-cible">{{ ic("signal", "s16") }}Tester</button></div>
-        <p class="hub-aide">Là où le LXC du site écoute. Ajoute https:// devant si le site ne parle qu'en https.</p>
         <p class="hub-err" hidden></p>
         <p class="statut" id="statut-cible" hidden></p>
       </div>
@@ -59,16 +57,14 @@
     <div class="reg-l"><div class="tx"><b>Réservé aux administrateurs</b><span>Sinon, tous les membres acceptés peuvent l'ouvrir.</span></div><input type="checkbox" class="sw" name="acces_admins" {{ 'checked' if site.acces == 'admins' }} aria-label="Réservé aux administrateurs"></div>
     {{ champ("groupes", "Réservé à certains groupes (facultatif)", site.groupes, placeholder="Ex. : famille, amis", aide="Seuls ces groupes Authentik (et les admins) pourront ouvrir le site, et le verront dans le hub. Les groupes et leurs membres se gèrent dans Panel → Accès. Vide = tous les membres.", attrs='maxlength="300" autocomplete="off"') }}
     <div class="hub-champ" data-champ="chemins_publics">
-      <label class="lbl" for="f-chemins_publics">Chemins ouverts sans connexion <button type="button" class="q" aria-label="Explication" data-t="Chemins ouverts sans connexion" data-d="Pour les appels de machines (Home Assistant, Claude, Proxmox…) qui ne peuvent pas se connecter. Exemple : /api/notify ouvre /api/notify et tout ce qui est dessous. Laisse vide si le site n'en a pas besoin.">?</button></label>
+      <label class="lbl" for="f-chemins_publics">Chemins ouverts sans connexion <button type="button" class="q" aria-label="Explication" data-t="Chemins ouverts sans connexion" data-d="Pour les appels de machines (Home Assistant, Claude, Proxmox…) qui ne peuvent pas se connecter. Exemple : /api/notify ouvre /api/notify et tout ce qui est dessous. Laisse vide si le site n'en a pas besoin. Un chemin par ligne : il ouvre aussi tout ce qui est dessous, sauf s'il finit par « $ ». Par défaut, les mêmes pour tous les sites : /api/notify, le MCP avec sa connexion Claude (/api/mcp, son inscription, son jeton et ses deux fiches /.well-known), et /mcp, l'ancienne adresse MCP des sites pas encore mis à niveau. Toujours ouverts en plus, sans rien écrire : le manifeste et les icônes (/manifest.webmanifest, /apple-touch-icon.png, /favicon.ico, /icones/…), pour que le raccourci sur l'écran d'accueil prenne l'icône du site.">?</button></label>
       <textarea class="input mono" id="f-chemins_publics" name="chemins_publics" rows="6" placeholder="/api/notify&#10;/api/mcp$" spellcheck="false">{{ site.ouverts }}</textarea>
-      <p class="hub-aide">Un chemin par ligne : il ouvre aussi tout ce qui est dessous, sauf s'il finit par « $ ». Par défaut, les mêmes pour tous les sites : /api/notify, le MCP avec sa connexion Claude (/api/mcp, son inscription, son jeton et ses deux fiches /.well-known), et /mcp, l'ancienne adresse MCP des sites pas encore mis à niveau. Toujours ouverts en plus, sans rien écrire : le manifeste et les icônes (/manifest.webmanifest, /apple-touch-icon.png, /favicon.ico, /icones/…), pour que le raccourci sur l'écran d'accueil prenne l'icône du site.</p>
       <p class="hub-err" hidden></p>
     </div>
     <div class="reg-l"><div class="tx"><b>Protéger seulement certains chemins</b><span>Pour une appli qui a déjà son propre mot de passe (Vaultwarden, Proxmox…) : tout le site s'ouvre sans la connexion de la passerelle, sauf les chemins ci-dessous (par exemple la page d'administration).</span></div><input type="checkbox" class="sw" name="seulement_proteges" id="f-seulement_proteges" {{ 'checked' if site.proteges }} aria-label="Protéger seulement certains chemins"></div>
     <div class="hub-champ" data-champ="chemins_proteges" id="bloc-proteges" {{ '' if site.proteges else 'hidden' }}>
-      <label class="lbl" for="f-chemins_proteges">Chemins protégés par la connexion</label>
+      <label class="lbl" for="f-chemins_proteges">Chemins protégés par la connexion <button type="button" class="q" data-t="Chemins protégés par la connexion" data-d="Un chemin par ligne : il protège aussi tout ce qui est dessous (/admin protège /admin/diagnostics). Tout le reste du site est ouvert à tous : n'utilise cette option que pour une appli qui demande déjà son propre mot de passe. Les chemins ouverts ci-dessus ne servent plus dans ce mode." aria-label="Aide">?</button></label>
       <textarea class="input mono" id="f-chemins_proteges" name="chemins_proteges" rows="3" placeholder="/admin" spellcheck="false">{{ site.proteges }}</textarea>
-      <p class="hub-aide">Un chemin par ligne : il protège aussi tout ce qui est dessous (/admin protège /admin/diagnostics). Tout le reste du site est ouvert à tous : n'utilise cette option que pour une appli qui demande déjà son propre mot de passe. Les chemins ouverts ci-dessus ne servent plus dans ce mode.</p>
       <p class="hub-err" hidden></p>
     </div>
   </section>

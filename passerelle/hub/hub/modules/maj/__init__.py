@@ -33,6 +33,7 @@ CONTRAT = Contrat(
     id="maj", titre="Mise à jour", commun=True, js=True,
     description="Mettre à jour la passerelle depuis GitHub, sans ligne de commande.",
     sections=[Section("maj", "Mise à jour", "download", "administration", "maj/section.html",
+                      aide='La passerelle (hub et Authentik) se met à jour depuis GitHub. Le hub redémarre pendant une minute ou deux : la page attend toute seule.',
                       sous=_sous, ordre=40, admin=True, contexte=lambda: {"maj": M.etat(cfg())}, badge=_badge)],
     raccourcis=lambda v: [{"titre": "Mise à jour", "sous": "Mettre le hub à jour", "icone": "download",
                            "mots": "version github nouveautes", "href": "/parametres#maj"}] if v.admin else [],

@@ -15,7 +15,8 @@ CONTRAT = Contrat(
     id="ecran_accueil", titre="Écran d'accueil", commun=True,
     description="Installer le site comme une appli : manifeste, icônes, service worker.",
     sections=[Section("installer", "Ajouter à l'écran d'accueil", "download", "compte",
-                      "ecran_accueil/section.html", sous="Installer comme une appli", ordre=30)],
+                      "ecran_accueil/section.html", aide="Le site s'installe comme une appli, sans store, avec sa propre icône : sur le téléphone, la tablette et l'ordinateur.",
+                      sous="Installer comme une appli", ordre=30)],
 )
 
 

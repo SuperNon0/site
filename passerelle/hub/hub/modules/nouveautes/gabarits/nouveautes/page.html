@@ -3,11 +3,10 @@
 {% block titre %}Quoi de neuf · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Quoi de neuf</h1>
+  <h1 class="page-t">Quoi de neuf <button type="button" class="q" data-t="Quoi de neuf" data-d="Ce qui a changé sur tes sites et sur le hub, le plus récent en haut. « Nouveau » marque ce qui est arrivé depuis ta dernière visite." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
   <button type="button" class="btn sm gh" data-relever="/api/panel/nouveautes/relever">{{ ic("refresh", "s16") }}Relever</button>
 </div>
-<p class="intro-p">Ce qui a changé sur tes sites et sur le hub, le plus récent en haut. « Nouveau » marque ce qui est arrivé depuis ta dernière visite.</p>
 {% if sites|length > 1 %}
 <div class="chips hub-filtres" role="group" aria-label="Filtrer">
   <a class="chip{{ ' on' if site is none }}" href="/panel/nouveautes">Tous</a>

@@ -3,11 +3,10 @@
 {% block titre %}Sites · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Sites <span class="n">{{ sites|length }}</span></h1>
+  <h1 class="page-t">Sites <span class="n">{{ sites|length }}</span> <button type="button" class="q" data-t="Sites" data-d="Chaque site protégé passe par Authentik : il faut être connecté pour l'ouvrir. Le hub crée et supprime tout seul ce qu'il faut dans Authentik." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
   <a class="btn pri" href="/admin/sites/nouveau">{{ ic("plus", "s18") }}Ajouter</a>
 </div>
-<p class="intro-p">Chaque site protégé passe par Authentik : il faut être connecté pour l'ouvrir. Le hub crée et supprime tout seul ce qu'il faut dans Authentik.</p>
 {% if erreur_ak %}
 <div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>{{ erreur_ak }}</span></div>
 {% endif %}

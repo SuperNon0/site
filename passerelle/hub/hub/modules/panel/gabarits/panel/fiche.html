@@ -39,34 +39,30 @@
   {% if s.id == 0 %}
   <div class="carte"><div class="vide">{{ ic("gear") }}<b>Les Paramètres de la Passerelle</b><span>Ce sont ceux du hub lui-même.</span><a class="btn sm" href="/parametres">{{ ic("gear", "s16") }}Ouvrir les Paramètres</a></div></div>
   {% else %}
-  <p class="intro-p">Les Paramètres du site, tels qu'il les montre (sans ce qui est personnel : apparence, compte). Ce que tu changes ici part dans le site.</p>
+  <div class="lbl-mono pn-titre-onglet">Paramètres du site <button type="button" class="q" data-t="Paramètres du site" data-d="Les Paramètres du site, tels qu'il les montre (sans ce qui est personnel : apparence, compte). Ce que tu changes ici part dans le site." aria-label="Aide">?</button></div>
   <div data-pn-parametres data-lien="{{ s.lien }}"></div>
   {% endif %}
 </section>
 
 <section class="pn-panneau" data-panneau="modules" role="tabpanel" hidden>
   {% if modules %}
-  <p class="intro-p">Les modules à la carte de ce site. Couper un module le retire du site, sans toucher à son code.</p>
+  {%- set base = modules.keys()|reject("in", a_la_carte)|list %}
+  <div class="lbl-mono pn-titre-onglet">Modules <button type="button" class="q" data-t="Modules" data-d="Les modules à la carte de ce site. Couper un module le retire du site, sans toucher à son code.{% if base %} Toujours là (la base de tous les sites) : {% for m in base %}{{ catalogue.get(m, (m,))[0] }}{{ ', ' if not loop.last }}{% endfor %}.{% endif %}" aria-label="Aide">?</button></div>
   {% if "identite" in modules %}{% set mode = modules.identite.options.get("mode", "plusieurs") %}
   <div class="carte pn-pad pn-identite">
-    <div class="lbl-mono">Comptes : qui utilise ce site</div>
+    <div class="lbl-mono">Comptes : qui utilise ce site <button type="button" class="q" data-t="Comptes" data-d="« Moi seul » : le site est derrière la connexion mais ne lit pas qui est connecté, et n'a pas de Mon compte. « Plusieurs personnes » : chacun a ses propres données, les droits viennent des groupes. Qui peut entrer se règle dans Accès." aria-label="Aide">?</button></div>
     <div class="seg" data-pn-identite role="group" aria-label="Qui utilise ce site">
       <button type="button" data-v="seul" class="{{ 'on' if mode == 'seul' }}">Moi seul</button><button type="button" data-v="plusieurs" class="{{ 'on' if mode != 'seul' }}">Plusieurs personnes</button>
     </div>
-    <p class="muted petit">« Moi seul » : le site est derrière la connexion mais ne lit pas qui est connecté, et n'a pas de Mon compte. « Plusieurs personnes » : chacun a ses propres données, les droits viennent des groupes. Qui peut entrer se règle dans Accès.</p>
   </div>
   {% endif %}
   {% set choix = modules.keys()|select("in", a_la_carte)|list %}
   {% if choix %}
   <div class="carte pn-pad">
     {% for m in choix %}{% set c = catalogue.get(m, (m, "", "layers")) %}
-    <label class="reg-l"><span class="li-ic acc">{{ ic(c[2]) }}</span><span class="tx"><b>{{ c[0] }}</b><span>{{ c[1] }}</span></span><input type="checkbox" class="sw" data-pn-module="{{ m }}"{{ ' checked' if modules[m].actif }}></label>
+    <label class="reg-l"><span class="li-ic acc">{{ ic(c[2]) }}</span><span class="tx"><b>{{ c[0] }}{% if c[1] %} <button type="button" class="q" data-t="{{ c[0] }}" data-d="{{ c[1] }}" aria-label="Aide">?</button>{% endif %}</b></span><input type="checkbox" class="sw" data-pn-module="{{ m }}"{{ ' checked' if modules[m].actif }}></label>
     {% endfor %}
   </div>
-  {% endif %}
-  {% set base = modules.keys()|reject("in", a_la_carte)|list %}
-  {% if base %}
-  <p class="muted petit">Toujours là (la base de tous les sites) : {% for m in base %}{{ catalogue.get(m, (m,))[0] }}{{ ", " if not loop.last }}{% endfor %}.</p>
   {% endif %}
   {% else %}
   <div class="carte"><div class="vide">{{ ic("layers") }}<b>Aucun module annoncé</b><span>Le site les liste dans son passerelle.json (« modules ») ; l'agent les envoie au hub.</span></div></div>
@@ -75,7 +71,7 @@
 
 <section class="pn-panneau" data-panneau="sauvegardes" role="tabpanel" hidden>
   <div class="ligne pn-ligne-bts">
-    <p class="intro-p" style="margin: 0; flex: 1">Faites dans le LXC par l'agent (copie propre de la base d'abord). Les plus anciennes partent d'elles-mêmes (réglage dans Paramètres → Panel des sites). Une restauration sauvegarde d'abord l'état actuel.</p>
+    <div class="lbl-mono" style="margin: 0; flex: 1">Sauvegardes <button type="button" class="q" data-t="Sauvegardes" data-d="Faites dans le LXC par l'agent (copie propre de la base d'abord). Les plus anciennes partent d'elles-mêmes (réglage dans Paramètres → Panel des sites). Une restauration sauvegarde d'abord l'état actuel." aria-label="Aide">?</button></div>
     <button type="button" class="btn pri" data-pn-action="sauvegarder"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("layers", "s18") }}Sauvegarder maintenant</button>
   </div>
   {% if s.sauvegardes %}
@@ -92,7 +88,7 @@
 
 <section class="pn-panneau" data-panneau="journal" role="tabpanel" hidden>
   <div class="ligne pn-ligne-bts">
-    <p class="intro-p" style="margin: 0; flex: 1">Ce que le panel a demandé à ce site. Touche une ligne pour voir son déroulé.</p>
+    <div class="lbl-mono" style="margin: 0; flex: 1">Journal <button type="button" class="q" data-t="Journal" data-d="Ce que le panel a demandé à ce site. Touche une ligne pour voir son déroulé." aria-label="Aide">?</button></div>
     <button type="button" class="btn" data-pn-action="journal_service"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("list", "s18") }}Journal du service</button>
   </div>
   {% if ordres %}

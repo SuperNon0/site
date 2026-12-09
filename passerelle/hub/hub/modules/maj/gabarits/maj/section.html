@@ -1,7 +1,6 @@
 {% from "_macros.html" import ic %}
 {% set maj = ctx.maj %}
 <div id="maj">
-<p class="intro">La passerelle (hub et Authentik) se met à jour depuis GitHub. Le hub redémarre pendant une minute ou deux : la page attend toute seule.</p>
 <div class="reg-l"><div class="tx"><b>Version en place</b><span id="maj-version">{% if maj.version.id %}{{ maj.version.id }}{% if maj.version.titre %} · {{ maj.version.titre }}{% endif %}{% else %}inconnue{% endif %}</span></div></div>
 <div class="reg-l"><div class="tx"><b>Statut</b><span id="maj-statut-texte">Chargement… (si ça reste ainsi, recharge la page avec Ctrl+F5)</span></div><span class="statut" id="maj-statut">…</span></div>
 <div id="maj-nouveautes" hidden>

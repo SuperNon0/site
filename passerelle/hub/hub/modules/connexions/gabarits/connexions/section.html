@@ -1,5 +1,4 @@
 {% from "_macros.html" import ic, champ %}
-<p class="intro">Les réponses de l'installation, modifiables ici. Un code secret déjà rempli reste caché : laisse le champ vide pour le garder, tape « - » pour l'effacer.</p>
 <form id="form-reglages" novalidate>
   {% for c in ctx.champs %}
   {% if c.cle == "NOM_SITE" %}<div class="lbl-mono" style="margin-top: 8px">Le hub</div>{% elif c.cle == "GOOGLE_CLIENT_ID" %}<div class="lbl-mono" style="margin-top: 22px">Google</div>{% elif c.cle == "SMTP_USER" %}<div class="lbl-mono" style="margin-top: 22px">E-mails (Brevo)</div>{% elif c.cle == "BOTPANEL_URL" %}<div class="lbl-mono" style="margin-top: 22px">BotPanel</div>{% endif %}
@@ -11,4 +10,3 @@
   {% endfor %}
   <div class="ligne" style="margin-top: 14px"><button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button></div>
 </form>
-<p class="hub-aide" style="margin-top: 14px">Restent dans la passerelle (<code>./installer.sh --reglages</code>) : le domaine, le jeton du tunnel Cloudflare et le compte administrateur.</p>

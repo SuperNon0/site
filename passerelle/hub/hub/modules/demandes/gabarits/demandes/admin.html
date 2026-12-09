@@ -4,9 +4,8 @@
 {% block contenu %}
 {% set libelles = {"en_attente": "En attente", "acceptee": "Invitée", "inscrite": "Inscrite", "refusee": "Refusée"} %}
 <div class="page-h">
-  <h1 class="page-t">Demandes d'accès</h1>
+  <h1 class="page-t">Demandes d'accès <button type="button" class="q" data-t="Demandes d'accès" data-d="Les personnes qui ont rempli le formulaire. Accepter leur envoie un e-mail pour choisir leur mot de passe (lien valable {{ cfg.INVITATION_JOURS }} jours). Tu peux aussi répondre depuis Discord." aria-label="Aide">?</button></h1>
 </div>
-<p class="intro-p">Les personnes qui ont rempli le formulaire. Accepter leur envoie un e-mail pour choisir leur mot de passe (lien valable {{ cfg.INVITATION_JOURS }} jours). Tu peux aussi répondre depuis Discord.</p>
 <div class="chips hub-filtres" role="group" aria-label="Filtrer">
   <button type="button" class="chip on" data-filtre="en_attente">En attente <span class="n">{{ compte.get("en_attente", 0) }}</span></button>
   <button type="button" class="chip" data-filtre="acceptee">Invitées <span class="n">{{ compte.get("acceptee", 0) }}</span></button>

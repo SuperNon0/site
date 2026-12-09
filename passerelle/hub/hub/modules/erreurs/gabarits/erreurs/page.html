@@ -3,12 +3,11 @@
 {% block titre %}Erreurs · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Erreurs</h1>
+  <h1 class="page-t">Erreurs <button type="button" class="q" data-t="Erreurs" data-d="Les dernières erreurs de tous tes sites et du hub, relevées toutes les minutes. Une erreur qui se répète n'apparaît qu'une fois, avec son nombre. « Copier pour Claude » donne tout ce qu'il faut pour la corriger." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
   <button type="button" class="btn sm gh" data-err-relever>{{ ic("refresh", "s16") }}Relever</button>
   {% if erreurs and not toutes %}<button type="button" class="btn sm" data-err-tout{% if site is not none %} data-site="{{ site }}"{% endif %}>{{ ic("checks", "s16") }}Tout marquer comme vu</button>{% endif %}
 </div>
-<p class="intro-p">Les dernières erreurs de tous tes sites et du hub, relevées toutes les minutes. Une erreur qui se répète n'apparaît qu'une fois, avec son nombre. « Copier pour Claude » donne tout ce qu'il faut pour la corriger.</p>
 <div class="chips hub-filtres" role="group" aria-label="Filtrer">
   <a class="chip{{ ' on' if site is none and not toutes }}" href="/panel/erreurs">Pas encore vues</a>
   <a class="chip{{ ' on' if site is none and toutes }}" href="?toutes=1">Toutes</a>

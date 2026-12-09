@@ -1,8 +1,7 @@
 {% from "_macros.html" import ic %}
 {% if s.agent in ("absent", "revoque") %}
 <div class="carte pn-pad">
-  <h2 class="sec-t" style="margin: 12px 0 6px">Brancher l'agent</h2>
-  <p class="intro-p">L'agent est un petit programme dans le LXC du site. Il appelle le hub (aucun port à ouvrir) et ne fait que ce qui est dans sa liste : mettre à jour, revenir, redémarrer, sauvegarder, restaurer.</p>
+  <h2 class="sec-t" style="margin: 12px 0 10px">Brancher l'agent <button type="button" class="q" data-t="Brancher l'agent" data-d="L'agent est un petit programme dans le LXC du site. Il appelle le hub (aucun port à ouvrir) et ne fait que ce qui est dans sa liste : mettre à jour, revenir, redémarrer, sauvegarder, restaurer." aria-label="Aide">?</button></h2>
   <form id="pn-brancher" class="form">
     <label class="lbl" for="f-dossier">Dossier du site dans son LXC <button type="button" class="q" data-t="Le dossier du site" data-d="Là où le code du site a été cloné depuis GitHub, par exemple /opt/cine. Il doit contenir un fichier passerelle.json (sinon l'agent se connecte, mais attend ce fichier pour les mises à jour).">?</button></label>
     <input class="input" id="f-dossier" name="dossier" placeholder="{{ '/opt/site' if s.id == 0 else '/opt/' ~ s.sous_domaine }}" value="{{ '/opt/site' if s.id == 0 else '' }}" autocomplete="off" autocapitalize="off" spellcheck="false" required>

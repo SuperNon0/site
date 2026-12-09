@@ -1,5 +1,4 @@
 {% from "_macros.html" import ic %}
-<p class="intro">Réglages communs à tous les sites gérés par le panel.</p>
 <form id="pn-reglages" class="form">
   <label class="lbl" for="f-pn-branche">Branche suivie <button type="button" class="q" data-t="Branche suivie" data-d="La branche GitHub que les agents suivent pour les mises à jour (main d'habitude). Pour essayer une branche de travail sur le vrai hub avant de la fusionner, écris son nom, puis remets main.">?</button></label>
   <input class="input" id="f-pn-branche" name="branche" value="{{ ctx.branche }}" autocomplete="off" autocapitalize="off" spellcheck="false">

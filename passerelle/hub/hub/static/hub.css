@@ -237,3 +237,6 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 /* Étapes numérotées (Claude (MCP), assistant Nouveau site) */
 .hub-etapes { margin: 12px 0 4px; padding-left: 22px; display: grid; gap: 6px; font-size: calc(14px * var(--tt)); color: var(--soft); }
 .hub-etapes li::marker { color: var(--accent); font-family: var(--f-mono); }
+
+/* Titre court d'un onglet de la fiche, son explication dans le « ? » (règle de Noë). */
+.pn-titre-onglet { margin: 0 0 12px; }

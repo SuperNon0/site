@@ -641,7 +641,7 @@
 
   /* ========================================================= bulles « ? » */
   /* <button type="button" class="q" data-t="Titre" data-d="Explication">?</button>
-     ou data-q="cle" avec Encre.bulles.cle = {t, d, pre, k, ex}.
+     ou data-q="cle" avec Encre.bulles.cle = {t, d, pre, k, ex} (data-pre et data-k marchent aussi en attributs).
      Charte A6 : sur ordinateur, une bulle sous le « ? » qui suit la page quand
      elle défile ; sur téléphone, une feuille qui monte du bas. Elle ne se ferme
      que par sa croix ou en retouchant le « ? » (ouvrir un autre « ? » la ferme). */
@@ -674,7 +674,8 @@
     const deja = bulleOuverte && bulleOuverte.q === q;
     fermerBulle();
     if (deja) return;
-    const info = BULLES[q.dataset.q] || { t: q.dataset.t || "", d: q.dataset.d || "", ex: q.dataset.ex || "" };
+    const info = BULLES[q.dataset.q] || { t: q.dataset.t || "", d: q.dataset.d || "", ex: q.dataset.ex || "",
+      pre: q.dataset.pre || "", k: q.dataset.k || "" };
     q.setAttribute("aria-expanded", "true");
     if (!ecranLarge()) {
       const b = { q, feuille: null };

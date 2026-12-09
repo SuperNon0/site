@@ -28,6 +28,7 @@ CONTRAT = Contrat(
     id="journal", titre="Journal", commun=True,
     description="Qui a changé quoi, et quand.",
     sections=[Section("journal", "Journal", "clock", "administration", "journal/section.html",
+                      aide='Les dernières actions faites dans le hub. Les connexions sont dans Authentik (rubrique Événements).',
                       sous="Qui a changé quoi", ordre=50, admin=True, contexte=_dernieres)],
     nav=[Nav("Journal", "/admin/journal", "clock", "journal", admin=True, ordre=30, zone="outils",
              sous="Qui a fait quoi")],

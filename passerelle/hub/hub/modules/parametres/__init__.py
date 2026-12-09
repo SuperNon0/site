@@ -35,11 +35,12 @@ def page():
             try:
                 ctx = s.contexte() if s.contexte else {}
                 sous = _texte(s.sous, v)
+                aide_ = _texte(s.aide, v)
                 badge = s.badge() if s.badge else ""
             except Exception:  # noqa: BLE001 — une section en panne ne casse pas la page
                 current_app.logger.exception("Section %s", s.id)
-                ctx, sous, badge = {}, "Indisponible pour l'instant", ""
-            rangees.append({"s": s, "ctx": ctx, "sous": sous, "badge": badge})
+                ctx, sous, badge, aide_ = {}, "Indisponible pour l'instant", "", ""
+            rangees.append({"s": s, "ctx": ctx, "sous": sous, "badge": badge, "aide": aide_})
         groupes.append((gid, gtitre, rangees))
     return render_template("parametres/page.html", groupes=groupes, page="parametres")
 

@@ -156,6 +156,7 @@ CONTRAT = Contrat(
     id="proxmox", titre="Proxmox", js=True,
     description="État des conteneurs et redémarrage, avec un jeton Proxmox limité.",
     sections=[Section("proxmox", "Proxmox", "cloud", "administration", "proxmox/section.html",
+                      aide="Le hub voit l'état des conteneurs et peut les démarrer ou les redémarrer, avec un jeton limité : jamais le mot de passe root.",
                       sous=lambda v: "Réglé" if regle() else "Pas encore réglé", ordre=46, admin=True,
                       contexte=lambda: {k: v for k, v in reglages().items() if k != "secret"} | {"secret_la": bool(reglage("PROXMOX_SECRET"))})],
     schema=SCHEMA,

@@ -2,8 +2,7 @@
 {% from "_macros.html" import ic %}
 {% block titre %}Alertes · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
-<div class="page-h"><h1 class="page-t">Alertes</h1></div>
-<p class="intro-p">Chaque notification envoyée par BotPanel. Une alerte en rouge n'est pas partie (BotPanel injoignable) : le hub la renvoie toutes les 5 minutes pendant 24 h.</p>
+<div class="page-h"><h1 class="page-t">Alertes <button type="button" class="q" data-t="Alertes" data-d="Chaque notification envoyée par BotPanel. Une alerte en rouge n'est pas partie (BotPanel injoignable) : le hub la renvoie toutes les 5 minutes pendant 24 h." aria-label="Aide">?</button></h1></div>
 <form class="chips hub-filtres" method="get" role="group" aria-label="Filtrer">
   <a class="chip{{ ' on' if not type_ and not site }}" href="/panel/alertes">Toutes</a>
   {% for t, nom in types.items() %}<a class="chip{{ ' on' if type_ == t }}" href="?type={{ t }}{% if site %}&site={{ site }}{% endif %}">{{ nom }}</a>{% endfor %}

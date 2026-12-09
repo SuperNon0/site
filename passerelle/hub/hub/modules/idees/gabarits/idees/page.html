@@ -3,11 +3,10 @@
 {% block titre %}Idées · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Idées</h1>
+  <h1 class="page-t">Idées <button type="button" class="q" data-t="Idées" data-d="Les idées notées pour chaque site (son fichier IDEES.md), au même endroit. Pour en ajouter une, dis-la à Claude dans le projet du site. « Copier pour Claude » donne la liste prête à coller." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
   <button type="button" class="btn sm gh" data-relever="/api/panel/idees/relever">{{ ic("refresh", "s16") }}Relever</button>
 </div>
-<p class="intro-p">Les idées notées pour chaque site (son fichier IDEES.md), au même endroit. Pour en ajouter une, dis-la à Claude dans le projet du site. « Copier pour Claude » donne la liste prête à coller.</p>
 {% if blocs %}
 <div class="faq anim" style="margin-top: 14px">
   {% for b in blocs %}

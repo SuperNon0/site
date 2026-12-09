@@ -18,10 +18,12 @@ CONTRAT = Contrat(
     description="Nom, Google, e-mails et BotPanel, modifiables sans toucher au .env.",
     sections=[
         Section("connexions", "Connexions", "key", "site", "connexions/section.html",
-                sous="Nom, Google, e-mails, BotPanel", ordre=10, admin=True,
+                aide="Les réponses de l'installation, modifiables ici. Un code secret déjà rempli reste caché : laisse le champ vide pour le garder, tape « - » pour l'effacer. Restent dans la passerelle (./installer.sh --reglages) : le domaine, le jeton du tunnel Cloudflare et le compte administrateur.",
+                      sous="Nom, Google, e-mails, BotPanel", ordre=10, admin=True,
                 contexte=lambda: {"champs": R.etat(cfg())}),
         Section("avance", "Avancé", "wrench", "site", "connexions/avance.html",
-                sous="Authentik, BotPanel, e-mails", ordre=20, admin=True),
+                aide='Ce que le hub utilise. Nom, Google, e-mails et BotPanel se changent dans « Connexions ».',
+                      sous="Authentik, BotPanel, e-mails", ordre=20, admin=True),
     ],
     raccourcis=lambda v: [{"titre": "Connexions", "sous": "Nom, Google, e-mails, BotPanel", "icone": "key",
                            "mots": "reglages google brevo smtp botpanel nom", "href": "/parametres#connexions"}]

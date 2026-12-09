@@ -3,13 +3,12 @@
 {% block titre %}Panel · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Panel <span class="n">{{ cartes|length }}</span></h1>
+  <h1 class="page-t">Panel <span class="n">{{ cartes|length }}</span> <button type="button" class="q" data-t="Panel" data-d="Chaque site, géré par son agent : mises à jour, sauvegardes, maintenance. La page se met à jour toute seule. Rien ne s'installe sans toi : le hub regarde seulement GitHub toutes les 6 heures." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
   <a class="btn" href="/panel/nouveau">{{ ic("plus", "s18") }}<span>Nouveau site</span></a>
   <button type="button" class="btn" id="tout" data-pn-tout="sauvegarder">{{ ic("layers", "s18") }}<span>Tout sauvegarder</span></button>
   <button type="button" class="btn pri" data-pn-tout="mettre_a_jour">{{ ic("download", "s18") }}<span>Tout mettre à jour</span></button>
 </div>
-<p class="intro-p">Chaque site, géré par son agent : mises à jour, sauvegardes, maintenance. La page se met à jour toute seule. Rien ne s'installe sans toi : le hub regarde seulement GitHub toutes les 6 heures.</p>
 <div class="pn-grille anim" id="pn-cartes" data-pn-rafraichir="/api/panel/cartes">
   {% include "panel/_cartes.html" %}
 </div>
