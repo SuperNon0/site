@@ -91,7 +91,7 @@ else
   pct create "$CTID" "$stock_modeles:vztmpl/$MODELE" \
     --hostname "$NOM" --cores 1 --memory 512 --swap 256 \
     --rootfs "$STOCK:4" --net0 "name=eth0,bridge=$PONT,ip=$IP,gw=$GW" \
-    --unprivileged 1 --onboot 1 --ostype debian --password "$MDP" --start 1 >/dev/null
+    --unprivileged 1 --features nesting=1 --onboot 1 --ostype debian --password "$MDP" --start 1 >/dev/null
   for _ in $(seq 1 60); do pct exec "$CTID" -- getent hosts github.com >/dev/null 2>&1 && break; sleep 2; done
   pct exec "$CTID" -- getent hosts github.com >/dev/null 2>&1 || { rouge "Pas d'Internet dans le conteneur (IP, passerelle, pont ?)."; exit 1; }
   vert "  ✓ CT $CTID créé, réseau OK"
