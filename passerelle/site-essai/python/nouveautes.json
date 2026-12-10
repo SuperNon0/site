@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.2",
+    "date": "2026-12-10",
+    "titre": "Notifications : un exemple au lieu de « Créer »",
+    "points": [
+      "Paramètres → BotPanel : « Exemple » montre la notification comme dans Discord et tout ce qu'il faut recopier dans BotPanel.",
+      "Le site ne crée plus de notification dans BotPanel."
+    ]
+  },
+  {
     "version": "0.3.1",
     "date": "2026-12-10",
     "titre": "Mises à jour plus justes",

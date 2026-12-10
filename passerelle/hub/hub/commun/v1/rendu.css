@@ -89,3 +89,27 @@ body:not(:has(.tabbar)) .cm-t-pile { bottom: calc(16px + env(safe-area-inset-bot
   .cm-t-pile { bottom: 20px; left: 20px; }
   body:has(.side) .cm-t-pile { left: calc(var(--side-w) + 20px); }
 }
+
+/* « Exemple » BotPanel : l'aperçu façon Discord (toujours sombre, comme Discord), puis les champs à recopier. */
+.cm-dc { display: flex; gap: 14px; padding: 16px; border-radius: 12px; background: #313338; color: #dbdee1;
+  font-family: "gg sans", "Noto Sans", system-ui, sans-serif; font-size: 15px; line-height: 1.38; margin-bottom: 18px; }
+.cm-dc-av { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: var(--ink); }
+.cm-dc-corps { min-width: 0; flex: 1; }
+.cm-dc-nom { font-weight: 600; color: #f2f3f5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cm-dc-nom span { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: #5865f2; color: #fff; }
+.cm-dc-nom small { font-weight: 400; font-size: 12px; color: #949ba4; }
+.cm-dc-embed { margin-top: 6px; max-width: 520px; padding: 10px 14px 12px; border-radius: 4px; background: #2b2d31;
+  border-left: 4px solid #ffff00; }
+.cm-dc-titre { font-weight: 700; color: #f2f3f5; margin-bottom: 4px; }
+.cm-dc-texte { overflow-wrap: anywhere; }
+.cm-dc-texte b { color: #f2f3f5; }
+.cm-dc-var { background: rgba(88, 101, 242, .3); border-radius: 3px; padding: 0 2px; }
+.cm-dc-boutons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.cm-dc-boutons span { padding: 6px 16px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 14px; font-weight: 500; }
+.cm-ex { display: grid; gap: 8px; }
+.cm-ex-c { display: grid; grid-template-columns: minmax(140px, 220px) 1fr auto; gap: 12px; align-items: center;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.cm-ex-k { color: var(--soft); font-size: calc(13px * var(--tt, 1)); }
+.cm-ex-v { margin: 0; font-family: var(--f-mono); font-size: calc(13px * var(--tt, 1)); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .cm-ex-c { grid-template-columns: 1fr auto; } .cm-ex-k { grid-column: 1 / -1; } }

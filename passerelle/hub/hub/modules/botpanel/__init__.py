@@ -5,7 +5,8 @@ Le hub est le seul à parler à BotPanel : aucun site n'a d'adresse ni de secret
   - envoyer   : le site → POST /api/site/v1/botpanel/notifier (jeton du site) → BotPanel /api/notify.
                 Le slug doit commencer par le préfixe du site (« essai_ ») : un site ne parle que pour lui.
   - existe    : GET /api/site/v1/botpanel/existe → les slugs du site qui existent déjà dans BotPanel.
-  - créer     : POST /api/site/v1/botpanel/creer (une personne admin) → BotPanel /api/integration/notifications.
+  - créer     : jamais par le hub (décision de Noë) : Noë crée chaque notification lui-même dans BotPanel, avec
+                le nom, le message et les variables montrés dans la bulle « ? ».
   - actions   : un bouton ou une commande BotPanel → POST /api/botpanel/action/<site>/<action> (signé HMAC,
                 même secret que Accepter / Refuser) → le hub vérifie, puis appelle le site avec son jeton.
 La fiche d'un site (Paramètres → BotPanel) est dessinée par l'interface commune, ici comme sur le site.
@@ -21,7 +22,7 @@ import time
 
 from flask import jsonify, request
 
-from ...botpanel import creer, notifier, signature_valide, slugs_existants
+from ...botpanel import notifier, signature_valide, slugs_existants
 from ...db import get_db, journaliser
 from ...identite import admin
 from ...outils import cfg, json_err, qui
@@ -68,20 +69,6 @@ def _site_appelant():
     return a["site_id"], info
 
 
-def _verifier_fiche(fiche, pre: str) -> str:
-    """La fiche à créer : son slug et ses boutons ne visent que ce site (rien d'autre n'est accepté)."""
-    if not isinstance(fiche, dict) or not isinstance(fiche.get("slug"), str) or not fiche["slug"].startswith(pre + "_") \
-            or not re.fullmatch(r"[a-z0-9_]{1,64}", fiche["slug"]):
-        return "Slug refusé : il doit commencer par le nom du site."
-    if not str(fiche.get("titre") or "").strip() or not str(fiche.get("message") or "").strip():
-        return "Il manque le titre ou le message."
-    debut = f"{cfg().HUB_URL.rstrip('/')}/api/botpanel/action/{pre}/"
-    for b in fiche.get("boutons") or []:
-        if not isinstance(b, dict) or not str(b.get("url") or "").startswith(debut) or not str(b.get("libelle") or "").strip():
-            return "Un bouton vise une autre adresse que les actions de ce site."
-    return ""
-
-
 # ------------------------------------------------------------------ le site parle au hub (jeton du site)
 @bp.post("/api/site/v1/botpanel/notifier")
 def relais_notifier():
@@ -112,24 +99,6 @@ def relais_existe():
     return jsonify({"ok": True, "slugs": [s for s in slugs if s.startswith(pre)]})
 
 
-@bp.post("/api/site/v1/botpanel/creer")
-def relais_creer():
-    from ..commun import _personne
-    site_id, info = _site_appelant()
-    p = _personne()
-    if not p.admin:
-        return json_err("Réservé aux administrateurs.", 403)
-    fiche = request.get_json(silent=True)
-    erreur = _verifier_fiche(fiche, prefixe(info.get("cle_site", "")))
-    if erreur:
-        return json_err(erreur, 422)
-    ok, message = creer(fiche)
-    if not ok:
-        return json_err(message, 502)
-    journaliser(p.email, f"{info.get('nom', '?')} : notification « {fiche['slug']} » créée dans BotPanel")
-    return jsonify({"ok": True, "message": message})
-
-
 # ------------------------------------------------------------------ fiche du site dans le panel (admins du hub)
 def _fiches(site_id: int) -> tuple[int, dict]:
     from ..commun import appeler_site
@@ -154,12 +123,10 @@ def fiche_botpanel(site_id):
 @bp.post("/api/panel/sites/<int:site_id>/commun/botpanel/<quoi>")
 @admin
 def fiche_botpanel_agir(site_id, quoi):
-    from ..agents import site_info
     from ..commun import appeler_site
-    if quoi not in ("essai", "creer", "essai-action"):
+    if quoi not in ("essai", "essai-action"):
         return json_err("Inconnu.", 404)
     c = request.get_json(silent=True) or {}
-    info = site_info(site_id) or {}
     try:
         if quoi == "essai-action":
             code, d = appeler_site(site_id, "POST", f"/api/commun/botpanel/action/{c.get('action')}",
@@ -172,14 +139,6 @@ def fiche_botpanel_agir(site_id, quoi):
     fiche = next((n for n in d.get("notifications") or [] if n.get("slug") == c.get("slug")), None)
     if code != 200 or fiche is None:
         return json_err("Notification inconnue.", 404)
-    if quoi == "creer":
-        erreur = _verifier_fiche(fiche, prefixe(info.get("cle_site", "")))
-        if erreur:
-            return json_err(erreur, 422)
-        ok, message = creer(fiche)
-        if ok:
-            journaliser(qui(), f"{info.get('nom', '?')} : notification « {fiche['slug']} » créée dans BotPanel")
-        return (jsonify({"ok": True, "message": message}), 200) if ok else json_err(message, 502)
     if not notifier(fiche["slug"], **{v["nom"]: f"({v['texte']})" for v in fiche.get("variables") or []}):
         return json_err(f"BotPanel n'a pas envoyé « {fiche['slug']} » : vérifie qu'elle existe dans BotPanel.", 502)
     return jsonify({"ok": True, "message": f"« {fiche['slug']} » est partie : regarde Discord."})

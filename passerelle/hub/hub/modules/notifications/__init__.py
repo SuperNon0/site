@@ -1,7 +1,8 @@
 """Notifications : tout passe par BotPanel (jamais Discord en direct). Section Paramètres avec l'état de
 BotPanel et les notifications du hub, décrites comme un site décrit les siennes (kit.notification) : le hub
 est le modèle de référence du module BotPanel. Même dessin que Paramètres → BotPanel des sites
-(Commun.botpanel, interface commune), mêmes boutons : Copier la fiche, Créer dans BotPanel, Envoyer un essai."""
+(Commun.botpanel, interface commune), mêmes boutons : Copier la fiche, Envoyer un essai. Le hub ne crée jamais
+une notification dans BotPanel (décision de Noë) : Noë la crée lui-même avec la fiche de la bulle « ? »."""
 
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ import re
 from flask import jsonify, request
 
 from ... import reglages_hub as R
-from ...botpanel import creer, notifier, slugs_existants
+from ...botpanel import notifier, slugs_existants
 from ...db import journaliser
 from ...identite import admin
 from ...outils import cfg, json_err, qui
@@ -99,16 +100,3 @@ def api_essai():
                         "et que le hub peut le joindre.", 502)
     journaliser(qui(), f"a envoyé la notification d'essai « {slug} »")
     return jsonify({"ok": True, "message": f"« {slug} » est partie : regarde Discord."})
-
-
-@bp.post("/api/notifications/creer")
-@admin
-def api_creer():
-    f = _fiche(str((request.get_json(silent=True) or {}).get("slug") or ""))
-    if f is None:
-        return json_err("Notification inconnue.", 404)
-    ok, message = creer(f)
-    if not ok:
-        return json_err(message, 502)
-    journaliser(qui(), f"notification « {f['slug']} » créée dans BotPanel")
-    return jsonify({"ok": True, "message": message})

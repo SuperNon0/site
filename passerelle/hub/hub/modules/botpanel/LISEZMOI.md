@@ -12,7 +12,7 @@ Les notifications et les actions BotPanel que chaque site déclare avec son kit.
   30 envois par minute au plus, puis appelle BotPanel `/api/notify`.
 - **Voir** : Paramètres → BotPanel du site (et l'onglet Paramètres de sa fiche dans le panel), dessiné par
   `Commun.botpanel` (interface commune) : slug, variables, message proposé, boutons, « Dans BotPanel » ou
-  « À créer », et les boutons Copier la fiche, Créer dans BotPanel, Envoyer un essai. Les notifications du hub
+  « À créer », et les boutons Exemple (aperçu façon Discord + chaque champ à copier), Copier la fiche, Envoyer un essai ; le hub ne crée jamais de notification dans BotPanel (décision de Noë du 10/12/2026 : il les crée lui-même). Les notifications du hub
   lui-même sont décrites pareil dans Paramètres → Notifications (modèle de référence).
 - **Savoir si elle existe / créer** : `GET /api/integration/notifications` et `POST /api/integration/notifications`
   de BotPanel, avec la clé API (`BOTPANEL_JETON`, Paramètres → Notifications → Régler). La création demande une version de

@@ -23,7 +23,6 @@ def bp(app, monkeypatch):
     app.config["HUB"].BOTPANEL_WEBHOOK_SECRET = SECRET
     envois, creees = [], []
     monkeypatch.setattr(M, "notifier", lambda slug, **v: envois.append((slug, v)) or True)
-    monkeypatch.setattr(M, "creer", lambda fiche: creees.append(fiche) or (True, f"« {fiche['slug']} » est créée."))
     monkeypatch.setattr(M, "slugs_existants", lambda frais=False: (["essai_tache_ajoutee", "autre_truc"], ""))
     M._envois.clear()
     return envois, creees
@@ -69,22 +68,13 @@ def test_coupe_et_trop(app, client, adm, site, bp):  # noqa: F811
     assert codes[:30] == [200] * 30 and codes[30] == 429
 
 
-def test_existe_et_creer(client, adm, site, bp):  # noqa: F811
-    _, creees = bp
+def test_existe_et_pas_de_creation(client, adm, site, bp):  # noqa: F811
+    """Le hub dit ce qui existe dans BotPanel, mais ne crée jamais de notification (Noë les crée lui-même)."""
     jeton = brancher(client, adm, site)
     assert client.get("/api/site/v1/botpanel/existe", headers=site_h(jeton)).get_json()["slugs"] == ["essai_tache_ajoutee"]
-    fiche = {"slug": "essai_tache_ajoutee", "titre": "Nouvelle tâche", "message": "{var:titre}", "boutons": [
-        {"libelle": "Faite", "url": "https://super-nono.cc/api/botpanel/action/essai/tache_faite", "donnees": {"id": "{var:id}"}}]}
     noe = {"X-Passerelle-Pour": "noe@exemple.fr", "X-Passerelle-Groupes": "authentik Admins"}
-    lea = {"X-Passerelle-Pour": "lea@exemple.fr", "X-Passerelle-Groupes": "Membres"}
-    assert client.post("/api/site/v1/botpanel/creer", json=fiche, headers=site_h(jeton, **lea)).status_code == 403
-    r = client.post("/api/site/v1/botpanel/creer", json=fiche, headers=site_h(jeton, **noe))
-    assert r.status_code == 200, r.get_json()
-    assert creees[-1]["slug"] == "essai_tache_ajoutee"
-    # Un bouton qui vise ailleurs que les actions du site est refusé
-    mauvais = {**fiche, "boutons": [{"libelle": "X", "url": "https://ailleurs.exemple/hook", "donnees": {}}]}
-    assert client.post("/api/site/v1/botpanel/creer", json=mauvais, headers=site_h(jeton, **noe)).status_code == 422
-    assert len(creees) == 1
+    assert client.post("/api/site/v1/botpanel/creer", json={}, headers=site_h(jeton, **noe)).status_code in (404, 405)
+    assert client.post("/api/notifications/creer", json={"slug": "site_en_panne"}, headers={**adm, **X}).status_code in (404, 405)
 
 
 def signe(corps: bytes, secret=SECRET, decalage=0):

@@ -1177,16 +1177,6 @@ export class Kit {
         res.json({ ok: true, message: `« ${slug} » est partie : regarde Discord.` });
       } catch (e) { next(e); }
     });
-    app.post("/api/commun/botpanel/creer", async (req: any, res: any, next: any) => {
-      try {
-        if (!personneAdmin(req)) return refus(req, res, 403, "Réservé aux administrateurs.");
-        const slug = String(((await corps(req)) ?? {}).slug ?? "");
-        const fiche = kit.fichesBotpanel().notifications.find((x) => x.slug === slug);
-        if (!fiche) return res.status(404).json({ ok: false, erreur: "Notification inconnue." });
-        const [code, d] = await kit.relayer(req, "POST", "/api/site/v1/botpanel/creer", fiche);
-        res.status(code).json(d);
-      } catch (e) { next(e); }
-    });
     app.post("/api/commun/botpanel/essai-action", async (req: any, res: any, next: any) => {
       try {
         if (!personneAdmin(req)) return refus(req, res, 403, "Réservé aux administrateurs.");

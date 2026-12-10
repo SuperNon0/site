@@ -1228,17 +1228,6 @@ class Kit:
             return jsonify({"ok": True, "message": f"« {slug} » est partie : regarde Discord."})
         regle("/api/commun/botpanel/essai", "botpanel_essai", botpanel_essai, ("POST",))
 
-        def botpanel_creer():
-            if not personne_admin():
-                return refus(403, "Réservé aux administrateurs.")
-            slug = str((request.get_json(silent=True) or {}).get("slug") or "")
-            fiche = next((x for x in kit.fiches_botpanel()["notifications"] if x["slug"] == slug), None)
-            if fiche is None:
-                return jsonify({"ok": False, "erreur": "Notification inconnue."}), 404
-            code, d = kit._relayer("POST", "/api/site/v1/botpanel/creer", fiche)
-            return jsonify(d), code
-        regle("/api/commun/botpanel/creer", "botpanel_creer", botpanel_creer, ("POST",))
-
         def botpanel_essai_action():
             if not personne_admin():
                 return refus(403, "Réservé aux administrateurs.")

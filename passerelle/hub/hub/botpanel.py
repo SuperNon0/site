@@ -86,36 +86,6 @@ def slugs_existants(frais: bool = False) -> tuple[list[str] | None, str]:
     return list(slugs), ""
 
 
-def creer(fiche: dict) -> tuple[bool, str]:
-    """Crée (ou met à jour) une notification dans BotPanel : POST /api/integration/notifications, par slug.
-    fiche : slug, titre, message, boutons [{libelle, url, donnees}] (boutons webhook)."""
-    url, entetes = _machine()
-    if not url or not entetes["X-API-Key"]:
-        return False, "Règle d'abord l'adresse et la clé de BotPanel (Paramètres → Notifications → Régler)."
-    import json as _json
-    corps = {"slug": fiche["slug"], "title": fiche["titre"][:256], "message": fiche["message"][:4000],
-             "buttons": [{"label": b["libelle"][:80], "style": "primary", "action": "webhook", "url": b["url"],
-                          "ha_data_json": _json.dumps(b.get("donnees") or {}, ensure_ascii=False)}
-                         for b in fiche.get("boutons") or []][:5]}
-    try:
-        r = requests.post(f"{url}/api/integration/notifications", json=corps, headers=entetes, timeout=8)
-    except requests.RequestException:
-        return False, "BotPanel ne répond pas."
-    if r.status_code in (404, 405):
-        return False, ("Ce BotPanel ne sait pas encore créer une notification tout seul : lance le prompt "
-                       "« botpanel-rejoint-le-panel » dans le projet BotPanel, ou copie la fiche à la main.")
-    if r.status_code == 401:
-        return False, "BotPanel refuse la clé (Paramètres → Notifications → Régler)."
-    if r.status_code >= 300:
-        try:
-            detail = str(r.json().get("detail") or "")[:200]
-        except (ValueError, AttributeError):
-            detail = ""
-        return False, f"BotPanel a refusé ({r.status_code}){' : ' + detail if detail else ''}."
-    _CACHE["slugs"] = None
-    return True, f"« {fiche['slug']} » est créée dans BotPanel."
-
-
 def signature_valide(corps: bytes, horodatage: str, signature: str, secret: str,
                      maintenant: float | None = None) -> bool:
     if not (secret and horodatage and signature):

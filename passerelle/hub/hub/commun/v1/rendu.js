@@ -233,6 +233,39 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
     (n.boutons || []).forEach((b) => l.push(`Bouton « ${b.libelle} » : webhook ${b.url}`, `  Données JSON : ${JSON.stringify(b.donnees || {})}`));
     return l.join("\n").trim();
   }
+  /* « Exemple » : une fenêtre avec la notification comme dans Discord, puis les mêmes champs que
+     « Copier la fiche », chacun avec son bouton Copier. Le hub ne crée jamais la notification (Noë la crée). */
+  const EXEMPLES = { site: "Ciné", nom_complet: "Léa Martin", email: "lea@exemple.fr", message: "Le site ne répond plus.",
+    probleme: "Le site est injoignable (éteint, ou pare-feu).", depuis: "10/12 à 16 h 05", adresse: "http://192.168.0.42:8080",
+    version: "1.2.0", nombre: "12", id: "42", qui: "Noë", lien: "https://super-nono.cc/demandes", titre: "Acheter du pain" };
+  const valeurExemple = (v) => (v.exemple ?? EXEMPLES[v.nom] ?? v.texte ?? v.nom);
+  function exempleBotpanel(n) {
+    const vars = n.variables || [], boutons = n.boutons || [];
+    const avecVars = (t) => esc(t).replace(/\{var:([a-z0-9_]+)\}/gi, (m, k) => {
+      const v = vars.find((x) => x.nom === k);
+      return `<span class="cm-dc-var">${esc(v ? valeurExemple(v) : k)}</span>`;
+    }).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+    const champs = [["Nom (slug)", n.slug], ["Titre", n.titre], ["Message", n.message]];
+    boutons.forEach((b, i) => {
+      const t = boutons.length > 1 ? ` ${i + 1}` : "";
+      champs.push([`Bouton${t} : libellé`, b.libelle], [`Bouton${t} : action`, "Webhook"], [`Bouton${t} : adresse`, b.url],
+        [`Bouton${t} : données JSON`, JSON.stringify(b.donnees || {})]);
+    });
+    vars.forEach((v) => champs.push([`Variable : ${v.texte || v.nom}`, `{var:${v.nom}}`]));
+    const ligne = ([k, v], i) => `<div class="cm-ex-c"><div class="cm-ex-k">${esc(k)}</div>
+      <pre class="cm-ex-v">${esc(v)}</pre><button type="button" class="btn sm" data-ex="${i}">${ic("copy", "s16")}Copier</button></div>`;
+    const html = `<div class="cm-dc" aria-label="Aperçu Discord">
+  <div class="cm-dc-av">${ic("bell")}</div>
+  <div class="cm-dc-corps"><div class="cm-dc-nom">BotPanel <span>APP</span><small>aujourd'hui à 16:05</small></div>
+    <div class="cm-dc-embed"><div class="cm-dc-titre">${esc(n.titre)}</div><div class="cm-dc-texte">${avecVars(n.message)}</div></div>
+    ${boutons.length ? `<div class="cm-dc-boutons">${boutons.map((b) => `<span>${esc(b.libelle)}</span>`).join("")}</div>` : ""}
+  </div></div>
+<div class="cm-ex">${champs.map(ligne).join("")}</div>
+<div class="cm-actions"><button type="button" class="btn" data-ex-tout>${ic("copy", "s16")}Copier toute la fiche</button></div>`;
+    const f = E().feuille({ titre: esc(n.titre), html, large: true, classe: "cm-exemple" });
+    E().$$("[data-ex]", f.el).forEach((b) => b.addEventListener("click", () => E().copier(champs[+b.dataset.ex][1], b)));
+    f.el.querySelector("[data-ex-tout]").addEventListener("click", (e) => E().copier(texteFiche(n), e.currentTarget));
+  }
   C.botpanel = async function (el, src) {
     el.innerHTML = `<div class="liste-r"><div class="li"><span class="sk" style="height: 34px; width: 100%"></span></div></div>`;
     let d;
@@ -250,7 +283,7 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
       B[`${id}-a${i}`] = { t: a.titre, d: "Un bouton ou une commande BotPanel lance cette action sur le site. La Passerelle vérifie d'abord que l'appel vient bien de BotPanel.",
         k: "Webhook à mettre dans BotPanel", pre: `Adresse :\n${a.url}\n\nDonnées JSON :\n${JSON.stringify(a.modele || {})}` };
     });
-    B[`${id}-aide`] = { t: "Messages envoyés", d: "Les messages que ce site t'envoie sur Discord, par BotPanel. « Prête » : elle existe déjà dans BotPanel. « À créer » : touche ⋯ pour la créer, ou copier sa fiche." };
+    B[`${id}-aide`] = { t: "Messages envoyés", d: "Les messages que ce site t'envoie sur Discord, par BotPanel. « Prête » : elle existe déjà dans BotPanel. « À créer » : crée-la toi-même dans BotPanel ; ⋯ → « Exemple » montre à quoi elle ressemble et tout ce qu'il faut y recopier." };
     B[`${id}-actions`] = { t: "Ce que Discord peut faire ici", d: "Les boutons et commandes de BotPanel qui agissent sur ce site. Touche ⋯ pour copier l'adresse à mettre dans BotPanel, ou pour essayer." };
     const etat = (slug) => existe === null ? "" : existe.has(slug) ? "Prête dans BotPanel" : "À créer dans BotPanel";
     const ligne = (icone, titre, sous, q, cle, attention) => `<div class="li"><span class="li-ic acc">${ic(icone)}</span>
@@ -275,7 +308,7 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
       if (type === "n") {
         const n = notifs[i];
         E().menu(b, [
-          !(existe && existe.has(n.slug)) ? { texte: "Créer dans BotPanel", icone: "plus", action: () => agir("creer", { slug: n.slug }, true) } : null,
+          { texte: "Exemple", icone: "eye", action: () => exempleBotpanel(n) },
           { texte: "Envoyer un essai", icone: "bell", action: () => agir("essai", { slug: n.slug }) },
           { texte: "Copier la fiche", icone: "copy", action: () => E().copier(texteFiche(n), b) },
         ].filter(Boolean), { titre: n.titre });

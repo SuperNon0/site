@@ -1,7 +1,7 @@
 {
   "name": "site-essai-node",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Site d'essai de la Passerelle, version Node (identique à l'écran à la version Python).",
   "type": "module",
   "engines": { "node": ">=22.18" },

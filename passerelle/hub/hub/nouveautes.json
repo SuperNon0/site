@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.7.0",
+    "date": "2026-12-10",
+    "titre": "Notifications : un exemple au lieu de « Créer »",
+    "resume": "Le hub ne crée plus de notification dans BotPanel. Dans ⋯, « Exemple » montre la notification comme dans Discord, puis chaque champ à recopier dans BotPanel, avec un bouton Copier.",
+    "ajouts": [
+      "« Exemple » sur chaque notification (hub et sites) : aperçu façon Discord, nom, titre, message, boutons et variables à copier"
+    ],
+    "corrections": [
+      "« Créer dans BotPanel » retiré : c'est toi qui crées les notifications dans BotPanel"
+    ]
+  },
+  {
     "version": "1.6.5",
     "date": "2026-12-10",
     "titre": "Mises à jour des sites d'essai et agent plus solide",
