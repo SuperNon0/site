@@ -95,7 +95,7 @@ def test_interface_commune_servie_depuis_la_copie(essai):
     import shutil
     shutil.rmtree(etat / "commun")
     assert c.get("/commun/v1/commun.css").status_code == 503
-    assert "Interface commune pas encore copiée" in " ".join(c.get("/statut").get_json()["problemes"])
+    assert "Interface commune introuvable" in " ".join(c.get("/statut").get_json()["problemes"])
 
 
 def test_reglages_depuis_le_site_et_depuis_le_hub(essai, monkeypatch):

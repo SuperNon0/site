@@ -28,7 +28,7 @@
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createRequire } from "node:module";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as pa from "./passerelle-auth.ts";
 
@@ -952,6 +952,91 @@ export class Kit {
     return join(dirname(process.env.PASSERELLE_SITE_JSON ?? "/var/lib/passerelle-agent/site.json"), "commun");
   }
 
+  // -------------------------------------------------------------- interface commune : copie de secours
+  // Sans agent (site pas encore branché au panel), le site s'affiche quand même : le kit prend lui-même
+  // l'interface commune sur le hub (/commun/<version>/, ouverte sans connexion), vérifie chaque fichier avec
+  // le manifeste (SHA-256) et la garde dans PASSERELLE_DONNEES/commun-secours/. Dès que l'agent a copié la
+  // sienne, c'est elle qui est servie. Adresse du hub : PASSERELLE_HUB_URL, sinon déduite de
+  // PASSERELLE_URL_SITE (https://botpanel.super-nono.cc → https://super-nono.cc). Jamais de l'en-tête Host.
+  static SECOURS_FRAIS = 6 * 3600;
+  static SECOURS_REESSAI = 60;
+  private secoursEssai: Record<string, number> = {};
+  private secoursEnCours: Record<string, Promise<void> | undefined> = {};
+
+  /** Le dossier d'où servir /commun/<version>/ : la copie de l'agent, sinon celle de secours (null : aucune). */
+  async dossierInterface(version: string): Promise<string | null> {
+    const agent = join(this.dossierCommun(), version);
+    if (existsSync(join(agent, "manifeste.json"))) return agent;
+    return this.communSecours(version);
+  }
+
+  hubPublic(): string {
+    const u = (process.env.PASSERELLE_HUB_URL ?? "").trim().replace(/\/+$/, "");
+    if (/^https?:\/\/[A-Za-z0-9.-]+(:[0-9]+)?$/.test(u)) return u;
+    const m = /^(https?):\/\/[A-Za-z0-9-]+\.([A-Za-z0-9.-]+\.[A-Za-z]{2,})\/?$/.exec((process.env.PASSERELLE_URL_SITE ?? "").trim());
+    return m ? `${m[1]}://${m[2]}` : "";
+  }
+
+  private async communSecours(version: string): Promise<string | null> {
+    const dossier = join(this.dossier, "commun-secours", version);
+    const present = () => existsSync(join(dossier, "manifeste.json"));
+    const attente = present() ? Kit.SECOURS_FRAIS : Kit.SECOURS_REESSAI;
+    if (Date.now() / 1000 - (this.secoursEssai[version] ?? 0) >= attente && !this.secoursEnCours[version]) {
+      this.secoursEssai[version] = Date.now() / 1000;
+      this.secoursEnCours[version] = this.telechargerInterface(version, dossier)
+        .catch((e: any) => this.noterErreur(`Interface commune de secours : ${e?.message ?? e}`, "", "/commun/" + version))
+        .finally(() => { this.secoursEnCours[version] = undefined; });
+    }
+    if (this.secoursEnCours[version]) await this.secoursEnCours[version];
+    return present() ? dossier : null;
+  }
+
+  private async telechargerInterface(version: string, dossier: string): Promise<void> {
+    const hub = this.hubPublic();
+    if (!hub) throw new Error("adresse du hub inconnue (PASSERELLE_HUB_URL ou PASSERELLE_URL_SITE)");
+    const lire = async (chemin: string, maxi: number): Promise<Buffer> => {
+      const r = await fetch(`${hub}/commun/${version}/${chemin}`, { headers: { "User-Agent": "passerelle-kit" },
+        signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error(`${chemin} : HTTP ${r.status}`);
+      const b = Buffer.from(await r.arrayBuffer());
+      if (b.length > maxi) throw new Error(`${chemin} trop lourd`);
+      return b;
+    };
+    const brut = await lire("manifeste.json", 1 << 20);
+    const m = JSON.parse(brut.toString("utf8"));
+    const fichiers = m && typeof m === "object" ? m.fichiers : null;
+    if (m?.format !== 1 || m?.version !== version || !fichiers || typeof fichiers !== "object" || Array.isArray(fichiers)
+        || !(Object.keys(fichiers).length > 0 && Object.keys(fichiers).length <= 500) || !/^[0-9a-f]{16}$/.test(String(m.empreinte ?? ""))) {
+      throw new Error("manifeste invalide");
+    }
+    let total = 0;
+    for (const [c, f] of Object.entries<any>(fichiers)) {
+      if (!/^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/.test(c) || c.includes("..") || c === "manifeste.json"
+          || !f || typeof f !== "object" || !/^[0-9a-f]{64}$/.test(String(f.sha256 ?? ""))
+          || !Number.isInteger(f.taille) || f.taille < 0 || f.taille > 8 << 20) {
+        throw new Error(`manifeste : fichier refusé « ${c} »`);
+      }
+      total += f.taille;
+    }
+    if (total > 40 << 20) throw new Error("interface trop lourde");
+    if (lireJson(join(dossier, "manifeste.json"))?.empreinte === m.empreinte) return;   // déjà à jour
+    const neuf = join(dirname(dossier), `.${version}-neuf`), vieux = join(dirname(dossier), `.${version}-vieux`);
+    rmSync(neuf, { recursive: true, force: true });
+    for (const [c, f] of Object.entries<any>(fichiers)) {
+      const b = await lire(c, f.taille);
+      if (b.length !== f.taille || createHash("sha256").update(b).digest("hex") !== f.sha256) {
+        throw new Error(`« ${c} » ne correspond pas au manifeste`);
+      }
+      mkdirSync(dirname(join(neuf, c)), { recursive: true });
+      writeFileSync(join(neuf, c), b);
+    }
+    writeFileSync(join(neuf, "manifeste.json"), brut);
+    rmSync(vieux, { recursive: true, force: true });
+    if (existsSync(dossier)) renameSync(dossier, vieux);
+    renameSync(neuf, dossier);
+    rmSync(vieux, { recursive: true, force: true });
+  }
+
   /** Les versions de l'interface commune copiées par l'agent, avec leur empreinte (vérification 2.8). */
   communCopie(): Record<string, string> {
     const out: Record<string, string> = {};
@@ -1012,11 +1097,11 @@ export class Kit {
 
     // --- santé et statut (le hub, par l'adresse locale)
     app.get("/sante", (_req: any, res: any) => res.type("text/plain").send("ok"));
-    app.get("/statut", (_req: any, res: any) => {
+    app.get("/statut", async (_req: any, res: any) => {
       const problemes: string[] = [];
       const sj = kit.siteJson();
       if (sj && Object.keys(sj).length === 0) problemes.push("site.json illisible : le site refuse tout le monde");
-      if (!existsSync(join(kit.dossierCommun(), "v1", "manifeste.json"))) problemes.push("Interface commune pas encore copiée par l'agent");
+      if (!(await kit.dossierInterface("v1"))) problemes.push("Interface commune introuvable (pas d'agent, hub injoignable)");
       const limite = Date.now() / 1000 - 3600;
       res.json({ ok: !problemes.length, version: kit.version(), maintenance: kit.maintenance().actif, problemes,
         erreurs_1h: kit.listeErreurs.filter((e) => (e.t ?? 0) > limite).length });
@@ -1173,14 +1258,15 @@ export class Kit {
     }));
 
     // --- interface commune, depuis la copie de l'agent
-    app.get(/^\/commun\/(v\d+)\/(.+)$/, (req: any, res: any) => {
+    app.get(/^\/commun\/(v\d+)\/(.+)$/, async (req: any, res: any) => {
       const m = /^\/commun\/(v\d+)\/(.+)$/.exec(req.path);
       const version = m?.[1] ?? "", chemin = m?.[2] ?? "";
       if (!VERSIONS_COMMUNES.includes(version) || !/^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/.test(chemin)) {
         return res.status(404).type("text/plain").send("Introuvable.");
       }
-      const dossier = join(kit.dossierCommun(), version);
-      if (!existsSync(join(dossier, "manifeste.json"))) return res.status(503).type("text/plain").send("Interface commune pas encore copiée par l'agent.");
+      // La copie de l'agent d'abord ; sans agent, la copie de secours prise sur le hub par le kit.
+      const dossier = await kit.dossierInterface(version);
+      if (!dossier) return res.status(503).type("text/plain").send("Interface commune introuvable : ni l'agent, ni le hub ne l'ont donnée.");
       envoyer(res, resolve(dossier), chemin, "no-cache", chemin === "sw.js" ? { "Service-Worker-Allowed": "/" } : {});
     });
 
@@ -1197,10 +1283,10 @@ export class Kit {
       app.get(`/${nom}`, (_req: any, res: any) => envoyer(res, resolve(kit.dossierIcones), nom, "public, max-age=86400"));
     }
     app.get("/favicon.ico", (_req: any, res: any) => envoyer(res, resolve(kit.dossierIcones), "icone-192.png", "public, max-age=86400"));
-    app.get("/sw.js", (_req: any, res: any) => {
-      const dossier = resolve(join(kit.dossierCommun(), "v1"));
-      if (!existsSync(join(dossier, "manifeste.json"))) return res.status(503).type("text/plain").send("Interface commune pas encore copiée par l'agent.");
-      envoyer(res, dossier, "sw.js", "no-cache", { "Service-Worker-Allowed": "/" });
+    app.get("/sw.js", async (_req: any, res: any) => {
+      const dossier = await kit.dossierInterface("v1");
+      if (!dossier) return res.status(503).type("text/plain").send("Interface commune introuvable : ni l'agent, ni le hub ne l'ont donnée.");
+      envoyer(res, resolve(dossier), "sw.js", "no-cache", { "Service-Worker-Allowed": "/" });
     });
 
     kit.brancherMcp(corps);

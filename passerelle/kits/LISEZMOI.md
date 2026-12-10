@@ -26,3 +26,17 @@ se fait **dans les deux kits** et s'ajoute à `cas.json`.
 
 - Dans ce dépôt, et sur le hub : `https://<domaine>/kit/python/<fichier>`, `https://<domaine>/kit/node/<fichier>`.
 - L'ancien kit (identification seule) reste sur `https://<domaine>/static/kit/`.
+
+## Sans agent : la copie de secours de l'interface commune
+
+Un site s'affiche toujours, même quand l'agent du panel n'est pas (encore) installé. `/commun/v1/…` est servi :
+
+1. depuis la copie de l'agent (`commun/` à côté de `site.json`) quand elle existe ;
+2. sinon depuis la **copie de secours** que le kit prend lui-même sur le hub (`https://<domaine>/commun/v1/`,
+   ouvert sans connexion), chaque fichier vérifié avec le manifeste (SHA-256), gardée dans
+   `PASSERELLE_DONNEES/commun-secours/v1/` et revérifiée toutes les 6 h (toutes les minutes tant qu'il n'y en a
+   aucune).
+
+Adresse du hub : `PASSERELLE_HUB_URL` (ex. `https://super-nono.cc`), sinon déduite de `PASSERELLE_URL_SITE`
+(`https://botpanel.super-nono.cc` → `https://super-nono.cc`). Jamais de l'en-tête `Host` (copie empoisonnée).
+Cas communs : « sans agent : … » à la fin de `tester.py`.

@@ -15,6 +15,10 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
   n'entre. Ne jamais contourner `cles_acceptees()` / `clesAcceptees()`, ne jamais
   retomber sur `PASSERELLE_CLE` quand `site.json` existe. `PASSERELLE_CLE` reste dans
   le `.env` (le guichet MCP en tire sa clé).
+- **Le style sans agent** : `/commun/v1/` vient de la copie de l'agent ; sans agent, le kit prend lui-même
+  l'interface commune sur le hub (vérifiée par SHA-256, gardée dans `commun-secours/`). Mettre
+  `PASSERELLE_URL_SITE` (ou `PASSERELLE_HUB_URL`) dans le `.env` pour que ça marche. Ne jamais embarquer de
+  CSS à part, ni lire l'adresse du hub dans l'en-tête `Host`.
 - Une personne est identifiée par son **e-mail** (`X-Authentik-Email`), en minuscules.
   Admin = groupe « authentik Admins » (`u.admin`).
 - Pages : `@connexion_requise` ou `@admin_requis`. API appelées aussi par des

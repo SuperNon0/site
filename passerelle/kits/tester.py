@@ -147,12 +147,14 @@ def verifier(cas: dict, statut: int, h: dict, texte: str) -> list[str]:
     return ko
 
 
-def lancer(langage: str, dossier: Path, port: int) -> subprocess.Popen:
+def lancer(langage: str, dossier: Path, port: int, plus: dict | None = None) -> subprocess.Popen:
     env = {**os.environ, "PASSERELLE_SITE_JSON": str(dossier / "etat" / "site.json"),
            "ESSAI_DONNEES": str(dossier / "donnees"), "PASSERELLE_MCP_SECRET": SECRET_MCP,
            "PASSERELLE_MCP_FICHIER": str(dossier / "mcp-oauth.json"), "PORT": str(port)}
-    for k in ("PASSERELLE_CLE", "PASSERELLE_DEV_EMAIL", "PASSERELLE_URL_SITE", "ESSAI_TITRE", "ESSAI_IDENTITE"):
+    for k in ("PASSERELLE_CLE", "PASSERELLE_DEV_EMAIL", "PASSERELLE_URL_SITE", "PASSERELLE_HUB_URL", "ESSAI_TITRE",
+              "ESSAI_IDENTITE"):
         env.pop(k, None)
+    env.update(plus or {})
     if langage == "python":
         site = PASSERELLE / "site-essai" / "python"
         cmd = [sys.executable, "-c", f"from app import app; app.run(port={port}, threaded=True)"]
@@ -170,6 +172,76 @@ def lancer(langage: str, dossier: Path, port: int) -> subprocess.Popen:
             time.sleep(0.1)
     p.kill()
     raise RuntimeError(f"Le site {langage} ne répond pas.")
+
+
+def faux_hub(fichiers: dict[str, bytes], tricher: str = ""):
+    """Un hub qui ne sert que /commun/v1/ (manifeste + fichiers). tricher = un fichier servi faux."""
+    import hashlib
+    import http.server
+    import threading
+    resume = "\n".join(f"{c}:{hashlib.sha256(b).hexdigest()}" for c, b in sorted(fichiers.items()))
+    manifeste = json.dumps({"format": 1, "version": "v1", "empreinte": hashlib.sha256(resume.encode()).hexdigest()[:16],
+                            "fichiers": {c: {"sha256": hashlib.sha256(b).hexdigest(), "taille": len(b)}
+                                         for c, b in fichiers.items()}}).encode()
+
+    class Gestion(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            c = self.path.removeprefix("/commun/v1/")
+            corps = manifeste if c == "manifeste.json" else fichiers.get(c)
+            if corps is not None and c == tricher:
+                corps = b"X" * len(corps)
+            self.send_response(200 if corps is not None else 404)
+            self.end_headers()
+            self.wfile.write(corps or b"")
+
+        def log_message(self, *a):
+            pass
+
+    serveur = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Gestion)
+    threading.Thread(target=serveur.serve_forever, daemon=True).start()
+    return serveur
+
+
+def secours(langage: str, bavard: bool = True) -> list[tuple[str, list[str]]]:
+    """Sans agent : le site prend l'interface commune sur le hub (copie de secours vérifiée), et sert l'appli."""
+    fichiers = {"commun.css": b":root{--secours:1}", "commun.js": b"// secours", "polices/a.woff2": b"\x00\x01"}
+    echecs = []
+    for nom, tricher, attendu in [("sans agent : style pris sur le hub", "", 200),
+                                  ("sans agent : fichier faux sur le hub refusé", "commun.js", 503)]:
+        hub = faux_hub(fichiers, tricher)
+        dossier = Path(tempfile.mkdtemp(prefix=f"secours-{langage}-"))
+        (dossier / "etat").mkdir()
+        (dossier / "etat" / "site.json").write_text(json.dumps(BASE_SITE_JSON))
+        port = port_libre()
+        p = lancer(langage, dossier, port, {"PASSERELLE_HUB_URL": f"http://127.0.0.1:{hub.server_port}"})
+        ko = []
+        try:
+            statut, _h, texte = appeler(port, {"chemin": "/commun/v1/commun.css"})
+            if statut != attendu:
+                ko.append(f"statut {statut} au lieu de {attendu}")
+            if attendu == 200:
+                if texte != fichiers["commun.css"].decode():
+                    ko.append("commun.css différent de celui du hub")
+                if not (dossier / "donnees" / "commun-secours" / "v1" / "polices" / "a.woff2").exists():
+                    ko.append("copie de secours pas gardée dans les données")
+                statut, _h, texte = appeler(port, {"chemin": "/statut"})
+                if '"ok": true' not in texte.replace('"ok":true', '"ok": true'):
+                    ko.append(f"/statut pas ok : {texte[:200]}")
+            elif (dossier / "donnees" / "commun-secours" / "v1").exists():
+                ko.append("copie fausse gardée")
+        finally:
+            p.terminate()
+            try:
+                p.wait(5)
+            except subprocess.TimeoutExpired:
+                p.kill()
+            hub.shutdown()
+            shutil.rmtree(dossier, ignore_errors=True)
+        if bavard:
+            print(("  ✓ " if not ko else "  ✗ ") + nom + ("" if not ko else " : " + " ; ".join(ko)))
+        if ko:
+            echecs.append((nom, ko))
+    return echecs
 
 
 def passer(langage: str, bavard: bool = True) -> list[tuple[str, list[str]]]:
@@ -209,7 +281,7 @@ def passer(langage: str, bavard: bool = True) -> list[tuple[str, list[str]]]:
         except subprocess.TimeoutExpired:
             p.kill()
         shutil.rmtree(dossier, ignore_errors=True)
-    return echecs
+    return echecs + secours(langage, bavard)
 
 
 if __name__ == "__main__":
@@ -217,6 +289,6 @@ if __name__ == "__main__":
         sys.exit("Usage : python3 kits/tester.py python|node")
     print(f"Kit {sys.argv[1]} :")
     e = passer(sys.argv[1])
-    n = len(json.loads((ICI / "cas.json").read_text(encoding="utf-8"))["cas"])
+    n = len(json.loads((ICI / "cas.json").read_text(encoding="utf-8"))["cas"]) + 2   # + les 2 cas « secours »
     print(f"{n - len(e)} / {n} cas passent.")
     sys.exit(1 if e else 0)
