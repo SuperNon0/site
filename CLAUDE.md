@@ -10,7 +10,7 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
   relançable : `passerelle/hub/hub/configurer.py`.
 - Kit pour les sites : `passerelle/hub/hub/static/kit/` (règles pour Claude dans
   `CLAUDE-passerelle.md`).
-- Design « Encre » 1.5 (rose à la place de la menthe, apparence partagée par tous les sites, taille du texte et confort ; aucun vert, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
+- Design « Encre » 1.6 (barre du bas un peu transparente et floue, la seule chose floue ; rose à la place de la menthe, apparence partagée par tous les sites, taille du texte et confort ; aucun vert, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
 - **Charte des sites** (commune à TOUS les sites de Noë, décidée le 6/12/2026 ; ce n'est pas un site à installer, c'est un référentiel) : `passerelle/charte/` (`CHARTE.md`, règles `CLAUDE-charte.md`, liste `VERIFICATION.md`, code de référence `modeles/`). Claude ne met pas les sites à jour lui-même : il donne à Noë un prompt par site.
 - Surveillance : le hub relève `/statut` de chaque site et prévient par BotPanel (`passerelle/hub/hub/modules/statut/`).
 - Agent du panel (Go, un binaire par LXC) : `passerelle/agent/` (`go test ./...` ; après tout changement,

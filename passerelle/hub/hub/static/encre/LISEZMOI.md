@@ -1,7 +1,9 @@
 # Design « encre » — le dossier
 
 Le style de cinéthèque (version 29), rangé dans un dossier pour le réutiliser
-sur n'importe quel site. Version du dossier : **1.5** (8 décembre 2026) :
+sur n'importe quel site. Version du dossier : **1.6** (10 décembre 2026) : la barre du bas
+sur téléphone redevient légèrement transparente, avec un flou derrière (la seule chose floue, comme Ciné).
+En 1.5 :
 taille du texte (4 crans), contraste renforcé et moins d'animations, partagés
 comme la couleur (section 8 ter, « Confort »). En 1.4 : le rose remplace la
 menthe (plus aucun vert), et l'apparence est partagée par tous les sites du
@@ -268,8 +270,10 @@ ce seul jeton agrandit ou réduit tous les titres d'un coup.
 ## 6. La barre de navigation flottante
 
 La pièce que tu aimes beaucoup. Elle flotte à 14 px au-dessus du bas de
-l'écran et à 12 px des côtés, avec des coins de 26 px. Son fond est **plein**
-(`--glass`, égal à `--pop`) : aucun flou ni transparence, plus d'effet verre.
+l'écran et à 12 px des côtés, avec des coins de 26 px. Depuis la 1.6, son fond est
+**légèrement transparent** (`--pop` à 76 %) avec un flou derrière : c'est la seule chose floue d'Encre
+(Noë permet un peu de flou pour UNE chose jolie). Fond plein (`--glass`) si l'appareil ne sait pas flouter,
+en contraste renforcé, ou s'il demande moins de transparence.
 
 Le HTML :
 
@@ -301,9 +305,10 @@ La recette de l'effet (déjà dans `encre.css`, montrée ici pour comprendre) :
   right: max(12px, env(safe-area-inset-right, 0px));
   bottom: calc(14px + env(safe-area-inset-bottom, 0px)); /* au-dessus de la barre de l'iPhone */
   height: var(--tab-h);                                  /* 62 px */
-  background: var(--glass);                              /* fond plein (= --pop) */
+  background: color-mix(in srgb, var(--pop) 76%, transparent); /* un peu transparent */
   border: 1px solid var(--line2); border-radius: 26px;
-  box-shadow: var(--sh-tab);                             /* pas de backdrop-filter : aucun flou */
+  box-shadow: var(--sh-tab);
+  backdrop-filter: blur(16px) saturate(1.5);            /* le seul flou d'Encre */
 }
 .tab.on { color: var(--accent); }                        /* onglet actif */
 .tab.on .ti { background: var(--acc-dim); }              /* + pilule teintée derrière l'icône */

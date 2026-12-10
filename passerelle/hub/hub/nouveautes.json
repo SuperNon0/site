@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.8.3",
+    "date": "2026-12-10",
+    "titre": "Barre du bas plus jolie sur téléphone",
+    "resume": "Sur téléphone, la barre du bas est un peu transparente, avec un flou derrière, comme dans Ciné. Tous les sites l'ont, par l'interface commune.",
+    "ajouts": [
+      "Barre du bas légèrement transparente et floue (Encre 1.6)"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.8.2",
     "date": "2026-12-10",
     "titre": "Exemple de notification mieux rangé",
