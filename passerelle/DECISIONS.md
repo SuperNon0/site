@@ -1,0 +1,92 @@
+# Les décisions de Noë
+
+Ce fichier est **la mémoire du projet** (règle de Noë, 10/12/2026 : « le GitHub, c'est ta mémoire »). Chaque
+règle ou décision prise avec Noë s'écrit ici, datée, le jour même, en français simple. Une décision qui change
+remplace l'ancienne (on corrige la ligne, on ne garde pas deux versions). Les détails techniques restent dans
+leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre/LISEZMOI.md`) ; ici, on dit
+**quoi** et **pourquoi**, et où regarder.
+
+## Le projet
+
+- Ce dépôt est le seul endroit pour la connexion (Authentik), la charte commune et le panel de tous les sites de
+  Noë (super-nono.cc). Les sites sont pour Noë et quelques personnes qu'il invite. (6/12)
+- Le hub est un **panel** qui gère tous les sites : mises à jour, redémarrage, sauvegardes, retour en arrière,
+  maintenance, surveillance. Tout doit très bien marcher sur le hub et les sites d'essai avant de toucher à un vrai
+  site ; Ciné passe en dernier. (8/12)
+- Les sites gardent chacun leur langage ; le hub leur sert la même interface (`/commun/v1/`), les kits Python et
+  Node donnent les mêmes adresses et le même comportement (`kits/cas.json`). (7/12)
+- Façon « Odoo » : des modules communs qui produisent des données et se parlent (comptes du site, registre de
+  données, événements), pour qu'un futur site spécialisé se branche dessus. (9/12, cahier :
+  https://claude.ai/artifact/22jzhYoyaRL414jBkuUvrh)
+
+## Interface et style
+
+- **Une modification sur le hub change tous les sites, sans prompt par site.** Un site ne redéfinit jamais
+  l'interface commune (classes d'Encre, jetons, flou) : il ajoute ses éléments par-dessus, avec ses propres
+  classes. Vérification B17. (10/12)
+- Charte Encre pour **tous** les sites, Ciné compris (remplace les anciens « ne change pas le style »). Fonds bleu
+  nuit / crème, lavande par défaut, rose à la place de la menthe. (6/12)
+- **Aucun vert, nulle part**, jamais par défaut. La couleur « réussi » est bleu ciel depuis Encre 1.6. (10/12)
+- Pas d'effet verre. **Un seul flou** permis, pour une chose jolie : la barre du bas sur téléphone (flottante,
+  un peu transparente, comme Ciné). (8/12, barre : 10/12)
+- L'apparence (thème, couleur, taille du texte, confort) choisie sur un site vaut pour tous les sites et tous les
+  appareils. (6/12)
+- **Toute explication va dans une bulle « ? »**, jamais en texte affiché sous un élément. Écrans simples : un
+  titre, un état court, un « ? », les boutons rangés dans « ⋯ ». (9/12, règle ferme, répétée)
+- Les pages prennent **toute la largeur** de l'écran (Noë a un écran de 2560 px) : pas de largeur maximale fixe.
+  (10/12)
+- Un site doit **toujours s'afficher**, même sans agent : le kit prend une copie de secours du style sur le hub.
+  (10/12)
+- Paramètres : chaque site a une section « Ajouter à l'écran d'accueil » et tout ce qu'il faut pour s'installer en
+  appli (manifeste, icônes ouvertes sans connexion). (règle du projet)
+
+## Versions
+
+- Toujours **X.Y.Z**. Grosse mise à jour +0.1.0 (ou +0.2.0 si très grosse), petite correction +0.0.1. Chaque
+  changement poussé fait monter la version ; Noë veut toujours voir la version monter. Un site passe en 1.0.0
+  quand Noë le valide. (10/12, détails dans `CLAUDE.md`)
+
+## Modules
+
+- Les modules **de base** sont toujours là, sans interrupteur : Paramètres, Apparence, Identité, Mon compte, Écran
+  d'accueil, Mes données, Mise à jour, Version, Journal, Statut, Aide, Maintenance. (9/12)
+- Seuls les modules utiles à certains sites sont **à la carte** : Claude (MCP), BotPanel ; « Moi seul » /
+  « Plusieurs personnes » se règle par site. Les autres modules à la carte se décident **avec** Noë. (9/12)
+
+## Mises à jour
+
+- **Un seul endroit** pour mettre à jour la Passerelle : Paramètres → Mise à jour. Le panel sert aux autres
+  sites. (9/12)
+- Un site se met à jour depuis ses propres Paramètres **et** depuis le panel ; la fenêtre de mise à jour se réduit
+  en petite pastille en bas à gauche. (9/12)
+- Les mises à jour sont cherchées toutes seules, toutes les 5 minutes. Pas de mise à jour la nuit. (8/12, 9/12)
+
+## Notifications (BotPanel)
+
+- **Seul le hub parle à BotPanel**, avec une seule clé. Les sites envoient au hub, qui relaie ; les boutons
+  Discord reviennent au hub (webhook signé), qui relaie au bon site. (10/12)
+- **Le hub et les sites ne créent jamais de notification dans BotPanel** : Noë les crée lui-même. Paramètres →
+  Notifications (hub) et Paramètres → BotPanel (sites) montrent pour chacune « Exemple » : aperçu façon Discord,
+  nom, titre, message, champs, boutons, variables à copier. (10/12)
+- Les notifications sont pour Noë seul (pas de choix par personne). Heures écrites à l'heure de Paris, lisibles
+  (« aujourd'hui à 15 h 41 »), jamais en UTC brut. (6/12, 10/12)
+- Quand un site existant rejoint le panel, ses notifications déjà créées dans BotPanel sont **renommées et mises à
+  jour**, pas recréées ; le site garde les mêmes variables. (10/12)
+
+## Comptes et Claude
+
+- Authentik gère les personnes, les groupes et les droits ; les sites ne gardent aucune liste d'admins à eux.
+  Trois façons d'entrer, chacune seule : mot de passe, Google, clé d'accès. (4/12, 9/12)
+- Un site « Plusieurs personnes » donne à chacune **ses** données (ex. Ciné : chaque personne a sa
+  bibliothèque). (10/12)
+- Claude (MCP) : un connecteur par site, un seul lien `/api/mcp`, outils communs courts (crédits). (6/12, 8/12)
+
+## Façon de travailler
+
+- Le travail du panel se fait sur une branche à part ; on fusionne **seulement quand Noë dit « fusionne »**. (8/12)
+- Claude ne met pas les autres sites à jour lui-même : il donne à Noë **un prompt très détaillé par site**, prêt à
+  coller (dans `prompts/`). Le prompt n'explique pas la copie de test du site : Noë la fait lui-même. (6/12, 8/12)
+- Avant d'écrire un prompt de site, Claude le vérifie contre le dépôt du site sur GitHub et contre un site déjà
+  passé (BotPanel). (10/12)
+- Explications à Noë : très simples, courtes, sans jargon. Captures en version ordinateur (et téléphone quand le
+  changement est sur téléphone). (9/12, 10/12)

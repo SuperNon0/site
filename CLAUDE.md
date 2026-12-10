@@ -4,6 +4,10 @@ Ce dépôt contient **la passerelle super-nono.cc** : Authentik + hub + tunnel
 Cloudflare, dans un seul LXC Proxmox. Tout le code est dans `passerelle/`.
 Commence par lire [`passerelle/README.md`](passerelle/README.md).
 
+**Mémoire du projet : [`passerelle/DECISIONS.md`](passerelle/DECISIONS.md).** Toutes les décisions de Noë y sont,
+datées. Lis-le avant de travailler. Chaque nouvelle règle ou décision s'y écrit **le jour même** (et dans le
+document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la conversation.
+
 ## Repères
 
 - Hub (Flask) : `passerelle/hub/hub/`, rangé en modules (`modules/`, un dossier par module avec son `CONTRAT` et son `LISEZMOI.md` ; tests : `cd passerelle/hub && pytest tests`). Configuration d'Authentik par API,
@@ -44,7 +48,13 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
 - **Un site ne redéfinit jamais l'interface commune** (classes d'Encre comme `.tabbar`, `.top`, `.feuille` ; jetons
   comme `--accent`, `--ok` ; aucun `backdrop-filter`) : il ajoute ses composants par-dessus, avec ses propres classes.
   Une modification sur le hub doit changer tous les sites (règle de Noë, 10/12/2026 ; Vérification B17).
-- Les notifications passent par BotPanel, jamais par Discord en direct.
+- Les notifications passent par BotPanel, jamais par Discord en direct. **Seul le hub parle à BotPanel** (les sites
+  passent par le hub), et **ni le hub ni un site ne crée de notification dans BotPanel** : Noë les crée lui-même, à
+  partir de l'« Exemple » (aperçu, nom, message, champs, boutons, variables). Heures à l'heure de Paris, lisibles.
+- Aucun vert nulle part ; une seule chose floue (la barre du bas d'Encre) ; toute explication dans une bulle « ? » ;
+  pages sur toute la largeur de l'écran ; un site s'affiche toujours, même sans agent.
+- Claude ne met pas les autres sites à jour lui-même : un prompt détaillé par site dans `passerelle/prompts/`. Le
+  travail se fait sur une branche ; on ne fusionne que quand Noë dit « fusionne ».
 - `main` est la seule branche durable ; une branche de travail par tâche, supprimée
   après fusion.
 - Le guide `passerelle/docs/guide-installation.html` est aussi publié en page en
