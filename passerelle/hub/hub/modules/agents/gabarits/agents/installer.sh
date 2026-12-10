@@ -102,6 +102,13 @@ systemctl enable --quiet "$SERVICE"
 systemctl restart "$SERVICE"
 
 echo "→ Vérification"
-PASSERELLE_AGENT_CONF="$CONF/agent.json" PASSERELLE_AGENT_ETAT="$ETAT" /usr/local/bin/passerelle-agent verifier || true
+OK=1
+PASSERELLE_AGENT_CONF="$CONF/agent.json" PASSERELLE_AGENT_ETAT="$ETAT" /usr/local/bin/passerelle-agent verifier || OK=0
 [ -z "$INSTANCE" ] || echo "  · Le site de ce dossier doit lire PASSERELLE_SITE_JSON=$ETAT/site.json (dans son service)."
-vert "✓ Agent installé. Il apparaît « Connecté » dans le hub d'ici quelques secondes."
+if [ "$OK" = 1 ]; then
+  vert "✓ Agent installé et connecté au hub : il apparaît « Connecté » dans le panel."
+else
+  rouge "✗ L'agent est installé mais il ne joint PAS le hub (voir la ligne ✗ au-dessus)."
+  echo "  Il réessaie tout seul toutes les 5 secondes. Ce qu'il dit : journalctl -u $SERVICE -n 20"
+  exit 1
+fi

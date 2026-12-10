@@ -158,6 +158,10 @@ sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_ma
 `service.type` : `systemd` (nom du service), `docker-compose` (`dossier`, et `services` à redémarrer, vide = tous ;
 « redémarrer » = `up -d` puis `restart`) ou `aucun`. `sante` peut contenir `{hub}` (l'adresse du hub). La passerelle
 elle-même a son `passerelle.json` à la racine du dépôt (installer = `passerelle/maj/apres-git.sh`).
+`suivre` (facultatif) : quand le site est un sous-dossier d'un dépôt partagé, les autres dossiers du dépôt dont il
+dépend (chemins vus du dossier du site, ex. `["../../kits/python"]`). Seuls les changements du dossier du site et de
+ceux-là comptent comme « mise à jour » ; l'agent note le commit sur lequel CE site a démarré (`en_place`), pour qu'un
+autre site du même dépôt qui avance le code ne le fasse pas passer pour « déjà à jour » (agent 1.2.1).
 `modules` = ce que le site **sait** faire. Deux sortes (Noë, 9/12/2026) :
 - **la base**, toujours là sur chaque site, sans interrupteur : Paramètres, Apparence, Identité, Mon compte,
   Écran d'accueil, Mes données, Mise à jour, Version et nouveautés, Journal et erreurs, Statut, Aide « ? »,

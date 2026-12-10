@@ -78,6 +78,9 @@ type Projet struct {
 	Modules    []string `json:"modules"`
 	Nouveautes string   `json:"nouveautes"`
 	Idees      string   `json:"idees"`
+	// Suivre : en plus du dossier du site, les dossiers du dépôt dont il dépend (ex. "../../kits/python"
+	// quand le kit est dans le même dépôt). Seuls les changements de ces dossiers comptent comme mise à jour.
+	Suivre []string `json:"suivre"`
 }
 
 func lireProjet(dossier string) (*Projet, error) {
@@ -109,6 +112,11 @@ func lireProjet(dossier string) (*Projet, error) {
 	if p.Nouveautes == "" {
 		p.Nouveautes = "nouveautes.json"
 	}
+	for _, c := range p.Suivre {
+		if c == "" || filepath.IsAbs(c) || strings.HasPrefix(c, ":") || strings.HasPrefix(c, "-") || len(p.Suivre) > 20 {
+			return nil, fmt.Errorf("passerelle.json : dossier suivi interdit « %s »", c)
+		}
+	}
 	return &p, nil
 }
 
@@ -125,6 +133,10 @@ func cheminSur(c string) bool {
 type Memoire struct {
 	Precedente      string `json:"precedente"`       // commit d'avant la dernière mise à jour réussie
 	SauvegardeAvant string `json:"sauvegarde_avant"` // sauvegarde faite juste avant
+	// EnPlace : le commit sur lequel CE site a été installé et redémarré la dernière fois. Il peut différer
+	// du HEAD du dépôt quand deux sites partagent un dépôt (sites d'essai) : l'un a pu avancer le code
+	// sans que l'autre ait redémarré.
+	EnPlace string `json:"en_place"`
 }
 
 func lireMemoire() Memoire {

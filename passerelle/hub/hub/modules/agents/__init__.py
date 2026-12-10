@@ -452,8 +452,10 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
         if etat == "echec":
             _alerter("sauvegarde_ratee", sid, message or "La sauvegarde a échoué.")
     elif action == "mettre_a_jour":
-        if etat == "fini" and isinstance(resultat, dict) and not resultat.get("deja_a_jour"):
+        if etat == "fini":
+            # « Déjà à jour » aussi : la mise à jour annoncée n'en était pas une, on ne la propose plus.
             db.execute("UPDATE agents SET maj_dispo = '{}' WHERE site_id = ?", (sid,))
+        if etat == "fini" and isinstance(resultat, dict) and not resultat.get("deja_a_jour"):
             _alerter("site_maj_reussie", sid, f"Mise à jour faite (version {resultat.get('version') or '?'}).",
                      version=resultat.get("version") or "")
             journaliser(o["qui"] or "panel", f"{nom} : mis à jour (version {resultat.get('version') or '?'})")
@@ -467,7 +469,8 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
         journaliser(o["qui"] or "panel", f"{nom} : {LIBELLES[action].lower()} faite")
     if ACTIONS.get(action):
         # Après une action lourde : on relève l'état et la liste des sauvegardes.
-        for suite in ("etat", "lister_sauvegardes"):
+        suites = ("etat", "lister_sauvegardes") + (("chercher_maj",) if action in ("mettre_a_jour", "revenir", "restaurer") else ())
+        for suite in suites:
             db.execute("INSERT INTO ordres (site_id, action, qui) VALUES (?, ?, 'panel')", (sid, suite))
 
 

@@ -88,7 +88,7 @@ func attendreSante(ctx context.Context, j Journal, url string, duree time.Durati
 		return nil
 	}
 	j.Ecrire("Attente de %s (au plus %s)", url, duree)
-	client := &http.Client{Timeout: 5 * time.Second}
+	client := nouveauClient(5 * time.Second)
 	fin := time.Now().Add(duree)
 	for {
 		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)

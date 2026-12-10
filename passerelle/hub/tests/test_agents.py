@@ -270,3 +270,22 @@ def test_empreinte_lue_sur_la_branche_du_hub(client, adm, site, tmp_path):
     assert d["branche"] == "main" and d["branche_hub"] == "claude/essai-hub"
     (tmp_path / "branche-du-code").write_text("--mauvaise..\n")
     assert bat(client, jeton).get_json()["branche_hub"] == "main"
+
+
+def test_deja_a_jour_efface_la_maj_proposee(client, adm, site):
+    """Deux sites dans un même dépôt : l'un a déjà avancé le code, l'autre répond « déjà à jour ».
+    La mise à jour annoncée ne doit plus être proposée, et une nouvelle recherche part tout de suite."""
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    cid = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "chercher_maj"}, headers={**adm, **X}).get_json()["ordre"]
+    bat(client, jeton)
+    bat(client, jeton, resultats=[{"ordre": cid, "etat": "fini", "resultat": {"nombre": 1, "commits": ["x"], "version": "0.3.0"}}])
+    from hub.modules.agents import agent
+    with client.application.app_context():
+        assert json.loads(agent(site)["maj_dispo"])["nombre"] == 1
+    oid = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()["ordre"]
+    bat(client, jeton)
+    rep = bat(client, jeton, resultats=[{"ordre": oid, "etat": "fini", "resultat": {"deja_a_jour": True}}])
+    with client.application.app_context():
+        assert json.loads(agent(site)["maj_dispo"]) == {}
+    assert "chercher_maj" in [x["action"] for x in rep.get_json()["ordres"]]

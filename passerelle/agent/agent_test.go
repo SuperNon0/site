@@ -414,3 +414,65 @@ func TestBattement(t *testing.T) {
 		t.Fatalf("jeton révoqué : %v", err)
 	}
 }
+
+// Deux sites dans un même dépôt : un changement ailleurs n'est pas une mise à jour, et un site dont
+// le code a été avancé par l'autre se met quand même à jour (il n'est pas « déjà à jour »).
+func TestDepotPartage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	_, travail, site := depot(t, srv.URL)
+	cfg := &Config{Dossier: site, Branche: "main"}
+	if r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10); err != nil || r.DejaAJour {
+		t.Fatalf("première fois (réinstallation) : %+v %v", r, err)
+	}
+	if r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10); err != nil || !r.DejaAJour {
+		t.Fatalf("deuxième fois : %+v %v", r, err)
+	}
+	// Un changement hors du site (ici un dossier « autre/ » non suivi) : rien à proposer.
+	ecrire(t, filepath.Join(travail, "autre", "x.txt"), "x")
+	gitT(t, travail, "add", "-A")
+	gitT(t, travail, "commit", "-qm", "ailleurs")
+	gitT(t, travail, "push", "-q", "origin", "main")
+	p := mustProjet(t, site)
+	n, err := chercherMaj(context.Background(), journalMuet{}, cfg, p)
+	if err != nil || n.Nombre != 1 {
+		t.Fatalf("chercher : %+v %v", n, err)
+	}
+	// L'autre site du dépôt avance le code (git pull) sans redémarrer celui-ci.
+	gitT(t, site, "pull", "-q", "origin", "main")
+	n, err = chercherMaj(context.Background(), journalMuet{}, cfg, p)
+	if err != nil || n.Nombre != 1 {
+		t.Fatalf("après le pull de l'autre site, la mise à jour doit rester proposée : %+v %v", n, err)
+	}
+	r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10)
+	if err != nil || r.DejaAJour {
+		t.Fatalf("doit réinstaller et redémarrer : %+v %v", r, err)
+	}
+	if n, _ := chercherMaj(context.Background(), journalMuet{}, cfg, p); n.Nombre != 0 {
+		t.Fatalf("plus rien à proposer : %+v", n)
+	}
+}
+
+func TestSuivreSeulementLeSite(t *testing.T) {
+	_, travail, site := depot(t, "")
+	cfg := &Config{Dossier: site, Branche: "main"}
+	ecrire(t, filepath.Join(travail, "autre", "x.txt"), "x")
+	gitT(t, travail, "add", "-A")
+	gitT(t, travail, "commit", "-qm", "ailleurs")
+	gitT(t, travail, "push", "-q", "origin", "main")
+	// Vu depuis un sous-dossier « app/ » : le changement de « autre/ » ne compte pas, sauf s'il est suivi.
+	gitT(t, site, "pull", "-q", "origin", "main")
+	gitT(t, site, "reset", "-q", "--hard", "HEAD~1")
+	app := filepath.Join(site, "app")
+	ecrire(t, filepath.Join(app, "passerelle.json"), `{"format": 1, "nom": "App", "service": {"type": "aucun"}}`)
+	sub := &Config{Dossier: app, Branche: "main"}
+	p := mustProjet(t, app)
+	if n, err := chercherMaj(context.Background(), journalMuet{}, sub, p); err != nil || n.Nombre != 0 {
+		t.Fatalf("changement ailleurs compté : %+v %v", n, err)
+	}
+	p.Suivre = []string{"../autre"}
+	if n, err := chercherMaj(context.Background(), journalMuet{}, sub, p); err != nil || n.Nombre != 1 {
+		t.Fatalf("dossier suivi pas compté : %+v %v", n, err)
+	}
+	_ = cfg
+}

@@ -9,5 +9,6 @@
   "sauvegarde": {"chemins": ["donnees/"], "exclure": []},
   "modules": ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "aide", "maintenance", "mcp", "botpanel"],
   "nouveautes": "nouveautes.json",
-  "idees": "IDEES.md"
+  "idees": "IDEES.md",
+  "suivre": ["../../kits/node"]
 }

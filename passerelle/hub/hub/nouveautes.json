@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.6.5",
+    "date": "2026-12-10",
+    "titre": "Mises à jour des sites d'essai et agent plus solide",
+    "resume": "Les sites d'essai ne proposent plus une mise à jour sans fin, et l'installeur de l'agent dit clairement quand il ne joint pas le hub. Agent 1.2.1.",
+    "ajouts": [],
+    "corrections": [
+      "Essai et Essai Node (même dépôt) : une mise à jour « déjà à jour » n'est plus reproposée sans fin ; chaque site ne compte que ses propres changements et redémarre bien sur le nouveau code",
+      "L'installeur de l'agent ne dit plus « Connecté » quand l'agent ne joint pas le hub",
+      "L'agent trouve le hub même quand le DNS du conteneur ne lui répond pas (il demande au système, comme curl)"
+    ]
+  },
+  {
     "version": "1.6.4",
     "date": "2026-12-10",
     "titre": "L'agent s'installe sur tous les sites",

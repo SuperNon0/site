@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.1",
+    "date": "2026-12-10",
+    "titre": "Mises à jour plus justes",
+    "points": [
+      "Seuls les changements de ce site (et de son kit) comptent comme mise à jour.",
+      "Le site redémarre bien sur le nouveau code, même quand l'autre site d'essai a déjà avancé le dépôt."
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-10",
     "titre": "Mise à jour depuis le site",

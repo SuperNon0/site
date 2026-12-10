@@ -40,7 +40,7 @@ type Agent struct {
 
 func nouvelAgent(cfg *Config) *Agent {
 	hubURL = cfg.Hub
-	return &Agent{cfg: cfg, client: &http.Client{Timeout: 20 * time.Second},
+	return &Agent{cfg: cfg, client: nouveauClient(20 * time.Second),
 		execs: map[int64]*Execution{}, vus: map[int64]bool{}}
 }
 
@@ -219,13 +219,14 @@ func (a *Agent) etat(ctx context.Context) map[string]any {
 	}
 	m["nom"] = p.Nom
 	m["modules"] = p.Modules
-	if c, err := commitActuel(ctx, a.cfg.Dossier, p.Utilisateur); err == nil {
+	// Le code qui tourne pour ce site (pas forcément le HEAD d'un dépôt partagé).
+	if c, err := enPlace(ctx, a.cfg.Dossier, p.Utilisateur); err == nil {
 		m["commit"] = c
-		if d, err := git(ctx, nil, a.cfg.Dossier, p.Utilisateur, "log", "-1", "--format=%cI", "HEAD"); err == nil {
+		if d, err := git(ctx, nil, a.cfg.Dossier, p.Utilisateur, "log", "-1", "--format=%cI", c); err == nil {
 			m["commit_date"] = strings.TrimSpace(d)
 		}
+		m["version"] = versionSite(ctx, a.cfg.Dossier, p, c)
 	}
-	m["version"] = versionSite(ctx, a.cfg.Dossier, p, "HEAD")
 	m["service"] = serviceActif(ctx, p)
 	m["precedente"] = lireMemoire().Precedente != ""
 	l := listerSauvegardes()

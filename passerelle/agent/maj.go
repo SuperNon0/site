@@ -49,6 +49,28 @@ func cheminDansDepot(ctx context.Context, dossier string, p *Projet, f string) s
 	return strings.TrimSpace(pref) + f
 }
 
+// enPlace : le commit qui tourne pour ce site (noté à chaque installation), sinon le HEAD du dépôt.
+func enPlace(ctx context.Context, dossier, utilisateur string) (string, error) {
+	if c := lireMemoire().EnPlace; c != "" {
+		if _, err := git(ctx, nil, dossier, utilisateur, "cat-file", "-e", c+"^{commit}"); err == nil {
+			return c, nil
+		}
+	}
+	return commitActuel(ctx, dossier, utilisateur)
+}
+
+// noterEnPlace : garde le commit installé, sans toucher au reste de la mémoire.
+func noterEnPlace(c string) {
+	m := lireMemoire()
+	m.EnPlace = c
+	_ = ecrireMemoire(m)
+}
+
+// suivis : les chemins (vus du dossier du site) dont les changements comptent pour ce site.
+func suivis(p *Projet) []string {
+	return append([]string{"--", "."}, p.Suivre...)
+}
+
 type Nouveautes struct {
 	Nombre  int      `json:"nombre"`
 	Commits []string `json:"commits"`
@@ -60,7 +82,14 @@ func chercherMaj(ctx context.Context, j Journal, cfg *Config, p *Projet) (*Nouve
 		return nil, fmt.Errorf("GitHub injoignable : %w", err)
 	}
 	cible := "origin/" + cfg.Branche
-	s, err := git(ctx, nil, cfg.Dossier, p.Utilisateur, "log", "--format=%s", "--max-count=30", "HEAD.."+cible)
+	place, err := enPlace(ctx, cfg.Dossier, p.Utilisateur)
+	if err != nil {
+		return nil, err
+	}
+	// Seuls les changements du site (et des dossiers qu'il suit) comptent : dans un dépôt partagé,
+	// un changement ailleurs (le hub, l'autre site d'essai) n'est pas une mise à jour de CE site.
+	args := append([]string{"log", "--format=%s", "--max-count=30", place + ".." + cible}, suivis(p)...)
+	s, err := git(ctx, nil, cfg.Dossier, p.Utilisateur, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -123,11 +152,12 @@ func mettreAJour(ctx context.Context, j Journal, cfg *Config, garder int) (*Resu
 		return nil, err
 	}
 	r := &ResultatMaj{}
+	connu := lireMemoire().EnPlace != ""
 	j.Ecrire("1. Sauvegarde avant la mise à jour")
 	if r.Sauvegarde, err = sauvegarder(ctx, j, cfg.Dossier, p, "avant-maj", garder); err != nil {
 		return r, fmt.Errorf("sauvegarde impossible, rien n'a été changé : %w", err)
 	}
-	if r.Avant, err = commitActuel(ctx, cfg.Dossier, p.Utilisateur); err != nil {
+	if r.Avant, err = enPlace(ctx, cfg.Dossier, p.Utilisateur); err != nil {
 		return r, err
 	}
 	j.Ecrire("2. Version en place : %s", court(r.Avant))
@@ -137,7 +167,20 @@ func mettreAJour(ctx context.Context, j Journal, cfg *Config, garder int) (*Resu
 	}
 	r.Apres, _ = commitActuel(ctx, cfg.Dossier, p.Utilisateur)
 	r.Version = versionSite(ctx, cfg.Dossier, p, "HEAD")
+	if r.Apres == r.Avant && !connu {
+		// Première mise à jour par cet agent : on ne sait pas sur quel code le site a démarré (un autre
+		// site du même dépôt a pu l'avancer). On réinstalle et redémarre une fois, pour en être sûr.
+		j.Ecrire("4. Réinstallation et redémarrage sur %s", court(r.Apres))
+		if err := installerEtDemarrer(ctx, j, cfg); err != nil {
+			return r, fmt.Errorf("le site ne redémarre pas : %w", err)
+		}
+		noterEnPlace(r.Apres)
+		r.Message = "Site réinstallé et redémarré."
+		j.Ecrire("Site réinstallé et redémarré.")
+		return r, nil
+	}
 	if r.Apres == r.Avant {
+		noterEnPlace(r.Apres)
 		r.DejaAJour = true
 		r.Message = "Déjà à jour."
 		j.Ecrire("Déjà à jour : rien à faire.")
@@ -155,7 +198,7 @@ func mettreAJour(ctx context.Context, j Journal, cfg *Config, garder int) (*Resu
 		r.Message = "La mise à jour a échoué (" + err.Error() + ") : le site est revenu à la version d'avant, avec ses données d'avant."
 		return r, errors.New(r.Message)
 	}
-	_ = ecrireMemoire(Memoire{Precedente: r.Avant, SauvegardeAvant: r.Sauvegarde})
+	_ = ecrireMemoire(Memoire{Precedente: r.Avant, SauvegardeAvant: r.Sauvegarde, EnPlace: r.Apres})
 	r.Message = "Mise à jour réussie."
 	j.Ecrire("Mise à jour réussie.")
 	return r, nil
@@ -203,7 +246,7 @@ func revenir(ctx context.Context, j Journal, cfg *Config, garder int) (*Resultat
 	}
 	r.Apres = m.Precedente
 	r.Version = versionSite(ctx, cfg.Dossier, p, "HEAD")
-	_ = ecrireMemoire(Memoire{})
+	_ = ecrireMemoire(Memoire{EnPlace: m.Precedente})
 	r.Message = "Revenu à la version précédente."
 	return r, nil
 }
