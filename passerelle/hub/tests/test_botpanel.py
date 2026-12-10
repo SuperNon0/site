@@ -113,5 +113,30 @@ def test_notifications_du_hub(client, adm, bp, monkeypatch):
     assert slugs[0] == "hub_demande" and "site_en_panne" in slugs and len(slugs) == 8
     demande = d["notifications"][0]
     assert {v["nom"] for v in demande["variables"]} >= {"nom_complet", "email", "id"}
-    assert [b["donnees"]["action"] for b in demande["boutons"]] == ["accepter", "refuser"]
+    assert [b["donnees"].get("action") for b in demande["boutons"] if b.get("type") != "lien"] == ["accepter", "refuser"]
     assert d["existe"] == ["hub_demande"]
+
+
+def test_boutons_du_panel(client, adm, site, bp):  # noqa: F811
+    """« Redémarrer » d'une alerte : webhook signé → ordre pour l'agent du site (liste fermée)."""
+    import json as _json
+    jeton = brancher(client, adm, site)
+    corps = _json.dumps({"data": {"site": str(site)}, "user": {"name": "noe"}}).encode()
+    assert client.post("/api/botpanel/panel/redemarrer", data=corps, headers=signe(corps, secret="faux")).status_code == 401
+    assert client.post("/api/botpanel/panel/supprimer", data=corps, headers=signe(corps)).status_code == 404
+    r = client.post("/api/botpanel/panel/redemarrer", data=corps, headers=signe(corps))
+    assert r.status_code == 200 and r.get_json()["ok"], r.get_json()
+    from test_agents import bat
+    o = bat(client, jeton).get_json()["ordres"]
+    assert [x["action"] for x in o if x["action"] != "chercher_maj"] == ["redemarrer"]
+    autre = _json.dumps({"data": {"site": "999"}}).encode()
+    assert client.post("/api/botpanel/panel/redemarrer", data=autre, headers=signe(autre)).get_json()["ok"] is False
+
+
+def test_fiches_du_hub_avec_champs_et_boutons(client, adm):
+    d = client.get("/api/notifications/fiches", headers=adm).get_json()
+    panne = next(n for n in d["notifications"] if n["slug"] == "site_en_panne")
+    assert [c["nom"] for c in panne["champs"]] == ["Problème", "Depuis", "Adresse"]
+    assert panne["boutons"][0]["url"].endswith("/api/botpanel/panel/redemarrer")
+    assert panne["boutons"][0]["donnees"] == {"site": "{var:site_id}"}
+    assert {b.get("type") for b in panne["boutons"][1:]} == {"lien"}

@@ -121,6 +121,7 @@ class Notification:
     sur: str = ""                                     # événement qui l'envoie toute seule
     message: str = ""                                 # message proposé pour BotPanel
     boutons: list = field(default_factory=list)       # [(libellé, action déclarée)]
+    champs: list = field(default_factory=list)        # [(nom, valeur avec {var:…}, en ligne ?)] : champs de l'embed
 
 
 @dataclass
@@ -627,12 +628,16 @@ class Kit:
         return f"{self.prefixe_botpanel()}_{slug}"
 
     def notification(self, slug: str, titre: str, variables: dict | None = None, sur: str = "",
-                     message: str = "", boutons: list | tuple = ()) -> Notification:
+                     message: str = "", boutons: list | tuple = (), champs: list | tuple = ()) -> Notification:
         """Déclare une notification BotPanel (module à la carte « botpanel ») :
 
             kit.notification("tache_ajoutee", "Nouvelle tâche", sur="tache.ajoute",
                              variables={"titre": "Titre de la tâche", "pour": "Personne concernée"},
-                             boutons=[("Marquer faite", "tache_faite")])
+                             boutons=[("Marquer faite", "tache_faite")],
+                             champs=[("Pour", "{var:pour}"), ("Numéro", "{var:id}")])
+
+        champs : les champs de l'embed Discord (BotPanel → « Champs »), (nom, valeur) ou (nom, valeur, en_ligne) ;
+        en ligne par défaut (côte à côte).
 
         sur : un événement qui l'envoie toute seule, avec les champs de la donnée du même nom que les
         variables (un champ « compte » donne le nom de la personne). Sinon : kit.notifier(slug, **variables).
@@ -643,7 +648,14 @@ class Kit:
         for k in variables:
             if not RE_NOM_DONNEE.fullmatch(k):
                 raise ValueError(f"Nom de variable invalide : {k}")
-        n = Notification(slug, titre, variables, sur, message, [list(b) for b in boutons])
+        liste = []
+        for c in champs:
+            if not isinstance(c, (list, tuple)) or len(c) not in (2, 3) or not str(c[0]).strip():
+                raise ValueError("champs : [(nom, valeur)] ou [(nom, valeur, en_ligne)]")
+            liste.append([str(c[0]), str(c[1]), bool(c[2]) if len(c) == 3 else True])
+        if len(liste) > 25:
+            raise ValueError("champs : 25 au plus (limite de Discord)")
+        n = Notification(slug, titre, variables, sur, message, [list(b) for b in boutons], liste)
         for b in n.boutons:
             if len(b) != 2 or not RE_SLUG.fullmatch(str(b[1])):
                 raise ValueError("boutons : [(libellé, action déclarée avec kit.action)]")
@@ -732,6 +744,7 @@ class Kit:
             notifs.append({"slug": self.slug_botpanel(n.slug), "court": n.slug, "titre": n.titre, "sur": n.sur,
                            "quand": self._quand(n.sur),
                            "message": message, "boutons": boutons,
+                           "champs": [{"nom": c[0], "valeur": c[1], "en_ligne": c[2]} for c in n.champs],
                            "variables": [{"nom": k, "texte": v} for k, v in n.variables.items()]})
         actions = [{"nom": a.nom, "titre": a.titre, "url": self._adresse_action(a.nom),
                     "donnees": [{"nom": k, "texte": v} for k, v in a.donnees.items()],

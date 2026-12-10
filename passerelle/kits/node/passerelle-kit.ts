@@ -83,7 +83,9 @@ const PROFONDEUR_MAX = 5;    // un événement qui en déclenche un autre… au 
 export interface Evenement { nom: string; quand: string; qui: string; via: string; donnee: Donnee }
 export type Abonne = (donnee: Donnee, evt: Evenement, req?: any) => unknown;
 /** Une notification BotPanel déclarée par le site (kit.notification). slug : court, sans le préfixe du site. */
-export interface Notification { slug: string; titre: string; variables: Record<string, string>; sur: string; message: string; boutons: [string, string][] }
+export interface Notification { slug: string; titre: string; variables: Record<string, string>; sur: string; message: string; boutons: [string, string][];
+  /** Champs de l'embed Discord (BotPanel → « Champs ») : [nom, valeur avec {var:…}, en ligne ?]. */
+  champs: [string, string, boolean][] }
 /** Une action que BotPanel peut lancer sur le site (bouton ou commande), par le hub (kit.action). */
 export interface Action { nom: string; titre: string; donnees: Record<string, string>; f: (d: Record<string, string>, qui: string, req: any) => unknown }
 
@@ -536,10 +538,12 @@ export class Kit {
 
   /** Déclare une notification BotPanel (module à la carte « botpanel ») :
    *    kit.notification("tache_ajoutee", "Nouvelle tâche", { sur: "tache.ajoute",
-   *      variables: { titre: "Titre de la tâche", pour: "Personne concernée" }, boutons: [["Marquer faite", "tache_faite"]] });
+   *      variables: { titre: "Titre de la tâche", pour: "Personne concernée" }, boutons: [["Marquer faite", "tache_faite"]],
+   *      champs: [["Pour", "{var:pour}"], ["Numéro", "{var:id}"]] });
+   *  champs : les champs de l'embed Discord, [nom, valeur] ou [nom, valeur, en_ligne] (en ligne par défaut).
    *  sur : un événement qui l'envoie toute seule, avec les champs de la donnée du même nom que les variables
    *  (un champ « compte » donne le nom de la personne). Sinon : kit.notifier(slug, variables). */
-  notification(slug: string, titre: string, o: { variables?: Record<string, string>; sur?: string; message?: string; boutons?: [string, string][] } = {}): Notification {
+  notification(slug: string, titre: string, o: { variables?: Record<string, string>; sur?: string; message?: string; boutons?: [string, string][]; champs?: ([string, string] | [string, string, boolean])[] } = {}): Notification {
     if (!RE_SLUG.test(slug) || this.notifications[slug]) throw new Error(`Slug de notification invalide ou déjà pris : ${slug}`);
     const variables: Record<string, string> = {};
     for (const [k, v] of Object.entries(o.variables ?? {})) {
@@ -548,7 +552,12 @@ export class Kit {
     }
     const boutons = (o.boutons ?? []).map((b) => [String(b[0]), String(b[1])] as [string, string]);
     for (const b of boutons) if (!RE_SLUG.test(b[1])) throw new Error("boutons : [[libellé, action déclarée avec kit.action]]");
-    const n: Notification = { slug, titre, variables, sur: o.sur ?? "", message: o.message ?? "", boutons };
+    const champs = (o.champs ?? []).map((c) => {
+      if (!Array.isArray(c) || ![2, 3].includes(c.length) || !String(c[0]).trim()) throw new Error("champs : [[nom, valeur]] ou [[nom, valeur, en_ligne]]");
+      return [String(c[0]), String(c[1]), c.length === 3 ? !!c[2] : true] as [string, string, boolean];
+    });
+    if (champs.length > 25) throw new Error("champs : 25 au plus (limite de Discord)");
+    const n: Notification = { slug, titre, variables, sur: o.sur ?? "", message: o.message ?? "", boutons, champs };
     this.notifications[slug] = n;
     if (n.sur) {
       const envoyer = (donnee: Donnee, evt: Evenement) => { this.notifier(n.slug, this.variablesDe(n, donnee, evt)); };
@@ -620,6 +629,7 @@ export class Kit {
       message: n.message || Object.entries(n.variables).map(([k, v]) => `${v} : {var:${k}}`).join("\n") || n.titre,
       boutons: n.boutons.map(([libelle, act]) => ({ libelle, action: act, url: this.adresseAction(act),
         donnees: modele(this.actions[act]?.donnees ?? {}) })),
+      champs: n.champs.map(([nom, valeur, en_ligne]) => ({ nom, valeur, en_ligne })),
       variables: Object.entries(n.variables).map(([nom, texte]) => ({ nom, texte })),
     }));
     const actions = Object.values(this.actions).map((a) => ({ nom: a.nom, titre: a.titre, url: this.adresseAction(a.nom),

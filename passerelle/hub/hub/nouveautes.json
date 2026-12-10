@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.8.0",
+    "date": "2026-12-10",
+    "titre": "Notifications : champs et boutons",
+    "resume": "Les exemples de notification montrent aussi les champs (comme dans Discord) et des boutons : Redémarrer, Réessayer, Revenir à la version d'avant, Ouvrir le site, Voir dans le panel.",
+    "ajouts": [
+      "Champs Discord (nom, valeur, en ligne) dans les notifications du hub et des sites, dans l'aperçu et à copier",
+      "Boutons des alertes : Redémarrer, Réessayer, Revenir à la version d'avant (ils passent par le hub, qui vérifie la signature de BotPanel) et des liens Ouvrir le site / Voir dans le panel",
+      "Les alertes envoient les variables {var:site_id}, {var:lien} et {var:fiche} pour ces boutons"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.7.0",
     "date": "2026-12-10",
     "titre": "Notifications : un exemple au lieu de « Créer »",

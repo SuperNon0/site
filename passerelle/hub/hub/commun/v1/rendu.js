@@ -227,10 +227,17 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
      (quand il part, nom, message, variables, adresses) est dans la bulle « ? » : règle de Noë, rien d'écrit
      sous les lignes. Le même dessin sert au hub pour ses propres notifications (modèle de référence).
      src = { lire(), agir(quoi, corps) }. */
+  const STYLES_BOUTON = { primary: "Principal (bleu)", secondary: "Secondaire (gris)", danger: "Danger (rouge)" };
+  const typeBouton = (b) => (b.type === "lien" ? "Lien" : "Webhook");
   function texteFiche(n) {
     const l = [`Nom : ${n.titre}`, `Slug : ${n.slug}`, `Message :`, n.message, ""];
     if ((n.variables || []).length) l.push("Variables :", ...n.variables.map((v) => `  {var:${v.nom}} : ${v.texte}`), "");
-    (n.boutons || []).forEach((b) => l.push(`Bouton « ${b.libelle} » : webhook ${b.url}`, `  Données JSON : ${JSON.stringify(b.donnees || {})}`));
+    (n.champs || []).forEach((c) => l.push(`Champ « ${c.nom} » : ${c.valeur}${c.en_ligne === false ? " (pleine largeur)" : " (en ligne)"}`));
+    if ((n.champs || []).length) l.push("");
+    (n.boutons || []).forEach((b) => {
+      l.push(`Bouton « ${b.libelle} » : ${typeBouton(b)}, style ${STYLES_BOUTON[b.style || "primary"] || b.style}`, `  Adresse : ${b.url}`);
+      if (typeBouton(b) === "Webhook") l.push(`  Données JSON : ${JSON.stringify(b.donnees || {})}`);
+    });
     return l.join("\n").trim();
   }
   /* « Exemple » : une fenêtre avec la notification comme dans Discord, puis les mêmes champs que
@@ -245,11 +252,18 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
       const v = vars.find((x) => x.nom === k);
       return `<span class="cm-dc-var">${esc(v ? valeurExemple(v) : k)}</span>`;
     }).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+    const fields = n.champs || [];
     const champs = [["Nom (slug)", n.slug], ["Titre", n.titre], ["Message", n.message]];
+    fields.forEach((c, i) => {
+      const t = fields.length > 1 ? ` ${i + 1}` : "";
+      champs.push([`Champ${t} : nom`, c.nom], [`Champ${t} : valeur`, c.valeur],
+        [`Champ${t} : en ligne`, c.en_ligne === false ? "Non (pleine largeur)" : "Oui"]);
+    });
     boutons.forEach((b, i) => {
       const t = boutons.length > 1 ? ` ${i + 1}` : "";
-      champs.push([`Bouton${t} : libellé`, b.libelle], [`Bouton${t} : action`, "Webhook"], [`Bouton${t} : adresse`, b.url],
-        [`Bouton${t} : données JSON`, JSON.stringify(b.donnees || {})]);
+      champs.push([`Bouton${t} : libellé`, b.libelle], [`Bouton${t} : style`, STYLES_BOUTON[b.style || "primary"] || b.style],
+        [`Bouton${t} : action`, typeBouton(b)], [`Bouton${t} : adresse`, b.url]);
+      if (typeBouton(b) === "Webhook") champs.push([`Bouton${t} : données JSON`, JSON.stringify(b.donnees || {})]);
     });
     vars.forEach((v) => champs.push([`Variable : ${v.texte || v.nom}`, `{var:${v.nom}}`]));
     const ligne = ([k, v], i) => `<div class="cm-ex-c"><div class="cm-ex-k">${esc(k)}</div>
@@ -257,8 +271,10 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
     const html = `<div class="cm-dc" aria-label="Aperçu Discord">
   <div class="cm-dc-av">${ic("bell")}</div>
   <div class="cm-dc-corps"><div class="cm-dc-nom">BotPanel <span>APP</span><small>aujourd'hui à 16:05</small></div>
-    <div class="cm-dc-embed"><div class="cm-dc-titre">${esc(n.titre)}</div><div class="cm-dc-texte">${avecVars(n.message)}</div></div>
-    ${boutons.length ? `<div class="cm-dc-boutons">${boutons.map((b) => `<span>${esc(b.libelle)}</span>`).join("")}</div>` : ""}
+    <div class="cm-dc-embed"><div class="cm-dc-titre">${esc(n.titre)}</div><div class="cm-dc-texte">${avecVars(n.message)}</div>
+      ${fields.length ? `<div class="cm-dc-champs">${fields.map((c) => `<div class="cm-dc-champ${c.en_ligne === false ? " plein" : ""}">
+        <div class="cm-dc-cn">${avecVars(c.nom)}</div><div class="cm-dc-cv">${avecVars(c.valeur)}</div></div>`).join("")}</div>` : ""}</div>
+    ${boutons.length ? `<div class="cm-dc-boutons">${boutons.map((b) => `<span class="${typeBouton(b) === "Lien" ? "secondary" : esc(b.style || "primary")}">${esc(b.libelle)}${typeBouton(b) === "Lien" ? ic("external", "s16") : ""}</span>`).join("")}</div>` : ""}
   </div></div>
 <div class="cm-ex">${champs.map(ligne).join("")}</div>
 <div class="cm-actions"><button type="button" class="btn" data-ex-tout>${ic("copy", "s16")}Copier toute la fiche</button></div>`;

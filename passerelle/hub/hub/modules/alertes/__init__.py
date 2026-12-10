@@ -52,6 +52,17 @@ def slug(type_: str) -> str:
 def alerter(type_: str, site_id: int | None, site: str, message: str, **variables) -> bool:
     """Envoie la notification BotPanel et la garde dans l'historique. Ne lève jamais."""
     variables = {"site": site, "message": message, **variables}
+    if site_id is not None:
+        # Pour les boutons de la notification : ouvrir le site, sa fiche dans le panel, et le webhook du panel.
+        try:
+            from ..agents import site_info
+            info = site_info(site_id) or {}
+            hub = cfg().HUB_URL.rstrip("/")
+            variables.setdefault("site_id", str(site_id))
+            variables.setdefault("lien", info.get("lien") or hub)
+            variables.setdefault("fiche", f"{hub}/panel/sites/{site_id}")
+        except Exception:  # noqa: BLE001
+            pass
     ok = False
     try:
         ok = notifier(slug(type_), **variables)

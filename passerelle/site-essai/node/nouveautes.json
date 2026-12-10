@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-10",
+    "titre": "Notifications avec des champs",
+    "points": [
+      "La notification « Nouvelle tâche » a deux champs Discord : Pour et Numéro.",
+      "« Exemple » montre les champs et les boutons, chacun à copier."
+    ]
+  },
+  {
     "version": "0.3.2",
     "date": "2026-12-10",
     "titre": "Notifications : un exemple au lieu de « Créer »",

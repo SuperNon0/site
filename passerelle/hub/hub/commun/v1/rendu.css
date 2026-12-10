@@ -106,7 +106,14 @@ body:not(:has(.tabbar)) .cm-t-pile { bottom: calc(16px + env(safe-area-inset-bot
 .cm-dc-texte b { color: #f2f3f5; }
 .cm-dc-var { background: rgba(88, 101, 242, .3); border-radius: 3px; padding: 0 2px; }
 .cm-dc-boutons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.cm-dc-boutons span { padding: 6px 16px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 14px; font-weight: 500; }
+.cm-dc-boutons span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 4px;
+  background: #5865f2; color: #fff; font-size: 14px; font-weight: 500; }
+.cm-dc-boutons span.secondary { background: #4e5058; }
+.cm-dc-boutons span.danger { background: #da373c; }
+.cm-dc-champs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin-top: 10px; }
+.cm-dc-champ.plein { grid-column: 1 / -1; }
+.cm-dc-cn { font-weight: 600; color: #f2f3f5; font-size: 14px; margin-bottom: 2px; }
+.cm-dc-cv { font-size: 14px; overflow-wrap: anywhere; }
 .cm-ex { display: grid; gap: 8px; }
 .cm-ex-c { display: grid; grid-template-columns: minmax(140px, 220px) 1fr auto; gap: 12px; align-items: center;
   padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }

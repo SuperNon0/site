@@ -154,6 +154,47 @@ def _site_du_prefixe(pre: str) -> int | None:
     return None
 
 
+# Boutons des notifications du panel (hub) : une petite liste fermée d'ordres pour l'agent d'un site.
+ACTIONS_PANEL = {"redemarrer": "redémarrage", "mettre_a_jour": "mise à jour", "revenir": "retour à la version d'avant",
+                 "sauvegarder": "sauvegarde"}
+
+
+@bp.post("/api/botpanel/panel/<action>")
+def webhook_panel(action):
+    """Bouton BotPanel d'une notification du panel → ordre pour l'agent du site (données : {"site": id})."""
+    corps = request.get_data(cache=True)
+    if not signature_valide(corps, request.headers.get("X-BotPanel-Timestamp", ""),
+                            request.headers.get("X-BotPanel-Signature", ""), cfg().BOTPANEL_WEBHOOK_SECRET):
+        return json_err("Signature BotPanel invalide.", 401)
+    if action not in ACTIONS_PANEL:
+        return jsonify({"ok": False, "message": "❌ Action inconnue."}), 404
+    try:
+        charge = json.loads(corps or b"{}")
+    except ValueError:
+        return json_err("JSON invalide.")
+    data = charge.get("data") if isinstance(charge.get("data"), dict) else {}
+    par = "Discord : " + str((charge.get("user") or {}).get("name") or "?")[:60] \
+        if isinstance(charge.get("user"), dict) else "Discord"
+    from ..agents import ordonner, site_info
+    try:
+        site_id = int(str(data.get("site") or ""))
+    except ValueError:
+        return jsonify({"ok": False, "message": "❌ Site inconnu."})
+    info = site_info(site_id)
+    if info is None:
+        return jsonify({"ok": False, "message": "❌ Site inconnu."})
+    if action == "sauvegarder":
+        params = {"raison": "manuelle"}
+    else:
+        params = {}
+    try:
+        ordonner(site_id, action, params, par=par)
+    except ValueError as e:
+        return jsonify({"ok": False, "message": f"❌ {info['nom']} : {e}"})
+    journaliser(par, f"{info['nom']} : {ACTIONS_PANEL[action]} demandée depuis Discord")
+    return jsonify({"ok": True, "message": f"✅ {info['nom']} : {ACTIONS_PANEL[action]} lancée. Suis-la dans le panel."})
+
+
 @bp.post("/api/botpanel/action/<pre>/<nom>")
 def webhook_action(pre, nom):
     """Bouton ou commande BotPanel → action déclarée d'un site. Réponse { message } montrée dans Discord."""

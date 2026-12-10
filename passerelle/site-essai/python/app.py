@@ -138,7 +138,8 @@ def supprimer_tache(id, confirm=""):  # noqa: A002
 kit.notification("tache_ajoutee", "Nouvelle tâche", sur="tache.ajoute",
                  variables={"titre": "Titre de la tâche", "pour": "Personne concernée", "id": "Numéro de la tâche"},
                  message="📝 **{var:titre}** pour {var:pour} (tâche n° {var:id})",
-                 boutons=[("Marquer faite", "tache_faite")])
+                 boutons=[("Marquer faite", "tache_faite")],
+                 champs=[("Pour", "{var:pour}"), ("Numéro", "{var:id}")])
 
 
 @kit.action("tache_faite", "Marquer la tâche faite", donnees={"id": "Numéro de la tâche"})

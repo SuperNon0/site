@@ -7,6 +7,11 @@ Les notifications et les actions BotPanel que chaque site déclare avec son kit.
   boutons=[("Marquer faite", "tache_faite")])` et `@kit.action("tache_faite", "Marquer la tâche faite",
   donnees={"id": "Numéro"})` (Node : `kit.notification(slug, titre, {…})`, `kit.action(nom, titre, donnees, f)`).
   Le slug complet commence par le nom du site : `essai_tache_ajoutee`.
+  `champs=[("Pour", "{var:pour}"), ("Détail", "{var:texte}", False)]` : les champs de l'embed Discord (nom, valeur,
+  en ligne ; en ligne par défaut), montrés dans « Exemple ».
+- **Boutons des alertes du panel** (hub) : liens (`{var:lien}` = le site, `{var:fiche}` = sa fiche dans le panel) et
+  webhooks signés `POST /api/botpanel/panel/<action>` avec `{"site": "{var:site_id}"}` → ordre pour l'agent, liste
+  fermée `ACTIONS_PANEL` (redemarrer, mettre_a_jour, revenir, sauvegarder).
 - **Envoyer** : `sur=` l'envoie à chaque événement ; sinon `kit.notifier(slug, **variables)`. Le kit appelle
   `POST /api/site/v1/botpanel/notifier` (jeton du site) ; le hub vérifie le préfixe, que le module est allumé,
   30 envois par minute au plus, puis appelle BotPanel `/api/notify`.

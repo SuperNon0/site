@@ -28,32 +28,50 @@ def fiches() -> list[dict]:
     c = cfg()
     hub = c.HUB_URL.rstrip("/")
 
-    def f(slug, titre, quand, variables, message, boutons=()):
+    def f(slug, titre, quand, variables, message, boutons=(), champs=()):
         return {"slug": slug, "court": slug, "titre": titre, "quand": quand, "message": message, "sur": "",
-                "variables": [{"nom": k, "texte": v} for k, v in variables.items()], "boutons": list(boutons)}
-    decision = lambda libelle, action: {"libelle": libelle, "action": action, "url": f"{hub}/api/botpanel/decision",
-                                        "donnees": {"action": action, "id": "{var:id}"}}
+                "variables": [{"nom": k, "texte": v} for k, v in variables.items()], "boutons": list(boutons),
+                "champs": [{"nom": c[0], "valeur": c[1], "en_ligne": c[2] if len(c) > 2 else True} for c in champs]}
+    decision = lambda libelle, action, style="primary": {"libelle": libelle, "action": action, "style": style,
+                                                         "url": f"{hub}/api/botpanel/decision",
+                                                         "donnees": {"action": action, "id": "{var:id}"}}
+    # Boutons des alertes du panel : un lien (ouvre une page) ou un webhook (ordre pour l'agent du site).
+    lien = lambda libelle, url: {"libelle": libelle, "type": "lien", "style": "secondary", "url": url, "donnees": {}}
+    ordre = lambda libelle, action, style="primary": {"libelle": libelle, "action": action, "style": style,
+                                                      "url": f"{hub}/api/botpanel/panel/{action}",
+                                                      "donnees": {"site": "{var:site_id}"}}
+    ouvrir, fiche = lien("Ouvrir le site", "{var:lien}"), lien("Voir dans le panel", "{var:fiche}")
+    V_BOUTONS = {"site_id": "Numéro du site (pour les boutons)", "lien": "Adresse du site", "fiche": "Sa fiche dans le panel"}
     return [
         f(c.BOTPANEL_SLUG_DEMANDE, "Nouvelle demande d'accès", "Quand quelqu'un demande à entrer, avec Accepter et Refuser.",
           {"nom_complet": "Prénom et nom", "email": "Son adresse e-mail", "message": "Le mot laissé dans la demande",
            "lien": "La page des demandes", "id": "Numéro de la demande", "site": "Nom de la Passerelle"},
-          "🔑 **{var:nom_complet}** ({var:email}) demande l'accès\n{var:message}",
-          [decision("Accepter", "accepter"), decision("Refuser", "refuser")]),
+          "🔑 **{var:nom_complet}** demande l'accès",
+          [decision("Accepter", "accepter"), decision("Refuser", "refuser", "danger"), lien("Voir les demandes", "{var:lien}")],
+          [("E-mail", "{var:email}"), ("Demande n°", "{var:id}"), ("Son message", "{var:message}", False)]),
         f(c.BOTPANEL_SLUG_PANNE, "Un site ne répond plus", "Quand la surveillance voit un site en panne.",
-          {**V_SITE, "adresse": "Adresse locale du site", "probleme": "Ce qui ne va pas", "depuis": "Depuis quand"},
-          "🔴 **{var:site}** ne répond plus : {var:probleme} (depuis {var:depuis})"),
+          {**V_SITE, "adresse": "Adresse locale du site", "probleme": "Ce qui ne va pas", "depuis": "Depuis quand", **V_BOUTONS},
+          "🔴 **{var:site}** ne répond plus", [ordre("Redémarrer", "redemarrer"), ouvrir, fiche],
+          champs=[("Problème", "{var:probleme}", False), ("Depuis", "{var:depuis}"), ("Adresse", "{var:adresse}")]),
         f(c.BOTPANEL_SLUG_RETABLI, "Le site répond de nouveau", "Quand un site en panne répond de nouveau.",
-          {**V_SITE, "adresse": "Adresse locale du site", "depuis": "Depuis quand il était en panne"},
-          "🟢 **{var:site}** répond de nouveau"),
-        f("site_maj_reussie", "Mise à jour faite", "Quand le panel a mis un site à jour.", {**V_SITE, "version": "La nouvelle version"},
-          "⬆️ **{var:site}** est à jour : version {var:version}"),
-        f("site_maj_annulee", "Mise à jour ratée", "Quand une mise à jour rate et que le site revient à la version d'avant.", V_SITE,
-          "↩️ **{var:site}** : la mise à jour a raté, retour à la version d'avant.\n{var:message}"),
-        f("agent_deconnecte", "Agent sans nouvelles", "Quand l'agent d'un site ne répond plus au panel.", {**V_SITE, "depuis": "Dernières nouvelles"},
-          "⚠️ **{var:site}** : l'agent ne donne plus de nouvelles (depuis {var:depuis})"),
-        f("sauvegarde_ratee", "Sauvegarde ratée", "Quand une sauvegarde d'un site échoue.", V_SITE, "⚠️ **{var:site}** : {var:message}"),
-        f("site_erreurs_en_boucle", "Erreurs en boucle", "Quand un site note beaucoup d'erreurs en peu de temps.", {**V_SITE, "nombre": "Nombre d'erreurs"},
-          "⚠️ **{var:site}** : {var:nombre} erreurs en quelques minutes"),
+          {**V_SITE, "adresse": "Adresse locale du site", "depuis": "Depuis quand il était en panne", **V_BOUTONS},
+          "🟢 **{var:site}** répond de nouveau", [ouvrir],
+          champs=[("En panne depuis", "{var:depuis}"), ("Adresse", "{var:adresse}")]),
+        f("site_maj_reussie", "Mise à jour faite", "Quand le panel a mis un site à jour.", {**V_SITE, "version": "La nouvelle version", **V_BOUTONS},
+          "⬆️ **{var:site}** est à jour", [ouvrir, ordre("Revenir à la version d'avant", "revenir", "danger")],
+          champs=[("Version", "{var:version}")]),
+        f("site_maj_annulee", "Mise à jour ratée", "Quand une mise à jour rate et que le site revient à la version d'avant.", {**V_SITE, **V_BOUTONS},
+          "↩️ **{var:site}** : la mise à jour a raté, retour à la version d'avant.", [ordre("Réessayer", "mettre_a_jour"), fiche],
+          champs=[("Ce qui s'est passé", "{var:message}", False)]),
+        f("agent_deconnecte", "Agent sans nouvelles", "Quand l'agent d'un site ne répond plus au panel.", {**V_SITE, "depuis": "Dernières nouvelles", **V_BOUTONS},
+          "⚠️ **{var:site}** : l'agent ne donne plus de nouvelles", [fiche],
+          champs=[("Dernières nouvelles", "{var:depuis}")]),
+        f("sauvegarde_ratee", "Sauvegarde ratée", "Quand une sauvegarde d'un site échoue.", {**V_SITE, **V_BOUTONS}, "⚠️ **{var:site}** : la sauvegarde a raté",
+          [ordre("Réessayer", "sauvegarder"), fiche],
+          champs=[("Ce qui s'est passé", "{var:message}", False)]),
+        f("site_erreurs_en_boucle", "Erreurs en boucle", "Quand un site note beaucoup d'erreurs en peu de temps.", {**V_SITE, "nombre": "Nombre d'erreurs", **V_BOUTONS},
+          "⚠️ **{var:site}** : des erreurs en boucle", [lien("Voir les erreurs", f"{hub}/panel/erreurs"), fiche],
+          champs=[("Erreurs", "{var:nombre}"), ("Où les voir", "Journal → Erreurs du site")]),
     ]
 
 
