@@ -5,8 +5,8 @@
   <form id="pn-brancher" class="form">
     <label class="lbl" for="f-dossier">Dossier du site dans son LXC <button type="button" class="q" data-t="Le dossier du site" data-d="Là où le code du site a été cloné depuis GitHub, par exemple /opt/cine. Il doit contenir un fichier passerelle.json (sinon l'agent se connecte, mais attend ce fichier pour les mises à jour).">?</button></label>
     <input class="input" id="f-dossier" name="dossier" placeholder="{{ '/opt/site' if s.id == 0 else '/opt/' ~ s.sous_domaine }}" value="{{ '/opt/site' if s.id == 0 else '' }}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-    <label class="lbl" for="f-branche">Branche (laisser vide = celle du panel)</label>
-    <input class="input" id="f-branche" name="branche" placeholder="main" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="lbl" for="f-branche">Branche du site sur GitHub <button type="button" class="q" data-t="La branche" data-d="La branche du dépôt du site que l'agent suit pour les mises à jour : en général main. Chaque dépôt a ses propres branches. Vide = la branche suivie par le panel (seulement pour les sites qui vivent dans le dépôt du hub, comme les sites d'essai).">?</button></label>
+    <input class="input" id="f-branche" name="branche" placeholder="main" value="{{ '' if s.id == 0 else 'main' }}" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label class="lbl" for="f-instance">Deuxième site dans ce LXC ? (sinon laisser vide) <button type="button" class="q" data-t="Deux sites dans un LXC" data-d="Si ce LXC a déjà l'agent d'un autre site (comme le site d'essai Python et Node), donne un petit nom à ce second agent, par exemple essai-node. Il aura sa configuration et son service à lui.">?</button></label>
     <input class="input" id="f-instance" name="instance" placeholder="essai-node" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[a-z0-9][a-z0-9-]{0,29}">
     <p class="hub-err" hidden></p>

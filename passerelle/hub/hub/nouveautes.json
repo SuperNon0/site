@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.6.2",
+    "date": "2026-12-10",
+    "titre": "Brancher l'agent plus clair",
+    "resume": "La case Branche de « Brancher l'agent » est remplie avec main, avec une aide qui explique qu'un dépôt a ses propres branches.",
+    "ajouts": [],
+    "corrections": [
+      "« Brancher l'agent » : la branche n'est plus vide par défaut (elle prenait celle du hub, absente des autres dépôts)"
+    ]
+  },
+  {
     "version": "1.6.1",
     "date": "2026-12-10",
     "titre": "Mises à jour repérées plus vite",

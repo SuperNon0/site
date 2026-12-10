@@ -1,7 +1,7 @@
 /* Service worker du hub : l'appli s'installe sur l'écran d'accueil.
    Toujours le réseau d'abord, même pour les fichiers du design : le cache ne sert que hors ligne.
    (Avant, le cache passait en premier et une vieille copie de hub.js cassait les pages après une mise à jour.) */
-const VERSION = "hub-1.6.1";
+const VERSION = "hub-1.6.2";
 const STATIQUES = ["/static/encre/encre.css", "/static/encre/encre.js",
   "/static/encre/polices.css", "/static/hub.css", "/static/hub.js"];
 
