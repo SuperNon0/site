@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.8.5",
+    "date": "2026-12-10",
+    "titre": "Le style du hub vaut pour tous les sites",
+    "resume": "Nouvelle règle : un site ne redéfinit jamais l'interface commune. La Vérification le contrôle (point B17) et dit ce qu'un site a redéfini.",
+    "ajouts": [
+      "Vérification : point B17 « Éléments communs pas redéfinis » (barre du bas, menus, couleurs, flou)"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.8.4",
     "date": "2026-12-10",
     "titre": "Plus de vert pour « réussi »",

@@ -52,18 +52,21 @@ POINTS = [
     ("cache", "E8", "?v= sur CSS et JS"),
     ("parametres", "C1", "Page Paramètres"),
     ("mcp", "E4", "Adresses MCP"),
+    ("surcharge", "B17", "Éléments communs pas redéfinis"),
 ]
 TITRES = {p[0]: (p[1], p[2]) for p in POINTS}
 
 
 # ------------------------------------------------------------------ outils
 class _Tete(HTMLParser):
-    """Les liens et scripts d'une page (head et body)."""
+    """Les liens, scripts et blocs <style> d'une page (head et body)."""
 
     def __init__(self):
         super().__init__()
         self.liens: list[dict] = []
         self.scripts: list[str] = []
+        self.styles: list[str] = []
+        self._dans_style = False
 
     def handle_starttag(self, tag, attrs):
         a = {k: (v or "") for k, v in attrs}
@@ -71,6 +74,52 @@ class _Tete(HTMLParser):
             self.liens.append(a)
         elif tag == "script" and a.get("src"):
             self.scripts.append(a["src"])
+        elif tag == "style":
+            self._dans_style = True
+            self.styles.append("")
+
+    def handle_endtag(self, tag):
+        if tag == "style":
+            self._dans_style = False
+
+    def handle_data(self, data):
+        if self._dans_style:
+            self.styles[-1] += data
+
+
+# B17 (Noë, 10/12/2026) : une modification sur le hub doit changer tous les sites. Un site ne redéfinit donc
+# JAMAIS les éléments communs d'Encre : il ajoute ses propres composants (ses propres classes) par-dessus.
+COMMUNS = ("tabbar", "tab", "side", "side-it", "top", "pages", "feuille", "voile", "toasts", "toast", "q")
+JETONS = ("bg", "surface", "card", "pop", "creux", "line", "line2", "text", "soft", "muted", "accent", "acc-dim",
+          "acc-line", "ok", "ok-ink", "ok-dim", "prog", "prog-ink", "danger", "warn", "glass", "scrim", "tab-h",
+          "tt", "f-title", "f-body", "f-mono")
+ETATS = ("on", "ouvert", "actif", "off")   # classes d'état d'Encre : « .tab.on » reste une redéfinition
+_RE_COMMUN = re.compile(r"\.(" + "|".join(re.escape(c) for c in COMMUNS) + r")(?![\w-])")
+_RE_JETON = re.compile(r"(?<![\w-])--(" + "|".join(re.escape(j) for j in JETONS) + r")\s*:")
+
+
+def surcharges(css: str) -> list[str]:
+    """Ce qu'une feuille de style d'un site redéfinit d'Encre : classes communes, jetons, flou maison."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    trouve: list[str] = []
+    for sel in re.findall(r"([^{}@;]+)\{", css):
+        for morceau in re.split(r"[\s>+~,]+", sel):
+            communs = [m.group(1) for m in _RE_COMMUN.finditer(morceau)]
+            if not communs:
+                continue
+            # Permis : une classe à soi posée sur l'élément commun (« .feuille.bp-aide »), c'est l'emplacement prévu.
+            autres = [c for c in re.findall(r"\.([\w-]+)", morceau) if c not in COMMUNS and c not in ETATS]
+            if autres:
+                continue
+            for c in communs:
+                if "." + c not in trouve:
+                    trouve.append("." + c)
+    for m in _RE_JETON.finditer(css):
+        if "--" + m.group(1) not in trouve:
+            trouve.append("--" + m.group(1))
+    if "backdrop-filter" in css:
+        trouve.append("flou maison (backdrop-filter)")
+    return trouve
 
 
 def png_infos(b: bytes) -> tuple[int, int, bool] | None:
@@ -345,6 +394,35 @@ class Verif:
         if rr.status_code not in (301, 302, 303, 307, 308) or not rr.headers.get("Location", "").endswith("/parametres"):
             return _r(False, "/parametres répond, mais /reglages ne renvoie pas dessus.")
         return _r(True, "/parametres répond, /reglages renvoie dessus.")
+
+    def surcharge(self):
+        entetes = self.entetes_admin()
+        r = self.get("/", entetes)
+        for _ in range(2):   # « / » renvoie souvent vers la vraie page d'accueil (ex. /dashboard)
+            loc = r.headers.get("Location", "") if r.status_code in (301, 302, 303, 307, 308) else ""
+            u = urlparse(loc)
+            if not loc or (u.netloc and u.netloc != urlparse(self.base).netloc and u.netloc != urlparse(self.public).netloc):
+                break
+            r = self.get(u.path or "/", entetes)
+        if r.status_code != 200 or "html" not in r.headers.get("Content-Type", ""):
+            return _r(None, f"La page d'accueil répond {r.status_code} : rien à vérifier.")
+        t = _Tete()
+        t.feed(r.text)
+        trouve: dict[str, list[str]] = {}
+        if any(surcharges(s) for s in t.styles):
+            trouve["la page"] = sorted({x for s in t.styles for x in surcharges(s)})
+        for href in [l.get("href", "") for l in t.liens if "stylesheet" in l.get("rel", "")]:
+            u = urlparse(href)
+            if u.netloc or not u.path.startswith("/") or u.path.startswith("/commun/"):
+                continue
+            rr = self.get(u.path, entetes)
+            if rr.status_code == 200 and surcharges(rr.text):
+                trouve[u.path] = surcharges(rr.text)
+        if trouve:
+            return _r(False, "Le site redéfinit des éléments communs : " + " ; ".join(
+                f"{f} : {', '.join(x[:6])}" for f, x in list(trouve.items())[:3])
+                + ". Une modification sur le hub ne s'y verrait pas : à retirer.")
+        return _r(True, "Aucun élément commun redéfini : les changements du hub s'appliquent tels quels.")
 
     def mcp(self):
         r = self.get("/api/mcp")

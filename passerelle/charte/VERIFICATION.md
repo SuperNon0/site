@@ -41,7 +41,7 @@ Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes ret
 - **B3** `<html lang="fr" data-accent-defaut="lavande" data-encre-partage="super-nono.cc">`.
 - **B4** Aucune couleur écrite en dur hors des jetons d'`encre.css` (chercher `#`, `rgb(`, `hsl(` dans `site.css` et les gabarits).
 - **B5** Aucun vert : ni accent menthe, ni thème vert, ni vert par défaut.
-- **B6** Aucun effet verre : ni `backdrop-filter`, ni fond transparent sur barres, feuilles et messages, ni `verre.css`, ni `data-style`.
+- **B6** Aucun effet verre fait par le site : ni `backdrop-filter`, ni fond transparent sur barres, feuilles et messages, ni `verre.css`, ni `data-style` (le seul flou est celui de la barre du bas, dans Encre).
 - **B7** Barre d'onglets flottante sur téléphone (3 ou 4 onglets + « Plus »), menu à gauche sur ordinateur, recherche Ctrl K.
 - **B8** Aucun `alert(`, `confirm(` ni `prompt(` dans le code.
 - **B9** Icônes au trait du sprite, aucun emoji dans l'interface.
@@ -52,6 +52,7 @@ Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes ret
 - **B14** Fenêtres et feuilles : seulement `Encre.feuille`, `Encre.confirmer`, `Encre.demander` ; elles ne se ferment que par leur croix, leurs boutons ou le bouton retour du téléphone, jamais par un clic à côté ni par Échap. Aucune fenêtre faite maison.
 - **B15** Une liste vide montre `.vide` (icône, phrase, bouton d'action) ; un chargement montre des squelettes `.sk`, jamais une page blanche ni « Chargement… » seul.
 - **B16** Toute page qui modifie quelque chose utilise `Encre.saisie.suivre()` : barre Annuler / Enregistrer, Ctrl+S, alerte avant de quitter sans enregistrer.
+- **B17** Le site ne redéfinit aucun élément commun : aucune règle CSS sur une classe commune seule (`.tabbar`, `.tab`, `.side`, `.top`, `.pages`, `.feuille`, `.voile`, `.toast`, `.q`…), aucun jeton d'Encre redéfini (`--accent`, `--ok`, `--pop`…), aucun `backdrop-filter`. Ses composants ont ses propres classes, par-dessus Encre. (Vérifié tout seul par le hub.)
 
 ## C. Page Paramètres
 
@@ -104,6 +105,8 @@ Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes ret
 ## Points ajoutés par Claude
 
 *(date, numéro, raison)*
+
+- 10/12/2026, **B17** : BotPanel avait redéfini la barre du bas ; un changement du hub ne s'y voyait pas. Règle de Noë : une modification sur le hub change tous les sites.
 
 ## Points retirés
 

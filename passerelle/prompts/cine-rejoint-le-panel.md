@@ -275,11 +275,26 @@ Décision de Noë : **tous ses sites ont la même charte**, Ciné compris. Elle 
   `Encre.Couches`. Garde « Annuler » sur les actions réversibles (`Encre.toast(…, {annuler})`).
 - Le menu de Ciné et la barre du bas sur téléphone restent ceux de Ciné, dessinés avec les classes d'Encre. La barre
   du bas (`.tabbar`, `.tab`) vient **telle quelle** d'Encre : flottante, un peu transparente et floue (la seule
-  chose floue de la charte). Ne la surcharge pas dans `style.css` (BotPanel l'avait fait, il a fallu le retirer) ;
-  garde seulement l'espace en bas des pages pour qu'elle ne cache rien.
+  chose floue de la charte). Ne la surcharge pas dans `style.css` (BotPanel l'avait fait, il a fallu le retirer).
 - Fais-le **écran par écran** : accueil, bibliothèque, découvrir, futur, listes, fiche, profil. Vérifie chacun sur
   ordinateur (aussi en 2560 px : les pages prennent toute la largeur, sans largeur maximale fixe) et sur
   téléphone, en clair et en sombre. Une capture de chaque écran va dans la pull request.
+
+**Règle ferme de Noë (10/12/2026) : un site ne redéfinit JAMAIS l'interface commune.** Une modification faite
+sur le hub doit changer tous les sites, sans prompt par site. Le style commun (Encre, servi par `/commun/v1/`) est
+la base de chaque page ; le site ajoute **par-dessus**, jamais à la place :
+- aucune règle CSS sur une classe commune seule (`.tabbar`, `.tab`, `.side`, `.side-it`, `.top`, `.pages`,
+  `.feuille`, `.voile`, `.toasts`, `.toast`, `.q`, et les autres briques : `.btn`, `.carte`, `.liste-r`…) ;
+- aucun jeton d'Encre redéfini (`--bg`, `--card`, `--pop`, `--line`, `--text`, `--accent`, `--ok`, `--prog`,
+  `--danger`, `--warn`, `--glass`, `--tab-h`, `--tt`, polices…) ;
+- aucun flou : le seul flou de la charte est celui de la barre du bas, réglé par Encre (pas de `backdrop-filter`
+  dans un site).
+Le site écrit ses propres composants avec ses propres classes (un préfixe à lui), avec les jetons d'Encre. Pour une
+variante d'un élément commun : une classe à soi posée sur l'élément (`.feuille.bp-aide`), jamais une règle sur la
+classe commune seule. S'il manque quelque chose dans Encre, on le demande à Noë : c'est ajouté au hub, pour tous.
+Contrôlé tout seul par le hub : Vérification, point **B17**.
+Les `backdrop-filter` de `style.css` (barres, toasts, fiche…) partent tous. Le point B17 de Sites → Vérification
+doit être coché à la fin.
 
 Règles de Noë sur l'interface (il y tient beaucoup) :
 - **Toute explication va dans un « ? »** : descriptions, variables, adresses, détails techniques. On utilise la

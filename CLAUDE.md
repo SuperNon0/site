@@ -41,6 +41,9 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
   une clé acceptée : celle du site dans `site.json` (écrit par l'agent du panel), sinon
   `PASSERELLE_CLE`. Ne jamais affaiblir ce contrôle.
 - Pas de page de connexion ni de mot de passe dans les sites : c'est Authentik.
+- **Un site ne redéfinit jamais l'interface commune** (classes d'Encre comme `.tabbar`, `.top`, `.feuille` ; jetons
+  comme `--accent`, `--ok` ; aucun `backdrop-filter`) : il ajoute ses composants par-dessus, avec ses propres classes.
+  Une modification sur le hub doit changer tous les sites (règle de Noë, 10/12/2026 ; Vérification B17).
 - Les notifications passent par BotPanel, jamais par Discord en direct.
 - `main` est la seule branche durable ; une branche de travail par tâche, supprimée
   après fusion.
