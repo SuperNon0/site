@@ -130,7 +130,7 @@ Ajoute `passerelle.json` à la racine du dépôt :
   "installer": [],
   "sante": "http://127.0.0.1:8080/sante",
   "sauvegarde": {"chemins": ["data/"], "exclure": ["data/posters/", "data/sauvegardes/"]},
-  "modules": ["parametres", "apparence", "identite", "compte", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "aide", "maintenance", "mcp", "botpanel", "comptes"],
+  "modules": ["parametres", "apparence", "identite", "compte", "ecran_accueil", "donnees", "maj", "version", "journal", "statut", "aide", "maintenance", "mcp", "botpanel"],
   "nouveautes": "nouveautes.json",
   "idees": "docs/idees-futures.md"
 }
@@ -140,6 +140,8 @@ Ajoute `passerelle.json` à la racine du dépôt :
 - **`installer`** : Ciné s'installe avec les paquets `apt` (`python3-flask`, `python3-waitress`…), donc il n'y a
   rien à lancer à chaque mise à jour. Si une dépendance nouvelle arrive, `install.sh` l'installe, et le prompt de
   la version qui l'apporte le dit à Noë.
+- **`modules`** : seulement les noms que le panel connaît (ceux ci-dessus). « Plusieurs personnes » n'est pas un
+  module de cette liste : c'est `identite="plusieurs"` dans `Kit(...)` (§2), réglable dans le panel.
 - **`sauvegarde`** : on exclut `data/posters/`, des affiches retéléchargeables, pour garder des sauvegardes
   légères. Vérifie que c'est bien le cas, sinon garde-les.
 
@@ -156,7 +158,7 @@ l'installation actuelle au nouveau modèle, sans perdre une donnée :
 9. Redémarrer, puis vérifier `/sante`.
 
 Le script s'arrête au premier problème et remet l'ancien dossier en place. Il est **relançable**, et dit à la fin,
-en vert, ce qu'il reste à faire. `/opt/cinetheque-src` et `/opt/cinetheque.avant-panel` ne sont pas supprimés :
+en clair, ce qu'il reste à faire. `/opt/cinetheque-src` et `/opt/cinetheque.avant-panel` ne sont pas supprimés :
 Noë le fera lui-même quand tout marchera.
 
 `install.sh` (installation neuve) clone maintenant directement dans `/opt/cinetheque`, au même modèle.
@@ -334,7 +336,12 @@ Ciné a déjà un serveur MCP (`panel/routes/mcp.py`, `panel/services/mcp_tools.
 - `etat_du_site`, `verifier_site`, `mettre_a_jour_site` et `journal` sont remplacés par l'outil commun **`site`** du
   kit (`etat`, `journal`, `verifier`, `comptes`, `mettre_a_jour`, `revenir`). Mets les pages de Ciné à ouvrir par
   « verifier » dans `kit.parcours`.
-- Garde le même fichier d'état OAuth (`PASSERELLE_MCP_FICHIER`), pour que Claude reste connecté si c'est possible.
+- **Claude doit rester connecté.** Aujourd'hui, la clé du guichet OAuth est tirée de `PASSERELLE_CLE` (variable
+  `PASSERELLE_MCP_SECRET` vide). Le kit, lui, tire une clé neuve si `PASSERELLE_MCP_SECRET` est vide : les jetons de
+  Claude ne vaudraient plus rien. Fais comme BotPanel (`app/kit.py` du dépôt SuperNon0/botpanel) : avant de créer le
+  `Kit`, si `PASSERELLE_MCP_SECRET` est vide et que `PASSERELLE_CLE` (nettoyée comme dans `_cle_passerelle()`) fait 32
+  caractères ou plus, mets-la dans `PASSERELLE_MCP_SECRET`. Garde aussi le même `PASSERELLE_MCP_FICHIER`
+  (`<data_dir>/mcp-oauth.json`, réglé dans `config.py`).
 - Retire l'ancienne adresse `/mcp` à clé : tout passe par `/api/mcp`.
 - Les descriptions restent **courtes** (elles coûtent des crédits à chaque conversation).
 
