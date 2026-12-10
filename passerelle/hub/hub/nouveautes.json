@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.6.1",
+    "date": "2026-12-10",
+    "titre": "Mises à jour repérées plus vite",
+    "resume": "Quand tu ouvres Sites ou Paramètres → Mise à jour, le hub regarde GitHub tout de suite au lieu d'attendre jusqu'à 5 minutes.",
+    "ajouts": [],
+    "corrections": [
+      "La Passerelle ne voyait pas toujours ses propres mises à jour juste après une mise à jour"
+    ]
+  },
+  {
     "version": "1.6.0",
     "date": "2026-12-10",
     "titre": "Mises à jour partout, et un hub bien rangé",

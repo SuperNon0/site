@@ -142,6 +142,8 @@ CONTRAT = Contrat(
 @bp.get("/panel")
 @admin
 def tableau():
+    from ..agents import chercher_si_ancien
+    chercher_si_ancien()
     cartes = [r for r in (resume(i) for i in ids_sites()) if r]
     return render_template("panel/tableau.html", cartes=cartes, page="panel", rubrique="panel")
 

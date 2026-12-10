@@ -504,6 +504,22 @@ def veiller(_app=None) -> None:
             ordonner(a["site_id"], "chercher_maj", par="panel")
 
 
+def chercher_si_ancien(site_ids: list[int] | None = None, secondes: int = 60) -> None:
+    """Quelqu'un regarde les mises à jour (panel, Paramètres → Mise à jour) : relance la recherche sur GitHub
+    si la dernière date de plus d'une minute, sans attendre la tâche des 5 minutes. Au plus une par minute."""
+    db = get_db()
+    limite = (datetime.now(timezone.utc) - timedelta(seconds=secondes)).strftime("%Y-%m-%d %H:%M:%S")
+    sql = "SELECT site_id FROM agents WHERE connecte = 1 AND revoque = 0 AND (maj_cherchee_le IS NULL OR maj_cherchee_le < ?)"
+    args: list = [limite]
+    if site_ids is not None:
+        sql += f" AND site_id IN ({','.join('?' * len(site_ids))})" if site_ids else " AND 0"
+        args += list(site_ids)
+    for a in db.execute(sql, args).fetchall():
+        db.execute("UPDATE agents SET maj_cherchee_le = datetime('now') WHERE site_id = ?", (a["site_id"],))
+        db.commit()
+        ordonner(a["site_id"], "chercher_maj", par="panel")
+
+
 def a_mettre_a_jour() -> list[str]:
     """Les noms des sites (Passerelle comprise) qui ont du nouveau sur GitHub : menu, accueil."""
     out = []

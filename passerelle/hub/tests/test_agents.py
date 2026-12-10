@@ -238,3 +238,21 @@ def test_json_site_contient_modules(app, site):
         c = agents.config_site(site)
     assert set(c) >= {"format", "site", "hub", "jeton", "cles", "modules", "maintenance", "commun", "empreinte"}
     assert json.dumps(c)
+
+
+def test_recherche_relancee_quand_on_regarde(app, client, adm, site):  # noqa: F811
+    """Ouvrir le panel relance la recherche sur GitHub si la dernière date de plus d'une minute."""
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    with app.app_context():
+        from hub.db import get_db
+        db = get_db()
+        db.execute("DELETE FROM ordres WHERE action = 'chercher_maj'")
+        db.execute("UPDATE agents SET maj_cherchee_le = datetime('now', '-2 minutes') WHERE site_id = ?", (site,))
+        db.commit()
+    assert client.get("/panel", headers=adm).status_code == 200
+    client.get("/panel", headers=adm)                      # une seule fois par minute
+    with app.app_context():
+        from hub.db import get_db
+        n = get_db().execute("SELECT COUNT(*) FROM ordres WHERE action = 'chercher_maj' AND site_id = ?", (site,)).fetchone()[0]
+    assert n == 1

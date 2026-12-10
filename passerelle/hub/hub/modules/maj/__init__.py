@@ -114,6 +114,7 @@ def _par_agent(action: str, message: str):
 @bp.get("/api/maj")
 @admin
 def api_maj():
+    A.chercher_si_ancien([0])
     return jsonify({"ok": True, **etat()})
 
 
@@ -164,6 +165,7 @@ def api_maj_site(site_id):
     a = A.agent(site_id)
     if a is None or a["revoque"]:
         return json_err("Ce site n'a pas d'agent branché.", 409)
+    A.chercher_si_ancien([site_id])
     return jsonify({"ok": True, **_etat_agent(a)})
 
 
