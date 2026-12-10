@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.6.3",
+    "date": "2026-12-10",
+    "titre": "Brancher l'agent : cases déjà remplies",
+    "resume": "Le dossier (/opt/ et le nom du site) et la branche (main) sont déjà remplis : il suffit de cliquer sur « Préparer la commande ».",
+    "ajouts": [],
+    "corrections": [
+      "« Brancher l'agent » : le dossier est déjà rempli, plus besoin de le taper"
+    ]
+  },
+  {
     "version": "1.6.2",
     "date": "2026-12-10",
     "titre": "Brancher l'agent plus clair",
