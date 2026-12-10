@@ -25,16 +25,17 @@ type Agent struct {
 	cfg    *Config
 	client *http.Client
 
-	mu        sync.Mutex
-	execs     map[int64]*Execution // en cours ou finies pas encore confirmées par le hub
-	lourde    bool                 // une action lourde tourne
-	vus       map[int64]bool       // ordres déjà reçus (jamais deux fois)
-	config    string               // empreinte de site.json appliquée
-	communOcc atomic.Bool          // une copie de l'interface commune tourne
-	communErr atomic.Bool          // la dernière copie a échoué : on réessaie
-	communLe  time.Time            // dernière tentative
-	dernierEt time.Time
-	majTentee time.Time
+	mu         sync.Mutex
+	execs      map[int64]*Execution // en cours ou finies pas encore confirmées par le hub
+	lourde     bool                 // une action lourde tourne
+	vus        map[int64]bool       // ordres déjà reçus (jamais deux fois)
+	config     string               // empreinte de site.json appliquée
+	communOcc  atomic.Bool          // une copie de l'interface commune tourne
+	communErr  atomic.Bool          // la dernière copie a échoué : on réessaie
+	communLe   time.Time            // dernière tentative
+	dernierEt  time.Time
+	majTentee  time.Time
+	brancheHub atomic.Value // string : branche du dépôt du hub, où est publiée l'empreinte de l'agent
 }
 
 func nouvelAgent(cfg *Config) *Agent {
@@ -67,6 +68,7 @@ type ReponseBattement struct {
 	Config     string  `json:"config"`
 	AgentVoulu string  `json:"agent_voulu"`
 	Branche    string  `json:"branche"`
+	BrancheHub string  `json:"branche_hub"`
 	Garder     int     `json:"garder"`
 }
 
@@ -127,6 +129,9 @@ func (a *Agent) battement(ctx context.Context) error {
 	a.mu.Unlock()
 	if rep.Branche != "" && rep.Branche != a.cfg.Branche && reBranche(rep.Branche) {
 		a.cfg.Branche = rep.Branche // « Branche suivie » réglée dans le hub
+	}
+	if rep.BrancheHub != "" && reBranche(rep.BrancheHub) {
+		a.brancheHub.Store(rep.BrancheHub)
 	}
 	if rep.Config != "" && rep.Config != a.config {
 		if err := a.appliquerConfig(ctx); err != nil {

@@ -50,7 +50,13 @@ func empreintesPubliees(ctx context.Context, client *http.Client, branche string
 }
 
 func (a *Agent) majAgent(ctx context.Context, j Journal) (any, error) {
-	publiees, err := empreintesPubliees(ctx, a.client, a.cfg.Branche)
+	// L'empreinte se lit sur la branche du HUB (d'où vient le programme qu'il sert), pas sur celle du
+	// site : un site d'un autre dépôt (BotPanel…) suit « main », où l'agent peut ne pas encore exister.
+	branche, _ := a.brancheHub.Load().(string)
+	if branche == "" {
+		branche = a.cfg.Branche // ancien hub qui ne la donne pas
+	}
+	publiees, err := empreintesPubliees(ctx, a.client, branche)
 	if err != nil {
 		return nil, err
 	}

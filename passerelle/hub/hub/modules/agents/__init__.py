@@ -135,6 +135,17 @@ def branche_suivie() -> str:
     return b if RE_BRANCHE.match(b) else "main"
 
 
+def branche_hub() -> str:
+    """La branche d'où vient le code du hub (donc le programme de l'agent qu'il sert). C'est là que
+    l'installeur et les agents lisent SHA256SUMS ; la branche d'un SITE (son propre dépôt) n'a rien à y voir.
+    Notée par maj/apres-git.sh à chaque mise à jour ; sinon, la branche suivie."""
+    try:
+        b = (Path(cfg().DATA_DIR) / "branche-du-code").read_text(encoding="utf-8").strip()
+    except OSError:
+        b = ""
+    return b if RE_BRANCHE.match(b) else branche_suivie()
+
+
 def sauvegardes_gardees() -> int:
     try:
         return max(1, min(100, int(reglage("PANEL_SAUVEGARDES_GARDEES", "10"))))
@@ -603,6 +614,7 @@ def battement():
     db.commit()
     return jsonify({"ordres": ordres, "config": config_site(sid)["empreinte"],
                     "agent_voulu": version_agent_servie(), "branche": a["branche"] or branche_suivie(),
+                    "branche_hub": branche_hub(),
                     "garder": sauvegardes_gardees()})
 
 
@@ -623,6 +635,7 @@ def config():
 @bp.get("/agent/installer.sh")
 def installer():
     texte = render_template("agents/installer.sh", hub=cfg().HUB_URL, branche=branche_suivie(),
+                            branche_hub=branche_hub(),
                             depot=os.environ.get("AGENT_DEPOT", "https://raw.githubusercontent.com/SuperNon0/site"))
     return Response(texte, mimetype="text/x-shellscript", headers={"Cache-Control": "no-store"})
 

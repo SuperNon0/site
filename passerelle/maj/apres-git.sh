@@ -35,6 +35,13 @@ else
   etape "Images : rien de nouveau, on garde celles en place"
 fi
 
+# La branche du code en place : le hub la donne à l'installeur de l'agent et aux agents, pour qu'ils
+# vérifient l'empreinte du programme sur CETTE branche du dépôt (celle d'où vient le programme servi).
+b="$(git -C .. rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+if [[ "$b" =~ ^[A-Za-z0-9/._-]+$ ]] && [ "$b" != HEAD ]; then
+  mkdir -p data/hub && printf '%s\n' "$b" > data/hub/branche-du-code
+fi
+
 etape "Construction du hub"
 docker compose build --quiet hub
 etape "Démarrage"

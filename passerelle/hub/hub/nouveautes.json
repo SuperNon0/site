@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.6.4",
+    "date": "2026-12-10",
+    "titre": "L'agent s'installe sur tous les sites",
+    "resume": "L'installation de l'agent vérifie son empreinte sur la branche du hub, plus sur celle du site : la commande marche telle quelle, même pour un site d'un autre dépôt (BotPanel). Agent 1.2.0.",
+    "ajouts": [],
+    "corrections": [
+      "Brancher l'agent sur BotPanel donnait « erreur 404 » : l'empreinte était cherchée sur la branche du site au lieu de celle du hub"
+    ]
+  },
+  {
     "version": "1.6.3",
     "date": "2026-12-10",
     "titre": "Brancher l'agent : cases déjà remplies",

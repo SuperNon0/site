@@ -319,7 +319,8 @@ func TestMajAgentVerifieeParGitHub(t *testing.T) {
 	}))
 	defer hub.Close()
 	github := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/main/passerelle/agent/SHA256SUMS" {
+		// l'empreinte n'existe que sur la branche du hub, pas sur « main » (branche du site)
+		if r.URL.Path != "/claude/branche-du-hub/passerelle/agent/SHA256SUMS" {
 			w.WriteHeader(404)
 			return
 		}
@@ -331,6 +332,10 @@ func TestMajAgentVerifieeParGitHub(t *testing.T) {
 	cheminSoi = filepath.Join(t.TempDir(), "passerelle-agent")
 	os.WriteFile(cheminSoi, []byte("ancien"), 0o755)
 	a := nouvelAgent(&Config{Hub: hub.URL, Jeton: strings.Repeat("j", 43), Dossier: t.TempDir(), Branche: "main"})
+	if _, err := a.majAgent(context.Background(), journalMuet{}); err == nil {
+		t.Fatal("sans branche du hub, l'empreinte devait être cherchée sur main (absente)")
+	}
+	a.brancheHub.Store("claude/branche-du-hub")
 
 	servi = []byte("binaire piégé")
 	if _, err := a.majAgent(context.Background(), journalMuet{}); err == nil {

@@ -13,7 +13,8 @@ set -euo pipefail
 
 HUB="{{ hub }}"
 DEPOT="{{ depot }}"
-BRANCHE="{{ branche }}"
+BRANCHE="{{ branche }}"        # branche du SITE (son dépôt à lui), changée par --branche
+BRANCHE_HUB="{{ branche_hub }}"  # branche du hub : c'est là qu'est publiée l'empreinte du programme
 JETON=""
 DOSSIER=""
 INSTANCE=""
@@ -35,6 +36,7 @@ done
 [[ "$JETON" =~ ^[A-Za-z0-9_-]{43}$ ]] || { rouge "Jeton absent ou invalide : recopie la commande du hub en entier."; exit 2; }
 [[ "$DOSSIER" =~ ^/[A-Za-z0-9._/-]+$ ]] && [[ "$DOSSIER" != *..* ]] || { rouge "Dossier invalide : $DOSSIER"; exit 2; }
 [[ "$BRANCHE" =~ ^[A-Za-z0-9/._-]+$ ]] && [[ "$BRANCHE" != *..* ]] && [[ "$BRANCHE" != -* ]] || { rouge "Branche invalide : $BRANCHE"; exit 2; }
+[[ "$BRANCHE_HUB" =~ ^[A-Za-z0-9/._-]+$ ]] && [[ "$BRANCHE_HUB" != *..* ]] && [[ "$BRANCHE_HUB" != -* ]] || BRANCHE_HUB=main
 [ -z "$INSTANCE" ] || [[ "$INSTANCE" =~ ^[a-z0-9][a-z0-9-]{0,29}$ ]] || { rouge "Instance invalide : $INSTANCE"; exit 2; }
 [ -d "$DOSSIER" ] || { rouge "Le dossier $DOSSIER n'existe pas dans ce LXC."; exit 1; }
 SUFFIXE="${INSTANCE:+-$INSTANCE}"
@@ -57,7 +59,10 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 echo "→ Téléchargement de l'agent"
 curl -fsSL "$HUB/agent/$NOM" -o "$TMP/agent"
-curl -fsSL "$DEPOT/$BRANCHE/passerelle/agent/SHA256SUMS" -o "$TMP/SHA256SUMS"
+if ! curl -fsSL "$DEPOT/$BRANCHE_HUB/passerelle/agent/SHA256SUMS" -o "$TMP/SHA256SUMS"; then
+  rouge "✗ Empreinte introuvable sur GitHub (branche $BRANCHE_HUB du hub) : mets le hub à jour puis recommence."
+  exit 1
+fi
 ATTENDU="$(awk -v n="$NOM" '$2 == n || $2 == "*" n { print $1 }' "$TMP/SHA256SUMS")"
 RECU="$(sha256sum "$TMP/agent" | awk '{ print $1 }')"
 if [ -z "$ATTENDU" ] || [ "$ATTENDU" != "$RECU" ]; then

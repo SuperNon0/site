@@ -8,7 +8,9 @@ Le hub parle à l'agent installé dans chaque LXC (`passerelle/agent/`, ARCHITEC
   Le site 0 est la passerelle elle-même (son agent met le hub à jour).
 - **Battement** : `POST /api/agent/v1/battement` (Bearer jeton) toutes les 5 s. Le hub rend les ordres en attente
   (une seule action lourde à la fois), l'empreinte du `site.json`, la version d'agent voulue, la branche suivie et le
-  nombre de sauvegardes à garder. L'agent renvoie l'avancement (journal en direct, puis fini ou échec).
+  nombre de sauvegardes à garder, et `branche_hub` : la branche du code du hub (notée par `maj/apres-git.sh` dans
+  `data/hub/branche-du-code`). L'installeur et la mise à jour de l'agent lisent `SHA256SUMS` sur CETTE branche,
+  jamais sur celle du site (un site d'un autre dépôt suit son propre `main`). L'agent renvoie l'avancement (journal en direct, puis fini ou échec).
 - **site.json** : `GET /api/agent/v1/config`. Chaque module peut y ajouter ses clés (`Contrat.site_json`).
 - **Ordres** : `POST /api/panel/sites/<id>/ordres {"action", "params"}` (liste fermée `ACTIONS`, la même que l'agent),
   `GET /api/panel/ordres/<id>` (journal en direct), `GET /api/panel/sites/<id>/ordres`.

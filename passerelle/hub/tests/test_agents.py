@@ -256,3 +256,17 @@ def test_recherche_relancee_quand_on_regarde(app, client, adm, site):  # noqa: F
         from hub.db import get_db
         n = get_db().execute("SELECT COUNT(*) FROM ordres WHERE action = 'chercher_maj' AND site_id = ?", (site,)).fetchone()[0]
     assert n == 1
+
+
+def test_empreinte_lue_sur_la_branche_du_hub(client, adm, site, tmp_path):
+    """L'empreinte de l'agent se lit sur la branche du hub, même si le site suit « main » d'un autre dépôt."""
+    texte = client.get("/agent/installer.sh").get_data(as_text=True)
+    assert 'BRANCHE_HUB="main"' in texte and "$DEPOT/$BRANCHE_HUB/passerelle/agent/SHA256SUMS" in texte
+    (tmp_path / "branche-du-code").write_text("claude/essai-hub\n")
+    texte = client.get("/agent/installer.sh").get_data(as_text=True)
+    assert 'BRANCHE_HUB="claude/essai-hub"' in texte and 'BRANCHE="main"' in texte
+    jeton = brancher(client, adm, site)
+    d = bat(client, jeton).get_json()
+    assert d["branche"] == "main" and d["branche_hub"] == "claude/essai-hub"
+    (tmp_path / "branche-du-code").write_text("--mauvaise..\n")
+    assert bat(client, jeton).get_json()["branche_hub"] == "main"
