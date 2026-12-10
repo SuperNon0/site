@@ -276,7 +276,7 @@ Le panel fait désormais ces choses pour tous les sites de la même façon. Reti
    `panel-passerelle` ; coller la commande donnée dans le LXC de BotPanel. L'agent installe la branche.
 2. Dans BotPanel : Paramètres → Intégrations → Appareils connectés → « Ajouter un appareil » nommé
    « Passerelle », avec tous les droits ; copier la clé dans la Passerelle (Paramètres → Notifications → Régler →
-   Clé de BotPanel).
+   Clé de l’appareil).
 3. Home Assistant : mettre à jour l'intégration BotPanel dans HACS, puis redémarrer HA (elle marche encore
    avec l'ancienne clé). Dans BotPanel, ajouter un appareil « Home Assistant » (droits notifications et
    integration), puis révoquer l'ancienne clé : HA affiche « Reconnecter » sur l'intégration BotPanel ; y

@@ -122,7 +122,7 @@ def modules_site(site_id: int) -> dict:
 CONTRAT = Contrat(
     id="panel", titre="Panel", js=True,
     description="Tableau de bord des sites : mises à jour, sauvegardes, maintenance, disponibilité.",
-    nav=[Nav("Panel", "/panel", "layers", "panel", admin=True, ordre=15, onglet=True, sous="Tous les sites",
+    nav=[Nav("Sites", "/panel", "layers", "panel", admin=True, ordre=15, onglet=True, sous="Panel et adresses",
              pastille="maj")],
     sections=[Section("panel", "Panel des sites", "layers", "administration", "panel/section.html",
                       aide='Réglages communs à tous les sites gérés par le panel.',
@@ -143,7 +143,7 @@ CONTRAT = Contrat(
 @admin
 def tableau():
     cartes = [r for r in (resume(i) for i in ids_sites()) if r]
-    return render_template("panel/tableau.html", cartes=cartes, page="panel")
+    return render_template("panel/tableau.html", cartes=cartes, page="panel", rubrique="panel")
 
 
 @bp.get("/api/panel/cartes")

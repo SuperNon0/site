@@ -252,3 +252,10 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
   .hub-form > .hub-actions, .hub-brancher > :not(.hub-bloc), #ns-resultat > .hub-actions { grid-column: 1 / -1; }
 }
 #ns-resultat:not([hidden]) { display: grid; gap: 14px; }
+
+/* Pages sœurs (Journal, Sites, Personnes) : une rangée d'onglets sous le titre. */
+.hub-onglets { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; overflow-x: auto; }
+.hub-onglets .chip { background: none; border: 0; border-radius: 0; padding: 10px 14px; margin-bottom: -1px;
+  color: var(--soft); border-bottom: 2px solid transparent; white-space: nowrap; }
+.hub-onglets .chip:hover { color: var(--text); background: none; }
+.hub-onglets .chip.on { color: var(--text); background: none; border-bottom-color: var(--accent); font-weight: 600; }

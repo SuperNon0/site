@@ -1,12 +1,13 @@
 {% extends "_base.html" %}
-{% from "_macros.html" import ic %}
+{% from "_macros.html" import ic, soeurs %}
 {% block titre %}Membres · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Membres <span class="n">{{ membres|length }}</span> <button type="button" class="q" data-t="Membres" data-d="Les comptes qui peuvent se connecter. Bloquer un membre l'empêche d'entrer partout, tout de suite. Les groupes et les administrateurs se gèrent dans Authentik." aria-label="Aide">?</button></h1>
+  <h1 class="page-t">Personnes <span class="n">{{ membres|length }}</span> <button type="button" class="q" data-t="Membres" data-d="Les comptes qui peuvent se connecter. Bloquer un membre l'empêche d'entrer partout, tout de suite. Les groupes et les administrateurs se gèrent dans Authentik." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
   <a class="btn" href="{{ cfg.lien_admin_authentik }}#/identity/users" target="_blank" rel="noopener">{{ ic("external", "s18") }}<span class="hub-cache-tel">Ouvrir dans </span>Authentik</a>
 </div>
+{{ soeurs("personnes", "comptes") }}
 {% if erreur_ak %}<div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>{{ erreur_ak }}</span></div>{% endif %}
 {% if membres %}
 <label class="champ hub-filtre">{{ ic("search", "s18") }}<input type="search" id="filtre-membres" placeholder="Chercher un membre…" aria-label="Chercher un membre" autocomplete="off"></label>

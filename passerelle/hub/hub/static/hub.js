@@ -119,6 +119,12 @@
     }
     // Une mise à jour suivie avant un changement de page : sa pastille revient (et le message de fin).
     if (window.Commun && Commun.tache) Commun.tache.reprendre();
+    // Pages sœurs (Journal, Sites, Personnes) : l'entrée du menu de leur rubrique reste allumée.
+    const rub = document.body.dataset.rubrique;
+    if (rub && Encre.nav) {
+      Encre.nav.marquer(rub);
+      addEventListener("hashchange", () => Encre.nav.marquer(rub));
+    }
     veille();
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
     pret = true;

@@ -8,7 +8,7 @@
 {% include "_head.html" %}
   <title>{% block titre %}{{ cfg.NOM_SITE }}{% endblock %}</title>
 </head>
-<body data-page="{{ page|default('') }}" data-compte="{{ 1 if v else 0 }}" class="{% block classe_body %}{% endblock %}">
+<body data-page="{{ page|default('') }}" data-rubrique="{{ rubrique|default('') }}" data-compte="{{ 1 if v else 0 }}" class="{% block classe_body %}{% endblock %}">
 {% include "_icones.html" %}
 <div class="app">
   <aside class="side" aria-label="Menu principal">

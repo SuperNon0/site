@@ -1,12 +1,13 @@
 {% extends "_base.html" %}
-{% from "_macros.html" import ic %}
+{% from "_macros.html" import ic, soeurs %}
 {% block titre %}Accès · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Accès <button type="button" class="q" data-t="Accès" data-d="Qui peut ouvrir chaque site, et qui est dans chaque groupe. Tout est écrit dans Authentik ; les admins entrent partout et se gèrent dans Authentik." aria-label="Aide">?</button></h1>
+  <h1 class="page-t">Personnes <button type="button" class="q" data-t="Accès" data-d="Qui peut ouvrir chaque site, et qui est dans chaque groupe. Tout est écrit dans Authentik ; les admins entrent partout et se gèrent dans Authentik." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
   <button type="button" class="btn sm gh" data-ac-groupe-neuf>{{ ic("plus", "s16") }}Nouveau groupe</button>
 </div>
+{{ soeurs("personnes", "acces") }}
 {% if erreur_ak %}
 <div class="carte" style="margin-top: 14px"><div class="vide">{{ ic("alert") }}<b>Authentik ne répond pas</b><span>{{ erreur_ak }}</span></div></div>
 {% else %}

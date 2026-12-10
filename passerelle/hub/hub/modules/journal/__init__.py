@@ -31,7 +31,7 @@ CONTRAT = Contrat(
                       aide='Les dernières actions faites dans le hub. Les connexions sont dans Authentik (rubrique Événements).',
                       sous="Qui a changé quoi", ordre=50, admin=True, contexte=_dernieres)],
     nav=[Nav("Journal", "/admin/journal", "clock", "journal", admin=True, ordre=30, zone="outils",
-             sous="Qui a fait quoi")],
+             sous="Actions, alertes, erreurs")],
     raccourcis=lambda v: [{"titre": "Journal", "sous": "Qui a fait quoi", "icone": "clock",
                            "href": "/admin/journal"}] if v.admin else [],
     schema=SCHEMA,
@@ -42,4 +42,4 @@ CONTRAT = Contrat(
 @admin
 def liste():
     lignes = get_db().execute("SELECT * FROM journal ORDER BY id DESC LIMIT 200").fetchall()
-    return render_template("journal/liste.html", lignes=lignes, page="journal")
+    return render_template("journal/liste.html", lignes=lignes, page="journal", rubrique="journal")

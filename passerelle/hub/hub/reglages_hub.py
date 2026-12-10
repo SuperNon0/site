@@ -41,13 +41,16 @@ CHAMPS = [
     ("SMTP_PASSWORD", "Clé SMTP Brevo", True, "", "emails"),
     ("SMTP_FROM", "Expéditeur des e-mails", False, "Nom et adresse, ex. Passerelle <noreply@super-nono.cc>.", "emails"),
     ("BOTPANEL_URL", "Adresse de BotPanel", False,
-     "Son adresse sur le réseau de la maison, ex. http://192.168.0.170:8080. Le hub est le seul à parler à BotPanel : "
+     "L'adresse de BotPanel chez toi : http://192.168.0.170:8080. Le hub est le seul à parler à BotPanel : "
      "les sites lui passent leurs notifications.", "botpanel"),
-    ("BOTPANEL_JETON", "Clé de BotPanel", True,
-     "La clé « Passerelle » créée dans BotPanel → Paramètres → Intégrations. Une seule clé pour tous les sites.", "botpanel"),
-    ("BOTPANEL_WEBHOOK_SECRET", "Secret des boutons", True,
-     "BotPanel signe chaque clic sur un bouton Discord avec ce secret (BotPanel → Paramètres → Intégrations). Le hub "
-     "vérifie que le clic vient bien de BotPanel, puis le passe au bon site.", "botpanel"),
+    ("BOTPANEL_JETON", "Clé de l'appareil", True,
+     "Dans BotPanel : Paramètres → Intégrations → Appareils connectés → Ajouter un appareil. Nom « Passerelle », "
+     "droit « Notifications ». Copie la clé bp_… (elle n'est montrée qu'une fois) et colle-la ici. Une seule clé "
+     "pour tous les sites.", "botpanel"),
+    ("BOTPANEL_WEBHOOK_SECRET", "Secret des webhooks", True,
+     "Dans BotPanel : Paramètres → Intégrations → Secret des webhooks → copier. Quand tu touches un bouton dans "
+     "Discord, BotPanel signe le clic avec ce secret ; le hub vérifie que le clic vient bien de BotPanel avant de "
+     "le passer au bon site.", "botpanel"),
 ]
 CLES = [c[0] for c in CHAMPS]
 SECRETS = {c[0] for c in CHAMPS if c[2]}

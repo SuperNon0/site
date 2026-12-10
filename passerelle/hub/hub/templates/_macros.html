@@ -1,4 +1,17 @@
 {# Icône au trait du sprite « encre » #}
+{# Pages sœurs rangées sous une seule entrée du menu : une rangée d'onglets en haut de chacune. #}
+{% set RUBRIQUES = {
+  "journal": [("actions", "Actions", "/admin/journal"), ("alertes", "Alertes", "/panel/alertes"), ("erreurs", "Erreurs", "/panel/erreurs")],
+  "sites": [("panel", "Panel", "/panel"), ("adresses", "Adresses", "/admin/sites")],
+  "personnes": [("acces", "Accès aux sites", "/panel/acces"), ("comptes", "Comptes", "/admin/membres")],
+} %}
+{% macro soeurs(rubrique, actuel) -%}
+<nav class="chips hub-onglets" aria-label="Rubriques">
+  {%- for id, titre, href in RUBRIQUES[rubrique] %}
+  <a class="chip{{ ' on' if id == actuel }}" href="{{ href }}"{% if id == actuel %} aria-current="page"{% endif %}>{{ titre }}</a>
+  {%- endfor %}
+</nav>
+{%- endmacro %}
 {% macro ic(nom, classe="") -%}
 <svg class="i{{ ' ' ~ classe if classe }}" aria-hidden="true"><use href="#i-{{ nom }}"/></svg>
 {%- endmacro %}

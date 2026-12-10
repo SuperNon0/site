@@ -26,8 +26,8 @@ bp = blueprint("acces", __name__)
 CONTRAT = Contrat(
     id="acces", titre="Accès", js=True,
     description="Qui peut ouvrir chaque site, et qui est dans chaque groupe (écrit dans Authentik).",
-    nav=[Nav("Accès", "/panel/acces", "key", "acces", admin=True, ordre=37, zone="outils",
-             sous="Qui ouvre quel site")],
+    nav=[Nav("Personnes", "/panel/acces", "users", "acces", admin=True, ordre=40,
+             sous="Accès aux sites, comptes")],
     raccourcis=lambda v: [{"titre": "Accès", "sous": "Qui ouvre quel site", "icone": "key", "href": "/panel/acces",
                            "mots": "acces groupes droits personnes famille"}] if v.admin else [],
 )
@@ -72,7 +72,7 @@ def page():
         d = _lire()
     except AuthentikErreur as exc:
         erreur = str(exc)
-    return render_template("acces/page.html", **d, erreur_ak=erreur, groupe_admins=cfg().GROUPE_ADMINS, page="acces")
+    return render_template("acces/page.html", **d, erreur_ak=erreur, groupe_admins=cfg().GROUPE_ADMINS, page="acces", rubrique="acces")
 
 
 @bp.get("/api/panel/acces")

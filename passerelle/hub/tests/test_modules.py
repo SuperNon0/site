@@ -62,7 +62,7 @@ def test_ancienne_adresse_reglages(client, adm):
 
 def test_menu_construit_par_les_modules(client, adm, membre):
     a = client.get("/", headers=adm).get_data(as_text=True)
-    for lien in ('href="/admin/sites"', 'href="/admin/demandes"', 'href="/admin/membres"', 'href="/admin/journal"',
+    for lien in ('href="/panel"', 'href="/admin/demandes"', 'href="/panel/acces"', 'href="/admin/journal"',
                  'href="/parametres"'):
         assert lien in a
     m = client.get("/", headers=membre).get_data(as_text=True)
@@ -137,3 +137,21 @@ def test_journal_dans_parametres(client, adm, faux_authentik):
     client.post("/api/sites", json={"type": "lien", "nom": "Docs", "lien": "https://exemple.fr"}, headers={**adm, **X})
     page = client.get("/parametres", headers=adm).get_data(as_text=True)
     assert "a ajouté le site Docs" in page
+
+
+def test_pages_soeurs_a_onglets(client, adm):
+    """Journal, Sites et Personnes : une seule entrée du menu, les pages sœurs en onglets."""
+    menu = client.get("/", headers=adm).get_data(as_text=True)
+    menu = menu[menu.index('<aside class="side"'):menu.index("</aside>")]
+    for parti in ('href="/panel/alertes"', 'href="/panel/erreurs"', 'href="/admin/sites"', 'href="/admin/membres"'):
+        assert parti not in menu
+    for adresse, rubrique, onglets in [
+            ("/admin/journal", "journal", ("/panel/alertes", "/panel/erreurs")),
+            ("/panel/alertes", "journal", ("/admin/journal", "/panel/erreurs")),
+            ("/admin/sites", "panel", ("/panel",)),
+            ("/admin/membres", "acces", ("/panel/acces",))]:
+        page = client.get(adresse, headers=adm).get_data(as_text=True)
+        assert f'data-rubrique="{rubrique}"' in page and 'class="chips hub-onglets"' in page, adresse
+        assert 'aria-current="page"' in page
+        for o in onglets:
+            assert f'href="{o}"' in page, (adresse, o)

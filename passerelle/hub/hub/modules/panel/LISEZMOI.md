@@ -12,3 +12,5 @@
 - Paramètres → Panel des sites : branche suivie (main par défaut, « Branche suivie » pour essayer une branche) et
   nombre de sauvegardes gardées.
 - Jamais de mise à jour automatique : le hub cherche seulement (toutes les 5 min, tout seul).
+
+Menu : une seule entrée « Sites » (`/panel`), avec deux onglets (Panel `/panel`, Adresses `/admin/sites`) dessinés par la macro `soeurs` de `_macros.html`. Le bouton « Ajouter » ouvre le même menu sur les deux.

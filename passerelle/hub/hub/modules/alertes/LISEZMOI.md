@@ -8,3 +8,5 @@ garde dans la table `alertes` (90 jours). Une alerte pas envoyée est renvoyée 
 Types : `site_en_panne`, `site_retabli`, `site_maj_annulee`, `site_maj_reussie`, `agent_deconnecte`,
 `site_erreurs_en_boucle`, `sauvegarde_ratee`. Variables envoyées : `site`, `message`, et selon le cas
 `depuis`, `version`, `adresse`, `probleme`. Les notifications sont à créer une fois dans BotPanel par Noë.
+
+Menu : une seule entrée « Journal », avec trois onglets (Actions `/admin/journal`, Alertes `/panel/alertes`, Erreurs `/panel/erreurs`) dessinés par la macro `soeurs` de `_macros.html`.

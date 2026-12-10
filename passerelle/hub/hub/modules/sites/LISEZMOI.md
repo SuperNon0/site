@@ -9,3 +9,5 @@ fournisseur proxy + en-tête secret `X-Passerelle-Cle`) avec `../../sites.py` (c
 - Table `sites`. JS `static/sites.js`. Raccourcis : chaque site visible dans la recherche rapide.
 
 Propre au hub. Deviendra la fiche de site du panel (étape 2).
+
+Menu : une seule entrée « Sites » (`/panel`), avec deux onglets (Panel `/panel`, Adresses `/admin/sites`) dessinés par la macro `soeurs` de `_macros.html`. Le bouton « Ajouter » ouvre le même menu sur les deux.

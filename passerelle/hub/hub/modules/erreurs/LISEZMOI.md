@@ -11,3 +11,5 @@ Claude » (site, version, adresse, dates, message, détail), « Marquer comme vu
 - Le journal du service d'un site se lit depuis sa fiche (onglet Journal, action de l'agent).
 
 Commun : non (panel).
+
+Menu : une seule entrée « Journal », avec trois onglets (Actions `/admin/journal`, Alertes `/panel/alertes`, Erreurs `/panel/erreurs`) dessinés par la macro `soeurs` de `_macros.html`.

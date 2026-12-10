@@ -1,5 +1,5 @@
 {% extends "_base.html" %}
-{% from "_macros.html" import ic %}
+{% from "_macros.html" import ic, soeurs %}
 {% block titre %}Sites · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
@@ -7,6 +7,7 @@
   <span class="esp"></span>
   <button type="button" class="btn pri" data-sites-ajouter>{{ ic("plus", "s18") }}Ajouter</button>
 </div>
+{{ soeurs("sites", "adresses") }}
 {% if erreur_ak %}
 <div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>{{ erreur_ak }}</span></div>
 {% endif %}

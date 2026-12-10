@@ -64,7 +64,6 @@ def _raccourcis(v) -> list[dict]:
 CONTRAT = Contrat(
     id="sites", titre="Sites", js=True,
     description="La liste des sites et leur place dans Authentik.",
-    nav=[Nav("Sites", "/admin/sites", "grid", "sites", admin=True, ordre=20, onglet=True)],
     raccourcis=_raccourcis, schema=SCHEMA, migrer=migrer,
 )
 
@@ -89,7 +88,7 @@ def liste():
         etat = synchro().etat()
     except AuthentikErreur as exc:
         erreur = str(exc)
-    return render_template("sites/liste.html", sites=lignes, etat=etat, erreur_ak=erreur, page="sites",
+    return render_template("sites/liste.html", sites=lignes, etat=etat, erreur_ak=erreur, page="sites", rubrique="panel",
                            sante=surveillance.etats(get_db()))
 
 

@@ -16,8 +16,7 @@ bp = blueprint("membres", __name__)
 CONTRAT = Contrat(
     id="membres", titre="Membres", js=True,
     description="Les comptes (lus dans Authentik) ; bloquer ou débloquer quelqu'un.",
-    nav=[Nav("Membres", "/admin/membres", "users", "membres", admin=True, ordre=40, sous="Comptes et blocages"),
-         Nav("Utilisateurs et groupes", lambda: cfg().lien_admin_authentik, "shield", "", admin=True, ordre=10, zone="outils", externe=True,
+    nav=[Nav("Utilisateurs et groupes", lambda: cfg().lien_admin_authentik, "shield", "", admin=True, ordre=10, zone="outils", externe=True,
              sous="Authentik : utilisateurs, groupes, applications")],
     raccourcis=lambda v: [
         {"titre": "Membres", "sous": "Comptes et blocages", "icone": "users", "href": "/admin/membres"},
@@ -43,7 +42,7 @@ def liste():
             })
     except AuthentikErreur as exc:
         erreur = str(exc)
-    return render_template("membres/liste.html", membres=membres, erreur_ak=erreur, page="membres")
+    return render_template("membres/liste.html", membres=membres, erreur_ak=erreur, page="membres", rubrique="acces")
 
 
 @bp.post("/api/membres/<int:pk>/actif")

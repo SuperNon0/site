@@ -150,8 +150,6 @@ def _pastille() -> int:
 CONTRAT = Contrat(
     id="erreurs", titre="Erreurs", js=True,
     description="Les dernières erreurs de tous les sites et du hub, regroupées.",
-    nav=[Nav("Erreurs", "/panel/erreurs", "alert", "erreurs", admin=True, ordre=38, zone="outils",
-             sous="Tous les sites")],
     raccourcis=lambda v: [{"titre": "Erreurs", "sous": "Tous les sites", "icone": "alert", "href": "/panel/erreurs",
                            "mots": "bug plantage journal"}] if v.admin else [],
     schema=SCHEMA,
@@ -202,7 +200,7 @@ def page():
              for r in get_db().execute("SELECT DISTINCT site_id FROM erreurs ORDER BY site_id")]
     erreurs = [{**dict(e), "site": noms.get(e["site_id"], f"site {e['site_id']}"),
                 "claude": _texte_claude(e, noms.get(e["site_id"], "?"))} for e in lignes]
-    return render_template("erreurs/page.html", erreurs=erreurs, sites=sites, site=site, toutes=toutes, page="erreurs")
+    return render_template("erreurs/page.html", erreurs=erreurs, sites=sites, site=site, toutes=toutes, page="erreurs", rubrique="journal")
 
 
 @bp.post("/api/panel/erreurs/vu")

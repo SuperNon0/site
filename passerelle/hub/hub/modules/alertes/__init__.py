@@ -87,8 +87,6 @@ def renvoyer(_app=None) -> int:
 CONTRAT = Contrat(
     id="alertes", titre="Alertes",
     description="L'historique des notifications BotPanel du panel, et le renvoi des ratées.",
-    nav=[Nav("Alertes", "/panel/alertes", "bell", "alertes", admin=True, ordre=40, zone="outils",
-             sous="Pannes, mises à jour, sauvegardes")],
     raccourcis=lambda v: [{"titre": "Alertes", "sous": "Historique des notifications", "icone": "bell",
                            "href": "/panel/alertes"}] if v.admin else [],
     schema=SCHEMA,
@@ -111,4 +109,4 @@ def page():
     lignes = get_db().execute(sql + " ORDER BY id DESC LIMIT 300", args).fetchall()
     sites = get_db().execute("SELECT DISTINCT site_id, site FROM alertes WHERE site_id IS NOT NULL ORDER BY site").fetchall()
     return render_template("alertes/page.html", lignes=lignes, types=TYPES, sites=sites, site=site, type_=type_,
-                           page="alertes")
+                           page="alertes", rubrique="journal")
