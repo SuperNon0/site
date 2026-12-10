@@ -255,22 +255,26 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
       return `<span class="cm-dc-var">${esc(v ? valeurExemple(v) : k)}</span>`;
     }).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
     const fields = n.champs || [];
-    const champs = [["Nom (slug)", n.slug], ["Titre", n.titre], ["Message", n.message]];
-    fields.forEach((c, i) => {
-      const t = fields.length > 1 ? ` ${i + 1}` : "";
-      champs.push([`Champ${t} : nom`, c.nom], [`Champ${t} : valeur`, c.valeur],
-        [`Champ${t} : en ligne`, c.en_ligne === false ? "Non (pleine largeur)" : "Oui"]);
-    });
+    // Des blocs séparés (Noë se perdait dans une longue liste) : la notification, chaque champ, chaque bouton,
+    // les variables. Chaque ligne garde son bouton Copier.
+    const groupes = [["Notification", "bell", [["Nom (slug)", n.slug], ["Titre", n.titre], ["Message", n.message],
+      ["Pied de page", n.pied || "Passerelle"], ["Afficher l'heure", "Oui"]]]];
+    fields.forEach((c, i) => groupes.push([`Champ ${i + 1} : ${c.nom}`, "rows",
+      [["Nom", c.nom], ["Valeur", c.valeur], ["En ligne", c.en_ligne === false ? "Non (pleine largeur)" : "Oui"]]]));
     boutons.forEach((b, i) => {
-      const t = boutons.length > 1 ? ` ${i + 1}` : "";
-      champs.push([`Bouton${t} : libellé`, b.libelle], [`Bouton${t} : style`, STYLES_BOUTON[b.style || "primary"] || b.style],
-        [`Bouton${t} : action`, typeBouton(b)], [`Bouton${t} : adresse`, b.url]);
-      if (typeBouton(b) === "Webhook") champs.push([`Bouton${t} : données JSON`, JSON.stringify(b.donnees || {})]);
+      const l = [["Libellé", b.libelle], ["Style", STYLES_BOUTON[b.style || "primary"] || b.style], ["Action", typeBouton(b)],
+        ["Adresse", b.url]];
+      if (typeBouton(b) === "Webhook") l.push(["Données JSON", JSON.stringify(b.donnees || {})]);
+      groupes.push([`Bouton ${i + 1} : ${b.libelle}`, typeBouton(b) === "Lien" ? "external" : "play", l]);
     });
-    champs.push(["Pied de page", n.pied || "Passerelle"], ["Afficher l'heure", "Oui"]);
-    vars.forEach((v) => champs.push([`Variable : ${v.texte || v.nom}`, `{var:${v.nom}}`]));
-    const ligne = ([k, v], i) => `<div class="cm-ex-c"><div class="cm-ex-k">${esc(k)}</div>
-      <pre class="cm-ex-v">${esc(v)}</pre><button type="button" class="btn sm" data-ex="${i}">${ic("copy", "s16")}Copier</button></div>`;
+    if (vars.length) groupes.push(["Variables", "hash", vars.map((v) => [v.texte || v.nom, `{var:${v.nom}}`])]);
+    const champs = groupes.flatMap((g) => g[2]);
+    let k = 0;
+    const ligne = ([cle, v]) => `<div class="cm-ex-c"><div class="cm-ex-k">${esc(cle)}</div>
+      <pre class="cm-ex-v">${esc(v)}</pre><button type="button" class="btn sm" data-ex="${k++}">${ic("copy", "s16")}Copier</button></div>`;
+    const blocs = groupes.map(([titre, icone, l]) => `<section class="cm-ex-bloc">
+  <div class="cm-ex-t"><span class="li-ic acc">${ic(icone, "s16")}</span>${esc(titre)}</div>
+  <div class="cm-ex">${l.map(ligne).join("")}</div></section>`).join("");
     const html = `<div class="cm-dc" aria-label="Aperçu Discord">
   <div class="cm-dc-av">${ic("bell")}</div>
   <div class="cm-dc-corps"><div class="cm-dc-nom">BotPanel <span>APP</span><small>aujourd'hui à 16:05</small></div>
@@ -280,7 +284,7 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
       <div class="cm-dc-pied">${esc(n.pied || "Passerelle")} · 10 décembre 2026 à 16:05</div></div>
     ${boutons.length ? `<div class="cm-dc-boutons">${boutons.map((b) => `<span class="${typeBouton(b) === "Lien" ? "secondary" : esc(b.style || "primary")}">${esc(b.libelle)}${typeBouton(b) === "Lien" ? ic("external", "s16") : ""}</span>`).join("")}</div>` : ""}
   </div></div>
-<div class="cm-ex">${champs.map(ligne).join("")}</div>
+${blocs}
 <div class="cm-actions"><button type="button" class="btn" data-ex-tout>${ic("copy", "s16")}Copier toute la fiche</button></div>`;
     const f = E().feuille({ titre: esc(n.titre), html, large: true, classe: "cm-exemple" });
     E().$$("[data-ex]", f.el).forEach((b) => b.addEventListener("click", () => E().copier(champs[+b.dataset.ex][1], b)));

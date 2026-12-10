@@ -121,3 +121,6 @@ body:not(:has(.tabbar)) .cm-t-pile { bottom: calc(16px + env(safe-area-inset-bot
 .cm-ex-v { margin: 0; font-family: var(--f-mono); font-size: calc(13px * var(--tt, 1)); white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .cm-ex-c { grid-template-columns: 1fr auto; } .cm-ex-k { grid-column: 1 / -1; } }
 .cm-dc-pied { margin-top: 10px; font-size: 12px; color: #b5bac1; }
+.cm-ex-bloc { margin-top: 22px; padding: 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--creux); }
+.cm-ex-t { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 600; font-size: calc(15px * var(--tt, 1)); }
+.cm-ex-bloc .cm-ex-c { background: var(--card); }

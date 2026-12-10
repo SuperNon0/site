@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.8.2",
+    "date": "2026-12-10",
+    "titre": "Exemple de notification mieux rangé",
+    "resume": "Dans « Exemple », chaque partie a son propre bloc : la notification, chaque champ, chaque bouton, puis les variables.",
+    "ajouts": [],
+    "corrections": [
+      "« Exemple » : des blocs séparés avec un titre, au lieu d'une longue liste où l'on se perdait"
+    ]
+  },
+  {
     "version": "1.8.1",
     "date": "2026-12-10",
     "titre": "Heures lisibles dans les notifications",
