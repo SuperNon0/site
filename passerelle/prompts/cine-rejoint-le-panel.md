@@ -64,6 +64,9 @@ Si l'adresse ne répond pas, demande les fichiers à Noë. Ils sont aussi dans l
 **Ne modifie pas les fichiers du kit.** S'il manque quelque chose, dis-le à Noë. Lis `LISEZMOI.md` en entier
 avant de coder.
 
+**Vérifie que c'est la bonne version** : `grep -c "commun-secours" panel/passerelle_kit/passerelle_kit.py` doit
+donner au moins 1.
+
 L'ancien `panel/passerelle_auth.py` est remplacé par celui du kit. La nouvelle version sait lire la clé propre au
 site dans `site.json` (écrit par l'agent).
 
@@ -98,6 +101,15 @@ Mets les icônes de Ciné (son logo, à la couleur d'accent lavande) dans `panel
 - `icon-maskable-512.png`, avec une marge de sécurité ;
 - `apple-touch-icon.png`, 180×180, sans transparence ;
 - `favicon.svg`.
+
+**Le garde anti-CSRF de Ciné** (`_anti_csrf` dans `panel/app.py`) doit laisser passer :
+- les appels du hub : ils n'ont ni `Sec-Fetch-Site` ni `X-Cinetheque`, mais portent `Authorization: Bearer …`
+  (le kit vérifie lui-même le jeton). Sans ça, le bouton Discord « Marquer vu », relayé par le hub vers
+  `/api/commun/botpanel/action/…`, serait refusé (403) ;
+- le guichet OAuth de Claude (`/api/mcp`, `/api/mcp/oauth/…`, `/.well-known/…`), comme aujourd'hui.
+Un formulaire d'un autre site ne peut pas poser d'en-tête `Authorization` : laisser passer ces appels ne rouvre
+pas la faille. Tout le reste garde le contrôle actuel. Vérifie aussi que les écrans communs (`/parametres`,
+fenêtre de mise à jour, Mes données) marchent avec ce garde : leurs appels partent de la même origine.
 
 Les icônes et le manifeste doivent rester ouverts sans connexion. Le kit s'en charge (`SKIP_APPLI` côté hub).
 Retire les icônes « à la couleur d'accent » générées à la volée : la couleur se choisit maintenant dans
@@ -161,7 +173,15 @@ Le script s'arrête au premier problème et remet l'ancien dossier en place. Il 
 en clair, ce qu'il reste à faire. `/opt/cinetheque-src` et `/opt/cinetheque.avant-panel` ne sont pas supprimés :
 Noë le fera lui-même quand tout marchera.
 
-`install.sh` (installation neuve) clone maintenant directement dans `/opt/cinetheque`, au même modèle.
+`install.sh` (installation neuve) clone maintenant directement dans `/opt/cinetheque`, au même modèle. Mets
+aussi à jour, au même modèle :
+- `proxmox/cinetheque-lxc.sh` (création du LXC) ;
+- `systemd/cinetheque-panel.service` (lancé depuis `/opt/cinetheque`, compte `cinetheque`) ;
+- `scripts/verifier-site.sh` : garde-le s'il sert encore, sinon renvoie à l'outil Claude commun `site`
+  (action `verifier`) ;
+- `scripts/generer-icones.py` : il peut servir à produire une fois les icônes de `panel/static/icones/`.
+
+L'agent ne touche **jamais** à `/etc/cinetheque/` (`.env`, `config.json`).
 
 ## 4. Retire ce qui fait doublon avec la Passerelle
 
@@ -189,6 +209,16 @@ Le panel fait désormais ces choses pour tous les sites, de la même façon. Ret
     ne bougent pas.
   - « Voir en tant que » reste pour les admins (liste tirée de `kit.comptes()`), s'il reste simple.
   - Ne supprime aucun compte ni aucune donnée de la base.
+- **Plusieurs comptes : Noë y tient, Ciné reste multi-compte.** Seule la façon de gérer les personnes change
+  (Authentik au lieu des rôles de Ciné). Le reste ne bouge pas :
+  - toute personne qui entre par Authentik a **son propre** compte Ciné, créé à sa première visite ;
+  - chaque compte a ses titres, ses visionnages, ses épisodes vus, ses listes, ses alertes et ses préférences
+    d'affichage, et ne voit jamais ceux des autres ;
+  - Claude (MCP) agit pour la personne connectée à Claude, sur **son** compte ;
+  - « Mes données » exporte et importe les données de **la personne connectée** ;
+  - une notification dit pour qui elle est (variable `personne`) ; le bouton « Marquer vu » agit sur le compte
+    de cette personne ;
+  - teste-le avec deux comptes (`PASSERELLE_DEV_EMAIL` différent) : chacun ne voit que sa bibliothèque.
 - **Apparence, Mon compte, Sur le téléphone, Journal, Version** : ce sont des sections communes du kit. Retire
   celles de Ciné :
   - Apparence : thème, accent, taille du texte. Le choix est maintenant partagé par tous les sites de Noë.
@@ -226,7 +256,16 @@ Décision de Noë : **tous ses sites ont la même charte**, Ciné compris. Elle 
 
 - Chaque page met dans son `<head>`, comme le site d'exemple :
   `<link rel="stylesheet" href="/commun/v1/commun.css">` et `<script src="/commun/v1/commun.js"></script>`.
-  Le kit garde une **copie de secours** de cette interface : le site s'affiche même sans agent.
+  Le kit garde une **copie de secours** de cette interface : le site s'affiche même sans agent. Pour ça :
+  - `PASSERELLE_URL_SITE=https://cine.super-nono.cc` doit être dans le `.env` (le kit en déduit l'adresse du hub,
+    `https://super-nono.cc`). `install.sh` l'écrit, et le modèle de `.env` ajoute en commentaire
+    `# PASSERELLE_HUB_URL=` (vide = déduite de `PASSERELLE_URL_SITE`) ;
+  - la copie va dans le dossier de données du kit (`commun-secours/`) : le compte `cinetheque` doit pouvoir y
+    écrire ;
+  - **aucune copie maison** du style dans le dépôt : il vient toujours de `/commun/v1/`, par l'agent ou par le
+    hub ;
+  - test : sans `site.json` ni agent, `GET /commun/v1/commun.css` répond 200. Si ta machine ne joint pas
+    super-nono.cc, dis-le simplement à Noë, sans contourner.
 - `style.css` perd ses propres jetons de couleur, ses accents `data-accent` et son thème clair/sombre maison :
   Encre les donne (`--bg`, `--card`, `--line`, `--soft`, `--accent`, `--f-title`…). Il ne garde **que** les
   composants propres à Ciné (grille d'affiches, cartes, fiche d'un titre, épisodes), réécrits avec les variables
@@ -382,7 +421,8 @@ Règle de Noë, la même partout : une version a **trois nombres X.Y.Z**.
 
 ## Pour Noë, après (ne rien faire de ça toi-même)
 
-1. Dans le LXC de Ciné, en root :
+1. Vérifier que `/etc/cinetheque/.env` contient `PASSERELLE_URL_SITE=https://cine.super-nono.cc`. Puis, dans le
+   LXC de Ciné, en root :
    `BRANCHE=panel-passerelle bash -c "$(curl -fsSL https://raw.githubusercontent.com/SuperNon0/Biblioth-que-de-filme/panel-passerelle/scripts/passer-au-panel.sh)"`.
 2. Dans la Passerelle, ouvrir Sites → Ciné → « Brancher l'agent ». Le dossier est `/opt/cinetheque`. Mettre la
    branche `panel-passerelle` pour l'essai (`main` après la fusion). Coller la commande donnée dans le LXC de Ciné.
@@ -393,6 +433,7 @@ Règle de Noë, la même partout : une version a **trois nombres X.Y.Z**.
    - `cinetheque_episode` → `cine_episode` ;
    - `cinetheque_cine` → `cine_cine` ;
    - `cinetheque_streaming` → `cine_streaming`.
+   (Si Ciné porte un autre nom dans la Passerelle, Paramètres → BotPanel de Ciné montre le nom exact à mettre.)
    Puis, dans Ciné, Paramètres → BotPanel, ⋯ → « Exemple » de chacune : recopier ce qui est nouveau (champs, bouton
    « Marquer vu », pied). Les anciennes variables marchent toujours. Profiter pour changer la couleur : elle est
    verte aujourd'hui (`#4ade80`). Puis « Envoyer un essai ».
