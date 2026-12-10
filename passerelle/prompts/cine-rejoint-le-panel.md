@@ -79,7 +79,7 @@ kit = Kit(app, id="cine", nom="Ciné", donnees=<data_dir>/kit, identite="plusieu
 ```
 
 Ce que veulent dire ces réglages :
-- `id="cine"` : le nom court du site, comme son sous-domaine. Les notifications s'appelleront `cine_…`.
+- `id="cine"` : le nom court du site, comme son sous-domaine. Les notifications s'appelleront `cine_…` (voir le §7 : elles existent déjà, on les renomme).
 - `identite="plusieurs"` : Ciné a plusieurs personnes, chacune avec **sa** bibliothèque.
 - `donnees` : le sous-dossier `kit/` du dossier de données (`data_dir` de `config.json`). Il part ainsi dans les
   sauvegardes.
@@ -252,8 +252,18 @@ Aujourd'hui, `panel/services/notifications.py` appelle BotPanel directement (`/a
 trois slugs réglés dans Ciné. C'est fini : **seul le hub parle à BotPanel**. Le module à la carte « BotPanel » du
 kit fait le lien.
 
-Déclare les trois notifications avec `kit.notification(...)`. Elles s'appelleront `cine_episode`, `cine_cinema`
-et `cine_streaming` dans BotPanel. Par exemple :
+**Les trois notifications existent déjà dans BotPanel**, sous les noms `cinetheque_episode`, `cinetheque_cine` et
+`cinetheque_streaming`. Noë ne veut pas en recréer : il les **renommera et les mettra à jour** lui-même. Pour que ce
+soit simple pour lui :
+- garde les mêmes noms courts : `episode`, `cine` et `streaming`. Dans BotPanel, elles deviendront `cine_episode`,
+  `cine_cine` et `cine_streaming` (le début vient du nom du site dans la Passerelle ; Paramètres → BotPanel montre le
+  nom complet) ;
+- garde **toutes les variables d'aujourd'hui avec les mêmes noms** (`serie`, `code`, `titre`, `saison`, `episode`,
+  `affiche`, `image`, `canal`, `plateformes`) : on peut en ajouter, jamais en retirer ni en renommer. Les messages
+  déjà écrits dans BotPanel continuent donc de marcher ;
+- relis `panel/services/notifications.py` pour reprendre exactement les variables envoyées aujourd'hui.
+
+Déclare-les avec `kit.notification(...)`. Par exemple :
 
 ```python
 kit.notification("episode", "Nouvel épisode",
@@ -266,10 +276,10 @@ kit.notification("episode", "Nouvel épisode",
                  champs=[("Épisode", "{var:titre}", False), ("Saison", "{var:saison}"), ("Pour", "{var:personne}")],
                  boutons=[("Marquer vu", "episode_vu")])
 
-kit.notification("cinema", "Film au cinéma",
-                 variables={"titre": "Titre du film", "personne": "La personne qui a posé l'alerte",
-                            "affiche": "Affiche (adresse)"},
-                 message="🎬 **{var:titre}** est au cinéma",
+kit.notification("cine", "Film au cinéma",
+                 variables={"titre": "Titre du film", "canal": "Où il sort (cinéma)",
+                            "personne": "La personne qui a posé l'alerte", "affiche": "Affiche (adresse)"},
+                 message="🎬 **{var:titre}** est sorti, maintenant au {var:canal}",
                  champs=[("Pour", "{var:personne}")])
 
 kit.notification("streaming", "Film en streaming",
@@ -371,9 +381,14 @@ Règle de Noë, la même partout : une version a **trois nombres X.Y.Z**.
    branche `panel-passerelle` pour l'essai (`main` après la fusion). Coller la commande donnée dans le LXC de Ciné.
 3. Dans la Passerelle, ouvrir Sites → Ciné → Modules, et allumer « BotPanel », « Claude (MCP) » et « Plusieurs
    personnes ».
-4. Dans Ciné, ouvrir Paramètres → BotPanel. Pour chacune des trois notifications, ouvrir ⋯ → « Exemple » et la
-   créer dans BotPanel en recopiant les champs (les anciennes notifications de Ciné peuvent être supprimées ou
-   renommées). Puis « Envoyer un essai ».
+4. Les notifications existent déjà dans BotPanel : ne pas les recréer, les **mettre à jour**. Juste après l'étape 1
+   (l'ancien Ciné envoyait encore aux anciens noms), dans BotPanel, renommer :
+   - `cinetheque_episode` → `cine_episode` ;
+   - `cinetheque_cine` → `cine_cine` ;
+   - `cinetheque_streaming` → `cine_streaming`.
+   Puis, dans Ciné, Paramètres → BotPanel, ⋯ → « Exemple » de chacune : recopier ce qui est nouveau (champs, bouton
+   « Marquer vu », pied). Les anciennes variables marchent toujours. Profiter pour changer la couleur : elle est
+   verte aujourd'hui (`#4ade80`). Puis « Envoyer un essai ».
 5. Dans Claude, reconnecter le connecteur Ciné une fois, sur `https://cine.super-nono.cc/api/mcp`, si Claude le
    demande.
 6. Essayer la mise à jour depuis Ciné (Paramètres → Mise à jour) puis depuis le panel. Quand tout est bon, dire
