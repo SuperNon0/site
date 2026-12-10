@@ -347,6 +347,11 @@ Le planificateur appelle `kit.notifier("episode", **variables)` (et les deux aut
 
 Garde le principe actuel : on marque « notifié » seulement si l'envoi a marché. `kit.notifier` le dit.
 
+**Pour qui on envoie.** BotPanel et Discord sont pour Noë seul. Aujourd'hui, seuls les titres et alertes des
+comptes `super_admin` sont notifiés (`notifiable` dans `services/scheduler.py`). Les rôles de Ciné disparaissent :
+garde la même règle avec les admins d'Authentik. Un compte est « notifiable » si sa personne est admin dans
+`kit.comptes()` (`admin: true`). Les bibliothèques des autres personnes ne déclenchent aucune notification.
+
 Le kit envoie au hub, qui envoie à BotPanel. Les dates éventuelles sont écrites à l'heure de Paris, lisibles
 (« aujourd'hui à 15 h 41 »), jamais en UTC brut.
 
