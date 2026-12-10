@@ -1,7 +1,7 @@
 # Module « Alertes » (3.3)
 
 `alerter(type, site_id, site, message, **variables)` : envoie la notification BotPanel (nom = le type,
-sauf `site_en_panne` / `site_retabli` réglables par `BOTPANEL_SLUG_PANNE` / `BOTPANEL_SLUG_RETABLI`) et la
+sauf `site_en_panne` / `site_retabli`, dont le nom peut encore venir du `.env` : `BOTPANEL_SLUG_PANNE` / `BOTPANEL_SLUG_RETABLI`) et la
 garde dans la table `alertes` (90 jours). Une alerte pas envoyée est renvoyée toutes les 5 minutes pendant
 24 h (tâche unique « alertes »). Page `/panel/alertes` avec filtres par type et par site.
 

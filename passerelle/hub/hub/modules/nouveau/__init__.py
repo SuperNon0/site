@@ -45,8 +45,7 @@ RE_CHEMIN = re.compile(r"^(?!/)(?!.*\.\.)[A-Za-z0-9._/-]{1,120}$")
 CONTRAT = Contrat(
     id="nouveau", titre="Nouveau site", js=True,
     description="L'assistant qui ajoute un site au panel : Authentik, agent, passerelle.json et prompt.",
-    nav=[Nav("Nouveau site", "/panel/nouveau", "plus", "nouveau", admin=True, ordre=16, zone="outils",
-             sous="Ajouter un site au panel")],
+    nav=[],
     raccourcis=lambda v: [{"titre": "Nouveau site", "sous": "Assistant du panel", "icone": "plus",
                            "href": "/panel/nouveau", "mots": "ajouter creer assistant site panel"}] if v.admin else [],
 )

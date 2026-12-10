@@ -4,9 +4,11 @@
   const { $, $$, api, apres, filtre } = Hub;
 
   /* ------------------------------------------------------------ réglages : connexions */
-  function formulaireReglages() {
-    const form = $("#form-reglages");
-    if (!form) return;
+  /* Tout formulaire [data-form-reglages] (Connexions, et BotPanel dans Notifications) envoie ses champs
+     à /api/reglages. Hub.formReglages(form, apres) le branche (aussi dans une fenêtre ouverte plus tard). */
+  function brancher(form, apres) {
+    if (!form || form.dataset.branche) return;
+    form.dataset.branche = "1";
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const bouton = form.querySelector('button[type="submit"]');
@@ -21,6 +23,7 @@
           i.value = "";
         });
         Encre.toast(r.message);
+        if (apres) apres(r);
       } catch (err) {
         const erreurs = (err.data && err.data.erreurs) || {};
         Object.entries(erreurs).forEach(([cle, texte]) => {
@@ -31,6 +34,8 @@
       } finally { bouton.disabled = false; }
     });
   }
+  Hub.formReglages = brancher;
+  function formulaireReglages() { $$("[data-form-reglages]").forEach((f) => brancher(f)); }
 
   Hub.pret(() => { formulaireReglages(); });
 })();

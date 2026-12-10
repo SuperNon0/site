@@ -71,7 +71,7 @@
 
 /* ---------------------------------------------------------------- formulaires */
 .hub-retour { margin: 0 0 6px -6px; }
-.hub-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 760px; }
+.hub-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .hub-bloc { padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .hub-bloc > [data-pour] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .hub-bloc > [data-pour][hidden] { display: none; }
@@ -115,7 +115,7 @@
 .login-card .bandeau-c { text-align: left; }
 
 /* Brancher un projet */
-.hub-brancher { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 760px; }
+.hub-brancher { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .hub-brancher .sec-t { margin: 0; }
 .hub-brancher .faq-g { margin-top: 4px; }
 .hub-brancher .rep p + p { margin-top: 8px; }
@@ -240,3 +240,15 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 
 /* Titre court d'un onglet de la fiche, son explication dans le « ? » (règle de Noë). */
 .pn-titre-onglet { margin: 0 0 12px; }
+
+/* ---------------------------------------------------------------- une seule mise en page (Noë, 10/12/2026)
+   Toutes les pages du hub ont la même largeur, les mêmes marges : listes, panel, formulaires, aide.
+   Sur un grand écran, les blocs d'un formulaire se rangent sur deux colonnes (comme les cartes du panel),
+   au lieu d'une colonne étroite à gauche. */
+.pages > .page { max-width: 1180px; }
+.pages .faq, .pages .aide-cherche { max-width: none; }
+@media (min-width: 1180px) {
+  .hub-form, .hub-brancher, #ns-resultat:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .hub-form > .hub-actions, .hub-brancher > :not(.hub-bloc), #ns-resultat > .hub-actions { grid-column: 1 / -1; }
+}
+#ns-resultat:not([hidden]) { display: grid; gap: 14px; }

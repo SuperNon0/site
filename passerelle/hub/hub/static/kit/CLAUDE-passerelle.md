@@ -52,7 +52,7 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
   Lien « Mon compte » : `https://auth.super-nono.cc/if/user/`.
 - Tout nouveau chemin public doit être ajouté dans le hub (Sites → le site →
   Chemins ouverts sans connexion) et signalé à Noë.
-- Notifications : via BotPanel (`POST {BOTPANEL_URL}/api/notify`, adresse locale), jamais Discord en direct.
+- Notifications : par le hub (`kit.notifier`, qui relaie à BotPanel), jamais Discord ni BotPanel en direct : le site n'a aucune adresse ni clé BotPanel.
 - Dev local : `PASSERELLE_CLE` vide + `PASSERELLE_DEV_EMAIL=...` (+ `PASSERELLE_DEV_ADMIN=1`).
 - Variables `.env` : `PASSERELLE_CLE`, `SERVICE_JETONS` (format `nom:jeton,nom2:jeton2`, jetons d'au moins 24 caractères).
 

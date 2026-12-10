@@ -9,6 +9,7 @@ import re
 
 from flask import jsonify, request
 
+from ... import reglages_hub as R
 from ...botpanel import creer, notifier, slugs_existants
 from ...db import journaliser
 from ...identite import admin
@@ -63,12 +64,14 @@ CONTRAT = Contrat(
     id="notifications", titre="Notifications", commun=True, js=True,
     description="Les notifications envoyées par BotPanel : ce qu'il faut y créer, et un essai.",
     sections=[Section("notifications", "Notifications", "bell", "administration", "notifications/section.html",
-                      sous="Par BotPanel", ordre=10, admin=True,
-                      aide="Le hub n'envoie rien sur Discord lui-même : il demande à BotPanel, qui met en forme et envoie. "
-                           "Chaque notification se crée une fois dans BotPanel ; les sites décrivent les leurs de la même façon, "
+                      sous="BotPanel : connexion et messages", ordre=10, admin=True,
+                      contexte=lambda: {"champs": R.etat(cfg(), ("botpanel",))},
+                      aide="Tout ce qui touche BotPanel est ici. Le hub est le seul branché à BotPanel : les sites lui "
+                           "passent leurs notifications, et les clics sur les boutons Discord reviennent par lui. "
+                           "Chaque message se crée une fois dans BotPanel ; les sites décrivent les leurs de la même façon, "
                            "dans leurs Paramètres → BotPanel. Un essai libre envoie les variables {var:site} et {var:qui}.")],
-    raccourcis=lambda v: [{"titre": "Notifications", "sous": "BotPanel, essai", "icone": "bell",
-                           "mots": "botpanel discord alerte webhook", "href": "/parametres#notifications"}]
+    raccourcis=lambda v: [{"titre": "Notifications", "sous": "BotPanel : connexion et messages", "icone": "bell",
+                           "mots": "botpanel discord alerte webhook cle secret", "href": "/parametres#notifications"}]
     if v.admin else [],
 )
 
@@ -88,7 +91,7 @@ def api_essai():
     if not RE_SLUG.match(slug):
         return json_err("Écris le nom de la notification, par exemple essai.", 422)
     if not cfg().BOTPANEL_URL:
-        return json_err("BotPanel n'est pas réglé : remplis son adresse dans « Connexions ».", 409)
+        return json_err("BotPanel n'est pas réglé : Paramètres → Notifications → Régler.", 409)
     f = _fiche(slug)
     variables = {v["nom"]: f"({v['texte']})" for v in f["variables"]} if f else {}
     if not notifier(slug, **{**variables, "site": cfg().NOM_SITE, "qui": qui()}):

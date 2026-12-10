@@ -21,6 +21,7 @@
     $$(".hub-type [data-type]", form).forEach((b) => b.addEventListener("click", () => { type.value = b.dataset.type; majType(); }));
     const seul = $("#f-seulement_proteges", form), blocProt = $("#bloc-proteges", form);
     seul?.addEventListener("change", () => { blocProt.hidden = !seul.checked; if (seul.checked) $("#f-chemins_proteges", form).focus(); });
+    if (!id && new URLSearchParams(location.search).get("type") === "lien") type.value = "lien";
     majType();
 
     $$(".hub-icone", form).forEach((b) => b.addEventListener("click", () => {
@@ -127,5 +128,17 @@
     if (bouton) Encre.occupe(bouton, faire); else await faire();
   }
 
-  Hub.pret(() => { formulaireSite(); listeSites(); });
+  /* « Ajouter » : une seule entrée pour toutes les façons d'ajouter un site (plus de doublons dans le menu). */
+  function ajouter() {
+    const b = $("[data-sites-ajouter]");
+    if (!b) return;
+    b.addEventListener("click", () => Encre.menu(b, [
+      { texte: "Nouveau site, géré par le panel", icone: "layers", action: () => { location.href = "/panel/nouveau"; } },
+      { texte: "Site protégé, sans le panel", icone: "shield", action: () => { location.href = "/admin/sites/nouveau"; } },
+      { texte: "Simple lien sur l'accueil", icone: "external", action: () => { location.href = "/admin/sites/nouveau?type=lien"; } },
+      { texte: "Brancher un ancien projet (clé commune)", icone: "plug", action: () => { location.href = "/admin/brancher"; } },
+    ], { titre: "Ajouter" }));
+  }
+
+  Hub.pret(() => { formulaireSite(); listeSites(); ajouter(); });
 })();

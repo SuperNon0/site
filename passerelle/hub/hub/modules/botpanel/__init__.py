@@ -93,7 +93,7 @@ def relais_notifier():
     if _module_coupe(site_id):
         return json_err("Le module BotPanel est coupé pour ce site (fiche → Modules).", 409)
     if not cfg().BOTPANEL_URL:
-        return json_err("BotPanel n'est pas réglé dans la Passerelle (Connexions).", 409)
+        return json_err("BotPanel n'est pas réglé dans la Passerelle (Paramètres → Notifications).", 409)
     if _trop(site_id):
         return json_err("Trop de notifications d'un coup : réessaie dans une minute.", 429)
     vars_ = {str(k)[:40]: str(v)[:1000] for k, v in list(variables.items())[:30]}

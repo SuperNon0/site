@@ -199,7 +199,7 @@ def api_tout():
     if action not in ("mettre_a_jour", "sauvegarder"):
         return json_err("Action inconnue.", 422)
     lot = secrets.token_hex(4)
-    lances, sautes = [], []
+    lances, sautes, ids = [], [], []
     for sid in ids_sites():
         a = agent(sid)
         nom = (site_info(sid) or {"nom": "?"})["nom"]
@@ -214,6 +214,7 @@ def api_tout():
         try:
             ordonner(sid, action, par=qui(), lot=lot)
             lances.append(nom)
+            ids.append({"id": sid, "nom": nom})
         except ValueError as exc:
             sautes.append(f"{nom} ({exc})")
     journaliser(qui(), f"{'Tout mettre à jour' if action == 'mettre_a_jour' else 'Tout sauvegarder'} : "
@@ -221,7 +222,7 @@ def api_tout():
     message = f"Lancé sur {len(lances)} site{'s' if len(lances) != 1 else ''}."
     if sautes:
         message += " Sautés : " + ", ".join(sautes) + "."
-    return jsonify({"ok": True, "message": message, "lances": lances, "sautes": sautes})
+    return jsonify({"ok": True, "message": message, "lances": lances, "sautes": sautes, "sites": ids})
 
 
 # ------------------------------------------------------------------ modules d'un site

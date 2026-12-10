@@ -5,7 +5,7 @@
 <div class="page-h">
   <h1 class="page-t">Sites <span class="n">{{ sites|length }}</span> <button type="button" class="q" data-t="Sites" data-d="Chaque site protégé passe par Authentik : il faut être connecté pour l'ouvrir. Le hub crée et supprime tout seul ce qu'il faut dans Authentik." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
-  <a class="btn pri" href="/admin/sites/nouveau">{{ ic("plus", "s18") }}Ajouter</a>
+  <button type="button" class="btn pri" data-sites-ajouter>{{ ic("plus", "s18") }}Ajouter</button>
 </div>
 {% if erreur_ak %}
 <div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>{{ erreur_ak }}</span></div>

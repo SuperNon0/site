@@ -31,23 +31,23 @@ CREATE TABLE IF NOT EXISTS reglages (
 );
 """
 
-# clé, libellé, secret ?, aide
+# clé, libellé, secret ?, aide, groupe. Le groupe « botpanel » se règle dans Paramètres → Notifications
+# (tout BotPanel au même endroit), les autres dans Paramètres → Connexions.
 CHAMPS = [
-    ("NOM_SITE", "Nom affiché", False, "Le titre du hub et de la page de connexion."),
-    ("GOOGLE_CLIENT_ID", "ID client Google", False, "Finit par .apps.googleusercontent.com. Vide = pas de bouton Google."),
-    ("GOOGLE_CLIENT_SECRET", "Code secret du client Google", True, ""),
-    ("SMTP_USER", "Identifiant SMTP Brevo", False, "Souvent xxx@smtp-brevo.com (Brevo → SMTP et API)."),
-    ("SMTP_PASSWORD", "Clé SMTP Brevo", True, ""),
-    ("SMTP_FROM", "Expéditeur des e-mails", False, "Nom et adresse, ex. Passerelle <noreply@super-nono.cc>."),
-    ("BOTPANEL_URL", "Adresse locale de BotPanel", False, "Ex. http://192.168.0.170:8080, sans / à la fin."),
-    ("BOTPANEL_WEBHOOK_SECRET", "Secret webhook de BotPanel", True, "BotPanel → Paramètres → Intégrations."),
-    ("BOTPANEL_JETON", "Clé API de BotPanel", True,
-     "La clé « Passerelle » créée dans BotPanel (Paramètres → Intégrations). C'est la seule connexion à BotPanel : "
-     "tous les sites passent par le hub, qui envoie leurs notifications avec cette clé."),
-    ("BOTPANEL_SLUG_PANNE", "Notification « site en panne »", False,
-     "Nom de la notification BotPanel envoyée quand un site ne répond plus. Variables : {var:site} {var:adresse} {var:probleme} {var:depuis}."),
-    ("BOTPANEL_SLUG_RETABLI", "Notification « site rétabli »", False,
-     "Envoyée quand le site répond de nouveau. Vide = pas de message."),
+    ("NOM_SITE", "Nom affiché", False, "Le titre du hub et de la page de connexion.", "hub"),
+    ("GOOGLE_CLIENT_ID", "ID client Google", False, "Finit par .apps.googleusercontent.com. Vide = pas de bouton Google.", "google"),
+    ("GOOGLE_CLIENT_SECRET", "Code secret du client Google", True, "", "google"),
+    ("SMTP_USER", "Identifiant SMTP Brevo", False, "Souvent xxx@smtp-brevo.com (Brevo → SMTP et API).", "emails"),
+    ("SMTP_PASSWORD", "Clé SMTP Brevo", True, "", "emails"),
+    ("SMTP_FROM", "Expéditeur des e-mails", False, "Nom et adresse, ex. Passerelle <noreply@super-nono.cc>.", "emails"),
+    ("BOTPANEL_URL", "Adresse de BotPanel", False,
+     "Son adresse sur le réseau de la maison, ex. http://192.168.0.170:8080. Le hub est le seul à parler à BotPanel : "
+     "les sites lui passent leurs notifications.", "botpanel"),
+    ("BOTPANEL_JETON", "Clé de BotPanel", True,
+     "La clé « Passerelle » créée dans BotPanel → Paramètres → Intégrations. Une seule clé pour tous les sites.", "botpanel"),
+    ("BOTPANEL_WEBHOOK_SECRET", "Secret des boutons", True,
+     "BotPanel signe chaque clic sur un bouton Discord avec ce secret (BotPanel → Paramètres → Intégrations). Le hub "
+     "vérifie que le clic vient bien de BotPanel, puis le passe au bon site.", "botpanel"),
 ]
 CLES = [c[0] for c in CHAMPS]
 SECRETS = {c[0] for c in CHAMPS if c[2]}
@@ -130,11 +130,11 @@ def enregistrer(conn: sqlite3.Connection, valeurs: dict[str, str]) -> list[str]:
     return changees
 
 
-def etat(cfg) -> list[dict]:
+def etat(cfg, groupes: tuple[str, ...] | None = None) -> list[dict]:
     """Pour la page : chaque champ, sa valeur (jamais celle d'un secret) et s'il est rempli."""
-    return [{"cle": k, "libelle": lib, "secret": sec, "aide": aide,
+    return [{"cle": k, "libelle": lib, "secret": sec, "aide": aide, "groupe": g,
              "valeur": "" if sec else (getattr(cfg, k, "") or ""),
-             "rempli": bool(getattr(cfg, k, ""))} for k, lib, sec, aide in CHAMPS]
+             "rempli": bool(getattr(cfg, k, ""))} for k, lib, sec, aide, g in CHAMPS if groupes is None or g in groupes]
 
 
 def reconfigurer_authentik(app, qui: str, tout: bool = False) -> None:

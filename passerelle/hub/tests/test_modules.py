@@ -63,7 +63,7 @@ def test_ancienne_adresse_reglages(client, adm):
 def test_menu_construit_par_les_modules(client, adm, membre):
     a = client.get("/", headers=adm).get_data(as_text=True)
     for lien in ('href="/admin/sites"', 'href="/admin/demandes"', 'href="/admin/membres"', 'href="/admin/journal"',
-                 'href="/admin/brancher"', 'href="/parametres"'):
+                 'href="/parametres"'):
         assert lien in a
     m = client.get("/", headers=membre).get_data(as_text=True)
     assert 'href="/parametres"' in m and 'href="/admin/' not in m

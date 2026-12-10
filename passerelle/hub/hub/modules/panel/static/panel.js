@@ -197,6 +197,9 @@
         try {
           const res = await api("POST", "/api/panel/tout", { action: t.dataset.pnTout });
           Encre.toast(res.message, { duree: 6000 });
+          // Une pastille par site mis à jour (empilées en bas à gauche).
+          if (maj && window.Commun) (res.sites || []).forEach((x) => Commun.tache.suivre({ titre: `Mise à jour · ${x.nom}`,
+            url: x.id === 0 ? "/api/maj" : `/api/panel/sites/${x.id}/maj`, petit: true }));
           rafraichir();
         } catch (err) { Encre.toastErr(err); }
       });

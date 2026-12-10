@@ -80,8 +80,9 @@ Modèle : `modeles/appli/routes.py` (manifeste, icônes), `marque.py`, `static/s
 
 ## 5. Notifications : BotPanel
 
-- Le site n'envoie jamais rien sur Discord lui-même : `notifier("nom", var=valeur)` demande à
-  BotPanel, qui met en forme (joli, le même style partout) et envoie.
+- Le site n'envoie jamais rien sur Discord ni à BotPanel lui-même : `kit.notifier("nom", var=valeur)`
+  passe par le hub, seul branché à BotPanel (une seule clé), qui met en forme (joli, le même style
+  partout) et envoie. Le site n'a ni adresse ni clé BotPanel à régler.
 - Les notifications sont pour Noë seul : pas de choix par personne.
 - Notifications communes à créer une fois dans BotPanel : `site_en_panne`, `site_retabli` (le
   hub), `site_maj_annulee` (une mise à jour qui ne démarrait pas, voir 9).

@@ -13,8 +13,7 @@ bp = blueprint("brancher", __name__)
 CONTRAT = Contrat(
     id="brancher", titre="Brancher un projet", js=True,
     description="Clé, jetons et kit pour brancher un site sur la passerelle.",
-    nav=[Nav("Brancher un projet", "/admin/brancher", "plug", "brancher", admin=True, ordre=20, zone="outils",
-             sous="Clé, jetons, code pour tes sites")],
+    nav=[],
     raccourcis=lambda v: [{"titre": "Brancher un projet", "sous": "Clé, jetons, kit", "icone": "plug",
                            "href": "/admin/brancher"}] if v.admin else [],
 )

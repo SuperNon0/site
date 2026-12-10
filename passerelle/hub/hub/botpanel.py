@@ -66,9 +66,9 @@ def slugs_existants(frais: bool = False) -> tuple[list[str] | None, str]:
     Rend (liste, "") ou (None, message lisible). Gardé 60 s."""
     url, entetes = _machine()
     if not url:
-        return None, "BotPanel n'est pas réglé (Connexions)."
+        return None, "BotPanel n'est pas encore réglé : touche « Régler » juste au-dessus."
     if not entetes["X-API-Key"]:
-        return None, "Ajoute la clé API de BotPanel dans Paramètres → Connexions pour voir ce qui existe."
+        return None, "Ajoute la clé de BotPanel (Paramètres → Notifications → Régler) pour voir ce qui existe."
     if not frais and _CACHE["slugs"] is not None and time.time() - _CACHE["t"] < CACHE_S:
         return list(_CACHE["slugs"]), ""
     try:
@@ -76,7 +76,7 @@ def slugs_existants(frais: bool = False) -> tuple[list[str] | None, str]:
     except requests.RequestException:
         return None, "BotPanel ne répond pas."
     if r.status_code == 401:
-        return None, "BotPanel refuse la clé API (Paramètres → Connexions)."
+        return None, "BotPanel refuse la clé (Paramètres → Notifications → Régler)."
     try:
         liste = r.json()
         slugs = sorted({str(n.get("slug")) for n in liste if isinstance(n, dict) and n.get("slug")})
@@ -91,7 +91,7 @@ def creer(fiche: dict) -> tuple[bool, str]:
     fiche : slug, titre, message, boutons [{libelle, url, donnees}] (boutons webhook)."""
     url, entetes = _machine()
     if not url or not entetes["X-API-Key"]:
-        return False, "Règle d'abord l'adresse et la clé API de BotPanel (Paramètres → Connexions)."
+        return False, "Règle d'abord l'adresse et la clé de BotPanel (Paramètres → Notifications → Régler)."
     import json as _json
     corps = {"slug": fiche["slug"], "title": fiche["titre"][:256], "message": fiche["message"][:4000],
              "buttons": [{"label": b["libelle"][:80], "style": "primary", "action": "webhook", "url": b["url"],
@@ -105,7 +105,7 @@ def creer(fiche: dict) -> tuple[bool, str]:
         return False, ("Ce BotPanel ne sait pas encore créer une notification tout seul : lance le prompt "
                        "« botpanel-rejoint-le-panel » dans le projet BotPanel, ou copie la fiche à la main.")
     if r.status_code == 401:
-        return False, "BotPanel refuse la clé API (Paramètres → Connexions)."
+        return False, "BotPanel refuse la clé (Paramètres → Notifications → Régler)."
     if r.status_code >= 300:
         try:
             detail = str(r.json().get("detail") or "")[:200]

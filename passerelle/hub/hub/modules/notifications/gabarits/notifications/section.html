@@ -1,5 +1,18 @@
-{% from "_macros.html" import ic %}
-<div class="reg-l"><div class="tx"><b>BotPanel <button type="button" class="q" data-t="BotPanel" data-d="{{ cfg.BOTPANEL_URL or 'Pas encore réglé : Paramètres → Connexions.' }}" aria-label="Voir l'adresse">?</button></b></div>
-  {% if cfg.BOTPANEL_URL %}<span class="statut ok">Réglé</span>{% else %}<span class="statut warn">À régler</span>{% endif %}
+{% from "_macros.html" import ic, champ %}
+{% set manque = ctx.champs | rejectattr("rempli") | map(attribute="libelle") | list %}
+<div class="reg-l"><div class="tx"><b>BotPanel <button type="button" class="q" data-t="Connexion à BotPanel" data-d="{% if manque %}Il manque : {{ manque | join(', ') }}. {% endif %}Le hub parle à BotPanel avec une seule clé, pour tous les sites.{% if cfg.BOTPANEL_URL %} Adresse : {{ cfg.BOTPANEL_URL }}{% endif %}" aria-label="Aide">?</button></b></div>
+  {% if manque %}<button type="button" class="btn sm pri" data-bp-regler>{{ ic("key", "s16") }}Régler</button>{% else %}<span class="statut ok">Branché</span>{% endif %}
   <button type="button" class="ib" data-notif-menu aria-label="Plus">{{ ic("dots") }}</button></div>
+<template data-bp-form>
+<form data-form-reglages novalidate>
+  {% for c in ctx.champs %}
+  {% if c.secret %}
+  {{ champ(c.cle, c.libelle, "", type="password", aide=c.aide, placeholder=("déjà rempli : laisse vide pour garder" if c.rempli else "pas encore rempli"), attrs='autocomplete="off"') }}
+  {% else %}
+  {{ champ(c.cle, c.libelle, c.valeur, aide=c.aide, attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+  {% endif %}
+  {% endfor %}
+  <div class="ligne" style="margin-top: 14px"><button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button></div>
+</form>
+</template>
 <div data-notif-fiches style="margin-top: 14px"><p class="statut">Chargement…</p></div>
