@@ -2,7 +2,8 @@
 
 Le style de cinéthèque (version 29), rangé dans un dossier pour le réutiliser
 sur n'importe quel site. Version du dossier : **1.6** (10 décembre 2026) : la barre du bas
-sur téléphone redevient légèrement transparente, avec un flou derrière (la seule chose floue, comme Ciné).
+sur téléphone redevient légèrement transparente, avec un flou derrière (la seule chose floue, comme Ciné) ;
+la couleur « réussi » (`--ok`) passe du turquoise au bleu ciel : plus aucun vert.
 En 1.5 :
 taille du texte (4 crans), contraste renforcé et moins d'animations, partagés
 comme la couleur (section 8 ter, « Confort »). En 1.4 : le rose remplace la
@@ -188,7 +189,7 @@ pas un blanc froid, avec des cartes blanches posées dessus.
 
 | Jeton | Rôle | Sombre | Clair |
 |---|---|---|---|
-| `--ok` (+ `--ok-ink` pour le texte posé dessus) | réussi, terminé, vu | `#4fc0ad` | `#17725f` |
+| `--ok` (+ `--ok-ink` pour le texte posé dessus) | réussi, terminé, vu (bleu ciel depuis la 1.6 : plus aucun vert) | `#63b3ed` | `#1b6aa8` |
 | `--prog` (+ `--prog-ink`) | en cours, progression | `#8f9cf0` | `#5159c9` |
 | `--danger` | supprimer, erreur | `#ef7d6b` | `#bf3f2c` |
 | `--warn` | attention | `#efb36b` | `#94560a` |

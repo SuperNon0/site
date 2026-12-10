@@ -27,7 +27,7 @@
   /* Textes : principal, secondaire, discret (tous au-dessus de 4,5:1). */
   --text: #e7ebf3; --soft: #aab3c5; --muted: #8a94aa;
   /* États : réussi, en cours, danger, attention (+ encre lisible dessus). */
-  --ok: #4fc0ad; --ok-ink: #04130f; --prog: #8f9cf0; --prog-ink: #0b0d24;
+  --ok: #63b3ed; --ok-ink: #04121f; --prog: #8f9cf0; --prog-ink: #0b0d24;
   --danger: #ef7d6b; --warn: #efb36b;
   /* Voile derrière les feuilles, fond plein des barres flottantes (plus d'effet verre depuis la 1.3). */
   --scrim: rgba(3, 5, 9, .62); --glass: var(--pop);
@@ -71,7 +71,7 @@
     --bg: #f5f3ee; --surface: #ffffff; --card: #ffffff; --pop: #ffffff;
     --line: #e7e2d7; --line2: #d5cfc1; --creux: #ebe7de;
     --text: #1b1d22; --soft: #454a55; --muted: #666b77;
-    --ok: #17725f; --ok-ink: #ffffff; --prog: #5159c9; --prog-ink: #ffffff;
+    --ok: #1b6aa8; --ok-ink: #ffffff; --prog: #5159c9; --prog-ink: #ffffff;
     --danger: #bf3f2c; --warn: #94560a;
     --scrim: rgba(20, 18, 12, .42); --glass: var(--pop);
     --img-bg: #e4dfd3; --shadow: 0 18px 50px rgba(40, 34, 20, .16);
@@ -87,7 +87,7 @@
   --bg: #f5f3ee; --surface: #ffffff; --card: #ffffff; --pop: #ffffff;
   --line: #e7e2d7; --line2: #d5cfc1; --creux: #ebe7de;
   --text: #1b1d22; --soft: #454a55; --muted: #666b77;
-  --ok: #17725f; --ok-ink: #ffffff; --prog: #5159c9; --prog-ink: #ffffff;
+  --ok: #1b6aa8; --ok-ink: #ffffff; --prog: #5159c9; --prog-ink: #ffffff;
   --danger: #bf3f2c; --warn: #94560a;
   --scrim: rgba(20, 18, 12, .42); --glass: var(--pop);
   --img-bg: #e4dfd3; --shadow: 0 18px 50px rgba(40, 34, 20, .16);
