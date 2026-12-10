@@ -273,7 +273,10 @@ Décision de Noë : **tous ses sites ont la même charte**, Ciné compris. Elle 
 - Les outils maison de `js/commun.js` (`toast`, `confirmer`, `demander`, `Couches`, menus, feuilles) laissent la
   place à ceux d'Encre : `Encre.toast`, `Encre.confirmer`, `Encre.demander`, `Encre.menu`, `Encre.feuille`,
   `Encre.Couches`. Garde « Annuler » sur les actions réversibles (`Encre.toast(…, {annuler})`).
-- Le menu de Ciné et la barre du bas sur téléphone restent ceux de Ciné, dessinés avec les classes d'Encre.
+- Le menu de Ciné et la barre du bas sur téléphone restent ceux de Ciné, dessinés avec les classes d'Encre. La barre
+  du bas (`.tabbar`, `.tab`) vient **telle quelle** d'Encre : flottante, un peu transparente et floue (la seule
+  chose floue de la charte). Ne la surcharge pas dans `style.css` (BotPanel l'avait fait, il a fallu le retirer) ;
+  garde seulement l'espace en bas des pages pour qu'elle ne cache rien.
 - Fais-le **écran par écran** : accueil, bibliothèque, découvrir, futur, listes, fiche, profil. Vérifie chacun sur
   ordinateur (aussi en 2560 px : les pages prennent toute la largeur, sans largeur maximale fixe) et sur
   téléphone, en clair et en sombre. Une capture de chaque écran va dans la pull request.
