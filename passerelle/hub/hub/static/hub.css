@@ -9,10 +9,8 @@
 .hub-filtre { margin: 0 0 14px; }
 .hub-groupe + .hub-groupe { margin-top: 4px; }
 .hub-groupe:first-child .sec-h { margin-top: 4px; }
-.hub-sites { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-@media (min-width: 560px) { .hub-sites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1200px) { .hub-sites { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
-@media (min-width: 1600px) { .hub-sites { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.hub-sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+@media (min-width: 1200px) { .hub-sites { gap: 12px; } }
 
 .hub-site {
   display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 72px;
@@ -149,9 +147,8 @@
 .li-ic.err { background: var(--danger-dim); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
 .alerte-ratee .tx { color: var(--danger); }
 .mono-p { font-family: var(--f-mono); font-size: calc(12px * var(--tt)); overflow-wrap: anywhere; }
-.pn-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-@media (min-width: 760px) { .pn-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
-@media (min-width: 1300px) { .pn-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pn-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+@media (min-width: 760px) { .pn-grille { gap: 14px; } }
 .pn-carte { padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .pn-carte.panne { border-color: color-mix(in srgb, var(--sw-corail) 55%, var(--line)); }
 .pn-carte.maint { border-style: dashed; }
@@ -216,7 +213,7 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .ns-plus { margin-top: 10px; }
 .ns-code { font-family: var(--f-mono); font-size: calc(12px * var(--tt)); line-height: 1.55; }
 .ns-plus summary { cursor: pointer; color: var(--soft); font-size: calc(14px * var(--tt)); padding: 6px 0; }
-.nv-liste { display: grid; gap: 12px; }
+.nv-liste { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; }
 .nv { display: grid; gap: 6px; }
 .nv-t { justify-content: space-between; align-items: center; gap: 8px; }
 .nv-titre { font-family: var(--f-title); font-weight: 400; font-size: calc(20px * var(--tt)); line-height: 1.2; }
@@ -224,7 +221,7 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .nv-b { color: var(--accent); border-color: var(--acc-line); }
 .idees-texte { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: calc(14px * var(--tt)); margin: 0 0 12px; max-height: 60vh; overflow: auto; }
 /* Accès (module acces) */
-.ac-sites { display: grid; gap: 12px; }
+.ac-sites { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; }
 .ac-site { display: grid; gap: 10px; }
 .ac-site-t { align-items: baseline; gap: 8px; }
 .ac-site .chips { flex-wrap: wrap; }
@@ -245,7 +242,8 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
    Toutes les pages du hub ont la même largeur, les mêmes marges : listes, panel, formulaires, aide.
    Sur un grand écran, les blocs d'un formulaire se rangent sur deux colonnes (comme les cartes du panel),
    au lieu d'une colonne étroite à gauche. */
-.pages > .page { max-width: 1180px; }
+/* Toutes les pages prennent toute la largeur de l'écran ; les grilles ajoutent des colonnes quand il y a la place. */
+.pages > .page { max-width: none; }
 .pages .faq, .pages .aide-cherche { max-width: none; }
 @media (min-width: 1180px) {
   .hub-form, .hub-brancher, #ns-resultat:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
