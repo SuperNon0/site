@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.8.1",
+    "date": "2026-12-10",
+    "titre": "Heures lisibles dans les notifications",
+    "resume": "Les notifications donnent l'heure de Paris, lisible (« aujourd'hui à 15 h 41 »), et combien de temps un site est resté en panne. L'exemple montre aussi le pied de page à mettre.",
+    "ajouts": [],
+    "corrections": [
+      "Les dates partaient en UTC brut (2026-12-10T14:41:59+00:00) : elles partent maintenant à l'heure de Paris, lisibles",
+      "Nouvelle variable {var:duree} : « En panne pendant 24 min »",
+      "« Exemple » : le pied de page (nom du site, au lieu de « Home Assistant ») et l'heure à afficher"
+    ]
+  },
+  {
     "version": "1.8.0",
     "date": "2026-12-10",
     "titre": "Notifications : champs et boutons",

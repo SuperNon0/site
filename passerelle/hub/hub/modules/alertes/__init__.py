@@ -4,6 +4,7 @@ envoyée ou non). Une alerte ratée (BotPanel injoignable) est renvoyée plus ta
 from __future__ import annotations
 
 import json
+import re
 
 from flask import render_template, request
 
@@ -44,6 +45,9 @@ CREATE INDEX IF NOT EXISTS alertes_quand ON alertes (quand);
 """
 
 
+RE_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}")
+
+
 def slug(type_: str) -> str:
     c = cfg()
     return {"site_en_panne": c.BOTPANEL_SLUG_PANNE, "site_retabli": c.BOTPANEL_SLUG_RETABLI}.get(type_, type_)
@@ -52,6 +56,14 @@ def slug(type_: str) -> str:
 def alerter(type_: str, site_id: int | None, site: str, message: str, **variables) -> bool:
     """Envoie la notification BotPanel et la garde dans l'historique. Ne lève jamais."""
     variables = {"site": site, "message": message, **variables}
+    # Les dates partent lisibles, à l'heure de Paris (« aujourd'hui à 15 h 41 »), jamais en UTC brut ;
+    # « depuis » donne aussi « duree » (« 20 min »).
+    from ... import duree_fr, heure_fr
+    for k, v in list(variables.items()):
+        if isinstance(v, str) and RE_DATE.match(v):
+            if k == "depuis":
+                variables.setdefault("duree", duree_fr(v))
+            variables[k] = heure_fr(v)
     if site_id is not None:
         # Pour les boutons de la notification : ouvrir le site, sa fiche dans le panel, et le webhook du panel.
         try:

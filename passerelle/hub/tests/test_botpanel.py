@@ -140,3 +140,23 @@ def test_fiches_du_hub_avec_champs_et_boutons(client, adm):
     assert panne["boutons"][0]["url"].endswith("/api/botpanel/panel/redemarrer")
     assert panne["boutons"][0]["donnees"] == {"site": "{var:site_id}"}
     assert {b.get("type") for b in panne["boutons"][1:]} == {"lien"}
+
+
+def test_heures_lisibles_dans_les_alertes(app, monkeypatch):
+    """Les dates partent à l'heure de Paris, lisibles, avec la durée : jamais « 2026-12-10T14:41:59+00:00 »."""
+    from datetime import datetime, timedelta, timezone
+    from hub import duree_fr, heure_fr
+    from hub.modules import alertes as A
+    maintenant = datetime(2026, 12, 10, 15, 0, tzinfo=timezone.utc)
+    assert heure_fr("2026-12-10T14:41:59+00:00", maintenant) == "aujourd'hui à 15 h 41"
+    assert heure_fr("2026-12-09 22:30:00", maintenant) == "hier à 23 h 30"
+    assert heure_fr("2026-12-01 08:05:00", maintenant) == "1 déc. à 9 h 05"
+    assert duree_fr("2026-12-10T14:41:00+00:00", maintenant) == "19 min"
+    assert duree_fr("2026-12-10T13:20:00+00:00", maintenant) == "1 h 40"
+    envois = []
+    monkeypatch.setattr(A, "notifier", lambda slug, **v: envois.append(v) or True)
+    il_y_a = (datetime.now(timezone.utc) - timedelta(minutes=25)).isoformat(timespec="seconds")
+    with app.app_context():
+        A.alerter("site_retabli", None, "Bot Panel", "De nouveau en ligne.", depuis=il_y_a)
+    v = envois[-1]
+    assert "T" not in v["depuis"] and " h " in v["depuis"] and v["duree"] in ("25 min", "24 min", "26 min")

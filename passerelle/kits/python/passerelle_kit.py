@@ -743,7 +743,7 @@ class Kit:
                                 "donnees": {k: f"{{var:{k}}}" for k in (a.donnees if a else {})}})
             notifs.append({"slug": self.slug_botpanel(n.slug), "court": n.slug, "titre": n.titre, "sur": n.sur,
                            "quand": self._quand(n.sur),
-                           "message": message, "boutons": boutons,
+                           "message": message, "boutons": boutons, "pied": self.nom,
                            "champs": [{"nom": c[0], "valeur": c[1], "en_ligne": c[2]} for c in n.champs],
                            "variables": [{"nom": k, "texte": v} for k, v in n.variables.items()]})
         actions = [{"nom": a.nom, "titre": a.titre, "url": self._adresse_action(a.nom),

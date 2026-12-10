@@ -234,6 +234,7 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
     if ((n.variables || []).length) l.push("Variables :", ...n.variables.map((v) => `  {var:${v.nom}} : ${v.texte}`), "");
     (n.champs || []).forEach((c) => l.push(`Champ « ${c.nom} » : ${c.valeur}${c.en_ligne === false ? " (pleine largeur)" : " (en ligne)"}`));
     if ((n.champs || []).length) l.push("");
+    l.push(`Pied de page : ${n.pied || "Passerelle"} (avec l'heure)`, "");
     (n.boutons || []).forEach((b) => {
       l.push(`Bouton « ${b.libelle} » : ${typeBouton(b)}, style ${STYLES_BOUTON[b.style || "primary"] || b.style}`, `  Adresse : ${b.url}`);
       if (typeBouton(b) === "Webhook") l.push(`  Données JSON : ${JSON.stringify(b.donnees || {})}`);
@@ -243,7 +244,8 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
   /* « Exemple » : une fenêtre avec la notification comme dans Discord, puis les mêmes champs que
      « Copier la fiche », chacun avec son bouton Copier. Le hub ne crée jamais la notification (Noë la crée). */
   const EXEMPLES = { site: "Ciné", nom_complet: "Léa Martin", email: "lea@exemple.fr", message: "Le site ne répond plus.",
-    probleme: "Le site est injoignable (éteint, ou pare-feu).", depuis: "10/12 à 16 h 05", adresse: "http://192.168.0.42:8080",
+    probleme: "Le site est injoignable (éteint, ou pare-feu).", depuis: "aujourd'hui à 15 h 41", duree: "24 min",
+    site_id: "3", fiche: "https://super-nono.cc/panel/sites/3", adresse: "http://192.168.0.42:8080",
     version: "1.2.0", nombre: "12", id: "42", qui: "Noë", lien: "https://super-nono.cc/demandes", titre: "Acheter du pain" };
   const valeurExemple = (v) => (v.exemple ?? EXEMPLES[v.nom] ?? v.texte ?? v.nom);
   function exempleBotpanel(n) {
@@ -265,6 +267,7 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
         [`Bouton${t} : action`, typeBouton(b)], [`Bouton${t} : adresse`, b.url]);
       if (typeBouton(b) === "Webhook") champs.push([`Bouton${t} : données JSON`, JSON.stringify(b.donnees || {})]);
     });
+    champs.push(["Pied de page", n.pied || "Passerelle"], ["Afficher l'heure", "Oui"]);
     vars.forEach((v) => champs.push([`Variable : ${v.texte || v.nom}`, `{var:${v.nom}}`]));
     const ligne = ([k, v], i) => `<div class="cm-ex-c"><div class="cm-ex-k">${esc(k)}</div>
       <pre class="cm-ex-v">${esc(v)}</pre><button type="button" class="btn sm" data-ex="${i}">${ic("copy", "s16")}Copier</button></div>`;
@@ -273,7 +276,8 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
   <div class="cm-dc-corps"><div class="cm-dc-nom">BotPanel <span>APP</span><small>aujourd'hui à 16:05</small></div>
     <div class="cm-dc-embed"><div class="cm-dc-titre">${esc(n.titre)}</div><div class="cm-dc-texte">${avecVars(n.message)}</div>
       ${fields.length ? `<div class="cm-dc-champs">${fields.map((c) => `<div class="cm-dc-champ${c.en_ligne === false ? " plein" : ""}">
-        <div class="cm-dc-cn">${avecVars(c.nom)}</div><div class="cm-dc-cv">${avecVars(c.valeur)}</div></div>`).join("")}</div>` : ""}</div>
+        <div class="cm-dc-cn">${avecVars(c.nom)}</div><div class="cm-dc-cv">${avecVars(c.valeur)}</div></div>`).join("")}</div>` : ""}
+      <div class="cm-dc-pied">${esc(n.pied || "Passerelle")} · 10 décembre 2026 à 16:05</div></div>
     ${boutons.length ? `<div class="cm-dc-boutons">${boutons.map((b) => `<span class="${typeBouton(b) === "Lien" ? "secondary" : esc(b.style || "primary")}">${esc(b.libelle)}${typeBouton(b) === "Lien" ? ic("external", "s16") : ""}</span>`).join("")}</div>` : ""}
   </div></div>
 <div class="cm-ex">${champs.map(ligne).join("")}</div>

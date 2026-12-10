@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.1",
+    "date": "2026-12-10",
+    "titre": "Pied de page des notifications",
+    "points": [
+      "« Exemple » propose le nom du site comme pied de page de la notification."
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-10",
     "titre": "Notifications avec des champs",

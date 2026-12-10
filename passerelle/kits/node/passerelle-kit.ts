@@ -629,7 +629,7 @@ export class Kit {
       message: n.message || Object.entries(n.variables).map(([k, v]) => `${v} : {var:${k}}`).join("\n") || n.titre,
       boutons: n.boutons.map(([libelle, act]) => ({ libelle, action: act, url: this.adresseAction(act),
         donnees: modele(this.actions[act]?.donnees ?? {}) })),
-      champs: n.champs.map(([nom, valeur, en_ligne]) => ({ nom, valeur, en_ligne })),
+      champs: n.champs.map(([nom, valeur, en_ligne]) => ({ nom, valeur, en_ligne })), pied: this.nom,
       variables: Object.entries(n.variables).map(([nom, texte]) => ({ nom, texte })),
     }));
     const actions = Object.values(this.actions).map((a) => ({ nom: a.nom, titre: a.titre, url: this.adresseAction(a.nom),

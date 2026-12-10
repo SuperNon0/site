@@ -60,6 +60,55 @@ def date_fr(valeur: str, heure: bool = False) -> str:
     return texte
 
 
+def _instant(valeur):
+    """Une date ISO ou SQLite (UTC si sans fuseau) → datetime à l'heure de Paris (TZ), sinon None."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    try:
+        d = datetime.fromisoformat(str(valeur).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d.astimezone(ZoneInfo(os.environ.get("TZ") or "Europe/Paris"))
+
+
+def heure_fr(valeur, maintenant=None) -> str:
+    """« 2026-12-10T14:41:59+00:00 » → « aujourd'hui à 15 h 41 » (hier, ou « 8 déc. à 15 h 41 »), heure de Paris."""
+    d = _instant(valeur)
+    if d is None:
+        return str(valeur)
+    from datetime import datetime
+    n = (maintenant or datetime.now(d.tzinfo)).astimezone(d.tzinfo)
+    h = f"{d.hour} h {d.minute:02d}"
+    ecart = (n.date() - d.date()).days
+    if ecart == 0:
+        return f"aujourd'hui à {h}"
+    if ecart == 1:
+        return f"hier à {h}"
+    jour = f"{d.day} {MOIS[d.month - 1]}" + (f" {d.year}" if d.year != n.year else "")
+    return f"{jour} à {h}"
+
+
+def duree_fr(debut, fin=None) -> str:
+    """Le temps passé depuis une date : « 3 min », « 1 h 20 », « 2 j 4 h »."""
+    d = _instant(debut)
+    if d is None:
+        return ""
+    from datetime import datetime
+    s = max(0, int(((fin or datetime.now(d.tzinfo)) - d).total_seconds()))
+    if s < 60:
+        return "moins d'une minute"
+    m = s // 60
+    if m < 60:
+        return f"{m} min"
+    h, m = divmod(m, 60)
+    if h < 24:
+        return f"{h} h {m:02d}" if m else f"{h} h"
+    j, h = divmod(h, 24)
+    return f"{j} j {h} h" if h else f"{j} j"
+
+
 def create_app(config: Config | None = None) -> Flask:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
     app = Flask(__name__)
