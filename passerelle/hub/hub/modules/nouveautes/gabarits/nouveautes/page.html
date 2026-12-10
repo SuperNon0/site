@@ -14,18 +14,26 @@
 </div>
 {% endif %}
 {% if entrees %}
-<div class="nv-liste anim" style="margin-top: 14px">
-  {% for n in entrees %}
-  <article class="carte nv{{ ' nv-neuf' if n.nouveau }}">
-    <div class="ligne nv-t">
-      <span class="lbl-mono">{{ n.site }}{% if n.version %} · version {{ n.version }}{% endif %}{% if n.date %} · {{ n.date|date_fr }}{% endif %}</span>
-      {% if n.nouveau %}<span class="badge nv-b">Nouveau</span>{% endif %}
+<div class="nv-flux anim">
+  {% for jour, liste in jours %}
+  <section class="nv-jour">
+    <h2 class="sec-t nv-date">{{ jour|date_fr if jour else "Sans date" }}</h2>
+    <div class="carte nv-carte">
+      {% for n in liste %}
+      <article class="nv-e{{ ' nv-neuf' if n.nouveau }}">
+        <div class="nv-meta">
+          <span class="li-ic acc">{{ ic(n.icone) }}</span>
+          <span class="nv-site"><b>{{ n.site }}</b>{% if n.version %}<span class="nv-v">{{ n.version }}</span>{% endif %}</span>
+        </div>
+        <div class="nv-corps">
+          <div class="nv-titre">{{ n.titre or ("Version " ~ n.version) }}{% if n.resume %} <button type="button" class="q" data-t="{{ n.titre or n.version }}" data-d="{{ n.resume }}" aria-label="Aide">?</button>{% endif %}{% if n.nouveau %}<span class="badge nv-b">Nouveau</span>{% endif %}</div>
+          {% if n.points %}<ul class="nv-points">{% for p in n.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+          {% if n.corrections %}<ul class="nv-points nv-corr">{% for c in n.corrections %}<li><span class="nv-tag">Corrigé</span>{{ c }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
     </div>
-    <b class="nv-titre">{{ n.titre or ("Version " ~ n.version) }}</b>
-    {% if n.resume %}<p class="muted">{{ n.resume }}</p>{% endif %}
-    {% if n.points %}<ul class="maj-liste">{% for p in n.points %}<li><b>{{ p }}</b></li>{% endfor %}</ul>{% endif %}
-    {% if n.corrections %}<p class="muted petit">Corrigé : {{ n.corrections|join(" · ") }}</p>{% endif %}
-  </article>
+  </section>
   {% endfor %}
 </div>
 {% else %}

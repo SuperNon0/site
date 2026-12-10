@@ -93,6 +93,10 @@ CONTRAT = Contrat(
 )
 
 
+def _num_version(v) -> tuple:
+    return tuple(int(x) if x.isdigit() else 0 for x in str(v or "").split("."))
+
+
 @bp.get("/panel/nouveautes")
 @admin
 def page():
@@ -106,15 +110,24 @@ def page():
         sql += " WHERE site_id = ?"
         args.append(site)
     lignes = db.execute(sql + " ORDER BY date DESC, arrivee DESC LIMIT 200", args).fetchall()
-    noms = {0: cfg().NOM_SITE, **{s["id"]: s["nom"] for s in db.execute("SELECT id, nom FROM sites")}}
+    infos = {s["id"]: s for s in db.execute("SELECT id, nom, icone FROM sites")}
+    noms = {0: cfg().NOM_SITE, **{i: s["nom"] for i, s in infos.items()}}
     entrees = [{**json.loads(l["contenu"]), "site_id": l["site_id"], "site": noms.get(l["site_id"], "?"),
+                "icone": "shield" if l["site_id"] == 0 else ((infos.get(l["site_id"]) or {"icone": ""})["icone"] or "compass"),
                 "nouveau": bool(derniere) and l["arrivee"] > derniere} for l in lignes]
+    # Le plus récent en haut : par jour, puis par version (1.10 après 1.9).
+    entrees.sort(key=lambda e: (str(e.get("date") or ""), _num_version(e.get("version"))), reverse=True)
+    jours: list[tuple[str, list]] = []
+    for e in entrees:
+        if not jours or jours[-1][0] != (e.get("date") or ""):
+            jours.append((e.get("date") or "", []))
+        jours[-1][1].append(e)
     sites = [(r["site_id"], noms.get(r["site_id"], "?")) for r in
              db.execute("SELECT DISTINCT site_id FROM nouveautes ORDER BY site_id")]
     db.execute("INSERT INTO nouveautes_visites (email, le) VALUES (?, datetime('now')) "
                "ON CONFLICT(email) DO UPDATE SET le = excluded.le", (email,))
     db.commit()
-    return render_template("nouveautes/page.html", entrees=entrees, sites=sites, site=site,
+    return render_template("nouveautes/page.html", entrees=entrees, jours=jours, sites=sites, site=site,
                            premiere=not derniere, page="nouveautes")
 
 

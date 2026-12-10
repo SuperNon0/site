@@ -1,6 +1,42 @@
 [
   {
-    "version": "1.4",
+    "version": "1.6.0",
+    "date": "2026-12-10",
+    "titre": "Mises à jour partout, et un hub bien rangé",
+    "resume": "Chaque site se met à jour depuis ses propres Paramètres, la fenêtre de mise à jour montre les étapes, et le menu du hub est rangé sans doublons.",
+    "ajouts": [
+      "Mise à jour depuis chaque site (Paramètres → Mise à jour), comme depuis le panel",
+      "Fenêtre de mise à jour avec les étapes, réduite en pastille ; plusieurs mises à jour en même temps",
+      "Les pages se rechargent toutes seules après une mise à jour",
+      "Une seule clé BotPanel pour tous les sites, réglée dans Paramètres → Notifications",
+      "Menu rangé : Sites (Panel, Adresses), Journal (Actions, Alertes, Erreurs), Personnes (Accès, Comptes)",
+      "Toutes les pages prennent la largeur de l'écran",
+      "Un site s'affiche avec son style même avant d'avoir son agent",
+      "Quoi de neuf refait : par jour, une ligne par version",
+      "Versions toujours en trois nombres (X.Y.Z), vérifiées par le hub"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.5.0",
+    "date": "2026-12-09",
+    "titre": "Des modules qui se parlent",
+    "resume": "Les sites partagent leurs comptes, leurs fiches et leurs événements, et préviennent par BotPanel en quelques lignes.",
+    "ajouts": [
+      "Comptes : la liste des personnes de chaque site",
+      "Registre de données : des fiches communes que Claude peut lire et remplir",
+      "Événements entre modules, visibles dans le Journal",
+      "Module BotPanel : déclarer une notification ou une action de bouton en une ligne",
+      "Claude (MCP) : bouton « Se connecter à Claude » et capacités rangées Lire / Modifier / Supprimer",
+      "Toutes les explications rangées dans des « ? »",
+      "Mise à jour du hub plus rapide, un seul endroit pour la lancer, recherche toute seule toutes les 5 minutes"
+    ],
+    "corrections": [
+      "Le verrou « mise à jour déjà en cours » ne reste plus coincé"
+    ]
+  },
+  {
+    "version": "1.4.0",
     "date": "2026-12-09",
     "titre": "Le panel au complet",
     "resume": "Tout pour gérer tes sites depuis un seul endroit : ajouter un site, voir ses erreurs, ses nouveautés, ses idées, qui y a accès, et le vérifier en un clic.",
@@ -19,7 +55,7 @@
     ]
   },
   {
-    "version": "1.3",
+    "version": "1.3.0",
     "date": "2026-12-09",
     "titre": "L'interface commune, servie à tous les sites",
     "resume": "Le hub publie l'apparence, la page Paramètres et la liste de tes sites ; chaque site en garde une copie.",
@@ -32,7 +68,7 @@
     "corrections": []
   },
   {
-    "version": "1.2",
+    "version": "1.2.0",
     "date": "2026-12-08",
     "titre": "Paramètres commune et confort de lecture",
     "resume": "Le hub est rangé en modules, comme le seront tous tes sites. Les Réglages deviennent la page Paramètres commune, et tu peux agrandir le texte.",
@@ -48,7 +84,7 @@
     ]
   },
   {
-    "version": "1.1",
+    "version": "1.1.0",
     "date": "2026-12-06",
     "titre": "Apparence partagée et surveillance des sites",
     "resume": "La couleur choisie sur un site s'applique à tous les autres, et le hub te prévient dès qu'un site ne répond plus.",
@@ -60,7 +96,7 @@
     "corrections": []
   },
   {
-    "version": "1.0",
+    "version": "1.0.0",
     "date": "2026-12-02",
     "titre": "Première version",
     "resume": "Une seule connexion pour tous les sites, et le hub pour les ouvrir et les gérer.",

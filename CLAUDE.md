@@ -36,6 +36,7 @@ Commence par lire [`passerelle/README.md`](passerelle/README.md).
 ## Règles
 
 - Réponses et textes en français simple.
+- Versions (règle de Noë) : toujours trois nombres X.Y.Z, dans `nouveautes.json` (hub : `passerelle/hub/hub/nouveautes.json` ; sites d'essai aussi) (la première entrée donne la version du site). Chaque changement poussé fait monter la version et ajoute une entrée en tête : grosse mise à jour (nouvelles fonctions) +0.1.0, ou +0.2.0 si elle est très grosse ; petite correction +0.0.1 (la correction dans `corrections`). Tant que Noë n'a pas validé le site : 0.x.y ; quand il le valide : 1.0.0, puis 1.1.0, 1.1.1… Jamais deux changements poussés avec la même version ; la `VERSION` de `sw.js` suit.
 - Un site ne croit les en-têtes `X-Authentik-*` que si `X-Passerelle-Cle` vaut
   une clé acceptée : celle du site dans `site.json` (écrit par l'agent du panel), sinon
   `PASSERELLE_CLE`. Ne jamais affaiblir ce contrôle.

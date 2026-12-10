@@ -213,11 +213,25 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .ns-plus { margin-top: 10px; }
 .ns-code { font-family: var(--f-mono); font-size: calc(12px * var(--tt)); line-height: 1.55; }
 .ns-plus summary { cursor: pointer; color: var(--soft); font-size: calc(14px * var(--tt)); padding: 6px 0; }
-.nv-liste { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; }
-.nv { display: grid; gap: 6px; }
-.nv-t { justify-content: space-between; align-items: center; gap: 8px; }
-.nv-titre { font-family: var(--f-title); font-weight: 400; font-size: calc(20px * var(--tt)); line-height: 1.2; }
-.nv-neuf { border-color: var(--acc-line); }
+/* Quoi de neuf : par jour, une ligne par version (site + version à gauche, ce qui change à droite). */
+.nv-flux { display: grid; gap: 22px; margin-top: 14px; }
+.nv-date { margin: 0 0 10px; }
+.nv-carte { padding: 0; overflow: hidden; }
+.nv-e { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px 18px; }
+.nv-e + .nv-e { border-top: 1px solid var(--line); }
+@media (min-width: 900px) { .nv-e { grid-template-columns: 240px minmax(0, 1fr); gap: 20px; } }
+.nv-meta { display: flex; align-items: center; gap: 12px; align-self: start; }
+.nv-site { display: grid; gap: 2px; min-width: 0; }
+.nv-site b { font-weight: 600; }
+.nv-v { font: 500 calc(12px * var(--tt)) var(--f-mono); color: var(--accent); }
+.nv-titre { font-family: var(--f-title); font-size: calc(20px * var(--tt)); line-height: 1.25; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nv-points { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px 28px; }
+@media (min-width: 1500px) { .nv-points { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.nv-points li { position: relative; padding-left: 16px; color: var(--soft); font-size: calc(14px * var(--tt)); line-height: 1.45; }
+.nv-points li::before { content: ""; position: absolute; left: 2px; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.nv-corr li::before { background: var(--muted); }
+.nv-tag { font: 500 calc(11px * var(--tt)) var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-right: 8px; }
+.nv-neuf { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .nv-b { color: var(--accent); border-color: var(--acc-line); }
 .idees-texte { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: calc(14px * var(--tt)); margin: 0 0 12px; max-height: 60vh; overflow: auto; }
 /* Accès (module acces) */

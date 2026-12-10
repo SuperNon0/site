@@ -10,6 +10,7 @@ pour les fichiers qui doivent s'ouvrir sans connexion. Lecture seule : uniquemen
 from __future__ import annotations
 
 import json
+import re
 import struct
 import zlib
 from html.parser import HTMLParser
@@ -39,6 +40,7 @@ POINTS = [
     ("agent", "Panel", "Agent connecté et à jour"),
     ("sante", "E1", "/sante répond « ok »"),
     ("statut", "E2", "/statut sans problème"),
+    ("version", "E12", "Version X.Y.Z"),
     ("entetes", "A3", "Faux en-têtes refusés"),
     ("manifeste", "D1", "Manifeste complet"),
     ("icones", "D2", "Icônes 192, 512 et maskable"),
@@ -201,6 +203,18 @@ class Verif:
         if d["problemes"]:
             return _r(False, "Le site signale : " + " ; ".join(map(str, d["problemes"]))[:300])
         return _r(True, f"Aucun problème (version {d.get('version') or '?'}).")
+
+    def version(self):
+        """Règle de Noë : X.Y.Z. Grosse mise à jour +0.1.0, petite correction +0.0.1, 1.0.0 quand le site est validé."""
+        try:
+            v = str(self.get("/statut").json().get("version") or "")
+        except ValueError:
+            return _r(False, "/statut ne répond pas en JSON.")
+        if not v:
+            return _r(False, "Pas de version : la première entrée de nouveautes.json doit en avoir une (0.1.0).")
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v):
+            return _r(False, f"Version « {v} » : il faut trois nombres, X.Y.Z (ex. {v.rstrip('.') + '.0' if v.count('.') == 1 else '0.1.0'}).")
+        return _r(True, f"Version {v}.")
 
     def entetes(self):
         faux = {"X-Passerelle-Cle": "pas-la-bonne-cle", "X-Authentik-Email": "intrus@exemple.fr",

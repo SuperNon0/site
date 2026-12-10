@@ -40,3 +40,7 @@ Un site s'affiche toujours, même quand l'agent du panel n'est pas (encore) inst
 Adresse du hub : `PASSERELLE_HUB_URL` (ex. `https://super-nono.cc`), sinon déduite de `PASSERELLE_URL_SITE`
 (`https://botpanel.super-nono.cc` → `https://super-nono.cc`). Jamais de l'en-tête `Host` (copie empoisonnée).
 Cas communs : « sans agent : … » à la fin de `tester.py`.
+
+## Versions
+
+Versions (règle de Noë) : toujours trois nombres X.Y.Z, dans `nouveautes.json` (la première entrée donne la version du site). Chaque changement poussé fait monter la version et ajoute une entrée en tête : grosse mise à jour (nouvelles fonctions) +0.1.0, ou +0.2.0 si elle est très grosse ; petite correction +0.0.1 (la correction dans `corrections`). Tant que Noë n'a pas validé le site : 0.x.y ; quand il le valide : 1.0.0, puis 1.1.0, 1.1.1… Jamais deux changements poussés avec la même version ; la `VERSION` de `sw.js` suit. La vérification du hub (point E12) refuse une version qui n'a pas trois nombres.

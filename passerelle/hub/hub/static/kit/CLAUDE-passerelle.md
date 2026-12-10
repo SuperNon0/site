@@ -19,6 +19,7 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
   l'interface commune sur le hub (vérifiée par SHA-256, gardée dans `commun-secours/`). Mettre
   `PASSERELLE_URL_SITE` (ou `PASSERELLE_HUB_URL`) dans le `.env` pour que ça marche. Ne jamais embarquer de
   CSS à part, ni lire l'adresse du hub dans l'en-tête `Host`.
+- **Versions (règle de Noë)** : toujours trois nombres X.Y.Z, dans `nouveautes.json` (la première entrée donne la version du site). Chaque changement poussé fait monter la version et ajoute une entrée en tête : grosse mise à jour (nouvelles fonctions) +0.1.0, ou +0.2.0 si elle est très grosse ; petite correction +0.0.1 (la correction dans `corrections`). Tant que Noë n'a pas validé le site : 0.x.y ; quand il le valide : 1.0.0, puis 1.1.0, 1.1.1… Jamais deux changements poussés avec la même version ; la `VERSION` de `sw.js` suit.
 - Une personne est identifiée par son **e-mail** (`X-Authentik-Email`), en minuscules.
   Admin = groupe « authentik Admins » (`u.admin`).
 - Pages : `@connexion_requise` ou `@admin_requis`. API appelées aussi par des

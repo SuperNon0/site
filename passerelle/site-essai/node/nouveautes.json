@@ -1,4 +1,32 @@
 [
-  {"version": "0.1.0", "date": "2026-12-09", "titre": "Le site d'essai est né (version Node)",
-   "points": ["Les Paramètres communs, servis par la Passerelle.", "Une section « Essai » pour essayer les réglages d'un site.", "Le logo ouvre la liste de tes sites."]}
+  {
+    "version": "0.3.0",
+    "date": "2026-12-10",
+    "titre": "Mise à jour depuis le site",
+    "points": [
+      "Paramètres → Mise à jour lance vraiment la mise à jour, avec ses étapes.",
+      "La page se recharge toute seule quand le site change.",
+      "Le style s'affiche même avant l'installation de l'agent."
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-09",
+    "titre": "Des modules qui se parlent",
+    "points": [
+      "Les comptes du site.",
+      "Des fiches « Tâches » que Claude peut lire et remplir.",
+      "Des événements, et une notification BotPanel d'essai."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-09",
+    "titre": "Le site d'essai est né (version Node)",
+    "points": [
+      "Les Paramètres communs, servis par la Passerelle.",
+      "Une section « Essai » pour essayer les réglages d'un site.",
+      "Le logo ouvre la liste de tes sites."
+    ]
+  }
 ]

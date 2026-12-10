@@ -243,8 +243,9 @@ Adapte `installer` si le site s'installe autrement, et `sauvegarde.chemins` si s
   marge), apple-touch-icon 180×180 sans transparence, favicon, service worker ; dans Paramètres, la section
   « Ajouter à l'écran d'accueil » (le kit la fournit). Les icônes et le manifeste restent ouverts sans
   connexion (le kit et le hub s'en chargent).
-- `nouveautes.json` à la racine (ce qui a changé, version par version, en français simple) et
-  `docs/IDEES.md` (idées pour plus tard, une par ligne « - … »).
+- `nouveautes.json` à la racine (ce qui a changé, version par version, en français simple), première version
+  0.1.0, et `docs/IDEES.md` (idées pour plus tard, une par ligne « - … »).
+- Versions (règle de Noë) : toujours trois nombres X.Y.Z, dans `nouveautes.json` (la première entrée donne la version du site). Chaque changement poussé fait monter la version et ajoute une entrée en tête : grosse mise à jour (nouvelles fonctions) +0.1.0, ou +0.2.0 si elle est très grosse ; petite correction +0.0.1 (la correction dans `corrections`). Tant que Noë n'a pas validé le site : 0.x.y ; quand il le valide : 1.0.0, puis 1.1.0, 1.1.1… Jamais deux changements poussés avec la même version ; la `VERSION` de `sw.js` suit.
 - Les données dans `donnees/` (ou ce que dit `sauvegarde.chemins`), jamais dans le code.
 - Textes en français simple.
 

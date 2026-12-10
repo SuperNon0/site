@@ -21,7 +21,7 @@ RÉFÉRENCES : dépôt GitHub SuperNon0/site, branche main. Si tu n'y as pas acc
 5. MCP : ajoute les outils du site dans mcp.py avec @outil, peu nombreux, descriptions courtes (chaque outil coûte des crédits) ; regroupe par action. confirm="OUI" pour supprimer ou mettre à jour.
 6. Notifications : notifier("nom", ...) vers BotPanel. Liste-moi les notifications à créer dans BotPanel avec leurs variables.
 7. Un problème grave propre au site (tâche bloquée, service externe en panne) s'ajoute dans /statut → problemes : le hub me prévient alors.
-8. .env.example : NOM_SERVICE, PORT, PASSERELLE_URL_SITE=https://[nom].super-nono.cc. nouveautes.json : une seule entrée « 1.0 », première version. deploy/proxmox.sh : change DEPOT, NOM_DEFAUT et PORT. docs/IDEES.md : vide pour commencer.
+8. .env.example : NOM_SERVICE, PORT, PASSERELLE_URL_SITE=https://[nom].super-nono.cc. nouveautes.json : une seule entrée « 0.1.0 », première version. Versions (règle de Noë) : toujours trois nombres X.Y.Z, dans `nouveautes.json` (la première entrée donne la version du site). Chaque changement poussé fait monter la version et ajoute une entrée en tête : grosse mise à jour (nouvelles fonctions) +0.1.0, ou +0.2.0 si elle est très grosse ; petite correction +0.0.1 (la correction dans `corrections`). Tant que Noë n'a pas validé le site : 0.x.y ; quand il le valide : 1.0.0, puis 1.1.0, 1.1.1… Jamais deux changements poussés avec la même version ; la `VERSION` de `sw.js` suit. deploy/proxmox.sh : change DEPOT, NOM_DEFAUT et PORT. docs/IDEES.md : vide pour commencer.
 
 VÉRIFIER ET LIVRER
 9. Passe passerelle/charte/VERIFICATION.md point par point et donne-moi le tableau (Conforme / À corriger / Sans objet).

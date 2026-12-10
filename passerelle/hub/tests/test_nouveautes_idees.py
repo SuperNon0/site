@@ -20,7 +20,7 @@ def test_quoi_de_neuf(app, client, adm, membre, site, sans_authentik, monkeypatc
     assert client.get("/panel/nouveautes", headers=membre).status_code == 403
     assert client.post("/api/panel/nouveautes/relever", headers={**adm, **X}).get_json()["ok"]
     html = client.get("/panel/nouveautes", headers=adm).data.decode()
-    assert "Un nouveau bouton" in html and "Bouton A" in html and "Corrigé : Le menu ne clignote plus" in html
+    assert "Un nouveau bouton" in html and "Bouton A" in html and "Le menu ne clignote plus" in html and "nv-tag\">Corrigé" in html
     assert "Premier jour" in html and "L&#39;interface commune" in html        # celles du hub aussi
     assert "Nouveau</span>" not in html                  # première visite : rien n'est marqué « nouveau »
     with app.app_context():
