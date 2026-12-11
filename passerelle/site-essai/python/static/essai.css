@@ -1,0 +1,13 @@
+/* Le peu de style propre au site d'essai. Tout le reste vient de l'interface commune. */
+.essai-nom { font: 600 calc(12px * var(--tt))/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.essai-carte { border-radius: 18px; padding: 18px; display: grid; align-content: end; gap: 4px; margin-bottom: 16px; color: var(--ink); }
+.essai-carte b { font-family: var(--f-title); font-size: calc(24px * var(--t-scale)); font-weight: 400; }
+.essai-lavande { background: #b8a6ff; } .essai-rose { background: #f28dbb; } .essai-or { background: #e8c37a; }
+.essai-petite { min-height: 90px; } .essai-moyenne { min-height: 140px; } .essai-grande { min-height: 210px; }
+.essai-bloc { padding: 18px; margin-bottom: 14px; }
+.essai-bloc .sec-t { margin-bottom: 6px; }
+.essai-actions { display: flex; gap: 8px; margin-top: 10px; }
+.essai-tailles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.essai-tailles button { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 10px; display: grid; gap: 8px; justify-items: center; color: var(--soft); font-size: calc(13px * var(--tt)); }
+.essai-tailles button i { display: block; width: 100%; border-radius: 8px; background: var(--acc-dim); border: 1px solid var(--acc-line); }
+.essai-tailles button.on { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 3px var(--acc-dim); }

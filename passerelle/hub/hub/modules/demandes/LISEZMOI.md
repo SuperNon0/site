@@ -1,0 +1,13 @@
+# Module « Demandes d'accès »
+
+Inscription sur approbation (personne n'entre sans l'accord d'un admin) :
+
+1. `GET/POST /demande` (public) : e-mail, prénom, nom, message. Anti-robots : champ piège, 2 s minimum,
+   5 demandes par heure et par IP.
+2. Le hub prévient les admins par BotPanel (notification `hub_demande`, boutons Accepter / Refuser).
+3. `POST /api/botpanel/decision` (public, signé HMAC avec `BOTPANEL_WEBHOOK_SECRET`) : le clic dans Discord.
+4. Accepter = invitation Authentik envoyée par e-mail (Brevo) ; la personne choisit son mot de passe.
+5. `GET /demande/suivi/<jeton>` : la personne suit sa demande.
+
+Admins : page `/admin/demandes`, `POST /api/demandes/<id>/<accepter|refuser|renvoyer|oublier>`.
+Table `demandes`. `en_attente()` donne la pastille du menu. Code métier : `logique.py`. Propre au hub.

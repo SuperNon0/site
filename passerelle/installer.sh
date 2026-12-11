@@ -21,6 +21,11 @@ if ! command -v docker >/dev/null 2>&1; then
   curl -fsSL https://get.docker.com | sh
 fi
 docker compose version >/dev/null 2>&1 || { rouge "« docker compose » introuvable."; exit 1; }
+# Le hub construit aussi l'agent du panel (additional_contexts) : il faut Docker Compose 2.17 ou plus.
+v="$(docker compose version --short 2>/dev/null | sed 's/^v//')"
+if [ -n "$v" ] && [ "$(printf '%s\n2.17.0\n' "$v" | sort -V | head -1)" != "2.17.0" ]; then
+  rouge "Docker Compose $v est trop ancien (2.17 ou plus) : apt update && apt install docker-compose-plugin"; exit 1
+fi
 vert "  ✓ $(docker --version)"
 
 # ------------------------------------------------------------------ .env

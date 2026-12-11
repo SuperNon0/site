@@ -1,0 +1,122 @@
+/* =========================================================================
+   Interface commune v1 — démarrage sur un site (fin de commun.js).
+
+   - lit le contrat du site (/api/commun/contrat) : nom, version, modules, sections ;
+   - dessine la page Paramètres là où la page a mis <div data-commun-parametres></div> ;
+   - le logo ouvre « Mes sites » (2.6) ;
+   - bandeau de maintenance ;
+   - apparence gardée sur le compte (relais du site vers la Passerelle) ;
+   - rechargement sans perte (1.2) : quand l'interface commune ou le site changent,
+     la page se recharge toute seule si rien n'est en cours, sinon elle propose « Recharger ».
+   ========================================================================= */
+(() => {
+  "use strict";
+  const C = window.Commun, E = window.Encre;
+  if (!C || !E) return;
+  const VERSION_COMMUNE = "v1";
+  const CLES = ["accent", "theme", "taille", "contraste", "mouvement"];
+
+  /* ------------------------------------------------ apparence sur le compte */
+  async function apparence(k) {
+    const A = E.apparence;
+    if (!A || !A.prefs || !k.moi || !k.moi.email || !(k.modules.apparence || {}).actif) return;
+    const garder = (p) => Object.fromEntries(CLES.filter((x) => p[x]).map((x) => [x, p[x]]));
+    let envoye = 0;
+    const envoyer = async (p) => {
+      if (!p.t || p.t <= envoye) return;
+      envoye = p.t;
+      try { await C.api("PUT", "/api/commun/apparence", { ...garder(p), t: p.t }); } catch (e) { /* l'appareil garde le choix */ }
+    };
+    document.addEventListener("encre:apparence", (e) => envoyer(e.detail));
+    try {
+      const compte = (await C.api("GET", "/api/commun/apparence")).apparence;
+      if (compte && (compte.t || 0) > (A.prefs.t || 0)) { envoye = compte.t; A.recevoir(compte); }
+      else if ((A.prefs.t || 0) > ((compte && compte.t) || 0)) envoyer(A.prefs);
+    } catch (e) { /* Passerelle injoignable : le choix de l'appareil reste */ }
+  }
+
+  /* ------------------------------------------------ rechargement sans perte */
+  const Veille = {
+    empreinte: null, version: null, propose: false,
+    /* Quelque chose est en cours : saisie pas enregistrée, fenêtre ouverte, champ actif, envoi. */
+    occupe() {
+      const a = document.activeElement;
+      return (E.saisie && E.saisie.modifiee && E.saisie.modifiee())
+        || (E.Couches && E.Couches.pile && E.Couches.pile.length > 0)
+        || (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && a.type !== "search")
+        || (C.occupe || 0) > 0;
+    },
+    async lire() {
+      let e = null, v = null;
+      try {
+        const r = await fetch(`/commun/${VERSION_COMMUNE}/manifeste.json`, { cache: "no-store", credentials: "same-origin" });
+        if (r.ok) e = (await r.json()).empreinte || null;
+      } catch (x) { /* hors ligne */ }
+      try {
+        const r = await fetch("/api/commun/version", { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" } });
+        // La version du site, et l'empreinte de ses modules (un module allumé ou coupé recharge aussi la page).
+        if (r.ok) { const j = await r.json(); v = j.version ? `${j.version}|${j.etat || ""}` : null; }
+      } catch (x) { /* hors ligne */ }
+      return { e, v };
+    },
+    async verifier() {
+      if (document.hidden || this.propose) return;
+      const { e, v } = await this.lire();
+      if (this.empreinte === null) { this.empreinte = e; this.version = v; return; }
+      const change = (e && this.empreinte && e !== this.empreinte) || (v && this.version && v !== this.version);
+      if (!change) return;
+      if (!this.occupe()) { location.reload(); return; }
+      this.propose = true;
+      C.bandeau("recharger", { ton: "info", html: "<b>Une nouvelle version est prête.</b> Recharge quand tu as fini.",
+        action: { texte: "Recharger", fn: () => location.reload() } });
+    },
+    demarrer() {
+      this.verifier();
+      setInterval(() => this.verifier(), 15000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) this.verifier(); });
+    },
+  };
+  C.veille = Veille;
+
+  /* ------------------------------------------------ démarrage */
+  /* Le logo de la Passerelle là où la page a mis [data-commun-marque] (marque.json, publié par le hub). */
+  async function marque() {
+    const zones = E.$$("[data-commun-marque]");
+    if (!zones.length) return;
+    try {
+      const m = await (await fetch(`/commun/${VERSION_COMMUNE}/marque.json`, { credentials: "same-origin" })).json();
+      zones.forEach((z) => {
+        z.innerHTML = `<span class="marque" aria-hidden="true">${E.esc(m.lettre)}</span><span class="wm">${E.esc(m.mots[0])}${m.mots[1] ? `<b>${E.esc(m.mots[1])}</b>` : ""}</span>`;
+        z.setAttribute("aria-label", `${m.nom} : mes sites`);
+      });
+    } catch (e) { /* le logo reste vide, le lanceur marche quand même */ }
+  }
+
+  async function demarrer() {
+    marque();
+    C.lanceur.brancher(C.sourceSite);
+    C.tache.reprendre();   // une mise à jour suivie avant le rechargement : sa pastille revient
+    Veille.demarrer();
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    const zone = document.querySelector("[data-commun-parametres]");
+    let k = null;
+    try {
+      k = zone ? await C.parametres(zone, C.sourceSite) : await C.sourceSite.contrat();
+    } catch (e) { /* le site garde son affichage */ }
+    if (!k) return;
+    C.contrat = k;
+    document.documentElement.dataset.communSite = (k.site && k.site.id) || "";
+    const mt = k.maintenance || {};
+    if (mt.actif && (k.modules.maintenance || {}).actif !== false) {
+      C.bandeau("maintenance", { ton: "maintenance",
+        html: `<b>Maintenance en cours.</b> ${E.esc(mt.message || "")} Tu vois le site parce que tu es admin ; les autres voient une page d'attente.` });
+    }
+    apparence(k);
+    document.dispatchEvent(new CustomEvent("commun:pret", { detail: k }));
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);
+  else demarrer();
+})();

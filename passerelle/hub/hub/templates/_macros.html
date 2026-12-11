@@ -1,18 +1,30 @@
 {# Icône au trait du sprite « encre » #}
+{# Pages sœurs rangées sous une seule entrée du menu : une rangée d'onglets en haut de chacune. #}
+{% set RUBRIQUES = {
+  "journal": [("actions", "Actions", "/admin/journal"), ("alertes", "Alertes", "/panel/alertes"), ("erreurs", "Erreurs", "/panel/erreurs")],
+  "sites": [("panel", "Panel", "/panel"), ("adresses", "Adresses", "/admin/sites")],
+  "personnes": [("acces", "Accès aux sites", "/panel/acces"), ("comptes", "Comptes", "/admin/membres")],
+} %}
+{% macro soeurs(rubrique, actuel) -%}
+<nav class="chips hub-onglets" aria-label="Rubriques">
+  {%- for id, titre, href in RUBRIQUES[rubrique] %}
+  <a class="chip{{ ' on' if id == actuel }}" href="{{ href }}"{% if id == actuel %} aria-current="page"{% endif %}>{{ titre }}</a>
+  {%- endfor %}
+</nav>
+{%- endmacro %}
 {% macro ic(nom, classe="") -%}
 <svg class="i{{ ' ' ~ classe if classe }}" aria-hidden="true"><use href="#i-{{ nom }}"/></svg>
 {%- endmacro %}
 
-{# Libellé + champ + aide + erreur #}
+{# Libellé + champ + erreur ; l'aide va dans le « ? » du libellé (règle de Noë : jamais de texte sous le champ) #}
 {% macro champ(id, label, valeur="", type="text", aide="", erreur="", placeholder="", requis=false, attrs="") -%}
 <div class="hub-champ" data-champ="{{ id }}">
-  <label class="lbl" for="f-{{ id }}">{{ label }}</label>
+  <label class="lbl" for="f-{{ id }}">{{ label }}{% if aide %} <button type="button" class="q" data-t="{{ label }}" data-d="{{ aide }}" aria-label="Aide">?</button>{% endif %}</label>
   {% if type == "textarea" %}
   <textarea class="input" id="f-{{ id }}" name="{{ id }}" rows="3" placeholder="{{ placeholder }}" {{ attrs|safe }}>{{ valeur }}</textarea>
   {% else %}
   <input class="input" id="f-{{ id }}" name="{{ id }}" type="{{ type }}" value="{{ valeur }}" placeholder="{{ placeholder }}" {% if requis %}required{% endif %} {{ attrs|safe }}>
   {% endif %}
-  {% if aide %}<p class="hub-aide">{{ aide }}</p>{% endif %}
   <p class="hub-err" {% if not erreur %}hidden{% endif %}>{{ erreur }}</p>
 </div>
 {%- endmacro %}

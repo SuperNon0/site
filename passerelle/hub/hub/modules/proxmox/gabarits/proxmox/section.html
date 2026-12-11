@@ -1,0 +1,19 @@
+{% from "_macros.html" import ic %}
+<form id="px-reglages" class="form">
+  <label class="lbl" for="f-px-adresse">Adresse de Proxmox</label>
+  <input class="input" id="f-px-adresse" name="adresse" value="{{ ctx.adresse }}" placeholder="https://192.168.0.10:8006" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label class="lbl" for="f-px-id">Identifiant du jeton <button type="button" class="q" data-t="Créer le jeton limité" data-d="Une fois, dans Proxmox → ton nœud → Shell : colle ces 5 lignes. La 3ᵉ affiche le secret du jeton (une seule fois) : colle-le dans « Secret du jeton ». Ce jeton peut seulement voir les conteneurs, les démarrer et les redémarrer. Pour le retirer : pveum user token remove hub@pve panel." data-k="Les 5 lignes" data-pre="pveum role add PasserelleHub -privs &quot;VM.Audit VM.PowerMgmt&quot;
+pveum user add hub@pve --comment &quot;Hub du panel&quot;
+pveum user token add hub@pve panel --privsep 1
+pveum acl modify /vms --users hub@pve --roles PasserelleHub
+pveum acl modify /vms --tokens 'hub@pve!panel' --roles PasserelleHub" aria-label="Comment le créer">?</button></label>
+  <input class="input" id="f-px-id" name="jeton_id" value="{{ ctx.jeton_id or 'hub@pve!panel' }}" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label class="lbl" for="f-px-secret">Secret du jeton</label>
+  <input class="input" id="f-px-secret" name="secret" type="password" placeholder="{{ 'déjà enregistré (laisser vide pour le garder)' if ctx.secret_la else 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx' }}" autocomplete="off">
+  <label class="lbl" for="f-px-empreinte">Empreinte du certificat <button type="button" class="q" data-t="Empreinte du certificat" data-d="Proxmox a un certificat fait maison. Le hub retient son empreinte et refuse de parler à un autre serveur. Compare-la avec celle affichée dans Proxmox → ton nœud → Système → Certificats.">?</button></label>
+  <div class="ligne"><input class="input" id="f-px-empreinte" name="empreinte" value="{{ ctx.empreinte }}" placeholder="AB:CD:…" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex: 1; min-width: 0">
+    <button type="button" class="btn" data-px-empreinte>{{ ic("shield", "s18") }}Lire l'empreinte</button></div>
+  <p class="hub-err" hidden></p>
+  <div class="ligne"><button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button>
+    <button type="button" class="btn" data-px-tester>{{ ic("signal", "s18") }}Tester</button></div>
+</form>

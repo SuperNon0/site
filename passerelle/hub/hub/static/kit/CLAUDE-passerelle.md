@@ -7,7 +7,19 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
 - L'identité se lit **uniquement** avec `passerelle_auth.py` / `passerelle-auth.ts`
   (copié tel quel dans le projet, ne pas le réécrire) : `utilisateur()` /
   `lireUtilisateur()`. Ne jamais lire `X-Authentik-*` directement : ils ne valent
-  que si `X-Passerelle-Cle` correspond à `PASSERELLE_CLE`.
+  que si `X-Passerelle-Cle` correspond à une clé acceptée.
+- **Une clé par site** (panel) : quand l'agent du panel est installé, le kit lit la clé
+  propre au site dans `/var/lib/passerelle-agent/site.json` (`PASSERELLE_SITE_JSON`),
+  relu tout seul quand il change ; sans ce fichier, `PASSERELLE_CLE` du `.env` (mode
+  ancien). Une liste de clés vide (agent révoqué) ou un fichier illisible = personne
+  n'entre. Ne jamais contourner `cles_acceptees()` / `clesAcceptees()`, ne jamais
+  retomber sur `PASSERELLE_CLE` quand `site.json` existe. `PASSERELLE_CLE` reste dans
+  le `.env` (le guichet MCP en tire sa clé).
+- **Le style sans agent** : `/commun/v1/` vient de la copie de l'agent ; sans agent, le kit prend lui-même
+  l'interface commune sur le hub (vérifiée par SHA-256, gardée dans `commun-secours/`). Mettre
+  `PASSERELLE_URL_SITE` (ou `PASSERELLE_HUB_URL`) dans le `.env` pour que ça marche. Ne jamais embarquer de
+  CSS à part, ni lire l'adresse du hub dans l'en-tête `Host`.
+- **Versions (règle de Noë)** : toujours trois nombres X.Y.Z, dans `nouveautes.json` (la première entrée donne la version du site). Chaque changement poussé fait monter la version et ajoute une entrée en tête : grosse mise à jour (nouvelles fonctions) +0.1.0, ou +0.2.0 si elle est très grosse ; petite correction +0.0.1 (la correction dans `corrections`). Tant que Noë n'a pas validé le site : 0.x.y ; quand il le valide : 1.0.0, puis 1.1.0, 1.1.1… Jamais deux changements poussés avec la même version ; la `VERSION` de `sw.js` suit.
 - Une personne est identifiée par son **e-mail** (`X-Authentik-Email`), en minuscules.
   Admin = groupe « authentik Admins » (`u.admin`).
 - Pages : `@connexion_requise` ou `@admin_requis`. API appelées aussi par des
@@ -45,8 +57,24 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
   Lien « Mon compte » : `https://auth.super-nono.cc/if/user/`.
 - Tout nouveau chemin public doit être ajouté dans le hub (Sites → le site →
   Chemins ouverts sans connexion) et signalé à Noë.
-- Notifications : via BotPanel (`POST {BOTPANEL_URL}/api/notify`, adresse locale), jamais Discord en direct.
+- Notifications : par le hub (`kit.notifier`, qui relaie à BotPanel), jamais Discord ni BotPanel en direct : le site n'a aucune adresse ni clé BotPanel.
 - Dev local : `PASSERELLE_CLE` vide + `PASSERELLE_DEV_EMAIL=...` (+ `PASSERELLE_DEV_ADMIN=1`).
 - Variables `.env` : `PASSERELLE_CLE`, `SERVICE_JETONS` (format `nom:jeton,nom2:jeton2`, jetons d'au moins 24 caractères).
 
 Guides complets : `passerelle/docs/brancher-un-projet.md` et `passerelle/docs/mcp-oauth.md` du dépôt SuperNon0/site.
+
+## Style
+
+**Règle ferme de Noë (10/12/2026) : un site ne redéfinit JAMAIS l'interface commune.** Une modification faite
+sur le hub doit changer tous les sites, sans prompt par site. Le style commun (Encre, servi par `/commun/v1/`) est
+la base de chaque page ; le site ajoute **par-dessus**, jamais à la place :
+- aucune règle CSS sur une classe commune seule (`.tabbar`, `.tab`, `.side`, `.side-it`, `.top`, `.pages`,
+  `.feuille`, `.voile`, `.toasts`, `.toast`, `.q`, et les autres briques : `.btn`, `.carte`, `.liste-r`…) ;
+- aucun jeton d'Encre redéfini (`--bg`, `--card`, `--pop`, `--line`, `--text`, `--accent`, `--ok`, `--prog`,
+  `--danger`, `--warn`, `--glass`, `--tab-h`, `--tt`, polices…) ;
+- aucun flou : le seul flou de la charte est celui de la barre du bas, réglé par Encre (pas de `backdrop-filter`
+  dans un site).
+Le site écrit ses propres composants avec ses propres classes (un préfixe à lui), avec les jetons d'Encre. Pour une
+variante d'un élément commun : une classe à soi posée sur l'élément (`.feuille.bp-aide`), jamais une règle sur la
+classe commune seule. S'il manque quelque chose dans Encre, on le demande à Noë : c'est ajouté au hub, pour tous.
+Contrôlé tout seul par le hub : Vérification, point **B17**.

@@ -1,0 +1,16 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic, soeurs %}
+{% block titre %}Panel · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<div class="page-h">
+  <h1 class="page-t">Sites <span class="n">{{ cartes|length }}</span> <button type="button" class="q" data-t="Panel" data-d="Chaque site, géré par son agent : mises à jour, sauvegardes, maintenance. La page se met à jour toute seule. Rien ne s'installe sans toi : le hub regarde seulement GitHub, tout seul, toutes les 5 minutes." aria-label="Aide">?</button></h1>
+  <span class="esp"></span>
+  <button type="button" class="btn" data-sites-ajouter>{{ ic("plus", "s18") }}<span>Ajouter</span></button>
+  <button type="button" class="btn" id="tout" data-pn-tout="sauvegarder">{{ ic("layers", "s18") }}<span>Tout sauvegarder</span></button>
+  <button type="button" class="btn pri" data-pn-tout="mettre_a_jour">{{ ic("download", "s18") }}<span>Tout mettre à jour</span></button>
+</div>
+{{ soeurs("sites", "panel") }}
+<div class="pn-grille anim" id="pn-cartes" data-pn-rafraichir="/api/panel/cartes">
+  {% include "panel/_cartes.html" %}
+</div>
+{% endblock %}

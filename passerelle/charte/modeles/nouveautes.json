@@ -1,0 +1,15 @@
+[
+  {
+    "version": "1.0",
+    "date": "2026-12-06",
+    "titre": "Première version",
+    "resume": "Le site démarre avec tout ce qui est commun à tes sites : connexion, Paramètres, notifications, Claude et mises à jour.",
+    "ajouts": [
+      "Connexion par la passerelle, la même pour tous tes sites",
+      "Page Paramètres commune, avec l'apparence partagée par tous les sites",
+      "Mise à jour depuis Paramètres, avec sauvegarde avant et retour tout seul en arrière si besoin",
+      "Mes données : tout exporter, tout importer, sauvegardes"
+    ],
+    "corrections": []
+  }
+]

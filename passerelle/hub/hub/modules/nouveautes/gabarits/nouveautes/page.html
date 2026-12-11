@@ -1,0 +1,42 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block titre %}Quoi de neuf · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<div class="page-h">
+  <h1 class="page-t">Quoi de neuf <button type="button" class="q" data-t="Quoi de neuf" data-d="Ce qui a changé sur tes sites et sur le hub, le plus récent en haut. « Nouveau » marque ce qui est arrivé depuis ta dernière visite." aria-label="Aide">?</button></h1>
+  <span class="esp"></span>
+  <button type="button" class="btn sm gh" data-relever="/api/panel/nouveautes/relever">{{ ic("refresh", "s16") }}Relever</button>
+</div>
+{% if sites|length > 1 %}
+<div class="chips hub-filtres" role="group" aria-label="Filtrer">
+  <a class="chip{{ ' on' if site is none }}" href="/panel/nouveautes">Tous</a>
+  {% for sid, nom in sites %}<a class="chip{{ ' on' if site == sid }}" href="?site={{ sid }}">{{ nom }}</a>{% endfor %}
+</div>
+{% endif %}
+{% if entrees %}
+<div class="nv-flux anim">
+  {% for jour, liste in jours %}
+  <section class="nv-jour">
+    <h2 class="sec-t nv-date">{{ jour|date_fr if jour else "Sans date" }}</h2>
+    <div class="carte nv-carte">
+      {% for n in liste %}
+      <article class="nv-e{{ ' nv-neuf' if n.nouveau }}">
+        <div class="nv-meta">
+          <span class="li-ic acc">{{ ic(n.icone) }}</span>
+          <span class="nv-site"><b>{{ n.site }}</b>{% if n.version %}<span class="nv-v">{{ n.version }}</span>{% endif %}</span>
+        </div>
+        <div class="nv-corps">
+          <div class="nv-titre">{{ n.titre or ("Version " ~ n.version) }}{% if n.resume %} <button type="button" class="q" data-t="{{ n.titre or n.version }}" data-d="{{ n.resume }}" aria-label="Aide">?</button>{% endif %}{% if n.nouveau %}<span class="badge nv-b">Nouveau</span>{% endif %}</div>
+          {% if n.points %}<ul class="nv-points">{% for p in n.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+          {% if n.corrections %}<ul class="nv-points nv-corr">{% for c in n.corrections %}<li><span class="nv-tag">Corrigé</span>{{ c }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="carte" style="margin-top: 14px"><div class="vide">{{ ic("sparkle") }}<b>Rien de noté pour l'instant</b><span>Chaque site écrit ses nouveautés dans son fichier nouveautes.json ; elles arrivent ici toutes les 30 minutes.</span></div></div>
+{% endif %}
+{% endblock %}

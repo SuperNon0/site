@@ -79,7 +79,11 @@ services:
       - ./authentik/templates:/templates
 
   hub:
-    build: ./hub
+    build:
+      context: ./hub
+      additional_contexts:
+        agent: ./agent        # l'agent du panel, construit dans l'image du hub (voir hub/Dockerfile)
+        kits: ./kits          # les kits Python et Node, téléchargeables sur /kit/<langage>/
     image: passerelle-hub:local
     restart: unless-stopped
     depends_on:

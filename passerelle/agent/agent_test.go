@@ -1,0 +1,478 @@
+package main
+
+import (
+	"archive/tar"
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+type journalTest struct {
+	mu     sync.Mutex
+	lignes []string
+}
+
+func (j *journalTest) Ecrire(f string, a ...any) {
+	j.mu.Lock()
+	j.lignes = append(j.lignes, fmt.Sprintf(f, a...))
+	j.mu.Unlock()
+}
+
+// site de test : un dossier avec passerelle.json et des données.
+func preparer(t *testing.T, sante string) (string, *Projet) {
+	t.Helper()
+	dossierEtat = t.TempDir()
+	d := t.TempDir()
+	pj := fmt.Sprintf(`{"format": 1, "nom": "Essai", "service": {"type": "aucun"}, "installer": ["true"],
+		"sante": %q, "sauvegarde": {"chemins": ["data/"], "exclure": ["data/cache/"]}}`, sante)
+	ecrire(t, filepath.Join(d, "passerelle.json"), pj)
+	ecrire(t, filepath.Join(d, "data", "base.txt"), "version 1")
+	ecrire(t, filepath.Join(d, "data", "cache", "gros.bin"), "à ne pas garder")
+	p, err := lireProjet(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d, p
+}
+
+func ecrire(t *testing.T, chemin, contenu string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(chemin), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(chemin, []byte(contenu), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func lire(t *testing.T, chemin string) string {
+	t.Helper()
+	b, err := os.ReadFile(chemin)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+func TestActionInconnueRefusee(t *testing.T) {
+	d, _ := preparer(t, "")
+	a := nouvelAgent(&Config{Dossier: d, Branche: "main"})
+	for _, nom := range []string{"rm", "shell", "executer", "etat; rm -rf /", ""} {
+		e := &Execution{}
+		executer(context.Background(), a, Ordre{ID: 1, Action: nom}, e)
+		if e.Etat != "echec" || !strings.Contains(e.Message, "refusée") {
+			t.Fatalf("%q acceptée : %+v", nom, e)
+		}
+	}
+}
+
+func TestParametresVerifies(t *testing.T) {
+	d, _ := preparer(t, "")
+	a := nouvelAgent(&Config{Dossier: d, Branche: "main"})
+	for _, id := range []string{"../../etc/passwd", "20261208-101010-x; rm", "", "20261208-101010-"} {
+		e := &Execution{}
+		executer(context.Background(), a, Ordre{ID: 1, Action: "restaurer", Params: json.RawMessage(fmt.Sprintf(`{"id": %q}`, id))}, e)
+		if e.Etat != "echec" {
+			t.Fatalf("id %q accepté", id)
+		}
+	}
+	if borne(100000, 1, 500, 100) != 500 || borne(0, 1, 500, 100) != 100 || borne(-3, 1, 500, 100) != 1 {
+		t.Fatal("borne")
+	}
+	if cheminSur("../x") || cheminSur("/etc") || !cheminSur("data/") || cheminSur("..") {
+		t.Fatal("cheminSur")
+	}
+}
+
+func TestSauvegarderModifierRestaurer(t *testing.T) {
+	d, p := preparer(t, "")
+	j := &journalTest{}
+	id, err := sauvegarder(context.Background(), j, d, p, "manuelle", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ecrire(t, filepath.Join(d, "data", "base.txt"), "version 2 (abîmée)")
+	ecrire(t, filepath.Join(d, "data", "nouveau.txt"), "ajouté après")
+	if err := restaurerFichiers(j, d, p, id); err != nil {
+		t.Fatal(err)
+	}
+	if got := lire(t, filepath.Join(d, "data", "base.txt")); got != "version 1" {
+		t.Fatalf("données d'avant attendues, lu %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(d, "data", "nouveau.txt")); err == nil {
+		t.Fatal("un fichier ajouté après la sauvegarde est resté")
+	}
+	if _, err := os.Stat(filepath.Join(d, "data", "cache", "gros.bin")); err == nil {
+		t.Fatal("le dossier exclu a été sauvegardé")
+	}
+	if l := listerSauvegardes(); len(l) != 1 || l[0].Raison != "manuelle" {
+		t.Fatalf("liste : %+v", l)
+	}
+}
+
+func TestSauvegardesGardees(t *testing.T) {
+	d, p := preparer(t, "")
+	for i := 0; i < 4; i++ {
+		id, err := sauvegarder(context.Background(), journalMuet{}, d, p, fmt.Sprintf("essai-%c", 'a'+i), 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = id
+		time.Sleep(1100 * time.Millisecond) // un id par seconde
+	}
+	if n := len(listerSauvegardes()); n != 2 {
+		t.Fatalf("%d sauvegardes gardées au lieu de 2", n)
+	}
+}
+
+func TestSauvegardeAbimeeRefusee(t *testing.T) {
+	d, p := preparer(t, "")
+	id, err := sauvegarder(context.Background(), journalMuet{}, d, p, "manuelle", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, _ := os.OpenFile(cheminArchive(id), os.O_WRONLY, 0)
+	f.WriteAt([]byte("XXXX"), 30)
+	f.Close()
+	ecrire(t, filepath.Join(d, "data", "base.txt"), "version 2")
+	if err := restaurerFichiers(journalMuet{}, d, p, id); err == nil {
+		t.Fatal("sauvegarde abîmée acceptée")
+	}
+	if lire(t, filepath.Join(d, "data", "base.txt")) != "version 2" {
+		t.Fatal("le site a été touché")
+	}
+}
+
+func TestArchivePiegeeRefusee(t *testing.T) {
+	d, p := preparer(t, "")
+	for _, nom := range []string{"../evade.txt", "data/../../evade.txt", "/etc/cron.d/x", "autre/x.txt"} {
+		id := "20261208-101010-piege"
+		os.MkdirAll(dossierSauvegardes(), 0o700)
+		f, _ := os.Create(cheminArchive(id))
+		h := sha256.New()
+		gz := gzip.NewWriter(io2(f, h))
+		tw := tar.NewWriter(gz)
+		tw.WriteHeader(&tar.Header{Name: nom, Mode: 0o644, Size: 3, Typeflag: tar.TypeReg})
+		tw.Write([]byte("abc"))
+		tw.Close()
+		gz.Close()
+		f.Close()
+		os.WriteFile(cheminArchive(id)+".sha256", []byte(hex.EncodeToString(h.Sum(nil))), 0o600)
+		if err := restaurerFichiers(journalMuet{}, d, p, id); err == nil || !strings.Contains(err.Error(), "interdit") {
+			t.Fatalf("%s : %v", nom, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(d), "evade.txt")); err == nil {
+		t.Fatal("fichier écrit hors du site")
+	}
+}
+
+// ---------------------------------------------------------------- mises à jour (git)
+
+func gitT(t *testing.T, dossier string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dossier
+	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v : %v\n%s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// depot : un « GitHub » local (dépôt nu) et le site cloné depuis.
+func depot(t *testing.T, sante string) (origine, travail, site string) {
+	dossierEtat = t.TempDir()
+	racine := t.TempDir()
+	origine = filepath.Join(racine, "origine.git")
+	travail = filepath.Join(racine, "travail")
+	site = filepath.Join(racine, "site")
+	gitT(t, racine, "init", "-q", "--bare", "-b", "main", origine)
+	gitT(t, racine, "clone", "-q", origine, travail)
+	pj := fmt.Sprintf(`{"format": 1, "nom": "Essai", "service": {"type": "aucun"}, "installer": ["true"],
+		"sante": %q, "sauvegarde": {"chemins": ["data/"]}}`, sante)
+	ecrire(t, filepath.Join(travail, "passerelle.json"), pj)
+	ecrire(t, filepath.Join(travail, "nouveautes.json"), `[{"version": "1.0"}]`)
+	ecrire(t, filepath.Join(travail, ".gitignore"), "data/\n.env\n")
+	gitT(t, travail, "add", "-A")
+	gitT(t, travail, "commit", "-qm", "v1")
+	gitT(t, travail, "push", "-q", "origin", "main")
+	gitT(t, racine, "clone", "-q", origine, site)
+	ecrire(t, filepath.Join(site, "data", "base.txt"), "données v1")
+	ecrire(t, filepath.Join(site, ".env"), "SECRET=garde-moi")
+	return
+}
+
+func publier(t *testing.T, travail, version, installer string) {
+	pj := lire(t, filepath.Join(travail, "passerelle.json"))
+	pj = strings.Replace(pj, pj[strings.Index(pj, `"installer"`):strings.Index(pj, `"sante"`)],
+		fmt.Sprintf(`"installer": [%q], `, installer), 1)
+	ecrire(t, filepath.Join(travail, "passerelle.json"), pj)
+	ecrire(t, filepath.Join(travail, "nouveautes.json"), fmt.Sprintf(`[{"version": %q}]`, version))
+	gitT(t, travail, "commit", "-qam", "version "+version)
+	gitT(t, travail, "push", "-q", "origin", "main")
+}
+
+func TestMiseAJourReussie(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	_, travail, site := depot(t, srv.URL)
+	publier(t, travail, "1.1", "echo installé > data/installe.txt")
+	cfg := &Config{Dossier: site, Branche: "main"}
+	n, err := chercherMaj(context.Background(), journalMuet{}, cfg, mustProjet(t, site))
+	if err != nil || n.Nombre != 1 || n.Version != "1.1" {
+		t.Fatalf("chercher : %+v %v", n, err)
+	}
+	r, err := mettreAJour(context.Background(), &journalTest{}, cfg, 10)
+	if err != nil {
+		t.Fatalf("échec : %v", err)
+	}
+	if r.Version != "1.1" || r.DejaAJour || r.Revenu {
+		t.Fatalf("résultat : %+v", r)
+	}
+	if lire(t, filepath.Join(site, ".env")) != "SECRET=garde-moi" {
+		t.Fatal(".env touché")
+	}
+	if lireMemoire().Precedente != r.Avant {
+		t.Fatal("version précédente pas notée")
+	}
+	r2, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10)
+	if err != nil || !r2.DejaAJour {
+		t.Fatalf("deuxième fois : %+v %v", r2, err)
+	}
+	// Revenir à la version précédente.
+	if r3, err := revenir(context.Background(), journalMuet{}, cfg, 10); err != nil || r3.Version != "1.0" {
+		t.Fatalf("revenir : %+v %v", r3, err)
+	}
+}
+
+func TestMiseAJourQuiNeDemarrePasRevientEnArriere(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	_, travail, site := depot(t, srv.URL)
+	avant := gitT(t, site, "rev-parse", "HEAD")
+	// La nouvelle version abîme les données puis échoue à l'installation.
+	publier(t, travail, "2.0", "echo abîmé > data/base.txt && exit 1")
+	cfg := &Config{Dossier: site, Branche: "main"}
+	r, err := mettreAJour(context.Background(), &journalTest{}, cfg, 10)
+	if err == nil || !r.Revenu {
+		t.Fatalf("aurait dû échouer et revenir : %+v %v", r, err)
+	}
+	if got := gitT(t, site, "rev-parse", "HEAD"); got != avant {
+		t.Fatal("le code n'est pas revenu à la version d'avant")
+	}
+	if got := lire(t, filepath.Join(site, "data", "base.txt")); got != "données v1" {
+		t.Fatalf("données d'avant attendues, lu %q", got)
+	}
+	if lire(t, filepath.Join(site, ".env")) != "SECRET=garde-moi" {
+		t.Fatal(".env touché")
+	}
+}
+
+func TestMiseAJourSiteMuetRevient(t *testing.T) {
+	dureeSante = 3 * time.Second
+	defer func() { dureeSante = 120 * time.Second }()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(503) }))
+	defer srv.Close()
+	_, travail, site := depot(t, srv.URL)
+	avant := gitT(t, site, "rev-parse", "HEAD")
+	publier(t, travail, "2.0", "true")
+	r, err := mettreAJour(context.Background(), journalMuet{}, &Config{Dossier: site, Branche: "main"}, 10)
+	if err == nil || !r.Revenu || gitT(t, site, "rev-parse", "HEAD") != avant {
+		t.Fatalf("un site qui ne répond pas doit revenir en arrière : %+v %v", r, err)
+	}
+}
+
+func mustProjet(t *testing.T, d string) *Projet {
+	p, err := lireProjet(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// ---------------------------------------------------------------- mise à jour de l'agent
+
+func TestMajAgentVerifieeParGitHub(t *testing.T) {
+	bon := []byte("nouveau binaire")
+	somme := sha256.Sum256(bon)
+	servi := bon
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+strings.Repeat("j", 43) {
+			w.WriteHeader(401)
+			return
+		}
+		w.Write(servi)
+	}))
+	defer hub.Close()
+	github := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// l'empreinte n'existe que sur la branche du hub, pas sur « main » (branche du site)
+		if r.URL.Path != "/claude/branche-du-hub/passerelle/agent/SHA256SUMS" {
+			w.WriteHeader(404)
+			return
+		}
+		fmt.Fprintf(w, "%s  %s\n", hex.EncodeToString(somme[:]), nomBinaire())
+	}))
+	defer github.Close()
+	depotBrut = github.URL
+	dossierEtat = t.TempDir()
+	cheminSoi = filepath.Join(t.TempDir(), "passerelle-agent")
+	os.WriteFile(cheminSoi, []byte("ancien"), 0o755)
+	a := nouvelAgent(&Config{Hub: hub.URL, Jeton: strings.Repeat("j", 43), Dossier: t.TempDir(), Branche: "main"})
+	if _, err := a.majAgent(context.Background(), journalMuet{}); err == nil {
+		t.Fatal("sans branche du hub, l'empreinte devait être cherchée sur main (absente)")
+	}
+	a.brancheHub.Store("claude/branche-du-hub")
+
+	servi = []byte("binaire piégé")
+	if _, err := a.majAgent(context.Background(), journalMuet{}); err == nil {
+		t.Fatal("faux binaire accepté")
+	}
+	if lire(t, cheminSoi) != "ancien" {
+		t.Fatal("faux binaire installé")
+	}
+	servi = bon
+	if _, err := a.majAgent(context.Background(), journalMuet{}); err != nil {
+		t.Fatal(err)
+	}
+	if lire(t, cheminSoi) != string(bon) {
+		t.Fatal("nouveau binaire pas installé")
+	}
+	<-quitter
+}
+
+// ---------------------------------------------------------------- battement
+
+func TestBattement(t *testing.T) {
+	d, _ := preparer(t, "")
+	var mu sync.Mutex
+	var recus []map[string]any
+	donne := false
+	revoque := false
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if revoque || r.Header.Get("Authorization") != "Bearer "+strings.Repeat("k", 43) {
+			w.WriteHeader(401)
+			return
+		}
+		switch r.URL.Path {
+		case "/api/agent/v1/battement":
+			var c map[string]any
+			json.NewDecoder(r.Body).Decode(&c)
+			mu.Lock()
+			if l, ok := c["resultats"].([]any); ok {
+				for _, x := range l {
+					recus = append(recus, x.(map[string]any))
+				}
+			}
+			mu.Unlock()
+			rep := ReponseBattement{Config: "abc"}
+			if !donne {
+				donne = true
+				rep.Ordres = []Ordre{{ID: 7, Action: "lister_sauvegardes"}, {ID: 8, Action: "supprimer_tout"}}
+			}
+			json.NewEncoder(w).Encode(rep)
+		case "/api/agent/v1/config":
+			w.Write([]byte(`{"format": 1, "site": "essai", "empreinte": "abc", "cles": []}`))
+		}
+	}))
+	defer hub.Close()
+	a := nouvelAgent(&Config{Hub: hub.URL, Jeton: strings.Repeat("k", 43), Dossier: d, Branche: "main"})
+	ctx := context.Background()
+	for i := 0; i < 4; i++ {
+		if err := a.battement(ctx); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	mu.Lock()
+	etats := map[float64]string{}
+	for _, r := range recus {
+		etats[r["ordre"].(float64)] = r["etat"].(string)
+	}
+	mu.Unlock()
+	if etats[7] != "fini" || etats[8] != "echec" {
+		t.Fatalf("résultats : %v", etats)
+	}
+	if !strings.Contains(lire(t, filepath.Join(dossierEtat, "site.json")), `"essai"`) {
+		t.Fatal("site.json pas écrit")
+	}
+	revoque = true
+	if err := a.battement(ctx); err != errRefuse {
+		t.Fatalf("jeton révoqué : %v", err)
+	}
+}
+
+// Deux sites dans un même dépôt : un changement ailleurs n'est pas une mise à jour, et un site dont
+// le code a été avancé par l'autre se met quand même à jour (il n'est pas « déjà à jour »).
+func TestDepotPartage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	_, travail, site := depot(t, srv.URL)
+	cfg := &Config{Dossier: site, Branche: "main"}
+	if r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10); err != nil || r.DejaAJour {
+		t.Fatalf("première fois (réinstallation) : %+v %v", r, err)
+	}
+	if r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10); err != nil || !r.DejaAJour {
+		t.Fatalf("deuxième fois : %+v %v", r, err)
+	}
+	// Un changement hors du site (ici un dossier « autre/ » non suivi) : rien à proposer.
+	ecrire(t, filepath.Join(travail, "autre", "x.txt"), "x")
+	gitT(t, travail, "add", "-A")
+	gitT(t, travail, "commit", "-qm", "ailleurs")
+	gitT(t, travail, "push", "-q", "origin", "main")
+	p := mustProjet(t, site)
+	n, err := chercherMaj(context.Background(), journalMuet{}, cfg, p)
+	if err != nil || n.Nombre != 1 {
+		t.Fatalf("chercher : %+v %v", n, err)
+	}
+	// L'autre site du dépôt avance le code (git pull) sans redémarrer celui-ci.
+	gitT(t, site, "pull", "-q", "origin", "main")
+	n, err = chercherMaj(context.Background(), journalMuet{}, cfg, p)
+	if err != nil || n.Nombre != 1 {
+		t.Fatalf("après le pull de l'autre site, la mise à jour doit rester proposée : %+v %v", n, err)
+	}
+	r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10)
+	if err != nil || r.DejaAJour {
+		t.Fatalf("doit réinstaller et redémarrer : %+v %v", r, err)
+	}
+	if n, _ := chercherMaj(context.Background(), journalMuet{}, cfg, p); n.Nombre != 0 {
+		t.Fatalf("plus rien à proposer : %+v", n)
+	}
+}
+
+func TestSuivreSeulementLeSite(t *testing.T) {
+	_, travail, site := depot(t, "")
+	cfg := &Config{Dossier: site, Branche: "main"}
+	ecrire(t, filepath.Join(travail, "autre", "x.txt"), "x")
+	gitT(t, travail, "add", "-A")
+	gitT(t, travail, "commit", "-qm", "ailleurs")
+	gitT(t, travail, "push", "-q", "origin", "main")
+	// Vu depuis un sous-dossier « app/ » : le changement de « autre/ » ne compte pas, sauf s'il est suivi.
+	gitT(t, site, "pull", "-q", "origin", "main")
+	gitT(t, site, "reset", "-q", "--hard", "HEAD~1")
+	app := filepath.Join(site, "app")
+	ecrire(t, filepath.Join(app, "passerelle.json"), `{"format": 1, "nom": "App", "service": {"type": "aucun"}}`)
+	sub := &Config{Dossier: app, Branche: "main"}
+	p := mustProjet(t, app)
+	if n, err := chercherMaj(context.Background(), journalMuet{}, sub, p); err != nil || n.Nombre != 0 {
+		t.Fatalf("changement ailleurs compté : %+v %v", n, err)
+	}
+	p.Suivre = []string{"../autre"}
+	if n, err := chercherMaj(context.Background(), journalMuet{}, sub, p); err != nil || n.Nombre != 1 {
+		t.Fatalf("dossier suivi pas compté : %+v %v", n, err)
+	}
+	_ = cfg
+}

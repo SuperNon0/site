@@ -1,0 +1,13 @@
+{% from "_macros.html" import ic %}
+<div class="pwa">
+  <figure class="pwa-ic"><img src="/marque/icone-192.png?v={{ marque_v }}" width="64" height="64" alt=""><figcaption>{{ cfg.NOM_SITE }}</figcaption></figure>
+  <div class="pwa-tx">
+    <p data-encre-installer-etat>Utilise l'icône d'installation dans la barre d'adresse, ou le menu du navigateur.</p>
+    <button type="button" class="btn pri" data-encre-installer="{{ cfg.NOM_SITE }}" hidden>{{ ic("download", "s18") }}Installer</button>
+  </div>
+</div>
+<div class="faq">
+  <details><summary>{{ ic("help") }}Sur iPhone et iPad (Safari){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>1. Ouvre {{ cfg.NOM_SITE }} dans Safari.<br>2. Touche le bouton Partager (le carré avec une flèche vers le haut).<br>3. Choisis « Sur l'écran d'accueil », puis « Ajouter ».</p></div></details>
+  <details><summary>{{ ic("help") }}Sur Android (Chrome){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>1. Touche le bouton « Installer » ci-dessus s'il est affiché.<br>2. Sinon : le menu ⋮ en haut à droite, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »).</p></div></details>
+  <details><summary>{{ ic("help") }}Sur l'ordinateur (Chrome ou Edge){{ ic("chev", "s18 chev") }}</summary><div class="rep"><p>1. Clique « Installer » ci-dessus, ou l'icône d'installation au bout de la barre d'adresse (un écran avec une flèche).<br>2. Sinon : menu ⋮ → « Caster, enregistrer et partager » → « Installer la page en tant qu'application » (Chrome), ou menu … → « Applications » → « Installer ce site en tant qu'application » (Edge).</p></div></details>
+</div>

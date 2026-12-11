@@ -1,0 +1,238 @@
+[
+  {
+    "version": "1.8.5",
+    "date": "2026-12-10",
+    "titre": "Le style du hub vaut pour tous les sites",
+    "resume": "Nouvelle règle : un site ne redéfinit jamais l'interface commune. La Vérification le contrôle (point B17) et dit ce qu'un site a redéfini.",
+    "ajouts": [
+      "Vérification : point B17 « Éléments communs pas redéfinis » (barre du bas, menus, couleurs, flou)"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.8.4",
+    "date": "2026-12-10",
+    "titre": "Plus de vert pour « réussi »",
+    "resume": "La couleur des états réussis (pastilles, étiquettes, « Mise à jour faite »…) passe du turquoise au bleu ciel, sur tous les sites.",
+    "ajouts": [],
+    "corrections": [
+      "La couleur « réussi » n'est plus verte : bleu ciel partout"
+    ]
+  },
+  {
+    "version": "1.8.3",
+    "date": "2026-12-10",
+    "titre": "Barre du bas plus jolie sur téléphone",
+    "resume": "Sur téléphone, la barre du bas est un peu transparente, avec un flou derrière, comme dans Ciné. Tous les sites l'ont, par l'interface commune.",
+    "ajouts": [
+      "Barre du bas légèrement transparente et floue (Encre 1.6)"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.8.2",
+    "date": "2026-12-10",
+    "titre": "Exemple de notification mieux rangé",
+    "resume": "Dans « Exemple », chaque partie a son propre bloc : la notification, chaque champ, chaque bouton, puis les variables.",
+    "ajouts": [],
+    "corrections": [
+      "« Exemple » : des blocs séparés avec un titre, au lieu d'une longue liste où l'on se perdait"
+    ]
+  },
+  {
+    "version": "1.8.1",
+    "date": "2026-12-10",
+    "titre": "Heures lisibles dans les notifications",
+    "resume": "Les notifications donnent l'heure de Paris, lisible (« aujourd'hui à 15 h 41 »), et combien de temps un site est resté en panne. L'exemple montre aussi le pied de page à mettre.",
+    "ajouts": [],
+    "corrections": [
+      "Les dates partaient en UTC brut (2026-12-10T14:41:59+00:00) : elles partent maintenant à l'heure de Paris, lisibles",
+      "Nouvelle variable {var:duree} : « En panne pendant 24 min »",
+      "« Exemple » : le pied de page (nom du site, au lieu de « Home Assistant ») et l'heure à afficher"
+    ]
+  },
+  {
+    "version": "1.8.0",
+    "date": "2026-12-10",
+    "titre": "Notifications : champs et boutons",
+    "resume": "Les exemples de notification montrent aussi les champs (comme dans Discord) et des boutons : Redémarrer, Réessayer, Revenir à la version d'avant, Ouvrir le site, Voir dans le panel.",
+    "ajouts": [
+      "Champs Discord (nom, valeur, en ligne) dans les notifications du hub et des sites, dans l'aperçu et à copier",
+      "Boutons des alertes : Redémarrer, Réessayer, Revenir à la version d'avant (ils passent par le hub, qui vérifie la signature de BotPanel) et des liens Ouvrir le site / Voir dans le panel",
+      "Les alertes envoient les variables {var:site_id}, {var:lien} et {var:fiche} pour ces boutons"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.7.0",
+    "date": "2026-12-10",
+    "titre": "Notifications : un exemple au lieu de « Créer »",
+    "resume": "Le hub ne crée plus de notification dans BotPanel. Dans ⋯, « Exemple » montre la notification comme dans Discord, puis chaque champ à recopier dans BotPanel, avec un bouton Copier.",
+    "ajouts": [
+      "« Exemple » sur chaque notification (hub et sites) : aperçu façon Discord, nom, titre, message, boutons et variables à copier"
+    ],
+    "corrections": [
+      "« Créer dans BotPanel » retiré : c'est toi qui crées les notifications dans BotPanel"
+    ]
+  },
+  {
+    "version": "1.6.5",
+    "date": "2026-12-10",
+    "titre": "Mises à jour des sites d'essai et agent plus solide",
+    "resume": "Les sites d'essai ne proposent plus une mise à jour sans fin, et l'installeur de l'agent dit clairement quand il ne joint pas le hub. Agent 1.2.1.",
+    "ajouts": [],
+    "corrections": [
+      "Essai et Essai Node (même dépôt) : une mise à jour « déjà à jour » n'est plus reproposée sans fin ; chaque site ne compte que ses propres changements et redémarre bien sur le nouveau code",
+      "L'installeur de l'agent ne dit plus « Connecté » quand l'agent ne joint pas le hub",
+      "L'agent trouve le hub même quand le DNS du conteneur ne lui répond pas (il demande au système, comme curl)"
+    ]
+  },
+  {
+    "version": "1.6.4",
+    "date": "2026-12-10",
+    "titre": "L'agent s'installe sur tous les sites",
+    "resume": "L'installation de l'agent vérifie son empreinte sur la branche du hub, plus sur celle du site : la commande marche telle quelle, même pour un site d'un autre dépôt (BotPanel). Agent 1.2.0.",
+    "ajouts": [],
+    "corrections": [
+      "Brancher l'agent sur BotPanel donnait « erreur 404 » : l'empreinte était cherchée sur la branche du site au lieu de celle du hub"
+    ]
+  },
+  {
+    "version": "1.6.3",
+    "date": "2026-12-10",
+    "titre": "Brancher l'agent : cases déjà remplies",
+    "resume": "Le dossier (/opt/ et le nom du site) et la branche (main) sont déjà remplis : il suffit de cliquer sur « Préparer la commande ».",
+    "ajouts": [],
+    "corrections": [
+      "« Brancher l'agent » : le dossier est déjà rempli, plus besoin de le taper"
+    ]
+  },
+  {
+    "version": "1.6.2",
+    "date": "2026-12-10",
+    "titre": "Brancher l'agent plus clair",
+    "resume": "La case Branche de « Brancher l'agent » est remplie avec main, avec une aide qui explique qu'un dépôt a ses propres branches.",
+    "ajouts": [],
+    "corrections": [
+      "« Brancher l'agent » : la branche n'est plus vide par défaut (elle prenait celle du hub, absente des autres dépôts)"
+    ]
+  },
+  {
+    "version": "1.6.1",
+    "date": "2026-12-10",
+    "titre": "Mises à jour repérées plus vite",
+    "resume": "Quand tu ouvres Sites ou Paramètres → Mise à jour, le hub regarde GitHub tout de suite au lieu d'attendre jusqu'à 5 minutes.",
+    "ajouts": [],
+    "corrections": [
+      "La Passerelle ne voyait pas toujours ses propres mises à jour juste après une mise à jour"
+    ]
+  },
+  {
+    "version": "1.6.0",
+    "date": "2026-12-10",
+    "titre": "Mises à jour partout, et un hub bien rangé",
+    "resume": "Chaque site se met à jour depuis ses propres Paramètres, la fenêtre de mise à jour montre les étapes, et le menu du hub est rangé sans doublons.",
+    "ajouts": [
+      "Mise à jour depuis chaque site (Paramètres → Mise à jour), comme depuis le panel",
+      "Fenêtre de mise à jour avec les étapes, réduite en pastille ; plusieurs mises à jour en même temps",
+      "Les pages se rechargent toutes seules après une mise à jour",
+      "Une seule clé BotPanel pour tous les sites, réglée dans Paramètres → Notifications",
+      "Menu rangé : Sites (Panel, Adresses), Journal (Actions, Alertes, Erreurs), Personnes (Accès, Comptes)",
+      "Toutes les pages prennent la largeur de l'écran",
+      "Un site s'affiche avec son style même avant d'avoir son agent",
+      "Quoi de neuf refait : par jour, une ligne par version",
+      "Versions toujours en trois nombres (X.Y.Z), vérifiées par le hub"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.5.0",
+    "date": "2026-12-09",
+    "titre": "Des modules qui se parlent",
+    "resume": "Les sites partagent leurs comptes, leurs fiches et leurs événements, et préviennent par BotPanel en quelques lignes.",
+    "ajouts": [
+      "Comptes : la liste des personnes de chaque site",
+      "Registre de données : des fiches communes que Claude peut lire et remplir",
+      "Événements entre modules, visibles dans le Journal",
+      "Module BotPanel : déclarer une notification ou une action de bouton en une ligne",
+      "Claude (MCP) : bouton « Se connecter à Claude » et capacités rangées Lire / Modifier / Supprimer",
+      "Toutes les explications rangées dans des « ? »",
+      "Mise à jour du hub plus rapide, un seul endroit pour la lancer, recherche toute seule toutes les 5 minutes"
+    ],
+    "corrections": [
+      "Le verrou « mise à jour déjà en cours » ne reste plus coincé"
+    ]
+  },
+  {
+    "version": "1.4.0",
+    "date": "2026-12-09",
+    "titre": "Le panel au complet",
+    "resume": "Tout pour gérer tes sites depuis un seul endroit : ajouter un site, voir ses erreurs, ses nouveautés, ses idées, qui y a accès, et le vérifier en un clic.",
+    "ajouts": [
+      "Assistant « Nouveau site » : Authentik, agent, passerelle.json et prompt pour Claude en une page",
+      "Erreurs : celles de tous les sites, regroupées, avec « Copier pour Claude »",
+      "Quoi de neuf : les nouveautés de tous les sites, la plus récente en haut",
+      "Idées : les idées notées pour chaque site, au même endroit",
+      "Accès : qui ouvre chaque site, et les membres des groupes, sans passer par Authentik",
+      "Vérification : chaque site passé au crible de la charte en un clic",
+      "Claude (MCP) : le hub a son connecteur, et chaque site son outil « site »",
+      "Les sites en Node ont leur kit, qui fait exactement comme celui en Python"
+    ],
+    "corrections": [
+      "Supprimer un site efface aussi tout ce que le panel gardait sur lui"
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-12-09",
+    "titre": "L'interface commune, servie à tous les sites",
+    "resume": "Le hub publie l'apparence, la page Paramètres et la liste de tes sites ; chaque site en garde une copie.",
+    "ajouts": [
+      "Le logo ouvre « Mes sites » : on passe d'un site à l'autre comme dans un seul site",
+      "Fiche d'un site : l'onglet Paramètres montre et change les réglages du site lui-même",
+      "Fiche d'un site : « Qui utilise ce site » (moi seul ou plusieurs personnes)",
+      "Un site d'essai, pour essayer chaque module avant les vrais sites"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-12-08",
+    "titre": "Paramètres commune et confort de lecture",
+    "resume": "Le hub est rangé en modules, comme le seront tous tes sites. Les Réglages deviennent la page Paramètres commune, et tu peux agrandir le texte.",
+    "ajouts": [
+      "Page Paramètres rangée comme sur tous les sites : Mon compte, Ce site, Administration, Version, Aide",
+      "Taille du texte (4 crans), contraste renforcé et moins d'animations, pour tous tes sites",
+      "Notifications : essai d'une notification BotPanel depuis Paramètres",
+      "Version et nouveautés, et une aide, dans Paramètres",
+      "Adresse /statut : l'état du hub, comme pour les sites"
+    ],
+    "corrections": [
+      "L'icône de l'iPhone n'a plus de transparence"
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-12-06",
+    "titre": "Apparence partagée et surveillance des sites",
+    "resume": "La couleur choisie sur un site s'applique à tous les autres, et le hub te prévient dès qu'un site ne répond plus.",
+    "ajouts": [
+      "Le rose remplace la menthe",
+      "Apparence gardée sur ton compte, pour tous tes appareils",
+      "Surveillance des sites, alerte par BotPanel"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-02",
+    "titre": "Première version",
+    "resume": "Une seule connexion pour tous les sites, et le hub pour les ouvrir et les gérer.",
+    "ajouts": [
+      "Connexion par Authentik (Google ou e-mail), gardée un mois",
+      "Ajouter, modifier, supprimer un site sans toucher à Authentik",
+      "Demandes d'accès acceptées ou refusées depuis Discord"
+    ],
+    "corrections": []
+  }
+]

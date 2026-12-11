@@ -1,0 +1,143 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block titre %}{{ s.nom }} · Panel{% endblock %}
+{% block contenu %}
+<div class="page-h">
+  <a class="ib" href="/panel" aria-label="Retour au panel">{{ ic("chevl", "s18") }}</a>
+  <h1 class="page-t">{{ s.nom }}</h1>
+  <span class="esp"></span>
+  {% if s.id != 0 %}<a class="btn sm" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Modifier</a>{% endif %}
+  {% if s.lien %}<a class="btn sm" href="{{ s.lien }}" target="_blank" rel="noopener">{{ ic("external", "s16") }}Ouvrir</a>{% endif %}
+</div>
+<div class="pn-fiche" data-site="{{ s.id }}" data-nom="{{ s.nom }}" data-agent="{{ s.agent }}" data-maint="{{ 1 if s.maintenance.actif else 0 }}">
+<nav class="chips pn-onglets" role="tablist" aria-label="Rubriques">
+  {% for id, titre in rubriques %}<a class="chip" role="tab" href="#{{ id }}" data-pn-onglet="{{ id }}">{{ titre }}</a>{% endfor %}
+</nav>
+
+<section class="pn-panneau" data-panneau="resume" role="tabpanel">
+  <div id="pn-etat" data-pn-rafraichir="/api/panel/sites/{{ s.id }}/resume">{% include "panel/_etat.html" %}</div>
+  {% if s.id != 0 %}
+  <h2 class="sec-t pn-h2">Disponibilité</h2>
+  <div class="tuiles pn-tuiles">
+    {% for cle, titre in (("24h", "24 heures"), ("7j", "7 jours"), ("30j", "30 jours")) %}
+    <div class="tuile"><div class="k">{{ ic("signal", "s16") }}{{ titre }}</div><div class="v">{% if dispo[cle] is not none %}{{ ("%.2f"|format(dispo[cle])).replace(".", ",") }}<small>%</small>{% else %}—{% endif %}</div></div>
+    {% endfor %}
+    <div class="tuile"><div class="k">{{ ic("zap", "s16") }}Temps moyen</div><div class="v">{% if dispo.ms is not none %}{{ dispo.ms }}<small>ms</small>{% else %}—{% endif %}</div><div class="s">sur 24 heures</div></div>
+  </div>
+  <div class="carte pn-graphe">{{ graphe|safe }}<div class="pn-legende"><span><i class="l"></i>En ligne</span><span><i class="c"></i>Panne</span><span class="muted">30 jours, un trait par jour</span></div></div>
+  {% if dispo.pannes %}
+  <div class="liste-r" style="margin-top: 12px">
+    {% for p in dispo.pannes %}
+    <div class="li"><span class="li-ic err">{{ ic("alert") }}</span><span class="tx">{{ p.debut|date_fr(True) }}<small>{{ p.detail or "Ne répondait plus" }}</small></span><span class="v">{% if p.fin %}{{ p.minutes }} min{% else %}<span class="statut err">en cours</span>{% endif %}</span></div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted petit" style="margin-top: 10px">Aucune panne sur 30 jours.</p>{% endif %}
+  {% endif %}
+</section>
+
+<section class="pn-panneau" data-panneau="parametres" role="tabpanel" hidden>
+  {% if s.id == 0 %}
+  <div class="carte"><div class="vide">{{ ic("gear") }}<b>Les Paramètres de la Passerelle</b><span>Ce sont ceux du hub lui-même.</span><a class="btn sm" href="/parametres">{{ ic("gear", "s16") }}Ouvrir les Paramètres</a></div></div>
+  {% else %}
+  <div class="lbl-mono pn-titre-onglet">Paramètres du site <button type="button" class="q" data-t="Paramètres du site" data-d="Les Paramètres du site, tels qu'il les montre (sans ce qui est personnel : apparence, compte). Ce que tu changes ici part dans le site." aria-label="Aide">?</button></div>
+  <div data-pn-parametres data-lien="{{ s.lien }}"></div>
+  {% endif %}
+</section>
+
+<section class="pn-panneau" data-panneau="modules" role="tabpanel" hidden>
+  {% if modules %}
+  {%- set base = modules.keys()|reject("in", a_la_carte)|list %}
+  <div class="lbl-mono pn-titre-onglet">Modules <button type="button" class="q" data-t="Modules" data-d="Les modules à la carte de ce site. Couper un module le retire du site, sans toucher à son code.{% if base %} Toujours là (la base de tous les sites) : {% for m in base %}{{ catalogue.get(m, (m,))[0] }}{{ ', ' if not loop.last }}{% endfor %}.{% endif %}" aria-label="Aide">?</button></div>
+  {% if "identite" in modules %}{% set mode = modules.identite.options.get("mode", "plusieurs") %}
+  <div class="carte pn-pad pn-identite">
+    <div class="lbl-mono">Comptes : qui utilise ce site <button type="button" class="q" data-t="Comptes" data-d="« Moi seul » : le site est derrière la connexion mais ne lit pas qui est connecté, et n'a pas de Mon compte. « Plusieurs personnes » : chacun a ses propres données, les droits viennent des groupes. Qui peut entrer se règle dans Accès." aria-label="Aide">?</button></div>
+    <div class="seg" data-pn-identite role="group" aria-label="Qui utilise ce site">
+      <button type="button" data-v="seul" class="{{ 'on' if mode == 'seul' }}">Moi seul</button><button type="button" data-v="plusieurs" class="{{ 'on' if mode != 'seul' }}">Plusieurs personnes</button>
+    </div>
+  </div>
+  {% endif %}
+  {% set choix = modules.keys()|select("in", a_la_carte)|list %}
+  {% if choix %}
+  <div class="carte pn-pad">
+    {% for m in choix %}{% set c = catalogue.get(m, (m, "", "layers")) %}
+    <label class="reg-l"><span class="li-ic acc">{{ ic(c[2]) }}</span><span class="tx"><b>{{ c[0] }}{% if c[1] %} <button type="button" class="q" data-t="{{ c[0] }}" data-d="{{ c[1] }}" aria-label="Aide">?</button>{% endif %}</b></span><input type="checkbox" class="sw" data-pn-module="{{ m }}"{{ ' checked' if modules[m].actif }}></label>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="carte"><div class="vide">{{ ic("layers") }}<b>Aucun module annoncé</b><span>Le site les liste dans son passerelle.json (« modules ») ; l'agent les envoie au hub.</span></div></div>
+  {% endif %}
+</section>
+
+<section class="pn-panneau" data-panneau="sauvegardes" role="tabpanel" hidden>
+  <div class="ligne pn-ligne-bts">
+    <div class="lbl-mono" style="margin: 0; flex: 1">Sauvegardes <button type="button" class="q" data-t="Sauvegardes" data-d="Faites dans le LXC par l'agent (copie propre de la base d'abord). Les plus anciennes partent d'elles-mêmes (réglage dans Paramètres → Panel des sites). Une restauration sauvegarde d'abord l'état actuel." aria-label="Aide">?</button></div>
+    <button type="button" class="btn pri" data-pn-action="sauvegarder"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("layers", "s18") }}Sauvegarder maintenant</button>
+  </div>
+  {% if s.sauvegardes %}
+  <div class="liste-r" style="margin-top: 12px">
+    {% for b in s.sauvegardes %}
+    <div class="li"><span class="li-ic acc">{{ ic("layers") }}</span><span class="tx">{{ b.date|date_fr(True) }}<small>{{ b.raison }} · {{ (b.taille / 1048576)|round(1) }} Mo</small></span>
+      <button type="button" class="btn xs" data-pn-restaurer="{{ b.id }}" data-quand="{{ b.date|date_fr(True) }}"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("undo", "s16") }}Restaurer</button></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="carte" style="margin-top: 12px"><div class="vide">{{ ic("layers") }}<b>Aucune sauvegarde</b><span>Fais la première avec « Sauvegarder maintenant ».</span></div></div>
+  {% endif %}
+</section>
+
+<section class="pn-panneau" data-panneau="journal" role="tabpanel" hidden>
+  <div class="ligne pn-ligne-bts">
+    <div class="lbl-mono" style="margin: 0; flex: 1">Journal <button type="button" class="q" data-t="Journal" data-d="Ce que le panel a demandé à ce site. Touche une ligne pour voir son déroulé." aria-label="Aide">?</button></div>
+    <button type="button" class="btn" data-pn-action="journal_service"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("list", "s18") }}Journal du service</button>
+  </div>
+  {% if ordres %}
+  <div class="liste-r" style="margin-top: 12px">
+    {% for o in ordres %}
+    <button type="button" class="li" data-pn-suivre="{{ o.id }}"><span class="li-ic{{ ' err' if o.etat == 'echec' else ' acc' }}">{{ ic("alert" if o.etat == "echec" else "check" if o.etat == "fini" else "clock") }}</span>
+      <span class="tx">{{ libelles.get(o.action, o.action) }}<small>{{ o.cree_le|date_fr(True) }}{% if o.qui %} · {{ o.qui }}{% endif %}{% if o.message %} · {{ o.message }}{% endif %}</small></span>
+      <span class="v">{% if o.etat == "fini" %}<span class="statut ok">Fait</span>{% elif o.etat == "echec" %}<span class="statut err">Échec</span>{% else %}<span class="statut">En cours</span>{% endif %}</span></button>
+    {% endfor %}
+  </div>
+  {% else %}<div class="carte" style="margin-top: 12px"><div class="vide">{{ ic("clock") }}<b>Rien pour l'instant</b><span>Les mises à jour, sauvegardes et redémarrages s'afficheront ici.</span></div></div>{% endif %}
+</section>
+
+<section class="pn-panneau" data-panneau="acces" role="tabpanel" hidden>
+  <div class="carte pn-pad">
+    {% if site %}
+    <div class="reg-l"><div class="tx"><b>Qui peut ouvrir le site</b><span>{% if site.acces == "admins" %}Les administrateurs seulement{% elif site.groupes %}Les groupes {{ site.groupes }} (et les admins){% else %}Toute personne connectée{% endif %}</span></div></div>
+    <div class="reg-l"><div class="tx"><b>Adresse</b><span>{{ site.lien }} → {{ site.cible.split('//')[-1] }}</span></div></div>
+    <div class="reg-l"><div class="tx"><b>Chemins ouverts sans connexion</b><span class="mono-p">{{ (site.chemins_publics or "aucun").replace("\n", " · ") }}</span></div></div>
+    <div class="reg-l"><div class="tx"><b>Clé d'en-tête</b><span>{% if s.cle_active %}Propre au site{% else %}Clé commune (le site ne lit pas encore site.json){% endif %}</span></div></div>
+    <div class="ligne" style="margin-top: 10px; gap: 8px"><a class="btn sm pri" href="/panel/acces">{{ ic("key", "s16") }}Changer qui l'ouvre</a><a class="btn sm" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Adresse et chemins ouverts</a></div>
+    {% else %}
+    <div class="reg-l"><div class="tx"><b>La passerelle</b><span>Le hub est ouvert à toute personne connectée ; les pages d'administration aux admins (groupe {{ cfg.GROUPE_ADMINS }}).</span></div></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="pn-panneau" data-panneau="verification" role="tabpanel" hidden>
+  <div class="carte pn-pad">
+    {% if verif %}
+    <p class="muted petit">{{ verif.ok }} bon{{ 's' if verif.ok > 1 }}{% if verif.ko %} · {{ verif.ko }} à corriger{% endif %}{% if verif.nv %} · {{ verif.nv }} pas vérifiable{{ 's' if verif.nv > 1 }}{% endif %} · le {{ verif.le|date_fr(heure=true) }}</p>
+    <div class="liste-r vf-liste">
+      {% for r in verif.res %}
+      <div class="li"><span class="li-ic{{ ' acc' if r.ok is true else (' err' if r.ok is false else '') }}">{{ ic("check" if r.ok is true else ("x" if r.ok is false else "minus")) }}</span><span class="tx">{{ r.titre }}<small>{{ r.phrase }}</small></span><span class="badge vf-ref">{{ r.ref }}</span></div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="vide">{{ ic("checks") }}<b>Pas encore vérifié</b><span>Les points de la charte qu'une machine peut tester, en un clic.</span></div>
+    {% endif %}
+    <div class="ligne" style="margin-top: 12px; gap: 8px"><button type="button" class="btn sm pri" data-vf-verifier="{{ s.id }}">{{ ic("refresh", "s16") }}Vérifier</button><a class="btn sm gh" href="/panel/verification">Tous les sites</a></div>
+  </div>
+</section>
+
+<section class="pn-panneau" data-panneau="proxmox" role="tabpanel" hidden>
+  {% include "proxmox/_fiche.html" %}
+</section>
+
+<section class="pn-panneau" data-panneau="cle" role="tabpanel" hidden>
+  {% include "panel/_cle.html" %}
+</section>
+</div>
+{% endblock %}

@@ -31,16 +31,26 @@ CREATE TABLE IF NOT EXISTS reglages (
 );
 """
 
-# clé, libellé, secret ?, aide
+# clé, libellé, secret ?, aide, groupe. Le groupe « botpanel » se règle dans Paramètres → Notifications
+# (tout BotPanel au même endroit), les autres dans Paramètres → Connexions.
 CHAMPS = [
-    ("NOM_SITE", "Nom affiché", False, "Le titre du hub et de la page de connexion."),
-    ("GOOGLE_CLIENT_ID", "ID client Google", False, "Finit par .apps.googleusercontent.com. Vide = pas de bouton Google."),
-    ("GOOGLE_CLIENT_SECRET", "Code secret du client Google", True, ""),
-    ("SMTP_USER", "Identifiant SMTP Brevo", False, "Souvent xxx@smtp-brevo.com (Brevo → SMTP et API)."),
-    ("SMTP_PASSWORD", "Clé SMTP Brevo", True, ""),
-    ("SMTP_FROM", "Expéditeur des e-mails", False, "Nom et adresse, ex. Passerelle <noreply@super-nono.cc>."),
-    ("BOTPANEL_URL", "Adresse locale de BotPanel", False, "Ex. http://192.168.0.170:8080, sans / à la fin."),
-    ("BOTPANEL_WEBHOOK_SECRET", "Secret webhook de BotPanel", True, "BotPanel → Paramètres → Intégrations."),
+    ("NOM_SITE", "Nom affiché", False, "Le titre du hub et de la page de connexion.", "hub"),
+    ("GOOGLE_CLIENT_ID", "ID client Google", False, "Finit par .apps.googleusercontent.com. Vide = pas de bouton Google.", "google"),
+    ("GOOGLE_CLIENT_SECRET", "Code secret du client Google", True, "", "google"),
+    ("SMTP_USER", "Identifiant SMTP Brevo", False, "Souvent xxx@smtp-brevo.com (Brevo → SMTP et API).", "emails"),
+    ("SMTP_PASSWORD", "Clé SMTP Brevo", True, "", "emails"),
+    ("SMTP_FROM", "Expéditeur des e-mails", False, "Nom et adresse, ex. Passerelle <noreply@super-nono.cc>.", "emails"),
+    ("BOTPANEL_URL", "Adresse de BotPanel", False,
+     "L'adresse de BotPanel chez toi : http://192.168.0.170:8080. Le hub est le seul à parler à BotPanel : "
+     "les sites lui passent leurs notifications.", "botpanel"),
+    ("BOTPANEL_JETON", "Clé de l'appareil", True,
+     "Dans BotPanel : Paramètres → Intégrations → Appareils connectés → Ajouter un appareil. Nom « Passerelle », "
+     "droit « Notifications ». Copie la clé bp_… (elle n'est montrée qu'une fois) et colle-la ici. Une seule clé "
+     "pour tous les sites.", "botpanel"),
+    ("BOTPANEL_WEBHOOK_SECRET", "Secret des webhooks", True,
+     "Dans BotPanel : Paramètres → Intégrations → Secret des webhooks → copier. Quand tu touches un bouton dans "
+     "Discord, BotPanel signe le clic avec ce secret ; le hub vérifie que le clic vient bien de BotPanel avant de "
+     "le passer au bon site.", "botpanel"),
 ]
 CLES = [c[0] for c in CHAMPS]
 SECRETS = {c[0] for c in CHAMPS if c[2]}
@@ -123,15 +133,17 @@ def enregistrer(conn: sqlite3.Connection, valeurs: dict[str, str]) -> list[str]:
     return changees
 
 
-def etat(cfg) -> list[dict]:
+def etat(cfg, groupes: tuple[str, ...] | None = None) -> list[dict]:
     """Pour la page : chaque champ, sa valeur (jamais celle d'un secret) et s'il est rempli."""
-    return [{"cle": k, "libelle": lib, "secret": sec, "aide": aide,
+    return [{"cle": k, "libelle": lib, "secret": sec, "aide": aide, "groupe": g,
              "valeur": "" if sec else (getattr(cfg, k, "") or ""),
-             "rempli": bool(getattr(cfg, k, ""))} for k, lib, sec, aide in CHAMPS]
+             "rempli": bool(getattr(cfg, k, ""))} for k, lib, sec, aide, g in CHAMPS if groupes is None or g in groupes]
 
 
-def reconfigurer_authentik(app, qui: str) -> None:
-    """Renvoie nom, Google et e-mails à Authentik, en arrière-plan (quelques secondes)."""
+def reconfigurer_authentik(app, qui: str, tout: bool = False) -> None:
+    """Renvoie nom, Google et e-mails à Authentik, en arrière-plan (quelques secondes).
+    tout=True : toute la configuration (page de connexion, clé d'accès, sites…), comme hub.configurer,
+    sauf le compte administrateur (déjà là). Les « ! » (ce qui n'a pas marché) vont dans le journal."""
     def travail():
         from .authentik import Authentik, AuthentikErreur
         from .configurer import Configurateur
@@ -143,10 +155,22 @@ def reconfigurer_authentik(app, qui: str) -> None:
                 journaliser(qui, "Réglages : pas de jeton administrateur, lance mettre-a-jour.sh pour les appliquer")
                 return
             try:
-                ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60)
-                with contextlib.redirect_stdout(io.StringIO()):
-                    Configurateur(ak, cfg).connexion_et_emails()
-                journaliser(qui, "Réglages appliqués à Authentik (nom, Google, e-mails)")
+                ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60, patience=60)
+                sortie = io.StringIO()
+                with contextlib.redirect_stdout(sortie):
+                    c = Configurateur(ak, cfg)
+                    c.connexion_et_emails()
+                    if tout:
+                        c.compte_service()
+                        c.entete_secret()
+                        c.application_hub()
+                        c.chemins_sites()
+                soucis = [ligne.strip(" !") for ligne in sortie.getvalue().splitlines() if ligne.lstrip().startswith("!")]
+                if tout:
+                    journaliser(qui, "Authentik reconfiguré en entier" + (f" ; à revoir : {' / '.join(soucis)}" if soucis else ""))
+                else:
+                    journaliser(qui, "Réglages appliqués à Authentik (nom, Google, e-mails)"
+                                + (f" ; à revoir : {' / '.join(soucis)}" if soucis else ""))
             except (AuthentikErreur, Exception) as exc:  # noqa: BLE001 — on note, sans casser le hub
                 log.warning("Réglages pas appliqués à Authentik : %s", exc)
                 journaliser(qui, f"Réglages PAS appliqués à Authentik : {exc}")

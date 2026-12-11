@@ -1,0 +1,41 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block titre %}Paramètres · {{ cfg.NOM_SITE }}{% endblock %}
+{#
+  La page Paramètres commune (passerelle/charte/CHARTE.md, point 3), construite à partir des
+  sections que chaque module déclare dans son CONTRAT (modules/__init__.py, classe Section).
+  Ajouter une section = l'ajouter au CONTRAT de son module : rien à toucher ici.
+#}
+{% block contenu %}
+<div class="page-h"><h1 class="page-t">Paramètres</h1></div>
+<div class="reglages" id="parametres" data-encre-parametres>
+  <div class="reg-liste">
+    <label class="champ reg-cherche">{{ ic("search", "s18") }}<input type="search" placeholder="Chercher un réglage…" aria-label="Chercher un réglage" data-encre-parametres-filtre></label>
+    {% for gid, gtitre, rangees in groupes %}
+    <div data-groupe-reg="{{ gid }}">
+      {% if gtitre %}<div class="reg-g">{{ gtitre }}</div>{% endif %}
+      <div class="liste-r">
+        {% for r in rangees %}
+        <a class="li" href="#{{ r.s.id }}" data-reg="{{ r.s.id }}"><span class="li-ic{{ ' acc' if loop.first and gid in ('compte', 'site') }}">{{ ic(r.s.icone) }}</span><span class="tx">{{ r.s.titre }}<small id="reg-sous-{{ r.s.id }}">{{ r.sous }}</small></span>{% if r.badge %}<span class="statut ok">{{ r.badge }}</span>{% endif %}{{ ic("chev", "s18 muted") }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    <div>
+      <div class="liste-r">
+        <a class="li dn" href="/deconnexion"><span class="li-ic">{{ ic("logout") }}</span><span class="tx">Se déconnecter<small>De tous les sites</small></span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="reg-det">
+    <a class="btn sm gh reg-retour" href="#">{{ ic("chevl", "s18") }}Paramètres</a>
+    {% for gid, gtitre, rangees in groupes %}{% for r in rangees %}
+    <section class="carte reg-panneau" data-panneau="{{ r.s.id }}"{% if not (loop.first and loop.index0 == 0 and gid == groupes[0][0]) %} hidden{% endif %}>
+      <h2>{{ ic(r.s.icone, "s22 acc") }}{{ r.s.titre }}{% if r.aide %} <button type="button" class="q" data-t="{{ r.s.titre }}" data-d="{{ r.aide }}" aria-label="Aide">?</button>{% endif %}</h2>
+      {% with ctx = r.ctx %}{% include r.s.gabarit %}{% endwith %}
+    </section>
+    {% endfor %}{% endfor %}
+  </div>
+</div>
+{% endblock %}
