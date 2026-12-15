@@ -1,0 +1,18 @@
+{% from "_macros.html" import ic %}
+<div class="pn-etats">{{ etat_agent(s) }}</div>
+{% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}… <button type="button" class="btn xs" data-pn-suivre="{{ s.ordre.id }}">Suivre</button></p>{% endif %}
+{% if s.agent in ("connecte", "deconnecte") %}
+<div class="tuiles pn-tuiles">
+  <div class="tuile"><div class="k">{{ ic("sparkle", "s16") }}Version</div><div class="v">{{ s.version or "?" }}</div><div class="s">sur le PC</div></div>
+  <div class="tuile"><div class="k">{{ ic("zap", "s16") }}Logiciel</div><div class="v">{{ "Allumé" if s.agent == "connecte" else "Éteint" }}</div><div class="s">{% if s.agent == "deconnecte" %}depuis le {{ s.vu_le|date_fr(True) }}{% else %}en ce moment{% endif %}</div></div>
+  <div class="tuile"><div class="k">{{ ic("download", "s16") }}Nouvelle version</div><div class="v">{{ s.maj.version if s.maj.nombre else "—" }}</div><div class="s">{% if s.maj.nombre %}prête à installer{% else %}à jour{% endif %}</div></div>
+</div>
+<div class="pn-bts pn-bts-fiche">
+  <button type="button" class="btn{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s18") }}Mettre à jour</button>
+  <a class="btn" href="/panel/nouveautes?site={{ s.id }}">{{ ic("sparkle", "s18") }}Quoi de neuf</a>
+  <a class="btn" href="/panel/erreurs?site={{ s.id }}">{{ ic("alert", "s18") }}Erreurs</a>
+  <button type="button" class="q" data-t="Le logiciel PC" data-d="L'agent tourne avec le logiciel. « Mettre à jour » demande au logiciel de lancer sa propre mise à jour : il redémarre tout seul. Quand le PC est éteint, ce n'est pas une panne : aucune alerte." aria-label="Aide">?</button>
+</div>
+{% else %}
+<div class="carte"><div class="vide">{{ ic("plug") }}<b>{% if s.agent == "attente" %}En attente du logiciel{% else %}Agent pas branché{% endif %}</b><span>{% if s.agent == "attente" %}Colle la ligne de l'onglet Clé dans PowerShell, sur le PC.{% else %}Branche l'agent pour suivre et mettre à jour le logiciel d'ici.{% endif %}</span><a class="btn pri sm" href="#cle">{{ ic("key", "s16") }}Onglet Clé</a></div></div>
+{% endif %}

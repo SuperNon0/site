@@ -1,4 +1,4 @@
-# 1. L'agent du panel (passerelle/agent, en Go), construit pour les LXC amd64 et arm64.
+# 1. L'agent du panel (passerelle/agent, en Go), construit pour les LXC amd64 et arm64, et pour Windows (logiciel PC).
 #    Construction reproductible : mêmes octets que ./construire.sh, donc mêmes empreintes que SHA256SUMS
 #    (l'agent refuse un binaire dont l'empreinte n'est pas publiée sur GitHub).
 FROM golang:1.24.7-alpine AS construction-agent
@@ -10,7 +10,10 @@ RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/g
     mkdir -p /out && for arch in amd64 arm64; do \
       CGO_ENABLED=0 GOOS=linux GOARCH=$arch GOFLAGS= GOTOOLCHAIN=local go build -trimpath -buildvcs=false \
         -ldflags "-s -w -buildid=" -o /out/passerelle-agent-linux-$arch . ; \
-    done && cp VERSION SHA256SUMS /out/ && \
+    done && \
+    CGO_ENABLED=0 GOOS=windows GOARCH=amd64 GOFLAGS= GOTOOLCHAIN=local go build -trimpath -buildvcs=false \
+      -ldflags "-s -w -buildid=" -o /out/passerelle-agent-windows-amd64.exe . && \
+    cp VERSION SHA256SUMS /out/ && \
     (cd /out && sha256sum -c SHA256SUMS || echo "ATTENTION : agent différent de SHA256SUMS (lancer agent/construire.sh)")
 
 # 2. Le hub.

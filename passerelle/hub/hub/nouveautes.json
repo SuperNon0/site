@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.13.0",
+    "date": "2026-12-15",
+    "titre": "Le logiciel MultiOutils dans le panel",
+    "resume": "Le logiciel MultiOutils de ton PC peut avoir son agent, comme un site. Le panel montre sa version, s'il est allumé, et un bouton « Mettre à jour » qui demande au logiciel de se mettre à jour tout seul. Quand le PC est éteint, ce n'est pas une panne : aucune alerte.",
+    "ajouts": [
+      "Agent pour Windows (même programme, vérifié sur GitHub, installé en une ligne PowerShell sans être administrateur)",
+      "« Nouveau site » → « Logiciel PC » : prépare le passerelle.json, la ligne à coller et le prompt",
+      "Fiche « Logiciel » dans le panel : allumé ou éteint depuis…, version, nouvelle version, Mettre à jour, Quoi de neuf, Erreurs",
+      "Le logiciel reçoit ton apparence (couleur, thème, taille du texte) et envoie ses nouveautés et ses erreurs au hub"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.12.0",
     "date": "2026-12-15",
     "titre": "La liste des sites pour le logiciel MultiOutils",

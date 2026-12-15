@@ -31,4 +31,16 @@ Le hub parle à l'agent installé dans chaque LXC (`passerelle/agent/`, ARCHITEC
   son jeton est refusé ; Authentik reçoit une clé que personne n'a. On peut rebrancher ensuite.
 - `configurer` remet ces mappings d'après la base du hub (`Configurer.cles_sites`).
 
-Tests : `tests/test_agents.py`.
+## Logiciel PC (genre « logiciel », lanceur MultiOutils)
+
+- Ligne `sites` de type `logiciel` (créée par « Nouveau site » → « Logiciel PC ») ; `passerelle.json` du logiciel :
+  `"genre": "logiciel"`, `"service": "aucun"`, pas de sauvegarde.
+- Agent Windows (`passerelle-agent-windows-amd64.exe`, dans `SHA256SUMS`), installé par `/agent/installer.ps1`
+  (ligne PowerShell, sans droits d'administrateur) dans `%APPDATA%\MultiOutils\passerelle\`.
+- Pas de clé d'en-tête (pas d'Authentik) ; `site.json` porte `genre` et l'`apparence` de la personne qui a branché
+  l'agent (colonne `agents.pour`).
+- Le battement apporte `nouveautes` (rangées comme celles des sites) et `erreurs` (le hub ne peut pas appeler un PC).
+- Éteint n'est pas une panne : journal « éteint » / « allumé », jamais d'alerte. « Mettre à jour » : l'agent écrit
+  `demande-maj.json`, le logiciel lance sa propre mise à jour et redémarre.
+
+Tests : `tests/test_agents.py`, `tests/test_logiciel.py`.

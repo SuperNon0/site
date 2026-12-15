@@ -15,7 +15,7 @@ from ...db import get_db, journaliser
 from ...identite import admin
 from ...outils import ecrire_reglage, json_err, qui
 from .. import Contrat, Nav, Section, blueprint
-from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, en_maintenance, ordonner,
+from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, en_maintenance, est_logiciel, ordonner,
                       sauvegardes_gardees, site_info)
 from ..statut import surveillance
 
@@ -53,6 +53,8 @@ MODULES_SITE = {
 # du module Identité (Moi seul / Plusieurs personnes), montrée à part.
 A_LA_CARTE = ("mcp", "botpanel")
 BASE = tuple(m for m in MODULES_SITE if m not in A_LA_CARTE)
+# Un logiciel PC n'a ni adresse web, ni Authentik, ni LXC, ni sauvegarde : seulement ces onglets (H2).
+ONGLETS_LOGICIEL = [("resume", "Résumé"), ("journal", "Journal"), ("cle", "Clé")]
 ONGLETS = [("resume", "Résumé"), ("parametres", "Paramètres"), ("modules", "Modules"), ("sauvegardes", "Sauvegardes"),
            ("journal", "Journal"), ("acces", "Accès"), ("verification", "Vérification"), ("proxmox", "Proxmox"),
            ("cle", "Clé")]
@@ -66,9 +68,10 @@ def _json(texte, defaut):
 
 
 def ids_sites() -> list[int]:
-    """La passerelle d'abord, puis chaque site protégé (ceux qui ont un LXC)."""
+    """La passerelle d'abord, puis chaque site protégé (ceux qui ont un LXC), puis les logiciels PC."""
     return [PASSERELLE] + [r["id"] for r in get_db().execute(
-        "SELECT id FROM sites WHERE type = 'protege' ORDER BY categorie = '', categorie, ordre, nom")]
+        "SELECT id FROM sites WHERE type IN ('protege', 'logiciel') "
+        "ORDER BY type = 'logiciel', categorie = '', categorie, ordre, nom")]
 
 
 def resume(site_id: int) -> dict | None:
@@ -82,7 +85,7 @@ def resume(site_id: int) -> dict | None:
     m = etat_maintenance(site_id)
     r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "sauvegardes": [],
          "en_ligne": None, "detail": "", "ms": None, "depuis": "", "ordre": None, "version": "", "date": "",
-         "disque": None, "derniere": None, "commande": ""}
+         "disque": None, "derniere": None, "commande": "", "genre": info.get("genre", "site")}
     if sa:
         r["en_ligne"] = {"ok": True, "panne": False}.get(sa["etat"])
         r["detail"], r["ms"], r["depuis"] = sa["detail"], sa["ms"], sa["depuis"]
@@ -161,6 +164,12 @@ def fiche(site_id):
     r = resume(site_id)
     if r is None:
         abort(404)
+    if r["genre"] == "logiciel":
+        ordres = get_db().execute("SELECT * FROM ordres WHERE site_id = ? AND qui != 'panel' ORDER BY id DESC LIMIT 30",
+                                  (site_id,)).fetchall()
+        return render_template("panel/fiche.html", s=r, dispo=None, graphe="", site=None, modules={},
+                               catalogue=MODULES_SITE, a_la_carte=A_LA_CARTE, ordres=ordres, libelles=LIBELLES,
+                               rubriques=ONGLETS_LOGICIEL, proxmox=None, verif=None, page="panel")
     from ..disponibilite import stats, svg
     dispo = stats(site_id)
     ligne = get_db().execute("SELECT * FROM sites WHERE id = ?", (site_id,)).fetchone() if site_id else None
@@ -207,8 +216,10 @@ def api_tout():
         nom = (site_info(sid) or {"nom": "?"})["nom"]
         if a is None or a["revoque"]:
             continue
+        if action == "sauvegarder" and est_logiciel(sid):
+            continue      # un logiciel PC n'a pas de sauvegarde
         if not a["connecte"]:
-            sautes.append(f"{nom} (agent déconnecté)")
+            sautes.append(f"{nom} ({'éteint' if est_logiciel(sid) else 'agent déconnecté'})")
             continue
         if action == "mettre_a_jour" and en_maintenance(sid):
             sautes.append(f"{nom} (en maintenance)")

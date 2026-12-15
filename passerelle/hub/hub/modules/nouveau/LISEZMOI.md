@@ -15,3 +15,7 @@
 
 Pour défaire : Sites → Supprimer (retire le site d'Authentik, son agent, et toute ligne des modules qui le
 concerne : `sites.nettoyer`). Tests : `tests/test_nouveau.py`.
+
+**Logiciel PC** (genre `logiciel`, lanceur MultiOutils) : un seul pour l'instant (409 sinon). Le formulaire demande
+le nom, le dossier du logiciel sur le PC et le fichier des nouveautés ; il rend le `passerelle.json`, la ligne
+PowerShell de l'agent et le prompt. Tests : `tests/test_logiciel.py`.

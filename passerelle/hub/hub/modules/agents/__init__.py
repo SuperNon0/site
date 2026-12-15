@@ -52,6 +52,8 @@ LIBELLES = {
     "maj_agent": "Mise à jour de l'agent",
 }
 RE_DOSSIER = re.compile(r"^/(?!.*\.\.)[A-Za-z0-9._/-]{1,200}$")
+# Logiciel PC : dossier Windows (C:\… ou %LOCALAPPDATA%\…), sans caractère qui casserait la ligne PowerShell.
+RE_DOSSIER_WINDOWS = re.compile(r'^(%[A-Z_]{2,30}%|[A-Za-z]:)(\\[^\\/:*?"<>|\r\n' + "'" + r'`$;&]{1,80}){1,12}\\?$')
 RE_BRANCHE = re.compile(r"^(?!-)(?!.*\.\.)[A-Za-z0-9/._-]{1,100}$")
 RE_INSTANCE = re.compile(r"^[a-z0-9][a-z0-9-]{0,29}$")
 
@@ -60,6 +62,8 @@ def migrer(db) -> None:
     colonnes = {r[1] for r in db.execute("PRAGMA table_info(agents)")}
     if "instance" not in colonnes:     # base créée avant les deux agents dans un LXC (étape 4)
         db.execute("ALTER TABLE agents ADD COLUMN instance TEXT NOT NULL DEFAULT ''")
+    if "pour" not in colonnes:         # base créée avant le logiciel PC (lanceur MultiOutils)
+        db.execute("ALTER TABLE agents ADD COLUMN pour TEXT NOT NULL DEFAULT ''")
 RE_ID_SAUVEGARDE = re.compile(r"^\d{8}-\d{6}-[a-z][a-z-]{0,19}$")
 
 SCHEMA = """
@@ -76,6 +80,7 @@ CREATE TABLE IF NOT EXISTS agents (
     dossier         TEXT NOT NULL DEFAULT '',
     branche         TEXT NOT NULL DEFAULT '',      -- '' = la branche suivie du hub
     instance        TEXT NOT NULL DEFAULT '',      -- '' = l'agent seul du LXC ; sinon 2e agent (ex. essai-node)
+    pour            TEXT NOT NULL DEFAULT '',      -- logiciel PC : la personne dont il prend l'apparence
     version         TEXT NOT NULL DEFAULT '',      -- version de l'agent
     etat            TEXT NOT NULL DEFAULT '{}',    -- dernier état envoyé par l'agent
     etat_le         TEXT NOT NULL DEFAULT '',
@@ -177,11 +182,21 @@ def site_info(site_id: int) -> dict | None:
         c = cfg()
         return {"id": 0, "nom": c.NOM_SITE, "sous_domaine": "", "cible": "", "lien": c.HUB_URL,
                 "icone": "shield", "cle_site": "passerelle"}
-    s = get_db().execute("SELECT * FROM sites WHERE id = ? AND type = 'protege'", (site_id,)).fetchone()
+    s = get_db().execute("SELECT * FROM sites WHERE id = ? AND type IN ('protege', 'logiciel')", (site_id,)).fetchone()
     if not s:
         return None
     return {"id": s["id"], "nom": s["nom"], "sous_domaine": s["sous_domaine"], "cible": s["cible"],
-            "lien": s["lien"], "icone": s["icone"], "cle_site": s["sous_domaine"]}
+            "lien": s["lien"], "icone": s["icone"], "cle_site": s["sous_domaine"], "genre": GENRES.get(s["type"], "site")}
+
+
+# Le genre d'un projet du panel : un site (LXC, adresse web) ou un logiciel (programme sur un PC, lanceur MultiOutils).
+GENRES = {"protege": "site", "logiciel": "logiciel"}
+
+
+def est_logiciel(site_id: int) -> bool:
+    if site_id == PASSERELLE:
+        return False
+    return bool(get_db().execute("SELECT 1 FROM sites WHERE id = ? AND type = 'logiciel'", (site_id,)).fetchone())
 
 
 def agent(site_id: int):
@@ -222,8 +237,8 @@ def _alerter(type_: str, site_id: int, message: str, **variables) -> None:
 # ------------------------------------------------------------------ site.json (ARCHITECTURE §6)
 def cles_acceptees(a) -> list[dict]:
     """Les clés d'en-tête que le site doit accepter en ce moment (vides après une révocation)."""
-    if a is None or a["revoque"] or a["site_id"] == PASSERELLE:
-        return []
+    if a is None or a["revoque"] or a["site_id"] == PASSERELLE or est_logiciel(a["site_id"]):
+        return []     # un logiciel n'est pas derrière Authentik : aucune clé d'en-tête
     cles = [{"valeur": a["cle"]}]
     if a["ancienne_cle"] and _futur(a["ancienne_jusqua"]):
         cles.append({"valeur": a["ancienne_cle"], "jusqua": _iso(datetime.fromisoformat(a["ancienne_jusqua"] + "+00:00"))})
@@ -251,11 +266,33 @@ def config_site(site_id: int) -> dict:
                     corps.update(c.site_json(site_id) or {})
                 except Exception:  # noqa: BLE001
                     log.exception("site.json : module %s", c.id)
+    if info.get("genre") == "logiciel":
+        # Le logiciel prend l'apparence de Noë (couleur, thème, taille du texte, confort) : quand il la change
+        # sur le hub, le logiciel suit au battement suivant (l'empreinte change).
+        corps["genre"] = "logiciel"
+        corps["apparence"] = _apparence_de(a["pour"] if a else "")
     corps["empreinte"] = _sha(json.dumps(corps, sort_keys=True, ensure_ascii=False))[:16]
     return corps
 
 
+def _apparence_de(email: str) -> dict | None:
+    if not email:
+        return None
+    try:
+        from ..apparence import lire_pour
+        return lire_pour(email)
+    except Exception:  # noqa: BLE001
+        log.exception("Apparence pour le logiciel")
+        return None
+
+
 # ------------------------------------------------------------------ brancher, régénérer, révoquer
+def commande_installation_windows(jeton: str, dossier: str) -> str:
+    """Logiciel PC : une ligne PowerShell (sans droits administrateur)."""
+    return (f"& ([scriptblock]::Create((irm {cfg().HUB_URL}/agent/installer.ps1))) "
+            f"-Jeton {jeton} -Dossier '{dossier}'")
+
+
 def commande_installation(jeton: str, dossier: str, branche: str = "", instance: str = "") -> str:
     c = f"curl -fsSL {cfg().HUB_URL}/agent/installer.sh | bash -s -- --jeton {jeton} --dossier {dossier}"
     if branche and branche != "main":
@@ -265,13 +302,15 @@ def commande_installation(jeton: str, dossier: str, branche: str = "", instance:
     return c
 
 
-def brancher(site_id: int, dossier: str, branche: str = "", instance: str = "") -> str:
-    """Crée (ou recrée après une révocation) l'agent d'un site. Rend le jeton (montré une fois)."""
+def brancher(site_id: int, dossier: str, branche: str = "", instance: str = "", pour: str = "") -> str:
+    """Crée (ou recrée après une révocation) l'agent d'un site. Rend le jeton (montré une fois).
+    pour : logiciel PC, la personne dont il prend l'apparence (celle qui l'a branché)."""
     jeton, cle = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     db = get_db()
     db.execute("DELETE FROM agents WHERE site_id = ?", (site_id,))
-    db.execute("INSERT INTO agents (site_id, jeton, jeton_sha, cle, dossier, branche, instance) VALUES (?, ?, ?, ?, ?, ?, ?)",
-               (site_id, jeton, _sha(jeton), cle, dossier, branche, instance))
+    db.execute("INSERT INTO agents (site_id, jeton, jeton_sha, cle, dossier, branche, instance, pour) "
+               "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+               (site_id, jeton, _sha(jeton), cle, dossier, branche, instance, pour.lower()))
     db.commit()
     return jeton
 
@@ -455,7 +494,10 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
         if etat == "fini":
             # « Déjà à jour » aussi : la mise à jour annoncée n'en était pas une, on ne la propose plus.
             db.execute("UPDATE agents SET maj_dispo = '{}' WHERE site_id = ?", (sid,))
-        if etat == "fini" and isinstance(resultat, dict) and not resultat.get("deja_a_jour"):
+        if etat == "fini" and isinstance(resultat, dict) and resultat.get("demande"):
+            # Logiciel PC : l'agent a passé la demande ; le logiciel se met à jour lui-même puis redémarre.
+            journaliser(o["qui"] or "panel", f"{nom} : mise à jour demandée au logiciel")
+        elif etat == "fini" and isinstance(resultat, dict) and not resultat.get("deja_a_jour"):
             _alerter("site_maj_reussie", sid, f"Mise à jour faite (version {resultat.get('version') or '?'}).",
                      version=resultat.get("version") or "")
             journaliser(o["qui"] or "panel", f"{nom} : mis à jour (version {resultat.get('version') or '?'})")
@@ -488,6 +530,10 @@ def veiller(_app=None) -> None:
         db.execute("UPDATE agents SET connecte = 0 WHERE site_id = ?", (a["site_id"],))
         db.commit()
         nom = (site_info(a["site_id"]) or {"nom": "?"})["nom"]
+        if est_logiciel(a["site_id"]):
+            # Un PC s'éteint tous les jours : éteint n'est pas en panne, aucune alerte.
+            journaliser("panel", f"{nom} : éteint")
+            continue
         journaliser("panel", f"{nom} : agent déconnecté")
         if not en_maintenance(a["site_id"]):
             _alerter("agent_deconnecte", a["site_id"], f"L'agent ne donne plus de nouvelles depuis {MUET_S} secondes.",
@@ -506,7 +552,8 @@ def veiller(_app=None) -> None:
     db.commit()
     for a in db.execute("SELECT * FROM agents WHERE connecte = 1 AND revoque = 0").fetchall():
         etat = _json(a["etat"], {})
-        if not a["cle_active"] and a["site_id"] != PASSERELLE and "identite" in (etat.get("modules") or []):
+        if not a["cle_active"] and a["site_id"] != PASSERELLE and "identite" in (etat.get("modules") or []) \
+                and etat.get("genre") != "logiciel":
             try:
                 activer_cle(a["site_id"])
             except (AuthentikErreur, ValueError) as exc:
@@ -609,16 +656,36 @@ def battement():
         db.execute("UPDATE agents SET etat = ?, etat_le = datetime('now') WHERE site_id = ?",
                    (json.dumps(etat, ensure_ascii=False)[:64_000], sid))
     if not a["connecte"] and a["vu_le"]:
-        journaliser("panel", f"{(site_info(sid) or {'nom': '?'})['nom']} : agent reconnecté")
+        journaliser("panel", f"{(site_info(sid) or {'nom': '?'})['nom']} : "
+                             f"{'allumé' if est_logiciel(sid) else 'agent reconnecté'}")
     for r in (corps.get("resultats") or [])[:50]:
         if isinstance(r, dict):
             _resultat(a, r)
+    if est_logiciel(sid):
+        _recevoir_du_logiciel(sid, corps)
     ordres = _a_envoyer(sid)
     db.commit()
     return jsonify({"ordres": ordres, "config": config_site(sid)["empreinte"],
                     "agent_voulu": version_agent_servie(), "branche": a["branche"] or branche_suivie(),
                     "branche_hub": branche_hub(),
                     "garder": sauvegardes_gardees()})
+
+
+def _recevoir_du_logiciel(sid: int, corps: dict) -> None:
+    """Le hub ne peut pas appeler un PC : ce qu'il va chercher chez un site (nouveautés, erreurs) arrive ici,
+    avec le battement de l'agent du logiciel."""
+    if isinstance(corps.get("nouveautes"), list):
+        try:
+            from ..nouveautes import ranger
+            ranger(sid, corps["nouveautes"][:50])
+        except Exception:  # noqa: BLE001 — le battement passe toujours
+            log.exception("Nouveautés du logiciel %s", sid)
+    if isinstance(corps.get("erreurs"), list):
+        try:
+            from ..erreurs import recevoir
+            recevoir(sid, corps["erreurs"][:200])
+        except Exception:  # noqa: BLE001
+            log.exception("Erreurs du logiciel %s", sid)
 
 
 @bp.get("/api/agent/v1/config")
@@ -641,6 +708,22 @@ def installer():
                             branche_hub=branche_hub(),
                             depot=os.environ.get("AGENT_DEPOT", "https://raw.githubusercontent.com/SuperNon0/site"))
     return Response(texte, mimetype="text/x-shellscript", headers={"Cache-Control": "no-store"})
+
+
+@bp.get("/agent/installer.ps1")
+def installer_windows():
+    texte = render_template("agents/installer.ps1", hub=cfg().HUB_URL, branche_hub=branche_hub(),
+                            depot=os.environ.get("AGENT_DEPOT", "https://raw.githubusercontent.com/SuperNon0/site"))
+    return Response(texte, mimetype="text/plain", headers={"Cache-Control": "no-store"})
+
+
+@bp.get("/agent/passerelle-agent-windows-amd64.exe")
+def binaire_windows():
+    """L'agent du logiciel PC (genre « logiciel »). Vérifié par SHA256SUMS comme les autres."""
+    chemin = dossier_agent() / "passerelle-agent-windows-amd64.exe"
+    if not chemin.is_file():
+        abort(404)
+    return send_file(chemin, mimetype="application/octet-stream", max_age=0)
 
 
 @bp.get("/agent/passerelle-agent-linux-<arch>")
@@ -669,6 +752,8 @@ def api_brancher(site_id):
     dossier = str(d.get("dossier") or "").strip().rstrip("/")
     branche = str(d.get("branche") or "").strip()
     instance = str(d.get("instance") or "").strip().lower()
+    if info.get("genre") == "logiciel":
+        return _brancher_logiciel(site_id, info, str(d.get("dossier") or "").strip())
     if instance and not RE_INSTANCE.match(instance):
         return json_err("Nom d'instance : lettres minuscules, chiffres et tirets (ex. essai-node).", 422, champ="instance")
     if not RE_DOSSIER.match(dossier):
@@ -683,6 +768,26 @@ def api_brancher(site_id):
     return jsonify({"ok": True, "commande": commande_installation(jeton, dossier, branche, instance)})
 
 
+def _brancher_logiciel(site_id: int, info: dict, dossier: str):
+    if not RE_DOSSIER_WINDOWS.match(dossier):
+        return json_err(r"Écris le dossier du logiciel sur le PC, par exemple %LOCALAPPDATA%\Programs\MultiOutils\resources.",
+                        422, champ="dossier")
+    a = agent(site_id)
+    if a is not None and not a["revoque"]:
+        return json_err("Ce logiciel a déjà un agent : utilise « Régénérer la clé » pour en changer.", 409)
+    from ...identite import visiteur
+    jeton = brancher(site_id, dossier, pour=getattr(visiteur(), "email", ""))
+    journaliser(qui(), f"{info['nom']} : agent branché ({dossier})")
+    return jsonify({"ok": True, "commande": commande_installation_windows(jeton, dossier), "genre": "logiciel"})
+
+
+def commande_pour(site_id: int, jeton: str, a) -> str:
+    """La commande à coller : PowerShell pour un logiciel PC, bash pour un LXC."""
+    if est_logiciel(site_id):
+        return commande_installation_windows(jeton, a["dossier"])
+    return commande_installation(jeton, a["dossier"], a["branche"], a["instance"])
+
+
 @bp.post("/api/panel/sites/<int:site_id>/agent/regenerer")
 @admin
 def api_regenerer(site_id):
@@ -695,8 +800,8 @@ def api_regenerer(site_id):
     except (AuthentikErreur, ValueError) as exc:
         return json_err(f"Authentik n'a pas pris la nouvelle clé, rien n'a changé : {exc}", 502)
     journaliser(qui(), f"{info['nom']} : clé de l'agent régénérée")
-    return jsonify({"ok": True, "commande": commande_installation(jeton, a["dossier"], a["branche"], a["instance"]),
-                    "message": "Nouvelle clé prête. L'ancien jeton est refusé : colle la commande dans le LXC."})
+    return jsonify({"ok": True, "commande": commande_pour(site_id, jeton, a), "genre": info.get("genre", "site"),
+                    "message": "Nouvelle clé prête. L'ancien jeton est refusé : colle la nouvelle commande."})
 
 
 @bp.post("/api/panel/sites/<int:site_id>/agent/revoquer")

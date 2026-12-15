@@ -34,6 +34,9 @@ var actions = map[string]Action{
 		if err != nil {
 			return nil, err
 		}
+		if p.logiciel() {
+			return chercherMajLogiciel(a.cfg, p), nil
+		}
 		return chercherMaj(ctx, j, a.cfg, p)
 	}},
 	"mettre_a_jour": {true, func(ctx context.Context, a *Agent, j Journal, params json.RawMessage) (any, error) {
@@ -41,6 +44,9 @@ var actions = map[string]Action{
 			Garder int `json:"garder"`
 		}
 		_ = json.Unmarshal(params, &q)
+		if p, err := lireProjet(a.cfg.Dossier); err == nil && p.logiciel() {
+			return demanderMajLogiciel(j, numeroOrdre(j))
+		}
 		return mettreAJour(ctx, j, a.cfg, borne(q.Garder, 1, 100, 10))
 	}},
 	"revenir": {true, func(ctx context.Context, a *Agent, j Journal, params json.RawMessage) (any, error) {
@@ -231,6 +237,10 @@ func executer(ctx context.Context, a *Agent, o Ordre, e *Execution) {
 		e.finir("echec", fmt.Sprintf("Action « %s » refusée : elle n'est pas dans la liste de l'agent.", o.Action), nil)
 		return
 	}
+	if refus := refuserPourLogiciel(ctx, a, o.Action); refus != "" {
+		e.finir("echec", refus, nil)
+		return
+	}
 	r, err := act.Faire(ctx, a, e, o.Params)
 	if err != nil {
 		e.Ecrire("Échec : %v", err)
@@ -238,4 +248,12 @@ func executer(ctx context.Context, a *Agent, o Ordre, e *Execution) {
 		return
 	}
 	e.finir("fini", "", r)
+}
+
+// numeroOrdre : le numéro de l'ordre en cours (0 si le journal n'est pas celui d'un ordre).
+func numeroOrdre(j Journal) int64 {
+	if e, ok := j.(*Execution); ok {
+		return e.Ordre
+	}
+	return 0
 }

@@ -137,6 +137,18 @@ Actions (liste fermée) : `etat`, `chercher_maj`, `mettre_a_jour`, `revenir`, `r
 → commandes `installer` → redémarrage → `GET sante` jusqu'à 120 s → sinon `git reset --hard <ancienne>`, restauration de la
 sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_maj_annulee`). Le `.env` n'est jamais touché.
 
+### 4 bis. Agent d'un logiciel PC (genre `logiciel`, lanceur MultiOutils)
+
+Même code Go, compilé pour Windows (`passerelle-agent-windows-amd64.exe`, dans `SHA256SUMS`). Installation sans droits
+d'administrateur, une ligne PowerShell donnée par le hub :
+`& ([scriptblock]::Create((irm https://super-nono.cc/agent/installer.ps1))) -Jeton <jeton> -Dossier '<dossier du logiciel>'`.
+Fichiers dans `%APPDATA%\MultiOutils\passerelle\` (`agent.json`, `site.json`, `commun/`). Le logiciel lance l'agent et
+l'arrête avec lui : pas de service, de sauvegarde, de retour en arrière, de redémarrage ni de DNS (actions refusées).
+Le logiciel parle à l'agent par fichiers dans ce dossier : `maj-dispo.json` (`{"version"}` : nouvelle version trouvée),
+`demande-maj.json` (écrit par l'agent : lancer la mise à jour), `erreurs.jsonl` (une erreur par ligne). La version et
+les nouveautés viennent du fichier `nouveautes` du `passerelle.json` (changelog du logiciel, converti au format de la
+charte). Le battement porte en plus `nouveautes` et `erreurs` (le hub ne peut pas appeler un PC).
+
 ## 5. `passerelle.json` (racine du dépôt de chaque site)
 
 ```json

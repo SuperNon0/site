@@ -5,6 +5,8 @@ Hub.pret(() => {
   const form = $("#form-nouveau");
   if (!form) return;
   const f = form.elements;
+  // Site web ou logiciel PC : on ne montre que les champs utiles.
+  const montrerGenre = (g) => $$("[data-si-genre]").forEach((x) => { x.hidden = x.dataset.siGenre !== g; });
   const sansAccents = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
   // Boutons à choix (seg) → champ caché du même nom.
@@ -14,6 +16,7 @@ Hub.pret(() => {
       $$("[data-v]", seg).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
       champ.value = b.dataset.v;
       if (seg.dataset.choix === "acces") $("[data-si-acces]", form).hidden = b.dataset.v !== "groupes";
+      if (seg.dataset.choix === "genre") montrerGenre(b.dataset.v);
     }));
   });
 
@@ -67,9 +70,12 @@ Hub.pret(() => {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const corps = {};
-    ["nom", "description", "sous_domaine", "cible", "icone", "acces", "groupes", "langage", "code", "depot",
+    if (f.genre.value === "logiciel") {
+      ["genre", "nom", "icone", "dossier_pc", "nouveautes"].forEach((n) => { corps[n] = f[n].value; });
+      corps.depot = f.depot_pc.value;
+    } else ["nom", "description", "sous_domaine", "cible", "icone", "acces", "groupes", "langage", "code", "depot",
       "dossier", "service", "utilisateur", "branche", "sauvegarde", "instance", "mode"].forEach((n) => { corps[n] = f[n].value; });
-    corps.modules = $$("input[name=module]", form).filter((x) => x.checked).map((x) => x.value);
+    if (f.genre.value !== "logiciel") corps.modules = $$("input[name=module]", form).filter((x) => x.checked).map((x) => x.value);
     Encre.occupe($("button[type=submit]", form), async () => {
       try {
         const r = await api("POST", "/api/panel/nouveau", corps);

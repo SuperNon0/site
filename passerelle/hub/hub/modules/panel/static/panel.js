@@ -156,8 +156,15 @@
   }
 
   /* ------------------------------------------------------------ clé de l'agent */
-  function montrerCommande(commande, titre) {
-    const f = Encre.feuille({ titre: Encre.esc(titre), large: true, html: `
+  function montrerCommande(commande, titre, genre) {
+    const pc = genre === "logiciel";
+    const f = Encre.feuille({ titre: Encre.esc(titre), large: true, html: pc ? `
+      <div class="pn-commande">
+        <p>Sur le PC, ouvre <b>PowerShell</b> (sans être administrateur), colle cette ligne et appuie sur Entrée. Elle n'est montrée qu'une fois.</p>
+        <code data-cmd></code>
+        <div class="bts"><button type="button" class="btn pri" data-copier>Copier</button></div>
+        <p class="muted petit">L'agent est vérifié sur GitHub, se range à côté du logiciel et le logiciel apparaît « Allumé » ici dès qu'il tourne.</p>
+      </div>` : `
       <div class="pn-commande">
         <p>Colle cette commande <b>en root dans le LXC du site</b> (Proxmox → le conteneur → Console). Elle n'est montrée qu'une fois.</p>
         <code data-cmd></code>
@@ -233,7 +240,7 @@
       await Encre.occupe(c, async () => {
         try {
           const res = await api("POST", `/api/panel/sites/${site.dataset.site}/agent/${c.dataset.pnCle}`);
-          if (res.commande) montrerCommande(res.commande, "Nouvelle commande");
+          if (res.commande) montrerCommande(res.commande, res.genre === "logiciel" ? "Nouvelle ligne" : "Nouvelle commande", res.genre);
           else { Hub.apres(res.message); location.reload(); }
         } catch (err) { Encre.toastErr(err); }
       });
@@ -289,7 +296,7 @@
         try {
           const res = await api("POST", `/api/panel/sites/${site.dataset.site}/agent`,
             { dossier: f.dossier.value.trim(), branche: f.branche.value.trim(), instance: f.instance.value.trim() });
-          montrerCommande(res.commande, `Brancher ${site.dataset.nom}`);
+          montrerCommande(res.commande, `Brancher ${site.dataset.nom}`, res.genre);
         } catch (x) { err.textContent = x.message; err.hidden = false; }
       });
     } else if (f.id === "pn-reglages") {

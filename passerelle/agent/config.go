@@ -8,14 +8,27 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
 // Chemins, changeables par variables d'environnement (tests).
+// Sur Windows (agent du logiciel PC) : tout dans %APPDATA%\MultiOutils\passerelle\ (sans droits administrateur).
 var (
-	cheminConfig = envOu("PASSERELLE_AGENT_CONF", "/etc/passerelle-agent/agent.json")
-	dossierEtat  = envOu("PASSERELLE_AGENT_ETAT", "/var/lib/passerelle-agent")
+	cheminConfig = envOu("PASSERELLE_AGENT_CONF", cheminParDefaut("/etc/passerelle-agent/agent.json", "agent.json"))
+	dossierEtat  = envOu("PASSERELLE_AGENT_ETAT", cheminParDefaut("/var/lib/passerelle-agent", ""))
 )
+
+func cheminParDefaut(linux, fichier string) string {
+	if runtime.GOOS != "windows" {
+		return linux
+	}
+	d := filepath.Join(os.Getenv("APPDATA"), "MultiOutils", "passerelle")
+	if fichier == "" {
+		return d
+	}
+	return filepath.Join(d, fichier)
+}
 
 func envOu(cle, defaut string) string {
 	if v := os.Getenv(cle); v != "" {
@@ -58,8 +71,11 @@ func lireConfig(chemin string) (*Config, error) {
 
 // Projet : passerelle.json, à la racine du dossier du site (vient du dépôt du site, jamais du hub).
 type Projet struct {
-	Format      int    `json:"format"`
-	Nom         string `json:"nom"`
+	Format int    `json:"format"`
+	Nom    string `json:"nom"`
+	// Genre : "site" (défaut, un LXC) ou "logiciel" (programme sur un PC : pas de service, pas de sauvegarde,
+	// pas de git ; voir logiciel.go).
+	Genre       string `json:"genre"`
 	Langage     string `json:"langage"`
 	Utilisateur string `json:"utilisateur"` // les commandes tournent sous ce compte ("" = root)
 	Service     struct {
@@ -95,6 +111,20 @@ func lireProjet(dossier string) (*Projet, error) {
 	if p.Format != 1 {
 		return nil, fmt.Errorf("passerelle.json : format %d inconnu (attendu : 1)", p.Format)
 	}
+	switch p.Genre {
+	case "", "site":
+		p.Genre = "site"
+	case "logiciel":
+		if p.Service.Type != "" && p.Service.Type != "aucun" {
+			return nil, errors.New("passerelle.json : un logiciel n'a pas de service (service.type « aucun »)")
+		}
+		p.Service.Type = "aucun"
+		if len(p.Sauvegarde.Chemins) > 0 {
+			return nil, errors.New("passerelle.json : un logiciel n'a pas de sauvegarde par l'agent")
+		}
+	default:
+		return nil, fmt.Errorf("passerelle.json : genre « %s » inconnu (site ou logiciel)", p.Genre)
+	}
 	switch p.Service.Type {
 	case "systemd":
 		if p.Service.Nom == "" {
@@ -112,6 +142,9 @@ func lireProjet(dossier string) (*Projet, error) {
 	if p.Nouveautes == "" {
 		p.Nouveautes = "nouveautes.json"
 	}
+	if p.Genre == "logiciel" && !cheminSur(p.Nouveautes) {
+		return nil, fmt.Errorf("passerelle.json : fichier de nouveautés interdit « %s »", p.Nouveautes)
+	}
 	for _, c := range p.Suivre {
 		if c == "" || filepath.IsAbs(c) || strings.HasPrefix(c, ":") || strings.HasPrefix(c, "-") || len(p.Suivre) > 20 {
 			return nil, fmt.Errorf("passerelle.json : dossier suivi interdit « %s »", c)
@@ -125,8 +158,10 @@ func cheminSur(c string) bool {
 	if c == "" || filepath.IsAbs(c) {
 		return false
 	}
-	n := filepath.Clean(c)
-	return n != "." && n != ".." && !strings.HasPrefix(n, "../")
+	// Les « \ » comptent comme des séparateurs partout (agent Windows) : « ..\x » sort du dossier.
+	n := filepath.ToSlash(filepath.Clean(strings.ReplaceAll(c, "\\", "/")))
+	return n != "." && n != ".." && !strings.HasPrefix(n, "../") && !strings.HasPrefix(n, "/") &&
+		!strings.Contains(n, ":")
 }
 
 // Petit état gardé entre deux démarrages (version d'avant la dernière mise à jour…).
@@ -137,6 +172,8 @@ type Memoire struct {
 	// du HEAD du dépôt quand deux sites partagent un dépôt (sites d'essai) : l'un a pu avancer le code
 	// sans que l'autre ait redémarré.
 	EnPlace string `json:"en_place"`
+	// ErreursLues : logiciel, où l'agent en est dans erreurs.jsonl (octets déjà envoyés au hub).
+	ErreursLues int64 `json:"erreurs_lues,omitempty"`
 }
 
 func lireMemoire() Memoire {

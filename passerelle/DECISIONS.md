@@ -117,5 +117,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   **en cours** (15/12, branche de travail) : mode intégré fait pour tous les sites (hub 1.11.0, contrat dans
   `hub/hub/modules/commun/LISEZMOI.md`, page « Hôte d'essai » `/hote-essai` pour l'essayer) ; liste des sites pour le logiciel (hub 1.12.0, `/api/lanceur/sites`, module
   `lanceur` : seulement les sites avec un agent branché, le hub en premier ; 401 en JSON quand la connexion a
-  expiré). La barre de l'appli
-  « Mes sites » avec les menus du site attend l'accord de Noë sur maquette.
+  expiré) ; logiciel PC dans le panel (hub 1.13.0, agent 1.3.0 : agent Windows, genre « logiciel » dans
+  `passerelle.json`, fiche à part sans adresse ni Authentik ni sauvegarde, éteint ≠ panne donc aucune alerte,
+  « Mettre à jour » demande au logiciel de se mettre à jour lui-même, apparence de Noë dans `site.json`, nouveautés
+  et erreurs envoyées avec le battement ; un logiciel n'apparaît ni sur l'accueil ni dans « Mes sites »). La barre
+  de l'appli « Mes sites » avec les menus du site : à montrer à Noë sur son vrai téléphone.
