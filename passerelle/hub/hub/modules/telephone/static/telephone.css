@@ -17,7 +17,7 @@ body.tel {
 /* ------------------------------------------------------------ fonds d'écran (animés)
    Trois grandes taches de couleur douces qui dérivent lentement (comme les fonds dynamiques de l'iPhone).
    Des dégradés, pas de flou. Immobiles avec « Moins d'animations ». */
-.t-fond { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--t-base, #0b0f17); background-size: cover; background-position: center;
+.t-fond { position: fixed; top: 0; left: 0; right: 0; height: calc(100vh + 160px); height: calc(100lvh + 160px); z-index: 0; overflow: hidden; background: var(--t-base, #0b0f17); background-size: cover; background-position: center;
   --t-base: #0b0f17; --t-c1: rgba(169, 155, 255, .6); --t-c2: rgba(242, 141, 187, .42); --t-c3: rgba(99, 179, 237, .3); }
 .t-fond::before, .t-fond::after, .t-fond i { content: ""; position: absolute; border-radius: 50%; pointer-events: none; will-change: transform; }
 .t-fond::before { width: 130vmax; height: 130vmax; left: -45vmax; top: -70vmax; background: radial-gradient(closest-side, var(--t-c1), transparent); animation: t-derive1 26s ease-in-out infinite alternate; }
@@ -44,8 +44,10 @@ body.tel {
 .t-ap-creme { background: radial-gradient(70% 50% at 90% 5%, rgba(169,155,255,.45), transparent), radial-gradient(70% 50% at 0% 100%, rgba(242,141,187,.4), transparent), #f5f3ee; }
 
 /* ------------------------------------------------------------ l'écran d'accueil */
+/* Toute la hauteur de l'écran, même là où l'iPhone en mode appli laisse parfois une bande vide en bas. */
+html:has(body.tel) { background: #0b0f17; }
 .t-accueil {
-  position: fixed; inset: 0; z-index: 1; color: #fff; display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 1; color: #fff; display: flex; flex-direction: column;
   padding: calc(var(--t-haut) + 6px) max(14px, env(safe-area-inset-right, 0px)) calc(var(--t-bas) + 10px) max(14px, env(safe-area-inset-left, 0px));
   transition: transform .35s var(--ease), opacity .35s var(--ease);
 }
@@ -73,7 +75,7 @@ body.tel {
 
 .t-grille {
   flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--t-cols), minmax(0, 1fr));
-  align-content: start; row-gap: var(--t-ecart-y); padding: 18px 0 10px;
+  align-content: center; row-gap: var(--t-ecart-y); padding: 14px 0;
 }
 .t-dock {
   display: flex; justify-content: space-around; align-items: center; gap: 4px;
@@ -129,7 +131,7 @@ body.tel {
 .edition .t-moins { display: grid; }
 .edition .t-panne { display: none; }
 .t-app.porte { opacity: .25; }
-.t-fantome { position: fixed; z-index: 60; pointer-events: none; transform: scale(1.12); transition: none; }
+.t-fantome { position: fixed; z-index: 60; pointer-events: none; transition: none; will-change: transform; }
 .t-fantome .t-pic { animation: none !important; box-shadow: 0 16px 34px rgba(0, 0, 0, .45); }
 .t-fantome .t-moins, .t-fantome .t-nom { display: none; }
 .t-dock.cible { border-color: rgba(255, 255, 255, .5); }
@@ -139,7 +141,10 @@ body.tel {
 .t-reco[hidden] { display: none; }
 
 /* ------------------------------------------------------------ les sites ouverts */
-.t-ecrans { position: fixed; inset: 0; z-index: 20; background: var(--bg); }
+.t-ecrans { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 20; background: var(--bg); }
+/* Le zoom depuis l'icône à l'ouverture : un voile à part (jamais de transformation sur les cadres, Safari les dessine mal). */
+.t-zoom { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: grid; place-items: center; pointer-events: none; }
+.t-zoom .t-pic { --t-s: 92px; }
 .t-ecrans.ferme, .t-ecrans.ferme .t-cadre { visibility: hidden; pointer-events: none; }   /* les sites restent chargés derrière */
 .t-cadre {
   position: absolute; left: 0; top: var(--t-haut); display: block;
@@ -152,13 +157,14 @@ body.tel {
 
 /* Le bouton rond qui ramène à l'écran d'accueil (on peut le glisser sur un bord). Plein, sans flou. */
 .t-bulle {
-  position: fixed; z-index: 40; width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; padding: 0;
+  position: fixed; top: 0; left: 0; z-index: 40; width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; padding: 0;
+  transform: translate3d(var(--bx, 0px), var(--by, 0px), 0); will-change: transform;
   background: rgba(22, 24, 32, .72); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 10px 28px rgba(0, 0, 0, .32);
-  opacity: .78; touch-action: none; transition: left .3s var(--ease), top .3s var(--ease), opacity .2s, transform .15s;
+  opacity: .78; touch-action: none; transition: transform .3s var(--ease), opacity .2s;
 }
 .t-bulle i { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .22); box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .28); position: relative; }
 .t-bulle i::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: rgba(255, 255, 255, .92); }
-.t-bulle:active { transform: scale(.92); opacity: 1; }
+.t-bulle:active { opacity: 1; }
 .t-bulle[hidden] { display: none; }
 .t-bulle.glisse { transition: none; opacity: 1; }
 

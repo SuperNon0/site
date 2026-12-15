@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.10.1",
+    "date": "2026-12-15",
+    "titre": "Appli « Mes sites » : corrections après l'essai sur l'iPhone",
+    "resume": "Les icônes prennent toute la hauteur de l'écran, le bouton rond ne laisse plus de traces, et l'appli ne s'ouvre plus dans elle-même.",
+    "ajouts": [],
+    "corrections": [
+      "Le bas de l'écran n'est plus vide : icônes plus grandes et réparties sur toute la hauteur",
+      "Le fond va jusqu'en bas de l'écran",
+      "Le bouton rond ne laisse plus de copies de lui-même quand on le déplace",
+      "Le hub ouvert dans l'appli ne montre plus le lien « Appli téléphone » ; l'appli ne s'ouvre plus dans elle-même",
+      "Ouverture d'un site : le zoom depuis l'icône ne décale plus la page du site"
+    ]
+  },
+  {
     "version": "1.10.0",
     "date": "2026-12-15",
     "titre": "Retour en arrière dans l'appli, et Claude met le hub à jour",

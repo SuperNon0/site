@@ -126,6 +126,8 @@
       addEventListener("hashchange", () => Encre.nav.marquer(rub));
     }
     veille();
+    // Le hub ouvert DANS l'appli « Mes sites » (/telephone/) : on cache le lien vers l'appli (pas d'appli dans l'appli).
+    try { if (window.self !== window.top && window.top.location.pathname.startsWith("/telephone")) document.documentElement.dataset.dansAppli = ""; } catch (e) { /* autre site */ }
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
     pret = true;
     enAttente.splice(0).forEach(lancer);
