@@ -148,11 +148,19 @@
     $("#fond").classList.add("repos");     // le fond ne bouge plus derrière un site (batterie)
     $("#bulle").hidden = false;
     placerBulle();
-    if (depuis && ecrans.animate && h.dataset.mouvement !== "reduit") {
-      const r = depuis.getBoundingClientRect();
-      ecrans.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
-      ecrans.animate([{ transform: "scale(.12)", opacity: 0, borderRadius: "40px" }, { transform: "none", opacity: 1, borderRadius: "0" }],
-        { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+    if (depuis && document.body.animate && h.dataset.mouvement !== "reduit") {
+      // Le zoom depuis l'icône : un voile qui grandit puis s'efface (le site, lui, ne bouge pas).
+      const r = depuis.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      const z = document.createElement("div");
+      z.className = "t-zoom";
+      z.innerHTML = pic(s);
+      document.body.append(z);
+      const de = `inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round 22px)`;
+      z.animate([{ clipPath: de }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" })
+        .onfinish = () => {
+          const fin = z.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: o.lancement.classList.contains("fini") ? 0 : 250 });
+          fin.onfinish = () => z.remove();
+        };
     }
     marquerOuverts();
   }
@@ -165,10 +173,7 @@
     $("#accueil").classList.remove("recule");
     $("#fond").classList.remove("repos");
     $("#bulle").hidden = true;
-    if (ecrans.animate && h.dataset.mouvement !== "reduit") {
-      ecrans.style.transformOrigin = "50% 60%";
-      ecrans.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.85)", opacity: 0 }], { duration: 220, easing: "ease-in" }).onfinish = fin;
-    } else fin();
+    fin();
     marquerOuverts();
   }
 
@@ -206,9 +211,15 @@
   /* ---------------------------------------------------------------- le bouton rond */
   function placerBulle() {
     const b = $("#bulle"), p = reg.bulle || DEFAUT.bulle;
-    const y = Math.max(60, Math.min(innerHeight - 110, p.y * innerHeight));
-    b.style.top = y + "px";
-    b.style.left = p.cote === "g" ? "10px" : `${innerWidth - 60}px`;
+    const H = hauteur();
+    const y = Math.max(60, Math.min(H - 110, p.y * H));
+    poser(p.cote === "g" ? 10 : innerWidth - 66, y);
+  }
+  /* Position par « transform » (pas top/left) : l'iPhone ne laisse plus de traces du bouton derrière lui. */
+  function poser(x, y) {
+    const b = $("#bulle");
+    b.style.setProperty("--bx", `${Math.round(x)}px`);
+    b.style.setProperty("--by", `${Math.round(y)}px`);
   }
   function brancherBulle() {
     const b = $("#bulle");
@@ -223,13 +234,13 @@
       if (!bouge && Math.hypot(e.clientX - x0, e.clientY - y0) < 8) return;
       bouge = true; clearTimeout(appui);
       b.classList.add("glisse");
-      b.style.left = `${e.clientX - 25}px`; b.style.top = `${e.clientY - 25}px`;
+      poser(e.clientX - 28, e.clientY - 28);
     });
     const lacher = (e) => {
       clearTimeout(appui);
       b.classList.remove("glisse");
       if (bouge) {
-        reg.bulle = { cote: e.clientX < innerWidth / 2 ? "g" : "d", y: (e.clientY - 25) / innerHeight };
+        reg.bulle = { cote: e.clientX < innerWidth / 2 ? "g" : "d", y: (e.clientY - 28) / innerHeight };
         placerBulle(); sauver();
       } else if (!long) accueil();
     };
@@ -294,7 +305,8 @@
       fantome = a.cloneNode(true);
       fantome.classList.add("t-fantome");
       fantome.style.width = r.width + "px";
-      fantome.style.left = r.left + "px"; fantome.style.top = r.top + "px";
+      fantome.style.left = "0px"; fantome.style.top = "0px";
+      fantome.style.transform = `translate3d(${r.left}px, ${r.top}px, 0) scale(1.12)`;
       document.body.append(fantome);
       a.classList.add("porte");
       try { zone.setPointerCapture(depart.id); } catch (err) { /* déjà relâché */ }
@@ -305,7 +317,7 @@
       if (appui && loin) { clearTimeout(appui); appui = null; }
       if (!porte) return;
       if (loin) aBouge = true;
-      fantome.style.left = `${e.clientX - dx}px`; fantome.style.top = `${e.clientY - dy}px`;
+      fantome.style.transform = `translate3d(${e.clientX - dx}px, ${e.clientY - dy}px, 0) scale(1.12)`;
       const sous = document.elementFromPoint(e.clientX, e.clientY);
       const dock = $("#dock");
       dock.classList.toggle("cible", !!(sous && dock.contains(sous)));
@@ -488,7 +500,27 @@
     }
   }
 
+  /* iPhone, appli de l'écran d'accueil : la page est parfois moins haute que l'écran (d'environ la hauteur de la
+     barre d'état), ce qui laissait une bande noire en bas. On prend alors la vraie hauteur de l'écran. */
+  function hauteur() {
+    const plein = screen.height > screen.width ? screen.height : screen.width;
+    const portrait = innerHeight > innerWidth;
+    const trop = installee() && portrait && plein - innerHeight > 8 && plein - innerHeight < 120;
+    document.body.style.setProperty("--t-plein", trop ? `${plein}px` : "");
+    return trop ? plein : innerHeight;
+  }
+
   function demarrer() {
+    // Ouverte DANS l'appli (ex. Passerelle → menu → Appli téléphone) : pas d'appli dans l'appli, on revient à l'accueil.
+    if (window.self !== window.top) {
+      try { window.parent.postMessage({ passerelle: "accueil" }, location.origin); } catch (e) { /* rien */ }
+      document.body.innerHTML = "";
+      return;
+    }
+    addEventListener("message", (e) => {
+      if (e.origin === location.origin && e.data && e.data.passerelle === "accueil") accueil();
+    });
+    hauteur();
     document.body.classList.add("entree");
     setTimeout(() => document.body.classList.remove("entree"), 1400);
     dater();
@@ -501,7 +533,7 @@
     $("#installer").addEventListener("click", installer);
     $("#fin-edition").addEventListener("click", sortirEdition);
     $("#voir-masques").addEventListener("click", feuilleMasques);
-    addEventListener("resize", () => { ajuster(); if (actif) placerBulle(); });
+    addEventListener("resize", () => { hauteur(); ajuster(); if (actif) placerBulle(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { dater(); charger(); } });
     charger();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/telephone/sw.js", { scope: "/telephone/" }).catch(() => {});

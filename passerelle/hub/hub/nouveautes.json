@@ -74,6 +74,19 @@
     "corrections": []
   },
   {
+    "version": "1.10.1",
+    "date": "2026-12-15",
+    "titre": "Appli « Mes sites » : corrections après l'essai sur l'iPhone",
+    "resume": "La bande noire en bas de l'écran disparaît, le bouton rond ne laisse plus de traces, et l'appli ne s'ouvre plus dans elle-même.",
+    "ajouts": [],
+    "corrections": [
+      "Plus de bande noire en bas : l'appli prend toute la hauteur de l'iPhone",
+      "Le bouton rond ne laisse plus de copies de lui-même quand on le déplace",
+      "Le hub ouvert dans l'appli ne montre plus le lien « Appli téléphone » ; l'appli ne s'ouvre plus dans elle-même",
+      "Ouverture d'un site : le zoom depuis l'icône ne décale plus la page du site"
+    ]
+  },
+  {
     "version": "1.10.0",
     "date": "2026-12-15",
     "titre": "Retour en arrière dans l'appli, et Claude met le hub à jour",

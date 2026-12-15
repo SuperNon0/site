@@ -271,3 +271,6 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
   color: var(--soft); border-bottom: 2px solid transparent; white-space: nowrap; }
 .hub-onglets .chip:hover { color: var(--text); background: none; }
 .hub-onglets .chip.on { color: var(--text); background: none; border-bottom-color: var(--accent); font-weight: 600; }
+
+/* Dans l'appli « Mes sites » (/telephone/) : pas de lien vers l'appli elle-même. */
+[data-dans-appli] a[href="/telephone/"] { display: none !important; }
