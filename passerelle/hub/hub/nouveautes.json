@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.12.0",
+    "date": "2026-12-15",
+    "titre": "La liste des sites pour le logiciel MultiOutils",
+    "resume": "Le logiciel MultiOutils peut demander au hub la liste de tes sites à afficher : seulement ceux qui ont un agent, le hub en premier, avec leur état et leur version. Quand ta connexion a expiré, il le sait et te propose de te reconnecter.",
+    "ajouts": [
+      "Liste des sites pour le lanceur MultiOutils (/api/lanceur/sites) : nom, adresse, logo, couleur, état, version, nouvelle version",
+      "Connexion expirée : réponse claire pour le logiciel au lieu de la page de connexion"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.11.0",
     "date": "2026-12-15",
     "titre": "Les sites s'affichent « intégrés » dans une autre appli",

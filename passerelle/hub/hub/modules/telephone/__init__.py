@@ -44,17 +44,23 @@ CONTRAT = Contrat(
 TEINTES = ["lavande", "rose", "ambre", "corail", "or", "ciel", "indigo"]
 
 
-def _sites(v) -> list[dict]:
-    """Les sites que la personne peut ouvrir, avec ce qu'il faut pour leur icône."""
+def _sites(v, details: bool = False) -> list[dict]:
+    """Les sites que la personne peut ouvrir, avec ce qu'il faut pour leur icône.
+
+    details=True (liste du lanceur MultiOutils, /api/lanceur/sites) ajoute pour chacun : numero (0 = le hub),
+    ordre, etat (ok | panne | maintenance), version, nouvelle_version et agent (branché ou non). Une seule
+    source pour l'appli « Mes sites » et le lanceur : jamais deux listes."""
     c = cfg()
-    lignes = get_db().execute("SELECT * FROM sites ORDER BY categorie = '', categorie, ordre, nom").fetchall()
+    db = get_db()
+    lignes = db.execute("SELECT * FROM sites ORDER BY categorie = '', categorie, ordre, nom").fetchall()
     try:
         from ..statut import surveillance
-        sante = surveillance.etats(get_db()) if v.admin else {}
+        sante = surveillance.etats(db) if v.admin or details else {}
     except Exception:  # noqa: BLE001 — l'écran s'affiche toujours
         sante = {}
     sites = [{"id": "hub", "nom": c.NOM_SITE or "Passerelle", "url": f"{c.HUB_URL}/", "icone": "home",
               "image": "/apple-touch-icon.png", "cadre": True, "teinte": "lavande", "panne": False}]
+    rangs = {"hub": 0}
     for s in lignes:
         if not site_visible(s, v):
             continue
@@ -68,8 +74,44 @@ def _sites(v) -> list[dict]:
         etat = sante.get(s["id"])
         sites.append({"id": str(s["id"]), "nom": s["nom"], "url": url, "icone": s["icone"] or "compass",
                       "image": image, "cadre": du_domaine, "teinte": TEINTES[s["id"] % len(TEINTES)],
-                      "panne": bool(etat and etat["etat"] == "panne")})
+                      "panne": bool(etat and etat["etat"] == "panne") and v.admin})
+        rangs[str(s["id"])] = len(rangs)
+    if details:
+        _details(sites, rangs, sante)
     return sites
+
+
+def _details(sites: list[dict], rangs: dict, sante: dict) -> None:
+    """Ajoute à chaque site ce que le lanceur affiche : état, version, nouvelle version, agent."""
+    from ..maintenance import active as en_maintenance
+    from ..version import version as version_hub
+    agents = {a["site_id"]: a for a in get_db().execute("SELECT * FROM agents")}
+    for s in sites:
+        numero = 0 if s["id"] == "hub" else int(s["id"])
+        a = agents.get(numero)
+        etat_agent = _json(a["etat"], {}) if a else {}
+        maj = _json(a["maj_dispo"], {}) if a else {}
+        surv = sante.get(numero)
+        if en_maintenance(numero):
+            etat = "maintenance"
+        elif s["panne"] or (surv is not None and surv["etat"] == "panne"):
+            etat = "panne"
+        else:
+            etat = "ok"
+        s.update({
+            "numero": numero, "ordre": rangs.get(s["id"], 999), "etat": etat,
+            "version": version_hub() if numero == 0 else str(etat_agent.get("version") or ""),
+            "nouvelle_version": str(maj.get("version") or "") if int(maj.get("nombre") or 0) > 0 else "",
+            # Branché : un agent a déjà donné des nouvelles et n'a pas été coupé.
+            "agent": numero == 0 or bool(a and not a["revoque"] and a["vu_le"]),
+        })
+
+
+def _json(texte, defaut):
+    try:
+        return json.loads(texte or "")
+    except ValueError:
+        return defaut
 
 
 def _reglages(email: str) -> dict:
