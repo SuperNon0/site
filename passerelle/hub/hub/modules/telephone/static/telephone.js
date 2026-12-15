@@ -73,6 +73,7 @@
     const f = $("#fond");
     f.style.backgroundImage = h.dataset.fond === "photo" ? `url("${reg.photo}")` : "";
     f.style.setProperty("--t-voile", String(reg.voile ?? 0.25));
+    teinterRacine();
   }
 
   function dessiner() {
@@ -211,7 +212,7 @@
   /* ---------------------------------------------------------------- le bouton rond */
   function placerBulle() {
     const b = $("#bulle"), p = reg.bulle || DEFAUT.bulle;
-    const H = hauteur();
+    const H = innerHeight;
     const y = Math.max(60, Math.min(H - 110, p.y * H));
     poser(p.cote === "g" ? 10 : innerWidth - 66, y);
   }
@@ -500,14 +501,11 @@
     }
   }
 
-  /* iPhone, appli de l'écran d'accueil : la page est parfois moins haute que l'écran (d'environ la hauteur de la
-     barre d'état), ce qui laissait une bande noire en bas. On prend alors la vraie hauteur de l'écran. */
-  function hauteur() {
-    const plein = screen.height > screen.width ? screen.height : screen.width;
-    const portrait = innerHeight > innerWidth;
-    const trop = installee() && portrait && plein - innerHeight > 8 && plein - innerHeight < 120;
-    document.body.style.setProperty("--t-plein", trop ? `${plein}px` : "");
-    return trop ? plein : innerHeight;
+  /* La bande que l'iPhone laisse parfois en bas (le temps que l'appli grandisse) prend la couleur de <html> :
+     on lui donne la couleur de base du fond choisi, pour qu'elle ne se voie pas. */
+  function teinterRacine() {
+    const f = $("#fond");
+    if (f) document.documentElement.style.backgroundColor = getComputedStyle(f).backgroundColor;
   }
 
   function demarrer() {
@@ -520,7 +518,7 @@
     addEventListener("message", (e) => {
       if (e.origin === location.origin && e.data && e.data.passerelle === "accueil") accueil();
     });
-    hauteur();
+    teinterRacine();
     document.body.classList.add("entree");
     setTimeout(() => document.body.classList.remove("entree"), 1400);
     dater();
@@ -533,7 +531,7 @@
     $("#installer").addEventListener("click", installer);
     $("#fin-edition").addEventListener("click", sortirEdition);
     $("#voir-masques").addEventListener("click", feuilleMasques);
-    addEventListener("resize", () => { hauteur(); ajuster(); if (actif) placerBulle(); });
+    addEventListener("resize", () => { ajuster(); if (actif) placerBulle(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { dater(); charger(); } });
     charger();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/telephone/sw.js", { scope: "/telephone/" }).catch(() => {});

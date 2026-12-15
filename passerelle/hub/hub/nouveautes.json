@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.10.2",
+    "date": "2026-12-15",
+    "titre": "Appli « Mes sites » : la bande noire en bas, autrement",
+    "resume": "Le dock revient à sa place et l'appli descend jusqu'en bas de l'écran.",
+    "ajouts": [],
+    "corrections": [
+      "Le dock n'est plus coupé en bas (ni caché sous la barre de Safari)",
+      "L'appli installée grandit jusqu'en bas de l'iPhone ; si une bande reste un instant, elle a la couleur du fond"
+    ]
+  },
+  {
     "version": "1.10.1",
     "date": "2026-12-15",
     "titre": "Appli « Mes sites » : corrections après l'essai sur l'iPhone",
