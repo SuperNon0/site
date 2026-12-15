@@ -79,6 +79,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   Trois façons d'entrer, chacune seule : mot de passe, Google, clé d'accès. (4/12, 9/12)
 - Un site « Plusieurs personnes » donne à chacune **ses** données (ex. Ciné : chaque personne a sa
   bibliothèque). (10/12)
+- MultiOutils rejoint le panel en « Moi seul » : le kit vérifie la personne, mais seules les adresses du logiciel PC
+  et des Raccourcis iPhone (`/api/health`, `/api/captures`, `/api/clips`) restent ouvertes, sous les jetons `mo_`
+  existants. Le PC et l'iPhone ne changent rien, aucune clé redemandée. Prompt :
+  `prompts/multi-outils-rejoint-le-panel.md`. (15/12)
 - Claude (MCP) : un connecteur par site, un seul lien `/api/mcp`, outils communs courts (crédits). (6/12, 8/12)
 
 ## Façon de travailler
