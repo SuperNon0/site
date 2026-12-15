@@ -103,3 +103,14 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   passé (BotPanel). (10/12)
 - Explications à Noë : très simples, courtes, sans jargon. Captures en version ordinateur (et téléphone quand le
   changement est sur téléphone). (9/12, 10/12)
+- **Projets futurs** : une grosse idée validée mais pas encore lancée a son cahier dans `futur/`, sa branche
+  `future/…` et une ligne dans la section « Projets futurs » du README. Le README est toujours tenu à jour. (15/12)
+
+## Projets futurs
+
+- **MultiOutils, le lanceur de tous les sites** (15/12) : le logiciel PC ouvre les sites dans sa fenêtre, comme
+  s'ils en faisaient partie : une seule barre à gauche (les menus du site se déplient sous son nom), mode intégré
+  dans `/commun/v1/` (sert aussi au panel téléphone), connexion une fois gardée 1 mois, seulement les sites avec un
+  agent connecté. Le logiciel marche **comme un site, avec son propre agent** (Windows) qui copie le style et
+  l'apparence du hub. Logiciel et sites ne font **qu'une seule chose** : mêmes Paramètres, mêmes mots, mêmes
+  emplacements. Cahier : `futur/multioutils-lanceur.md`. Pas encore développé.

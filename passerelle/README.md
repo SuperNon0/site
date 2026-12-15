@@ -33,6 +33,17 @@ L'aiguillage (`aiguillage/`, un petit nginx) renvoie toute page de connexion d'A
 | Connecter Claude à un site (MCP) | [`docs/mcp-oauth.md`](docs/mcp-oauth.md) |
 | Passer un site de Cloudflare Access à la passerelle | [`docs/migrer-un-site.md`](docs/migrer-un-site.md) |
 
+## Projets futurs
+
+Les grosses idées validées par Noë mais **pas encore développées**. Chacune a son cahier des charges dans
+[`futur/`](futur/) et sa branche `future/…`, qu'on reprendra le jour où on la lance.
+
+| Projet | Cahier | Branche |
+|---|---|---|
+| **MultiOutils, le lanceur de tous les sites** : le logiciel PC ouvre les sites dans sa fenêtre, une seule barre, mêmes Paramètres partout (15/12/2026) | [`futur/multioutils-lanceur.md`](futur/multioutils-lanceur.md) | `future/multioutils-lanceur` |
+
+Les petites idées en attente sont dans [`docs/IDEES.md`](docs/IDEES.md).
+
 ## Ce que ça fait
 
 - **Connexion unique** : Authentik, avec Google et e-mail + mot de passe.
@@ -83,6 +94,7 @@ Ensuite, pour mettre à jour : dans le hub, **Paramètres → Mise à jour** (no
 | `charte/` | **la charte des sites** : ce que tout site doit avoir et comment (`CHARTE.md`), règles pour Claude (`CLAUDE-charte.md`), liste de vérification, et code de référence dans `modeles/` (Paramètres, MCP, notifications, sauvegardes, export, mise à jour avec retour en arrière, statut) |
 | `hub/hub/static/encre/` | **le design Encre 1.4** complet : `LISEZMOI.md`, `demo.html`, `modele.html`, `encre.css`, `encre.js`, `icones.svg`, polices, Tailwind |
 | `docs/` | le guide d'installation et les documents ci-dessus |
+| `futur/` | les cahiers des charges des projets futurs (voir « Projets futurs ») |
 | `prompts/` | les prompts à copier dans Claude Code |
 
 Le kit et le design se téléchargent aussi depuis le hub : **Plus → Brancher un projet**.
