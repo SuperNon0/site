@@ -13,7 +13,7 @@ site ») et un bouton « Provoquer une erreur ». Chaque nouveau module suit tou
 
 1. Shell du node Proxmox :
    `bash -c "$(curl -fsSL https://raw.githubusercontent.com/SuperNon0/site/main/passerelle/site-essai/creer-lxc.sh)"`
-   (avant la fusion : `BRANCHE=claude/project-thread-8luml2` devant, et la même branche dans l'adresse).
+   (pour essayer une autre branche : `BRANCHE=<branche>` devant, et la même branche dans l'adresse).
 2. Passerelle → Sites → Ajouter : « Essai », sous-domaine `essai`, adresse `IP:8100`, réservé aux admins.
 3. Panel → Essai → Clé → « Brancher l'agent », dossier `/opt/site/passerelle/site-essai/python` ; coller la
    commande dans la console du conteneur (`pct enter <CT>`).

@@ -55,7 +55,7 @@ for f in passerelle_kit.py passerelle_auth.py LISEZMOI.md cas.json; do curl -fsS
 ```
 
 Si l'adresse ne répond pas, demande les fichiers à Noë. Ils sont aussi dans le dépôt SuperNon0/site, branche
-`claude/project-thread-8luml2` :
+`main` :
 - `passerelle/kits/python/` pour le kit ;
 - `passerelle/hub/hub/static/kit/passerelle_auth.py` pour l'identification ;
 - `passerelle/site-essai/python/app.py` pour un **exemple complet de site** : lis-le en entier, c'est le modèle à

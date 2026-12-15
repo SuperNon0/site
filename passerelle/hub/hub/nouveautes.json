@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.8.6",
+    "date": "2026-12-15",
+    "titre": "Le panel passe sur la branche principale",
+    "resume": "Tout le travail du panel est maintenant sur main : le hub, les agents et les sites d'essai suivent main.",
+    "ajouts": [],
+    "corrections": [
+      "Les scripts et les prompts pointent vers main au lieu de la branche de travail"
+    ]
+  },
+  {
     "version": "1.8.5",
     "date": "2026-12-10",
     "titre": "Le style du hub vaut pour tous les sites",

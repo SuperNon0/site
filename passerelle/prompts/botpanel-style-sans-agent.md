@@ -34,7 +34,7 @@ L'adresse du hub est lue dans `PASSERELLE_HUB_URL`, sinon déduite de `PASSERELL
    ```
 
    Si l'adresse ne répond pas, demande les fichiers à Noë. Ils sont dans le dépôt SuperNon0/site, branche
-   `claude/project-thread-8luml2`, dossier `passerelle/kits/` (`python/passerelle_kit.py`,
+   `main`, dossier `passerelle/kits/` (`python/passerelle_kit.py`,
    `python/LISEZMOI.md`, `cas.json`) et `passerelle/hub/hub/static/kit/passerelle_auth.py`.
 
    **Vérifie que c'est la bonne version** : `grep -c "commun-secours" app/passerelle_kit/passerelle_kit.py`

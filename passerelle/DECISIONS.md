@@ -84,6 +84,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 ## Façon de travailler
 
 - Le travail du panel se fait sur une branche à part ; on fusionne **seulement quand Noë dit « fusionne »**. (8/12)
+- Le panel est fusionné dans `main` le 15/12, une fois BotPanel et Ciné passés dessus. Le hub, les agents et les
+  sites suivent `main` ; une autre branche ne sert qu'à essayer un nouveau travail. (15/12)
 - Claude ne met pas les autres sites à jour lui-même : il donne à Noë **un prompt très détaillé par site**, prêt à
   coller (dans `prompts/`). Le prompt n'explique pas la copie de test du site : Noë la fait lui-même. (6/12, 8/12)
 - Avant d'écrire un prompt de site, Claude le vérifie contre le dépôt du site sur GitHub et contre un site déjà

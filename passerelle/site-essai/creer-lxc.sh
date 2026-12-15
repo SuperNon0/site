@@ -8,7 +8,7 @@
 # Si l'installation s'arrête en route, relance avec REPRENDRE=<numéro du CT> devant : le CT est gardé.
 #
 # Pour essayer la branche du panel avant sa fusion, mets BRANCHE devant (deux fois : l'adresse et la variable) :
-#   BRANCHE=claude/project-thread-8luml2 bash -c "$(curl -fsSL https://raw.githubusercontent.com/SuperNon0/site/claude/project-thread-8luml2/passerelle/site-essai/creer-lxc.sh)"
+#   BRANCHE=main bash -c "$(curl -fsSL https://raw.githubusercontent.com/SuperNon0/site/main/passerelle/site-essai/creer-lxc.sh)"
 #
 # Ensuite, dans la Passerelle : ajoute les sites « Essai » (sous-domaine essai, IP:8100) et « Essai Node »
 # (essai-node, IP:8101), réservés aux admins, puis pour chacun fiche → Clé → « Brancher l'agent » (pour Essai

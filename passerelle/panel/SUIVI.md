@@ -5,7 +5,7 @@ et son test. Claude coche **seulement** quand le test est passé, et écrit où 
 « (avec Noë) » = se vérifie sur le vrai matériel de Noë (iPhone, Proxmox, BotPanel, Authentik en service).
 Contrats techniques : [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-Branche : `claude/project-thread-8luml2`. Rien n'est fusionné dans `main` sans l'accord de Noë.
+Branche : `main` (le panel a été fusionné le 15/12/2026, avec l'accord de Noë). Nouveau travail : une branche à part, fusionnée quand Noë dit « fusionne ».
 Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suffit), 3.6 (recherche, pas pour le moment).
 
 ---
