@@ -40,7 +40,7 @@ Les grosses idées validées par Noë mais **pas encore développées**. Chacune
 
 | Projet | Cahier | Branche |
 |---|---|---|
-| **MultiOutils, le lanceur de tous les sites** : le logiciel PC ouvre les sites dans sa fenêtre, une seule barre, mêmes Paramètres partout (15/12/2026) | [`futur/multioutils-lanceur.md`](futur/multioutils-lanceur.md) | `future/multioutils-lanceur` |
+| **MultiOutils, le lanceur de tous les sites** : le logiciel PC ouvre les sites dans sa fenêtre, une seule barre, mêmes Paramètres partout (15/12/2026) | [`futur/multioutils-lanceur/`](futur/multioutils-lanceur/) (vue d'ensemble, partie hub, partie MultiOutils) | `future/multioutils-lanceur` |
 
 Les petites idées en attente sont dans [`docs/IDEES.md`](docs/IDEES.md).
 

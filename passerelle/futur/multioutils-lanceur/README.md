@@ -2,6 +2,8 @@
 
 > **Statut : idée validée, pas encore développée.** Cahier des charges final, choisi par Noë le 15/12/2026
 > (page à cocher : https://claude.ai/artifact/Ln4nAou1S9VvUUPjoCGX9G). Branche : `future/multioutils-lanceur`.
+> Vue d'ensemble ici ; le travail est coupé en deux : [`partie-hub.md`](partie-hub.md) et
+> [`partie-multioutils.md`](partie-multioutils.md).
 > À faire **après** que MultiOutils (le site) a rejoint le panel (`prompts/multi-outils-rejoint-le-panel.md`).
 
 ## L'idée en une phrase
@@ -106,32 +108,18 @@ sur MultiOutils le site **et** un agent sur MultiOutils le logiciel. L'agent du 
 - **Le logiciel apparaît dans le panel du hub**, comme un site (version, allumé ou non, mise à jour).
 - La **liste de vérification** de la charte (`charte/VERIFICATION.md`) couvre aussi le logiciel.
 
-## Comment on le ferait (pistes techniques)
+## Les deux parties du travail
 
-- **Affichage** : une vue web d'Electron (`WebContentsView`) par site ouvert, gardée en mémoire. Ce n'est pas une
-  iframe : rien à débloquer côté sites (`X-Frame-Options` ne s'applique pas). Session Electron persistante
-  (`persist:sites`) pour garder la connexion Authentik un mois.
-- **Mode intégré** (dans l'interface commune `/commun/v1/`, donc pour **tous** les sites d'un coup, sans prompt par
-  site) : le logiciel le signale à la page ; la page cache sa barre et son bas de barre, et donne **la liste de ses
-  menus** (nom, icône, adresse, menu actif) au logiciel, qui les dessine sous le nom du site. Même mécanisme pour le
-  panel téléphone.
-- **Liste des sites** : lue sur le hub (sites avec agent connecté, logo, couleur, état, version).
-- **Recherche dans un site** : une adresse commune ajoutée aux deux kits (`kits/cas.json`), que le site remplit s'il
-  sait chercher.
-- **Agent Windows** : le même code Go (`passerelle/agent/`) compilé pour Windows, avec les actions qui n'ont pas de
-  sens retirées (pas de systemd, pas de sauvegarde de LXC) ; mise à jour du logiciel par son système actuel (GitHub).
-  Enregistré dans le hub comme un « site » de type logiciel.
-- **Mêmes mots** : ajouter un lexique à la charte (`charte/CHARTE.md`) et des points à `VERIFICATION.md`.
+Le cahier est coupé en deux, parce que le travail se fait dans deux dépôts :
 
-## Ordre proposé
+| Partie | Fichier | Où on la lance |
+|---|---|---|
+| **1. Le hub** (ce dépôt, `SuperNon0/site`) : agent Windows, type « logiciel » dans le panel, liste des sites, mode intégré, recherche commune, mots communs, pages regroupées | [`partie-hub.md`](partie-hub.md) | ici, dans le projet Hub |
+| **2. MultiOutils** (dépôt `SuperNon0/MultiOutils`) : le lanceur dans le logiciel, Paramètres communs, connexion, pastilles, Alt+Espace | [`partie-multioutils.md`](partie-multioutils.md) | à coller dans le projet MultiOutils |
 
-1. MultiOutils (site) rejoint le panel (prompt existant).
-2. Agent Windows + le logiciel apparaît dans le panel ; style et apparence copiés par l'agent.
-3. Mode intégré dans `/commun/v1/` (essayé sur les sites d'essai, puis le panel téléphone).
-4. Le lanceur dans le logiciel : liste des sites, vues gardées en mémoire, connexion, pastilles, joli message.
-5. Une seule chose partout : Paramètres du logiciel sur l'interface commune, lexique, pages regroupées
-   (mises à jour, Quoi de neuf, erreurs), Ctrl+K, raccourcis.
-6. Alt+Espace et recherche dans un site.
+**Ordre** : la partie hub d'abord (au moins H1 à H5), essayée sur le hub et les sites d'essai ; ensuite la partie
+MultiOutils, qui s'appuie dessus. MultiOutils (le site) doit avoir rejoint le panel avant
+(`prompts/multi-outils-rejoint-le-panel.md`).
 
-Comme toujours : d'abord sur le hub et les sites d'essai, puis un prompt détaillé pour le dépôt MultiOutils
-(Claude ne met pas les autres dépôts à jour lui-même).
+Le **contrat « hôte »** (les messages entre un site et l'appli qui l'affiche) est écrit dans `partie-hub.md`, § H5 :
+c'est la seule chose que les deux parties doivent suivre à la lettre.
