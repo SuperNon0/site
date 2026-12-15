@@ -1,0 +1,42 @@
+# Module « Téléphone » : l'appli « Mes sites »
+
+`https://<domaine>/telephone/` : une appli à part, à mettre sur l'écran d'accueil de l'iPhone (Safari →
+Partager → « Sur l'écran d'accueil »). Elle a son propre manifeste (`start_url` et `scope` = `/telephone/`) et
+sa propre icône (neuf petites tuiles, `icones.py`), pour ne pas la confondre avec l'appli du hub.
+
+## Ce qu'elle fait
+
+- Un écran d'accueil façon iPhone : grand widget heure + date, icônes des sites, dock en bas, fond d'écran
+  animé (taches de couleur qui dérivent, sans flou ; immobile avec « Moins d'animations » et derrière un site).
+- **Tout tient sur un écran, sans défiler** : `ajuster()` cherche le nombre de colonnes qui donne les plus
+  grandes icônes pour le nombre de sites.
+- **Les sites s'ouvrent dans l'appli** (un `<iframe>` par site). Sur iPhone chaque appli de l'écran d'accueil
+  a ses propres cookies : ici on se connecte une seule fois, et tous les sites du domaine suivent (ils sont
+  « le même site » pour le navigateur). Un site ouvert **reste chargé** (6 au plus) : y revenir est immédiat.
+- Le bouton rond (comme l'AssistiveTouch de l'iPhone) ramène à l'accueil ; on peut le glisser sur un bord ;
+  un appui long : recharger, ouvrir dans le navigateur, fermer le site.
+- Appui long sur une icône (ou Réglages → Déplacer) : les icônes tremblent, on les glisse (grille et dock), le
+  « – » masque un site.
+- Un simple lien hors du domaine s'ouvre à part (il refuserait le cadre).
+
+## Vitesse
+
+`/telephone/sw.js` garde la page sur le téléphone et la montre tout de suite, puis charge la nouvelle en douce
+(jamais une redirection de connexion). La liste des sites et les réglages sont aussi gardés dans le
+`localStorage` : l'écran s'affiche avant même la réponse du hub.
+
+## Réglages (à elle seule)
+
+Fond (6 fonds animés ou « Ta photo », réduite à 1600 px sur le téléphone), taille des icônes (la plus grande
+permise), noms, dock, sites masqués, « Ajouter à l'écran d'accueil », « Remettre comme au début ». Gardés sur le
+téléphone ET dans la table `telephone_reglages` (par personne) : `GET /api/telephone/etat?t=…` (ne renvoie les
+réglages que s'ils sont plus récents que ceux du téléphone), `PUT /api/telephone/reglages` (en-tête `X-Hub: 1`).
+
+## Pour que les sites s'affichent dans l'appli
+
+- Le hub envoie `Content-Security-Policy: frame-ancestors 'self' https://<domaine> https://*.<domaine>` (plus de
+  `X-Frame-Options: DENY`).
+- L'aiguillage (`aiguillage/passerelle.conf.template`) retire le `X-Frame-Options` d'Authentik et des sites, et
+  ajoute la même règle : seul le domaine peut les mettre dans un cadre. Une règle plus stricte d'un site reste
+  valable (les deux s'additionnent).
+- Ouvert sans connexion (`SKIP_HUB`) : `/telephone/manifest.webmanifest`, `/telephone/sw.js`, `/telephone/icone-*.png`.

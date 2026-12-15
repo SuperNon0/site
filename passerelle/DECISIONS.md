@@ -40,6 +40,14 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Paramètres : chaque site a une section « Ajouter à l'écran d'accueil » et tout ce qu'il faut pour s'installer en
   appli (manifeste, icônes ouvertes sans connexion). (règle du projet)
 
+- **Appli « Mes sites » pour l'iPhone** (`/telephone/` du hub) : un écran d'accueil façon iPhone (heure, icônes,
+  dock, fond animé), à installer à part. Tous les sites tiennent sur un écran, sans défiler. Les sites s'ouvrent
+  **dans** l'appli (une seule connexion, car l'iPhone isole les cookies de chaque appli) et restent chargés pour
+  passer vite de l'un à l'autre. Ses réglages (fond, photo, ordre, dock, sites masqués) sont à elle seule. Pas
+  d'appli native (ni Mac ni compte Apple payant). Pour ça, le hub, Authentik et les sites acceptent d'être
+  affichés dans un cadre, **seulement depuis le domaine** (règle posée par l'aiguillage). (15/12, module
+  `telephone`)
+
 ## Versions
 
 - Toujours **X.Y.Z**. Grosse mise à jour +0.1.0 (ou +0.2.0 si très grosse), petite correction +0.0.1. Chaque

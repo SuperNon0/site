@@ -136,7 +136,10 @@ def create_app(config: Config | None = None) -> Flask:
     def entetes(resp):
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
-        resp.headers.setdefault("X-Frame-Options", "DENY")
+        # Les pages du hub peuvent s'afficher dans l'appli « Mes sites » (/telephone/), et seulement
+        # depuis le domaine de Noë : aucun autre site ne peut les mettre dans un cadre.
+        d = app.config["HUB"].DOMAINE
+        resp.headers.setdefault("Content-Security-Policy", f"frame-ancestors 'self' https://{d} https://*.{d}")
         if request.path.startswith("/static/"):
             # Polices et images lues aussi par la page de connexion d'Authentik (autre sous-domaine).
             resp.headers["Access-Control-Allow-Origin"] = "*"

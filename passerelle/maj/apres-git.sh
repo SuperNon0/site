@@ -46,6 +46,11 @@ etape "Construction du hub"
 docker compose build --quiet hub
 etape "Démarrage"
 docker compose up -d --remove-orphans
+# L'aiguillage (nginx) ne relit son fichier qu'au redémarrage.
+if a_change aiguillage aiguillage/passerelle.conf.template; then
+  docker compose restart aiguillage >/dev/null
+  noter aiguillage aiguillage/passerelle.conf.template
+fi
 
 if a_change configuration "${CONFIG[@]}"; then
   etape "Attente d'Authentik"

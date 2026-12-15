@@ -23,6 +23,8 @@ SKIP_HUB = "\n".join([
     r"^/(apple-touch-icon(-precomposed)?\.png|favicon\.ico)$",
     r"^/marque/[a-z0-9-]+\.png$",
     r"^/sw\.js$",
+    # Appli « Mes sites » (/telephone/) : son manifeste, ses icônes et son service worker.
+    r"^/telephone/(manifest\.webmanifest|sw\.js|icone-[a-z0-9]+\.png)$",
     r"^/sante$",
     # Panel : l'agent de chaque LXC (jeton dans l'en-tête) et ses fichiers d'installation.
     r"^/api/agent/v1/.*$",
