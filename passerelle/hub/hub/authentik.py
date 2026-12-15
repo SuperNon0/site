@@ -8,6 +8,7 @@ Le hub parle à Authentik par le réseau interne de docker
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 import requests
@@ -27,9 +28,12 @@ class AuthentikErreur(Exception):
 
 
 class Authentik:
-    def __init__(self, url: str, jeton: str, timeout: float = 15):
+    def __init__(self, url: str, jeton: str, timeout: float = 15, patience: float = 0):
+        """patience : secondes pendant lesquelles on réessaie si Authentik redémarre (503 « authentik
+        starting », injoignable). 0 pour le hub (on répond tout de suite) ; la configuration attend."""
         self.url = url.rstrip("/") + "/api/v3"
         self.timeout = timeout
+        self.patience = patience
         self.s = requests.Session()
         self.s.headers.update({"Authorization": f"Bearer {jeton}", "Accept": "application/json"})
         # Le hub parle à Authentik sur le réseau interne : jamais par un proxy.
@@ -37,6 +41,19 @@ class Authentik:
 
     # ------------------------------------------------------------ bas niveau
     def req(self, methode: str, chemin: str, **kw) -> Any:
+        fin, pause = time.monotonic() + self.patience, 2.0
+        while True:
+            try:
+                return self._req(methode, chemin, **kw)
+            except AuthentikErreur as exc:
+                demarre = exc.statut in (502, 503, 504) or exc.statut is None
+                if not demarre or time.monotonic() + pause > fin:
+                    raise
+                log.warning("Authentik pas prêt (%s) : nouvel essai dans %.0f s", exc, pause)
+                time.sleep(pause)
+                pause = min(pause * 1.5, 10.0)
+
+    def _req(self, methode: str, chemin: str, **kw) -> Any:
         try:
             r = self.s.request(methode, self.url + chemin, timeout=self.timeout, **kw)
         except requests.RequestException as exc:

@@ -1,0 +1,6 @@
+{% from "_macros.html" import ic %}
+{% if proxmox and proxmox.regle %}
+<div id="px-etat" data-px-charger="/api/proxmox/sites/{{ s.id }}"><div class="carte pn-pad"><div class="sk sk-l"></div><div class="sk sk-l"></div><div class="sk sk-l"></div></div></div>
+{% else %}
+<div class="carte"><div class="vide">{{ ic("cloud") }}<b>Proxmox pas encore réglé</b><span>Avec un jeton limité, le hub montre le processeur, la mémoire et le disque du conteneur, et peut le redémarrer.</span><a class="btn pri sm" href="/parametres#proxmox">{{ ic("gear", "s16") }}Régler Proxmox</a></div></div>
+{% endif %}

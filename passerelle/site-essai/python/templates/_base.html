@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>{% block titre %}{{ kit.nom }}{% endblock %}</title>
+  <link rel="stylesheet" href="/commun/v1/commun.css">
+  <script src="/commun/v1/commun.js"></script>
+  <link rel="stylesheet" href="/static/essai.css">
+  <script defer src="/static/essai.js"></script>
+</head>
+<body data-page="{{ page }}">
+<div class="app">
+  <aside class="side" aria-label="Menu principal">
+    <div class="ligne"><a class="brand" href="/" data-commun-marque></a></div>
+    <nav aria-label="Pages">
+      <a class="side-it" href="/" data-page="accueil"><svg class="i" aria-hidden="true"><use href="/commun/v1/icones.svg#i-home"/></svg><span class="nom">Accueil</span></a>
+      <a class="side-it" href="/parametres" data-page="parametres"><svg class="i" aria-hidden="true"><use href="/commun/v1/icones.svg#i-gear"/></svg><span class="nom">Paramètres</span></a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <a class="brand" href="/" data-commun-marque></a>
+      <span class="esp"></span>
+      <span class="essai-nom">{{ kit.nom }}</span>
+    </header>
+    <main class="pages">
+      <section class="page on">
+{% block contenu %}{% endblock %}
+      </section>
+    </main>
+  </div>
+</div>
+<nav class="tabbar" aria-label="Navigation">
+  <a class="tab" href="/" data-page="accueil"><span class="ti"><svg class="i s22" aria-hidden="true"><use href="/commun/v1/icones.svg#i-home"/></svg></span>Accueil</a>
+  <a class="tab" href="/parametres" data-page="parametres"><span class="ti"><svg class="i s22" aria-hidden="true"><use href="/commun/v1/icones.svg#i-gear"/></svg></span>Paramètres</a>
+</nav>
+</body>
+</html>

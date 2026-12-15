@@ -1,0 +1,29 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic, soeurs %}
+{% block titre %}Alertes · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<div class="page-h"><h1 class="page-t">Journal <button type="button" class="q" data-t="Alertes" data-d="Chaque notification envoyée par BotPanel. Une alerte en rouge n'est pas partie (BotPanel injoignable) : le hub la renvoie toutes les 5 minutes pendant 24 h." aria-label="Aide">?</button></h1></div>
+{{ soeurs("journal", "alertes") }}
+<form class="chips hub-filtres" method="get" role="group" aria-label="Filtrer">
+  <a class="chip{{ ' on' if not type_ and not site }}" href="/panel/alertes">Toutes</a>
+  {% for t, nom in types.items() %}<a class="chip{{ ' on' if type_ == t }}" href="?type={{ t }}{% if site %}&site={{ site }}{% endif %}">{{ nom }}</a>{% endfor %}
+</form>
+{% if sites %}
+<div class="chips hub-filtres" style="margin-top: 8px">
+  {% for s in sites %}<a class="chip{{ ' on' if site == s.site_id }}" href="?site={{ s.site_id }}{% if type_ %}&type={{ type_ }}{% endif %}">{{ s.site }}</a>{% endfor %}
+</div>
+{% endif %}
+{% if lignes %}
+<div class="liste-r anim" style="margin-top: 14px">
+  {% for a in lignes %}
+  <div class="li{{ ' alerte-ratee' if not a.envoyee }}">
+    <span class="li-ic{{ ' err' if not a.envoyee }}">{{ ic("bell" if a.envoyee else "alert") }}</span>
+    <span class="tx">{{ a.site }} · {{ types.get(a.type, a.type) }}<small>{{ a.message }}{% if a.message %} · {% endif %}{{ a.quand|date_fr(heure=true) }}</small></span>
+    {% if a.envoyee %}<span class="statut ok">Envoyée</span>{% else %}<span class="statut err">Pas envoyée ({{ a.essais }} essai{{ 's' if a.essais > 1 }})</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="carte" style="margin-top: 14px"><div class="vide">{{ ic("bell") }}<b>Aucune alerte</b><span>Les pannes, mises à jour et sauvegardes ratées s'afficheront ici.</span></div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% from "_macros.html" import ic, champ %}
+{% macro champs_reglages(liste) %}{% for c in liste %}
+  {% if c.secret %}
+  {{ champ(c.cle, c.libelle, "", type="password", aide=c.aide, placeholder=("déjà rempli : laisse vide pour garder" if c.rempli else "pas encore rempli"), attrs='autocomplete="off"') }}
+  {% else %}
+  {{ champ(c.cle, c.libelle, c.valeur, aide=c.aide, attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+  {% endif %}
+{% endfor %}{% endmacro %}
+<form id="form-reglages" data-form-reglages novalidate>
+  {% for g, titre in [("hub", "Le hub"), ("google", "Google"), ("emails", "E-mails (Brevo)")] %}
+  <div class="lbl-mono" style="margin-top: {{ '8px' if loop.first else '22px' }}">{{ titre }}</div>
+  {{ champs_reglages(ctx.champs | selectattr("groupe", "equalto", g)) }}
+  {% endfor %}
+  <div class="ligne" style="margin-top: 14px"><button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button></div>
+</form>

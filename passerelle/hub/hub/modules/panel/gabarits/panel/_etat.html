@@ -1,0 +1,30 @@
+{% from "_macros.html" import ic %}
+{% from "panel/_carte.html" import etat_agent, etat_ligne with context %}
+<div class="pn-etats">{{ etat_agent(s) }}{{ etat_ligne(s) }}</div>
+{% if s.maintenance.actif %}
+<div class="bandeau-c pn-bandeau">{{ ic("wrench", "s18") }}<span>En maintenance{% if s.maintenance.fin %} jusqu'au {{ s.maintenance.fin|date_fr(True) }}{% endif %} : « {{ s.maintenance.message }} ». Aucune alerte de panne pendant ce temps.</span></div>
+{% endif %}
+{% if s.en_ligne is false %}
+<div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>En panne depuis le {{ s.depuis|date_fr(True) }} : {{ s.detail }}</span></div>
+{% endif %}
+{% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}… <button type="button" class="btn xs" data-pn-suivre="{{ s.ordre.id }}">Suivre</button></p>{% endif %}
+{% if s.agent in ("connecte", "deconnecte") %}
+<div class="tuiles pn-tuiles">
+  <div class="tuile"><div class="k">{{ ic("sparkle", "s16") }}Version</div><div class="v">{{ s.version or "?" }}</div><div class="s">{% if s.date %}du {{ s.date|date_fr }}{% else %}&nbsp;{% endif %}</div></div>
+  <div class="tuile"><div class="k">{{ ic("zap", "s16") }}Réponse</div><div class="v">{% if s.ms is not none %}{{ s.ms }}<small>ms</small>{% else %}—{% endif %}</div><div class="s">dernier relevé</div></div>
+  <div class="tuile"><div class="k">{{ ic("layers", "s16") }}Disque libre</div><div class="v">{% if s.disque is not none %}{{ s.disque|round|int }}<small>%</small>{% else %}?{% endif %}</div><div class="s">dans le LXC</div></div>
+  <div class="tuile"><div class="k">{{ ic("download", "s16") }}GitHub</div><div class="v">{{ s.maj.nombre or 0 }}</div><div class="s">{% if s.maj.nombre %}changement{{ 's' if s.maj.nombre > 1 }} à installer{% else %}à jour{% endif %}</div></div>
+</div>
+{% if s.maj.commits %}
+<details class="pn-commits"><summary>Ce qui change ({{ s.maj.commits|length }})</summary><ul>{% for c in s.maj.commits[:20] %}<li>{{ c }}</li>{% endfor %}</ul></details>
+{% endif %}
+<div class="pn-bts pn-bts-fiche">
+  {% if s.id == 0 %}<a class="btn{{ ' pri' if s.maj.nombre }}" href="/parametres#maj">{{ ic("download", "s18") }}Mettre à jour</a>
+  {% else %}<button type="button" class="btn{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s18") }}Mettre à jour</button>{% endif %}
+  <button type="button" class="btn" data-pn-action="redemarrer"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("rotate", "s18") }}Redémarrer</button>
+  {% if s.id != 0 %}<button type="button" class="btn" data-pn-action="revenir"{% if s.ordre or s.agent != "connecte" or not s.precedente %} disabled title="Aucune version précédente gardée"{% endif %}>{{ ic("undo", "s18") }}Revenir à la version précédente</button>{% endif %}
+  {% if s.id != 0 %}<label class="pn-sw"><input type="checkbox" class="sw" data-pn-maintenance{{ ' checked' if s.maintenance.actif }}{% if s.agent == "absent" %} disabled{% endif %}><span>Maintenance</span></label>{% endif %}
+</div>
+{% else %}
+<div class="carte"><div class="vide">{{ ic("plug") }}<b>{% if s.agent == "attente" %}En attente de l'agent{% else %}Agent pas branché{% endif %}</b><span>{% if s.agent == "attente" %}Colle la commande de l'onglet Clé en root dans le LXC du site.{% else %}Branche l'agent pour mettre à jour, sauvegarder et redémarrer ce site d'ici.{% endif %}</span><a class="btn pri sm" href="#cle">{{ ic("key", "s16") }}Onglet Clé</a></div></div>
+{% endif %}

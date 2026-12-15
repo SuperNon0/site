@@ -12,13 +12,19 @@
   <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
   <script>
-    /* Avant l'affichage : accent et thème gardés sur cet appareil (rien ne clignote). */
+    /* Avant l'affichage : couleur, thème et confort choisis (rien ne clignote). Le plus récent
+       entre cet appareil et le cookie partagé par tous les sites du domaine (Encre 1.5). */
     try {
-      var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}"), h = document.documentElement;
-      if (p.accent) h.dataset.accent = p.accent;
+      var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}") || {}, h = document.documentElement,
+          m = document.cookie.match(/(?:^|;\s*)encre-apparence=([^;]*)/), k;
+      if (m) { var c = JSON.parse(decodeURIComponent(m[1])) || {}; if ((c.t || 0) >= (p.t || 0)) for (k in c) p[k] = c[k]; }
+      if (p.accent) h.dataset.accent = p.accent === "menthe" ? "rose" : p.accent;
       if (p.theme === "sombre") h.dataset.theme = "dark";
       else if (p.theme === "clair") h.dataset.theme = "light";
       else { h.dataset.theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; h.dataset.encreAuto = ""; }
+      if (/^(grande|plus-grande|tres-grande)$/.test(p.taille)) h.dataset.taille = p.taille;
+      if (p.contraste === "renforce") h.dataset.contraste = "renforce";
+      if (p.mouvement === "reduit") h.dataset.mouvement = "reduit";
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="polices.css">
@@ -40,13 +46,13 @@
     .demo-mur b { font: 400 calc(19px * var(--t-scale))/1.1 var(--f-title); }
     .demo-mur span { font-size: 12px; opacity: .9; }
     .demo-mur .m1 { background: linear-gradient(135deg, var(--sw-lavande), var(--sw-corail)); }
-    .demo-mur .m2 { background: linear-gradient(135deg, var(--sw-menthe), var(--sw-lavande)); }
+    .demo-mur .m2 { background: linear-gradient(135deg, var(--sw-rose), var(--sw-lavande)); }
     .demo-mur .m3 { background: linear-gradient(135deg, var(--sw-ambre), var(--sw-corail)); }
-    .demo-mur .m4 { background: linear-gradient(135deg, var(--sw-or), var(--sw-menthe)); }
+    .demo-mur .m4 { background: linear-gradient(135deg, var(--sw-or), var(--sw-rose)); }
     .demo-mur .m5 { background: linear-gradient(135deg, var(--sw-corail), var(--sw-or)); }
-    .demo-mur .m6 { background: linear-gradient(135deg, var(--prog), var(--sw-menthe)); }
+    .demo-mur .m6 { background: linear-gradient(135deg, var(--prog), var(--sw-rose)); }
     .demo-mur .m7 { background: linear-gradient(135deg, var(--sw-lavande), var(--prog)); }
-    .demo-mur .m8 { background: linear-gradient(135deg, var(--sw-menthe), var(--sw-ambre)); }
+    .demo-mur .m8 { background: linear-gradient(135deg, var(--sw-rose), var(--sw-ambre)); }
     .demo-sec { margin-top: 26px; }
     .demo-sec > .lbl-mono { margin-bottom: 10px; }
     .demo-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -228,7 +234,7 @@
           <div class="sec-h"><h2 class="sec-t">Une rangée d'images</h2><a class="lien-r" href="#briques">Tout voir<svg class="i s16" aria-hidden="true"><use href="#i-chev"/></svg></a></div>
           <div class="demo-mur">
             <div class="m1"><b>Lavande</b><span>l'accent par défaut</span></div>
-            <div class="m2"><b>Menthe</b><span>calme et frais</span></div>
+            <div class="m2"><b>Rose</b><span>doux et vif</span></div>
             <div class="m3"><b>Ambre</b><span>chaleureux</span></div>
             <div class="m4"><b>Or</b><span>l'ancien RecipeLog</span></div>
             <div class="m5"><b>Corail</b><span>énergique</span></div>
@@ -396,7 +402,7 @@
                 <button type="button" class="past" data-v="or" role="radio"><i></i>Or</button>
                 <button type="button" class="past" data-v="ambre" role="radio"><i></i>Ambre</button>
                 <button type="button" class="past" data-v="corail" role="radio"><i></i>Corail</button>
-                <button type="button" class="past" data-v="menthe" role="radio"><i></i>Menthe</button>
+                <button type="button" class="past" data-v="rose" role="radio"><i></i>Rose</button>
                 <button type="button" class="past" data-v="lavande" role="radio"><i></i>Lavande</button>
               </div>
             </div>
@@ -471,7 +477,7 @@
                   <button type="button" class="past" data-v="or" role="radio"><i></i>Or</button>
                   <button type="button" class="past" data-v="ambre" role="radio"><i></i>Ambre</button>
                   <button type="button" class="past" data-v="corail" role="radio"><i></i>Corail</button>
-                  <button type="button" class="past" data-v="menthe" role="radio"><i></i>Menthe</button>
+                  <button type="button" class="past" data-v="rose" role="radio"><i></i>Rose</button>
                   <button type="button" class="past" data-v="lavande" role="radio"><i></i>Lavande</button>
                 </div>
               </div>
@@ -626,7 +632,7 @@ document.addEventListener("DOMContentLoaded", () => {
   recherche.raccourcis = PAGES.map((p) => ({ titre: TITRES[p], sous: "Ouvrir la page", icone: ICONES[p], href: "#" + p }))
     .concat([
       { titre: "Changer de thème", sous: "Automatique, clair, sombre", icone: "moon", mots: "sombre clair nuit", action: () => ACTIONS.theme() },
-      { titre: "Couleur d'accent", sous: "Or, ambre, corail, menthe, lavande", icone: "palette", mots: "couleur", href: "#reglages/apparence" },
+      { titre: "Couleur d'accent", sous: "Or, ambre, corail, rose, lavande", icone: "palette", mots: "couleur", href: "#reglages/apparence" },
     ]);
   const BRIQUES = ["Boutons", "Puces", "Segments", "Champs", "Interrupteurs", "Coches", "Progression", "Badges", "Vide", "Squelettes", "Zone sensible", "Copier"];
   recherche.chercher = async (q) => BRIQUES.filter((b) => b.toLowerCase().includes(q.toLowerCase()))

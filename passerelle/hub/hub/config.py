@@ -54,7 +54,12 @@ class Config:
         # BotPanel
         self.BOTPANEL_URL = _s("BOTPANEL_URL").rstrip("/")
         self.BOTPANEL_SLUG_DEMANDE = _s("BOTPANEL_SLUG_DEMANDE", "hub_demande")
+        # Surveillance des sites (surveillance.py) : notifications BotPanel envoyées aux admins.
+        self.BOTPANEL_SLUG_PANNE = _s("BOTPANEL_SLUG_PANNE", "site_en_panne")
+        self.BOTPANEL_SLUG_RETABLI = _s("BOTPANEL_SLUG_RETABLI", "site_retabli")
         self.BOTPANEL_WEBHOOK_SECRET = _s("BOTPANEL_WEBHOOK_SECRET")
+        # Clé API de BotPanel (ou jeton SERVICE_JETONS) : voir quelles notifications existent, les créer.
+        self.BOTPANEL_JETON = _s("BOTPANEL_JETON")
 
         # Développement : faux visiteur sans Authentik (jamais en production).
         self.DEV = _b("HUB_DEV")

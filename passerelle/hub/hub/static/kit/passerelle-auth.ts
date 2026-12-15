@@ -13,11 +13,13 @@
  *     Le site est son propre guichet OAuth (modèle RecipeLog).       → guichetMcp() + accesMcp()
  *
  * Variables d'environnement : PASSERELLE_URL_SITE (ex. https://recettes.super-nono.cc), PASSERELLE_CLE,
+ * PASSERELLE_SITE_JSON (site.json de l'agent du panel : la clé propre au site, voir clesAcceptees),
  * PASSERELLE_MCP_SECRET, PASSERELLE_MCP_POUR, PASSERELLE_MCP_FICHIER (voir partie 4), PASSERELLE_GROUPE_ADMINS, SERVICE_JETONS
  * ("nom:jeton,nom2:jeton2"), PASSERELLE_DEV_EMAIL / PASSERELLE_DEV_ADMIN (dev seulement,
  * ignorés dès que PASSERELLE_CLE est rempli).
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { readFileSync, statSync } from "node:fs";
 
 export const LIEN_DECONNEXION = "/outpost.goauthentik.io/sign_out";
 
@@ -64,16 +66,70 @@ function clePasserelle(): string {
 }
 
 /** La personne connectée par Authentik, ou null (requête anonyme, directe ou forgée). */
+// ------------------------------------------------------------------ site.json (agent du panel)
+type SiteJson = { format?: number; cles?: Array<{ valeur?: string; jusqua?: string }>; [k: string]: unknown };
+const SITE: { chemin: string; mtime: number | null; lu: number; donnees: SiteJson | null } =
+  { chemin: "", mtime: null, lu: 0, donnees: null };
+
+/** Le site.json écrit par l'agent du panel (relu quand il change, au plus une fois par seconde).
+ *  null : pas de fichier (mode « ancien », PASSERELLE_CLE). {} : illisible → on refuse tout. */
+export function siteJson(): SiteJson | null {
+  const chemin = process.env.PASSERELLE_SITE_JSON ?? "/var/lib/passerelle-agent/site.json";
+  const maintenant = Date.now();
+  if (SITE.chemin === chemin && maintenant - SITE.lu < 1000) return SITE.donnees;
+  SITE.chemin = chemin;
+  SITE.lu = maintenant;
+  let mtime: number;
+  try {
+    mtime = statSync(chemin).mtimeMs;
+  } catch (e) {
+    SITE.mtime = null;
+    SITE.donnees = (e as NodeJS.ErrnoException).code === "ENOENT" ? null : {};
+    return SITE.donnees;
+  }
+  if (mtime !== SITE.mtime) {
+    try {
+      const d = JSON.parse(readFileSync(chemin, "utf8"));
+      SITE.donnees = d && typeof d === "object" && d.format === 1 ? d : {};
+    } catch {
+      SITE.donnees = {};
+    }
+    SITE.mtime = mtime;
+  }
+  return SITE.donnees;
+}
+
+/** Les clés X-Passerelle-Cle valables en ce moment (même règle que passerelle_auth.py). */
+export function clesAcceptees(): string[] {
+  const d = siteJson();
+  if (d === null) {
+    const cle = clePasserelle();
+    return cle ? [cle] : [];
+  }
+  const maintenant = Date.now();
+  const sortie: string[] = [];
+  for (const c of d.cles ?? []) {
+    if (!c || typeof c.valeur !== "string" || c.valeur.length < 16) continue;
+    if (c.jusqua) {
+      const t = Date.parse(c.jusqua);
+      if (Number.isNaN(t) || t <= maintenant) continue;
+    }
+    sortie.push(c.valeur);
+  }
+  return sortie;
+}
+
 export function lireUtilisateur(entetes: Entetes): Utilisateur | null {
-  const cle = clePasserelle();
+  const cles = clesAcceptees();
   const groupeAdmins = process.env.PASSERELLE_GROUPE_ADMINS ?? "authentik Admins";
-  if (!cle) {
+  if (cles.length === 0) {
     const dev = (process.env.PASSERELLE_DEV_EMAIL ?? "").trim();
-    if (!dev) return null;
+    if (!dev || siteJson() !== null) return null; // jamais quand l'agent a écrit site.json (révoqué = fermé)
     const admin = process.env.PASSERELLE_DEV_ADMIN === "1";
     return { email: dev, nom: "Dev", username: dev, uid: "", groupes: [admin ? groupeAdmins : "Membres"], admin };
   }
-  if (!egal(lire(entetes, "X-Passerelle-Cle"), cle)) return null;
+  const recue = lire(entetes, "X-Passerelle-Cle");
+  if (!cles.map((c) => egal(recue, c)).some(Boolean)) return null; // toutes comparées
   const email = lire(entetes, "X-Authentik-Email").toLowerCase();
   const username = lire(entetes, "X-Authentik-Username");
   if (!email && !username) return null;

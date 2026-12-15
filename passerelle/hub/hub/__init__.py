@@ -1,4 +1,4 @@
-"""Le hub : la page d'accueil de tous les sites, derrière Authentik."""
+"""Le hub : la page d'accueil de tous les sites, derrière Authentik. Rangé en modules (modules/)."""
 
 from __future__ import annotations
 
@@ -21,19 +21,22 @@ def _version() -> str:
     v = os.environ.get("HUB_VERSION", "").strip()
     if v:
         return v
+    from .modules import dossiers_statiques
     h = hashlib.sha1()
-    racine = os.path.join(os.path.dirname(__file__), "static")
-    for dossier, sous, fichiers in sorted(os.walk(racine)):
-        sous.sort()
-        for nom in sorted(fichiers):
-            if nom.endswith((".css", ".js", ".woff2", ".png", ".svg", ".webmanifest")):
-                chemin = os.path.join(dossier, nom)
-                h.update(os.path.relpath(chemin, racine).encode())
-                try:
-                    with open(chemin, "rb") as f:
-                        h.update(f.read())
-                except OSError:
-                    pass
+    ici = os.path.dirname(__file__)
+    # L'interface commune (commun/v1) compte aussi : le hub la charge sur chaque page.
+    for racine in [os.path.join(ici, "static"), os.path.join(ici, "commun"), *dossiers_statiques()]:
+        for dossier, sous, fichiers in sorted(os.walk(racine)):
+            sous.sort()
+            for nom in sorted(fichiers):
+                if nom.endswith((".css", ".js", ".woff2", ".png", ".svg", ".webmanifest")):
+                    chemin = os.path.join(dossier, nom)
+                    h.update(os.path.relpath(chemin, os.path.dirname(__file__)).encode())
+                    try:
+                        with open(chemin, "rb") as f:
+                            h.update(f.read())
+                    except OSError:
+                        pass
     return h.hexdigest()[:10] or VERSION
 
 
@@ -57,6 +60,55 @@ def date_fr(valeur: str, heure: bool = False) -> str:
     return texte
 
 
+def _instant(valeur):
+    """Une date ISO ou SQLite (UTC si sans fuseau) → datetime à l'heure de Paris (TZ), sinon None."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    try:
+        d = datetime.fromisoformat(str(valeur).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d.astimezone(ZoneInfo(os.environ.get("TZ") or "Europe/Paris"))
+
+
+def heure_fr(valeur, maintenant=None) -> str:
+    """« 2026-12-10T14:41:59+00:00 » → « aujourd'hui à 15 h 41 » (hier, ou « 8 déc. à 15 h 41 »), heure de Paris."""
+    d = _instant(valeur)
+    if d is None:
+        return str(valeur)
+    from datetime import datetime
+    n = (maintenant or datetime.now(d.tzinfo)).astimezone(d.tzinfo)
+    h = f"{d.hour} h {d.minute:02d}"
+    ecart = (n.date() - d.date()).days
+    if ecart == 0:
+        return f"aujourd'hui à {h}"
+    if ecart == 1:
+        return f"hier à {h}"
+    jour = f"{d.day} {MOIS[d.month - 1]}" + (f" {d.year}" if d.year != n.year else "")
+    return f"{jour} à {h}"
+
+
+def duree_fr(debut, fin=None) -> str:
+    """Le temps passé depuis une date : « 3 min », « 1 h 20 », « 2 j 4 h »."""
+    d = _instant(debut)
+    if d is None:
+        return ""
+    from datetime import datetime
+    s = max(0, int(((fin or datetime.now(d.tzinfo)) - d).total_seconds()))
+    if s < 60:
+        return "moins d'une minute"
+    m = s // 60
+    if m < 60:
+        return f"{m} min"
+    h, m = divmod(m, 60)
+    if h < 24:
+        return f"{h} h {m:02d}" if m else f"{h} h"
+    j, h = divmod(h, 24)
+    return f"{j} j {h} h" if h else f"{j} j"
+
+
 def create_app(config: Config | None = None) -> Flask:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
     app = Flask(__name__)
@@ -67,25 +119,18 @@ def create_app(config: Config | None = None) -> Flask:
     app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
     app.teardown_appcontext(db.fermer_db)
 
+    # Les modules (modules/__init__.py) : chacun branche ses pages, ses tables et ses tâches.
+    from . import modules
+    modules.charger(app)
     with app.app_context():
         db.init_db()
-
-    from .reglages_hub import appliquer, lire
-
-    @app.before_request
-    def reglages_du_hub():
-        # Les réglages changés dans Réglages → Connexions passent avant le .env (relus à chaque fois :
-        # plusieurs processus gunicorn tournent en parallèle).
-        if request.path.startswith("/static/") or request.path == "/sante":
-            return
-        try:
-            appliquer(cfg, lire(db.get_db()))
-        except Exception:  # noqa: BLE001 — sans ses réglages, le hub garde ceux du .env
-            app.logger.exception("Réglages du hub illisibles")
-
-    from .routes import bp
-    app.register_blueprint(bp)
+    modules.demarrer_taches(app)   # ex. surveillance des sites (une seule fois malgré gunicorn)
     app.add_template_filter(date_fr, "date_fr")
+
+    @app.get("/api/hub/version")
+    def version_hub():
+        """Les pages ouvertes la relisent : si le hub a changé (mise à jour), elles se rechargent toutes seules."""
+        return {"ok": True, "version": app.config["VERSION"]}
 
     @app.after_request
     def entetes(resp):

@@ -35,7 +35,8 @@ from .authentik import Authentik, AuthentikErreur
 from . import reglages_hub
 from .config import Config
 from .marque import empreinte, mots
-from .sites import MAPPING_SECRET, SKIP_HUB, mappings_proxy, skip_site
+from .sites import (MAPPING_SECRET, SKIP_HUB, assurer_mapping_cle, expression_entete, mappings_proxy,
+                    skip_site, sous_domaine_du_provider)
 
 # Droits du compte de service « hub » : rien d'autre.
 PERMISSIONS_HUB = [
@@ -56,6 +57,11 @@ PERMISSIONS_HUB = [
     "authentik_outposts.change_outpost",
     "authentik_flows.view_flow",
     "authentik_providers_oauth2.view_scopemapping",
+    # Panel (1.6) : une clé d'en-tête par site = un mapping « Passerelle : clé <site> » par site.
+    # Le hub n'écrit que des clés vérifiées dans un modèle fixe (sites.expression_entete).
+    "authentik_providers_oauth2.add_scopemapping",
+    "authentik_providers_oauth2.change_scopemapping",
+    "authentik_providers_oauth2.delete_scopemapping",
     # Demandes d'accès : invitations, lecture des comptes et des groupes
     "authentik_stages_invitation.add_invitation",
     "authentik_stages_invitation.view_invitation",
@@ -63,6 +69,11 @@ PERMISSIONS_HUB = [
     "authentik_core.view_user",
     "authentik_core.change_user",
     "authentik_core.view_group",
+    # Accès (panel 2.7) : créer un groupe, y ajouter ou en retirer quelqu'un. Le hub refuse de toucher au
+    # groupe des admins ; Authentik refuse de son côté tout groupe « superuser ».
+    "authentik_core.add_group",
+    "authentik_core.add_user_to_group",
+    "authentik_core.remove_user_from_group",
 ]
 
 NOM_ROLE = "Hub (compte de service)"
@@ -376,28 +387,48 @@ class Configurateur:
         etape("En-tête secret ajouté par Authentik (X-Passerelle-Cle)")
         # Authentik ajoute cet en-tête à chaque requête connectée, vers le hub et vers chaque site.
         # Sur les chemins publics (/api/notify…), il n'est pas là : un faux X-authentik-email ne vaut rien.
-        expr = (
-            "attrs = dict(request.user.group_attributes(request))\n"
-            "entetes = dict(attrs.get(\"additionalHeaders\") or {})\n"
-            f"entetes[\"X-Passerelle-Cle\"] = \"{self.cfg.PASSERELLE_CLE}\"\n"
-            "attrs[\"additionalHeaders\"] = entetes\n"
-            "return {\"ak_proxy\": {\"user_attributes\": attrs, "
-            "\"is_superuser\": request.user.is_superuser}}\n"
-        )
+        expr = expression_entete(self.cfg.PASSERELLE_CLE)
         self.assurer("/propertymappings/provider/scope/", {"name": MAPPING_SECRET},
                                {"name": MAPPING_SECRET, "scope_name": "ak_proxy",
                                 "description": "Prouve au hub et aux sites que la personne est connectée par Authentik",
                                 "expression": expr})
-        # Les sites déjà ajoutés par le hub reçoivent aussi l'en-tête.
-        mappings = mappings_proxy(self.ak)
+        # Les clés propres aux sites passés au panel (1.6), remises d'après la base du hub.
+        self.cles_sites()
+        # Les sites déjà ajoutés par le hub reçoivent aussi l'en-tête (le leur s'ils en ont un).
         n = 0
         for prov in self.ak.liste("/providers/proxy/"):
-            if prov["name"].startswith("Site : ") and sorted(prov.get("property_mappings", [])) != sorted(mappings):
+            if not prov["name"].startswith("Site : "):
+                continue
+            mappings = mappings_proxy(self.ak, sous_domaine_du_provider(prov["name"]))
+            if sorted(prov.get("property_mappings", [])) != sorted(mappings):
                 self.ak.patch(f"/providers/proxy/{prov['pk']}/", {"property_mappings": mappings, "mode": prov["mode"],
                                                               "internal_host": prov["internal_host"]})
                 n += 1
         ok("le hub et les sites peuvent vérifier que la personne est vraiment connectée"
            + (f" ({n} site(s) mis à jour)" if n else ""))
+
+    def cles_sites(self) -> None:
+        """Remet le mapping « Passerelle : clé <site> » de chaque site passé à sa propre clé (panel 1.6)."""
+        import sqlite3
+        base = Path(self.cfg.DATA_DIR) / "hub.db"
+        if not base.exists():
+            return
+        db = sqlite3.connect(base)
+        db.row_factory = sqlite3.Row
+        try:
+            lignes = db.execute("SELECT s.sous_domaine, a.cle FROM agents a JOIN sites s ON s.id = a.site_id "
+                                "WHERE a.cle_active = 1 AND a.cle != ''").fetchall()
+        except sqlite3.OperationalError:
+            lignes = []      # base d'avant le panel
+        finally:
+            db.close()
+        for l in lignes:
+            try:
+                assurer_mapping_cle(self.ak, l["sous_domaine"], l["cle"])
+            except (AuthentikErreur, ValueError) as exc:
+                print(f"  ! clé de {l['sous_domaine']} : {exc}")
+        if lignes:
+            ok(f"clé propre à {len(lignes)} site(s)")
 
     def cle_d_acces(self, ident_pk: str) -> None:
         """Clé d'accès (passkey, Face ID) proposée sur la page de connexion.
@@ -424,13 +455,22 @@ class Configurateur:
                 "not_configured_action": "deny", "webauthn_user_verification": "required"})
             login = self.assurer("/stages/user_login/", {"name": "hub-face-id-connexion"}, {
                 "name": "hub-face-id-connexion", "session_duration": self.cfg.DUREE_SESSION})
-            flux = self.flux("hub-face-id", "Connexion avec Face ID", "Connexion avec Face ID",
+            flux = self.flux("hub-face-id", "Connexion avec une clé d'accès", "Connexion avec une clé d'accès",
                              "authentication")
             self.lier(flux["pk"], seule["pk"], 10)
             self.lier(flux["pk"], login["pk"], 100)
             self.ak.patch(f"/stages/identification/{ident_pk}/", {
                 "webauthn_stage": val["pk"], "passwordless_flow": flux["pk"]})
-            ok("clé d'accès (Face ID) : bouton « Utiliser une clé de sécurité » sur la page de connexion")
+            # La clé d'accès est une porte d'entrée à part, pas une 2e étape après le mot de passe :
+            # le contrôle « MFA » du flux par mot de passe ne la demande plus (Noë, 9/12/2026).
+            # Trois façons d'entrer, chacune seule : mot de passe, Google, clé d'accès.
+            mfa = self.ak.premier("/stages/authenticator/validate/",
+                                  name="default-authentication-mfa-validation")
+            if mfa and "webauthn" in (mfa.get("device_classes") or []):
+                classes = [c for c in mfa["device_classes"] if c != "webauthn"] or ["totp"]
+                self.ak.patch(f"/stages/authenticator/validate/{mfa['pk']}/", {
+                    "device_classes": classes, "not_configured_action": "skip"})
+            ok("clé d'accès : bouton « Se connecter avec une clé d'accès », et plus demandée après le mot de passe")
         except AuthentikErreur as exc:
             print(f"  ! clé d'accès pas activée : {exc}")
 
@@ -585,7 +625,7 @@ def main() -> int:
               "ou crée un jeton API administrateur dans Authentik et lance :\n"
               "  AUTHENTIK_BOOTSTRAP_TOKEN=<jeton> docker compose run --rm hub python -m hub.configurer")
         return 1
-    ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60)
+    ak = Authentik(cfg.AUTHENTIK_URL_INTERNE, jeton, timeout=60, patience=180)
     if not ak.joignable():
         print(f"Authentik ne répond pas sur {cfg.AUTHENTIK_URL_INTERNE}. Attends une minute et relance.")
         return 1

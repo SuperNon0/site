@@ -1,0 +1,91 @@
+/* Assistant « Nouveau site » (module nouveau, panel 2.1). */
+Hub.pret(() => {
+  if (document.body.dataset.page !== "nouveau") return;
+  const { api, $, $$ } = Hub;
+  const form = $("#form-nouveau");
+  if (!form) return;
+  const f = form.elements;
+  const sansAccents = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  // Boutons à choix (seg) → champ caché du même nom.
+  $$("[data-choix]", form).forEach((seg) => {
+    const champ = f[seg.dataset.choix];
+    $$("[data-v]", seg).forEach((b) => b.addEventListener("click", () => {
+      $$("[data-v]", seg).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
+      champ.value = b.dataset.v;
+      if (seg.dataset.choix === "acces") $("[data-si-acces]", form).hidden = b.dataset.v !== "groupes";
+    }));
+  });
+
+  $$(".hub-icone", form).forEach((b) => b.addEventListener("click", () => {
+    $$(".hub-icone", form).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
+    f.icone.value = b.dataset.icone;
+  }));
+
+  // Le sous-domaine suit le nom ; dossier, service et utilisateur suivent le sous-domaine (tant qu'on n'y touche pas).
+  const touche = new Set();
+  ["sous_domaine", "dossier", "service", "utilisateur"].forEach((n) => f[n].addEventListener("input", () => touche.add(n)));
+  const suivre = () => {
+    const sd = f.sous_domaine.value.trim();
+    if (!touche.has("dossier")) f.dossier.value = sd ? `/opt/${sd}` : "";
+    if (!touche.has("service")) f.service.value = sd;
+    if (!touche.has("utilisateur")) f.utilisateur.value = sd.replace(/[^a-z0-9_-]/g, "");
+  };
+  f.nom.addEventListener("input", () => {
+    if (touche.has("sous_domaine")) return;
+    f.sous_domaine.value = sansAccents(f.nom.value).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+    suivre();
+  });
+  f.sous_domaine.addEventListener("input", suivre);
+
+  const statut = $("#statut-cible");
+  $("#tester-cible").addEventListener("click", (e) => Encre.occupe(e.currentTarget, async () => {
+    statut.hidden = false;
+    statut.className = "statut";
+    statut.textContent = "Je teste…";
+    try {
+      statut.textContent = (await api("POST", "/api/sites/tester", { cible: f.cible.value })).message;
+      statut.className = "statut ok";
+    } catch (err) {
+      statut.className = "statut err";
+      statut.textContent = err.message;
+    }
+  }));
+
+  const montrerErreurs = (erreurs = {}) => {
+    $$(".hub-champ[data-champ]", form).forEach((c) => {
+      const m = erreurs[c.dataset.champ];
+      c.classList.toggle("erreur", !!m);
+      const p = $(".hub-err", c);
+      if (p) { p.hidden = !m; p.textContent = m || ""; }
+    });
+    const premier = Object.keys(erreurs)[0];
+    if (premier) (f[premier]?.focus ? f[premier] : $(`[data-champ="${premier}"]`, form))?.focus?.();
+    if (premier === "instance") $(".ns-plus", form).open = true;
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const corps = {};
+    ["nom", "description", "sous_domaine", "cible", "icone", "acces", "groupes", "langage", "code", "depot",
+      "dossier", "service", "utilisateur", "branche", "sauvegarde", "instance", "mode"].forEach((n) => { corps[n] = f[n].value; });
+    corps.modules = $$("input[name=module]", form).filter((x) => x.checked).map((x) => x.value);
+    Encre.occupe($("button[type=submit]", form), async () => {
+      try {
+        const r = await api("POST", "/api/panel/nouveau", corps);
+        montrerErreurs({});
+        const res = $("#ns-resultat");
+        ["message", "prompt", "commande", "passerelle_json"].forEach((k) => { $(`[data-ns="${k}"]`, res).textContent = r[k]; });
+        $("[data-ns=fiche]", res).href = `/panel/sites/${r.id}`;
+        $$("[data-ns-copier]", res).forEach((b) => { b.onclick = () => Encre.copier(r[b.dataset.nsCopier], b); });
+        form.hidden = true;
+        res.hidden = false;
+        Encre.toast(r.message);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        montrerErreurs(err.data?.erreurs);
+        Encre.toastErr(err);
+      }
+    });
+  });
+});

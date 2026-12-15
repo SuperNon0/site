@@ -3,12 +3,12 @@
 <span class="marque{{ ' grand' if grand }}" aria-hidden="true">{{ marque_lettre }}</span><span class="wm">{{ marque_mots[0] }}{% if marque_mots[1] %}<b>{{ marque_mots[1] }}</b>{% endif %}</span>
 {%- endmacro -%}
 <!doctype html>
-<html lang="fr" data-accent-defaut="lavande">
+<html lang="fr" data-accent-defaut="lavande" data-encre-partage="{{ domaine }}" data-hub-version="{{ version }}">
 <head>
 {% include "_head.html" %}
   <title>{% block titre %}{{ cfg.NOM_SITE }}{% endblock %}</title>
 </head>
-<body data-page="{{ page|default('') }}" class="{% block classe_body %}{% endblock %}">
+<body data-page="{{ page|default('') }}" data-rubrique="{{ rubrique|default('') }}" data-compte="{{ 1 if v else 0 }}" class="{% block classe_body %}{% endblock %}">
 {% include "_icones.html" %}
 <div class="app">
   <aside class="side" aria-label="Menu principal">
@@ -16,21 +16,23 @@
       <a class="brand" href="/" aria-label="{{ cfg.NOM_SITE }}, accueil">{{ marque() }}</a>
     </div>
     <button class="side-search" type="button" data-encre-recherche>{{ ic("search", "s18") }}Rechercher…<span class="kbd">Ctrl K</span></button>
+    {%- set principal = nav|selectattr("zone", "equalto", "principal")|list %}
+    {%- set outils = nav|selectattr("zone", "equalto", "outils")|list %}
+    {%- set onglets = (principal|selectattr("onglet")|list)[:3] %}
+    {%- macro lien_nav(n, classe, taille="") -%}
+    <a class="{{ classe }}" href="{{ n.href }}"{% if n.page %} data-page="{{ n.page }}"{% endif %}{% if n.externe %} target="_blank" rel="noopener"{% endif %}>
+    {%- endmacro %}
     <nav aria-label="Pages">
-      <a class="side-it" href="/" data-page="accueil">{{ ic("home") }}<span class="nom">Accueil</span></a>
-      {% if v and v.admin %}
-      <a class="side-it" href="/admin/sites" data-page="sites">{{ ic("grid") }}<span class="nom">Sites</span></a>
-      <a class="side-it" href="/admin/demandes" data-page="demandes">{{ ic("mail") }}<span class="nom">Demandes</span>{% if nb_demandes %}<span class="n hub-n">{{ nb_demandes }}</span>{% endif %}</a>
-      <a class="side-it" href="/admin/membres" data-page="membres">{{ ic("users") }}<span class="nom">Membres</span></a>
-      {% endif %}
-      <a class="side-it" href="/reglages" data-page="reglages">{{ ic("gear") }}<span class="nom">Réglages</span></a>
+      {% for n in principal %}
+      {{ lien_nav(n, "side-it") }}{{ ic(n.icone) }}<span class="nom">{{ n.titre }}</span>{% set p = pastilles.get(n.pastille, 0) if n.pastille else 0 %}{% if p %}<span class="n hub-n">{{ p }}</span>{% endif %}</a>
+      {% endfor %}
     </nav>
-    {% if v and v.admin %}
-    <div class="side-lbl">Authentik</div>
+    {% if outils %}
+    <div class="side-lbl">Outils</div>
     <div class="side-listes">
-      <a class="side-it" href="{{ cfg.lien_admin_authentik }}" target="_blank" rel="noopener">{{ ic("shield") }}<span class="nom">Utilisateurs et groupes</span>{{ ic("external", "s16 muted") }}</a>
-      <a class="side-it" href="/admin/brancher" data-page="brancher">{{ ic("plug") }}<span class="nom">Brancher un projet</span></a>
-      <a class="side-it" href="/admin/journal" data-page="journal">{{ ic("clock") }}<span class="nom">Journal</span></a>
+      {% for n in outils %}
+      {{ lien_nav(n, "side-it") }}{{ ic(n.icone) }}<span class="nom">{{ n.titre }}</span>{% if n.externe %}{{ ic("external", "s16 muted") }}{% endif %}</a>
+      {% endfor %}
     </div>
     {% endif %}
     <div class="side-foot">
@@ -59,37 +61,33 @@
 </div>
 
 <nav class="tabbar" aria-label="Navigation">
-  <a class="tab" href="/" data-page="accueil"><span class="ti">{{ ic("home", "s22") }}</span>Accueil</a>
-  {% if v and v.admin %}
-  <a class="tab" href="/admin/sites" data-page="sites"><span class="ti">{{ ic("grid", "s22") }}</span>Sites</a>
-  <a class="tab" href="/admin/demandes" data-page="demandes"><span class="ti">{{ ic("mail", "s22") }}{% if nb_demandes %}<i class="hub-pastille" aria-label="{{ nb_demandes }} en attente">{{ nb_demandes }}</i>{% endif %}</span>Demandes</a>
-  {% else %}
-  <a class="tab" href="/reglages" data-page="reglages"><span class="ti">{{ ic("gear", "s22") }}</span>Réglages</a>
-  {% endif %}
+  {% for n in onglets %}
+  {{ lien_nav(n, "tab") }}<span class="ti">{{ ic(n.icone, "s22") }}{% set p = pastilles.get(n.pastille, 0) if n.pastille else 0 %}{% if p %}<i class="hub-pastille" aria-label="{{ p }} en attente">{{ p }}</i>{% endif %}</span>{{ n.titre }}</a>
+  {% endfor %}
   <button class="tab" type="button" data-encre-plus="encre-plus" aria-haspopup="dialog"><span class="ti">{{ ic("dots", "s22") }}</span>Plus</button>
 </nav>
 
 <template id="encre-plus">
   <div class="q-tuiles plus-t">
-    {% if v and v.admin %}
-    <a class="qt" href="/admin/membres">{{ ic("users", "s22") }}Membres</a>
-    <a class="qt" href="/reglages">{{ ic("gear", "s22") }}Réglages</a>
-    {% endif %}
-    <a class="qt" href="{{ cfg.lien_mon_compte }}">{{ ic("user", "s22") }}Mon compte</a>
-    <a class="qt" href="/reglages#apparence">{{ ic("palette", "s22") }}Apparence</a>
+    {% for n in principal if n not in onglets %}
+    <a class="qt" href="{{ n.href }}">{{ ic(n.icone, "s22") }}{{ n.titre }}</a>
+    {% endfor %}
+    <a class="qt" href="/parametres#apparence">{{ ic("palette", "s22") }}Apparence</a>
+    {% if v %}<a class="qt" href="{{ cfg.lien_mon_compte }}">{{ ic("user", "s22") }}Mon compte</a>{% endif %}
   </div>
   <div class="liste-r" style="margin-top: 12px">
-    {% if v and v.admin %}
-    <a class="li" href="{{ cfg.lien_admin_authentik }}" target="_blank" rel="noopener"><span class="li-ic">{{ ic("shield") }}</span><span class="tx">Authentik<small>Utilisateurs, groupes, applications</small></span>{{ ic("external", "s18 muted") }}</a>
-    <a class="li" href="/admin/brancher"><span class="li-ic">{{ ic("plug") }}</span><span class="tx">Brancher un projet<small>Clé, jetons, code pour tes sites</small></span>{{ ic("chev", "s18 muted") }}</a>
-    <a class="li" href="/admin/journal"><span class="li-ic">{{ ic("clock") }}</span><span class="tx">Journal<small>Qui a fait quoi</small></span>{{ ic("chev", "s18 muted") }}</a>
-    {% endif %}
+    {% for n in outils %}
+    <a class="li" href="{{ n.href }}"{% if n.externe %} target="_blank" rel="noopener"{% endif %}><span class="li-ic">{{ ic(n.icone) }}</span><span class="tx">{{ n.titre }}{% if n.sous %}<small>{{ n.sous }}</small>{% endif %}</span>{{ ic("external" if n.externe else "chev", "s18 muted") }}</a>
+    {% endfor %}
     <a class="li dn" href="/deconnexion"><span class="li-ic">{{ ic("logout") }}</span><span class="tx">Se déconnecter</span></a>
   </div>
 </template>
 
 <script type="application/json" id="hub-raccourcis">{{ raccourcis|default([])|tojson }}</script>
 <script type="application/json" id="hub-contexte">{{ {"admin": v.admin if v else false, "lienCompte": cfg.lien_mon_compte, "lienAuthentik": cfg.lien_admin_authentik}|tojson }}</script>
+{% for s in scripts_modules|default([]) %}
+<script defer src="{{ s }}?v={{ version }}"></script>
+{% endfor %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

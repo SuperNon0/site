@@ -1,0 +1,12 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block contenu %}
+<div class="page-h"><h1 class="page-t">Bonjour {{ u.prenom }}</h1></div>
+<p class="intro-p">Ce site applique déjà la charte commune : connexion par la passerelle, design « Encre », page Paramètres, appli sur l'écran d'accueil. Il ne reste qu'à ajouter ses propres pages.</p>
+<div class="vide carte anim">
+  {{ ic("sparkle") }}
+  <b>Rien ici pour l'instant</b>
+  <span>Les pages du site viennent remplacer celle-ci.</span>
+  <a class="btn pri" href="/parametres">{{ ic("gear", "s18") }}Voir les paramètres</a>
+</div>
+{% endblock %}

@@ -1,0 +1,1 @@
+../../hub/hub/static/kit/passerelle-auth.ts

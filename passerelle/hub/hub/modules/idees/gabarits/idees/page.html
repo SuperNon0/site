@@ -1,0 +1,29 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block titre %}Idées · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<div class="page-h">
+  <h1 class="page-t">Idées <button type="button" class="q" data-t="Idées" data-d="Les idées notées pour chaque site (son fichier IDEES.md), au même endroit. Pour en ajouter une, dis-la à Claude dans le projet du site. « Copier pour Claude » donne la liste prête à coller." aria-label="Aide">?</button></h1>
+  <span class="esp"></span>
+  <button type="button" class="btn sm gh" data-relever="/api/panel/idees/relever">{{ ic("refresh", "s16") }}Relever</button>
+</div>
+{% if blocs %}
+<div class="faq anim" style="margin-top: 14px">
+  {% for b in blocs %}
+  <details{% if loop.first %} open{% endif %}>
+    <summary><span class="li-ic">{{ ic("star") }}</span><span class="tx">{{ b.site }}<small>{% if b.texte %}{{ b.nombre }} idée{{ 's' if b.nombre > 1 }} · {% endif %}relevé le {{ b.le|date_fr(heure=true) }}</small></span>{{ ic("chev", "s18 chev") }}</summary>
+    <div class="rep">
+      {% if b.texte %}
+      <pre class="idees-texte">{{ b.texte }}</pre>
+      <div class="ligne err-bts"><button type="button" class="btn sm pri" data-copier="{{ b.claude }}">{{ ic("copy", "s16") }}Copier pour Claude</button></div>
+      {% else %}
+      <p class="muted">Pas de fichier d'idées pour ce site (ou il est vide). Il se nomme dans passerelle.json, champ « idees ».</p>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+</div>
+{% else %}
+<div class="carte" style="margin-top: 14px"><div class="vide">{{ ic("star") }}<b>Pas encore d'idées relevées</b><span>Le hub demande le fichier d'idées à chaque site toutes les 6 heures. « Relever » le demande tout de suite.</span></div></div>
+{% endif %}
+{% endblock %}

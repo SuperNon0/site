@@ -1,0 +1,11 @@
+{% from "_macros.html" import ic %}
+{% if ctx.lignes %}
+<div class="liste-r">
+  {% for l in ctx.lignes %}
+  <div class="li"><span class="li-ic">{{ ic("clock") }}</span><span class="tx">{{ l.qui }} {{ l.quoi }}<small>{{ l.quand|date_fr(heure=true) }}</small></span></div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="vide">{{ ic("clock") }}<b>Rien pour l'instant</b><span>Les ajouts de sites et les réponses aux demandes s'afficheront ici.</span></div>
+{% endif %}
+<div class="ligne" style="margin-top: 14px"><a class="btn" href="/admin/journal">{{ ic("clock", "s18") }}Tout le journal</a></div>

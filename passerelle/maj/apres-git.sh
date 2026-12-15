@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Ce qui suit la récupération du code : images, hub (avec l'agent), Authentik reconfiguré.
+# Lancé par mettre-a-jour.sh, et par l'agent du panel (passerelle.json à la racine du dépôt,
+# commande « installer ») : l'agent a déjà fait la sauvegarde et le « git » avant.
+#
+# Pour aller vite, les deux étapes lentes ne se font que si c'est utile :
+#   - les images (docker compose pull) : seulement si compose.yml a changé depuis la dernière fois ;
+#   - la configuration d'Authentik : seulement si un fichier qu'elle lit a changé (ou le .env).
+# TOUT=1 (`./mettre-a-jour.sh --tout`) refait tout, comme avant.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."   # dossier passerelle/
+
+MEMO=data/panel/maj-empreintes
+mkdir -p "$MEMO"
+t0=$(date +%s)
+etape() { echo "→ $* ($(( $(date +%s) - t0 )) s)"; }
+empreinte() { { cat "$@" 2>/dev/null || true; } | sha256sum | cut -c1-16; }
+a_change() {  # a_change NOM fichiers… : vrai si leur empreinte n'est plus celle notée
+  local nom="$1"; shift
+  [ "${TOUT:-0}" = "1" ] && return 0
+  [ "$(cat "$MEMO/$nom" 2>/dev/null)" != "$(empreinte "$@")" ]
+}
+noter() { local nom="$1"; shift; empreinte "$@" > "$MEMO/$nom"; }
+
+IMAGES=(compose.yml)
+CONFIG=(.env compose.yml hub/hub/configurer.py hub/hub/authentik.py hub/hub/config.py hub/hub/marque.py
+        hub/hub/sites.py hub/hub/reglages_hub.py hub/hub/authentik.css)
+[ -d authentik ] && while IFS= read -r f; do CONFIG+=("$f"); done < <(find authentik -type f | sort)
+
+if a_change images "${IMAGES[@]}"; then
+  etape "Images (compose.yml a changé)"
+  docker compose pull --quiet postgresql server worker aiguillage cloudflared
+  noter images "${IMAGES[@]}"
+else
+  etape "Images : rien de nouveau, on garde celles en place"
+fi
+
+# La branche du code en place : le hub la donne à l'installeur de l'agent et aux agents, pour qu'ils
+# vérifient l'empreinte du programme sur CETTE branche du dépôt (celle d'où vient le programme servi).
+b="$(git -C .. rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+if [[ "$b" =~ ^[A-Za-z0-9/._-]+$ ]] && [ "$b" != HEAD ]; then
+  mkdir -p data/hub && printf '%s\n' "$b" > data/hub/branche-du-code
+fi
+
+etape "Construction du hub"
+docker compose build --quiet hub
+etape "Démarrage"
+docker compose up -d --remove-orphans
+
+if a_change configuration "${CONFIG[@]}"; then
+  etape "Attente d'Authentik"
+  for i in $(seq 1 90); do
+    docker compose exec -T hub python -c "import urllib.request as u; u.urlopen('http://server:9000/-/health/ready/', timeout=3)" >/dev/null 2>&1 && break
+    sleep 2
+  done
+  etape "Configuration d'Authentik"
+  docker compose exec -T hub python -m hub.configurer
+  docker compose restart hub >/dev/null
+  noter configuration "${CONFIG[@]}"
+else
+  etape "Configuration d'Authentik : rien n'a changé, étape sautée"
+fi
+etape "✓ Passerelle à jour"

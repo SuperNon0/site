@@ -36,14 +36,15 @@ ExecStart=$DIR/maj/agent.sh --verifier
 UNIT
 cat >/etc/systemd/system/passerelle-maj-verif.timer <<UNIT
 [Unit]
-Description=Passerelle : vérifie les nouveautés toutes les 6 heures
+Description=Passerelle : vérifie les nouveautés toutes les 5 minutes
 [Timer]
-OnBootSec=10min
-OnUnitActiveSec=6h
+OnBootSec=2min
+OnUnitActiveSec=5min
 [Install]
 WantedBy=timers.target
 UNIT
 systemctl daemon-reload
+systemctl reset-failed passerelle-maj.path passerelle-maj.service >/dev/null 2>&1 || true   # un ancien blocage ne gêne plus
 systemctl enable --now passerelle-maj.path passerelle-maj-verif.timer >/dev/null 2>&1
 echo "service" > data/hub/maj/service
 chmod 644 data/hub/maj/service

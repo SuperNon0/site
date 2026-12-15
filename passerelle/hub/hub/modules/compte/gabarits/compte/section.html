@@ -1,0 +1,7 @@
+{% from "_macros.html" import ic %}
+<div class="reg-l"><div class="tx"><b>{{ v.nom or v.email }}</b><span>{{ v.email }}</span></div>{% if v.admin %}<span class="role-badge role-super">Admin</span>{% else %}<span class="role-badge role-membre">Membre</span>{% endif %}</div>
+{% if v.groupes %}<div class="reg-l"><div class="tx"><b>Groupes</b><span>{{ v.groupes|join(", ") }}</span></div></div>{% endif %}
+<div class="ligne" style="margin-top: 14px">
+  <a class="btn pri" href="{{ cfg.lien_mon_compte }}">{{ ic("key", "s18") }}Mot de passe et Google</a>
+  <a class="btn" href="/deconnexion">{{ ic("logout", "s18") }}Se déconnecter</a>
+</div>

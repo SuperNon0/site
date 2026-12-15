@@ -1,0 +1,67 @@
+[
+  {
+    "version": "0.4.1",
+    "date": "2026-12-10",
+    "titre": "Pied de page des notifications",
+    "points": [
+      "« Exemple » propose le nom du site comme pied de page de la notification."
+    ]
+  },
+  {
+    "version": "0.4.0",
+    "date": "2026-12-10",
+    "titre": "Notifications avec des champs",
+    "points": [
+      "La notification « Nouvelle tâche » a deux champs Discord : Pour et Numéro.",
+      "« Exemple » montre les champs et les boutons, chacun à copier."
+    ]
+  },
+  {
+    "version": "0.3.2",
+    "date": "2026-12-10",
+    "titre": "Notifications : un exemple au lieu de « Créer »",
+    "points": [
+      "Paramètres → BotPanel : « Exemple » montre la notification comme dans Discord et tout ce qu'il faut recopier dans BotPanel.",
+      "Le site ne crée plus de notification dans BotPanel."
+    ]
+  },
+  {
+    "version": "0.3.1",
+    "date": "2026-12-10",
+    "titre": "Mises à jour plus justes",
+    "points": [
+      "Seuls les changements de ce site (et de son kit) comptent comme mise à jour.",
+      "Le site redémarre bien sur le nouveau code, même quand l'autre site d'essai a déjà avancé le dépôt."
+    ]
+  },
+  {
+    "version": "0.3.0",
+    "date": "2026-12-10",
+    "titre": "Mise à jour depuis le site",
+    "points": [
+      "Paramètres → Mise à jour lance vraiment la mise à jour, avec ses étapes.",
+      "La page se recharge toute seule quand le site change.",
+      "Le style s'affiche même avant l'installation de l'agent."
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-09",
+    "titre": "Des modules qui se parlent",
+    "points": [
+      "Les comptes du site.",
+      "Des fiches « Tâches » que Claude peut lire et remplir.",
+      "Des événements, et une notification BotPanel d'essai."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-09",
+    "titre": "Le site d'essai est né",
+    "points": [
+      "Les Paramètres communs, servis par la Passerelle.",
+      "Une section « Essai » pour essayer les réglages d'un site.",
+      "Le logo ouvre la liste de tes sites."
+    ]
+  }
+]

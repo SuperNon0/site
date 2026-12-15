@@ -1,0 +1,357 @@
+package main
+
+// Sauvegardes du site, faites dans le LXC (2.3) : une archive .tar.gz des chemins de passerelle.json,
+// avec son empreinte SHA-256 à côté. 10 gardées par défaut.
+
+import (
+	"archive/tar"
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+var (
+	reIDSauvegarde = regexp.MustCompile(`^\d{8}-\d{6}-[a-z][a-z-]{0,19}$`)
+	reRaison       = regexp.MustCompile(`^[a-z][a-z-]{0,19}$`)
+)
+
+type Sauvegarde struct {
+	ID     string `json:"id"`
+	Date   string `json:"date"`
+	Taille int64  `json:"taille"`
+	Raison string `json:"raison"`
+}
+
+func dossierSauvegardes() string { return filepath.Join(dossierEtat, "sauvegardes") }
+
+func cheminArchive(id string) string { return filepath.Join(dossierSauvegardes(), id+".tar.gz") }
+
+// sauvegarder crée une archive et renvoie son id. garder = nombre d'archives gardées.
+func sauvegarder(ctx context.Context, j Journal, dossier string, p *Projet, raison string, garder int) (string, error) {
+	if !reRaison.MatchString(raison) {
+		return "", fmt.Errorf("raison de sauvegarde invalide")
+	}
+	if len(p.Sauvegarde.Chemins) == 0 {
+		return "", errors.New("passerelle.json ne dit pas quoi sauvegarder (sauvegarde.chemins)")
+	}
+	for _, c := range p.Sauvegarde.Avant {
+		if err := shell(ctx, j, dossier, p.Utilisateur, c); err != nil {
+			return "", fmt.Errorf("commande d'avant la sauvegarde : %w", err)
+		}
+	}
+	if err := os.MkdirAll(dossierSauvegardes(), 0o700); err != nil {
+		return "", err
+	}
+	id := time.Now().UTC().Format("20060102-150405") + "-" + raison
+	final := cheminArchive(id)
+	tmp := final + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp)
+	h := sha256.New()
+	gz := gzip.NewWriter(io.MultiWriter(f, h))
+	tw := tar.NewWriter(gz)
+	n := 0
+	for _, chemin := range p.Sauvegarde.Chemins {
+		racine := filepath.Join(dossier, filepath.Clean(chemin))
+		if _, err := os.Lstat(racine); errors.Is(err, fs.ErrNotExist) {
+			j.Ecrire("(%s n'existe pas encore : rien à sauvegarder)", chemin)
+			continue
+		}
+		err := filepath.WalkDir(racine, func(abs string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			rel, _ := filepath.Rel(dossier, abs)
+			rel = filepath.ToSlash(rel)
+			if exclu(rel, p.Sauvegarde.Exclure) {
+				if d.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			if !(info.Mode().IsRegular() || info.IsDir() || info.Mode()&fs.ModeSymlink != 0) {
+				return nil // sockets, tubes : rien à garder
+			}
+			lien := ""
+			if info.Mode()&fs.ModeSymlink != 0 {
+				lien, _ = os.Readlink(abs)
+			}
+			hd, err := tar.FileInfoHeader(info, lien)
+			if err != nil {
+				return err
+			}
+			hd.Name = rel
+			if info.IsDir() {
+				hd.Name += "/"
+			}
+			proprietaire(hd, info)
+			if err := tw.WriteHeader(hd); err != nil {
+				return err
+			}
+			if info.Mode().IsRegular() {
+				src, err := os.Open(abs)
+				if err != nil {
+					return err
+				}
+				_, err = io.Copy(tw, src)
+				src.Close()
+				if err != nil {
+					return err
+				}
+				n++
+			}
+			return nil
+		})
+		if err != nil {
+			f.Close()
+			return "", fmt.Errorf("archive : %w", err)
+		}
+	}
+	if err := tw.Close(); err != nil {
+		f.Close()
+		return "", err
+	}
+	if err := gz.Close(); err != nil {
+		f.Close()
+		return "", err
+	}
+	if err := f.Close(); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(final+".sha256", []byte(hex.EncodeToString(h.Sum(nil))+"\n"), 0o600); err != nil {
+		return "", err
+	}
+	if err := os.Rename(tmp, final); err != nil {
+		return "", err
+	}
+	j.Ecrire("Sauvegarde %s : %d fichier(s).", id, n)
+	nettoyer(garder)
+	return id, nil
+}
+
+func exclu(rel string, motifs []string) bool {
+	for _, m := range motifs {
+		m = strings.TrimSuffix(filepath.ToSlash(filepath.Clean(m)), "/")
+		if rel == m || strings.HasPrefix(rel, m+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+func listerSauvegardes() []Sauvegarde {
+	entrees, _ := os.ReadDir(dossierSauvegardes())
+	var l []Sauvegarde
+	for _, e := range entrees {
+		id, ok := strings.CutSuffix(e.Name(), ".tar.gz")
+		if !ok || !reIDSauvegarde.MatchString(id) {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		d, _ := time.Parse("20060102-150405", id[:15])
+		l = append(l, Sauvegarde{ID: id, Date: d.Format(time.RFC3339), Taille: info.Size(), Raison: id[16:]})
+	}
+	sort.Slice(l, func(a, b int) bool { return l[a].ID > l[b].ID })
+	return l
+}
+
+func nettoyer(garder int) {
+	if garder < 1 {
+		garder = 10
+	}
+	l := listerSauvegardes()
+	for i := garder; i < len(l); i++ {
+		os.Remove(cheminArchive(l[i].ID))
+		os.Remove(cheminArchive(l[i].ID) + ".sha256")
+	}
+}
+
+// verifierArchive : l'empreinte correspond et l'archive se lit jusqu'au bout, sans chemin dangereux.
+func verifierArchive(id string, chemins []string) error {
+	if !reIDSauvegarde.MatchString(id) {
+		return errors.New("sauvegarde inconnue")
+	}
+	attendu, err := os.ReadFile(cheminArchive(id) + ".sha256")
+	if err != nil {
+		return errors.New("empreinte de la sauvegarde introuvable")
+	}
+	f, err := os.Open(cheminArchive(id))
+	if err != nil {
+		return errors.New("sauvegarde introuvable")
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return err
+	}
+	if hex.EncodeToString(h.Sum(nil)) != strings.TrimSpace(string(attendu)) {
+		return errors.New("sauvegarde abîmée (empreinte différente)")
+	}
+	if _, err := f.Seek(0, 0); err != nil {
+		return err
+	}
+	return parcourirArchive(f, chemins, nil)
+}
+
+// parcourirArchive lit l'archive en entier ; chaque entrée doit être sous un des chemins.
+func parcourirArchive(r io.Reader, chemins []string, chaque func(*tar.Header, io.Reader) error) error {
+	gz, err := gzip.NewReader(r)
+	if err != nil {
+		return errors.New("sauvegarde abîmée (pas une archive)")
+	}
+	tr := tar.NewReader(gz)
+	for {
+		hd, err := tr.Next()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return errors.New("sauvegarde abîmée (archive coupée)")
+		}
+		nom := strings.TrimSuffix(hd.Name, "/")
+		if !cheminSur(nom) || !sousUnDe(nom, chemins) {
+			return fmt.Errorf("sauvegarde refusée : chemin interdit « %s »", hd.Name)
+		}
+		if hd.Typeflag == tar.TypeLink {
+			return errors.New("sauvegarde refusée : lien dur")
+		}
+		if chaque != nil {
+			if err := chaque(hd, tr); err != nil {
+				return err
+			}
+		} else if _, err := io.Copy(io.Discard, tr); err != nil {
+			return errors.New("sauvegarde abîmée (archive coupée)")
+		}
+	}
+}
+
+func sousUnDe(nom string, chemins []string) bool {
+	for _, c := range chemins {
+		c = filepath.ToSlash(filepath.Clean(c))
+		if nom == c || strings.HasPrefix(nom, c+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+// restaurerFichiers remet les chemins de la sauvegarde à la place des actuels.
+// Extraction à côté d'abord ; l'ancien contenu n'est effacé qu'une fois tout en place.
+func restaurerFichiers(j Journal, dossier string, p *Projet, id string) error {
+	if err := verifierArchive(id, p.Sauvegarde.Chemins); err != nil {
+		return err
+	}
+	tmp, err := os.MkdirTemp(dossier, ".restauration-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
+	f, err := os.Open(cheminArchive(id))
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	err = parcourirArchive(f, p.Sauvegarde.Chemins, func(hd *tar.Header, r io.Reader) error {
+		cible := filepath.Join(tmp, filepath.FromSlash(strings.TrimSuffix(hd.Name, "/")))
+		mode := fs.FileMode(hd.Mode) & fs.ModePerm
+		switch hd.Typeflag {
+		case tar.TypeDir:
+			if err := os.MkdirAll(cible, mode|0o700); err != nil {
+				return err
+			}
+		case tar.TypeReg:
+			if err := os.MkdirAll(filepath.Dir(cible), 0o755); err != nil {
+				return err
+			}
+			out, err := os.OpenFile(cible, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+			if err != nil {
+				return err
+			}
+			_, err = io.Copy(out, r)
+			out.Close()
+			if err != nil {
+				return err
+			}
+		case tar.TypeSymlink:
+			if filepath.IsAbs(hd.Linkname) || strings.Contains(hd.Linkname, "..") {
+				return fmt.Errorf("sauvegarde refusée : lien vers l'extérieur « %s »", hd.Name)
+			}
+			if err := os.MkdirAll(filepath.Dir(cible), 0o755); err != nil {
+				return err
+			}
+			if err := os.Symlink(hd.Linkname, cible); err != nil {
+				return err
+			}
+		default:
+			return nil
+		}
+		if os.Geteuid() == 0 {
+			_ = os.Lchown(cible, hd.Uid, hd.Gid)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	// Échange : actuel → .ancien, restauré → place ; en cas d'erreur, on remet l'actuel.
+	type echange struct{ place, ancien string }
+	var faits []echange
+	defaire := func() {
+		for i := len(faits) - 1; i >= 0; i-- {
+			os.RemoveAll(faits[i].place)
+			if faits[i].ancien != "" {
+				os.Rename(faits[i].ancien, faits[i].place)
+			}
+		}
+	}
+	for _, c := range p.Sauvegarde.Chemins {
+		place := filepath.Join(dossier, filepath.Clean(c))
+		nouveau := filepath.Join(tmp, filepath.Clean(c))
+		if _, err := os.Lstat(nouveau); err != nil {
+			continue // pas dans cette sauvegarde : on laisse tel quel
+		}
+		ancien := ""
+		if _, err := os.Lstat(place); err == nil {
+			ancien = filepath.Join(tmp, ".ancien-"+strings.ReplaceAll(filepath.Clean(c), "/", "_"))
+			if err := os.Rename(place, ancien); err != nil {
+				defaire()
+				return err
+			}
+		}
+		if err := os.MkdirAll(filepath.Dir(place), 0o755); err != nil {
+			defaire()
+			return err
+		}
+		if err := os.Rename(nouveau, place); err != nil {
+			if ancien != "" {
+				os.Rename(ancien, place)
+			}
+			defaire()
+			return err
+		}
+		faits = append(faits, echange{place, ancien})
+	}
+	j.Ecrire("Données de la sauvegarde %s remises en place.", id)
+	return nil
+}

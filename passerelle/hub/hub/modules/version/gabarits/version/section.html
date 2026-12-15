@@ -1,0 +1,13 @@
+{% from "_macros.html" import ic %}
+<div class="reg-l"><div class="tx"><b>{{ cfg.NOM_SITE }} {{ ctx.version }}</b><span>Fichiers {{ version }}</span></div></div>
+{% for n in ctx.nouveautes %}
+<div class="nouveaute">
+  <div class="lbl-mono" style="margin-top: 18px">Version {{ n.version }} · {{ n.date|date_fr }}</div>
+  <b>{{ n.titre }}</b>
+  {% if n.resume %}<p class="muted">{{ n.resume }}</p>{% endif %}
+  {% if n.ajouts %}<ul class="maj-liste">{% for a in n.ajouts %}<li><b>{{ a }}</b></li>{% endfor %}</ul>{% endif %}
+  {% if n.corrections %}<p class="muted petit">Corrigé : {{ n.corrections|join(" · ") }}</p>{% endif %}
+</div>
+{% else %}
+<div class="vide">{{ ic("sparkle") }}<b>Pas encore de nouveautés</b><span>Elles s'écrivent dans nouveautes.json.</span></div>
+{% endfor %}

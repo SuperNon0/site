@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "nom": "Passerelle",
+  "langage": "python",
+  "utilisateur": "",
+  "service": {
+    "type": "docker-compose",
+    "dossier": "passerelle",
+    "services": [
+      "hub"
+    ]
+  },
+  "installer": [
+    "passerelle/maj/apres-git.sh"
+  ],
+  "sante": "{hub}/sante",
+  "sauvegarde": {
+    "avant": [
+      "cd passerelle && mkdir -p data/panel && docker compose exec -T postgresql pg_dump -U authentik authentik | gzip > data/panel/authentik.sql.gz.nouveau && mv data/panel/authentik.sql.gz.nouveau data/panel/authentik.sql.gz"
+    ],
+    "chemins": [
+      "passerelle/data/hub/",
+      "passerelle/data/authentik/",
+      "passerelle/data/panel/"
+    ],
+    "exclure": [
+      "passerelle/data/hub/maj/"
+    ]
+  },
+  "modules": [
+    "parametres",
+    "apparence",
+    "compte",
+    "ecran_accueil",
+    "maj",
+    "version",
+    "journal",
+    "statut",
+    "notifications",
+    "aide"
+  ],
+  "nouveautes": "passerelle/hub/hub/nouveautes.json",
+  "idees": "passerelle/docs/IDEES.md"
+}

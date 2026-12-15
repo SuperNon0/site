@@ -1,0 +1,13 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block titre %}Erreur {{ code }} · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<div class="vide carte">
+  {{ ic("alert") }}
+  {% if code == 401 %}<b>Connexion requise</b><span>Passe par la page de connexion de la passerelle.</span>
+  {% elif code == 403 %}<b>Accès réservé</b><span>Cette page est réservée aux administrateurs. Les groupes se règlent dans Authentik.</span>
+  {% elif code == 500 %}<b>Le site a eu un problème</b><span>Réessaie dans un instant. Les admins sont prévenus si ça se répète.</span>
+  {% else %}<b>Page introuvable</b><span>Cette adresse n'existe pas sur ce site.</span>{% endif %}
+  <a class="btn" href="/">{{ ic("home", "s18") }}Accueil</a>
+</div>
+{% endblock %}

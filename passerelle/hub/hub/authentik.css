@@ -419,7 +419,7 @@ ak-charts-admin-login-authorization, ak-charts-admin-model-per-day {
   [part="login"], .pf-c-login { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) !important; min-height: 100dvh; }
 }
 
-/* Bouton « Utiliser une clé de sécurité » (flux hub-face-id, configurer.py) : renommé, même style
+/* Bouton « Utiliser une clé de sécurité » (flux hub-face-id, configurer.py) : renommé « clé d'accès », même style
    que Google. Le « Or » d'Authentik au-dessus est retiré (notre « ou » est sous ce bouton). */
 ak-stage-identification ak-divider, :host(ak-stage-identification) ak-divider { display: none !important; }
 a[data-ouia-component-id="passwordless"] {
@@ -428,6 +428,6 @@ a[data-ouia-component-id="passwordless"] {
   background: var(--e-card) !important; border: 1px solid var(--e-line2) !important; border-radius: 10px !important;
 }
 a[data-ouia-component-id="passwordless"]::before {
-  content: "Se connecter avec Face ID";
+  content: "Se connecter avec une clé d'accès";
   font: 600 15px/1.2 var(--e-body); color: var(--e-text);
 }
