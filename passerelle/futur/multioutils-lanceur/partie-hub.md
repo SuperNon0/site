@@ -50,8 +50,8 @@
   « ne répond plus » ; la fiche montre « éteint depuis … » en gris.
 - **Deux fiches distinctes** : « MultiOutils » (le site, son agent dans le LXC) et « MultiOutils (logiciel) ». Le
   nom les distingue partout (panel, Quoi de neuf, erreurs).
-- **Plusieurs PC** : si le logiciel est installé sur plusieurs PC, chacun a son agent et son jeton, rangés comme
-  **appareils** d'une seule fiche « MultiOutils (logiciel) » (version et état par PC). À confirmer avec Noë.
+- **Un seul PC pour l'instant** (choix de Noë, 15/12) : une fiche, un agent, un jeton. Plusieurs PC se verront
+  plus tard.
 - Le logiciel compte dans la **vérification de la charte** (module `verification`) avec les points du § H8.
 
 ## H3. La liste des sites pour le lanceur
