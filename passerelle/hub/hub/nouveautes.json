@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.15.0",
+    "date": "2026-12-15",
+    "titre": "Les mêmes mots et le même bas de barre partout",
+    "resume": "En bas de la barre de gauche, partout pareil : toi, Paramètres, Aide, Se déconnecter. Le bouton Aide rappelle les touches. Dans les Paramètres d'un site, ses réglages à lui sont dans une section à son nom.",
+    "ajouts": [
+      "Bas de barre commun (la personne, Paramètres, Aide, Se déconnecter) sur le hub et les sites",
+      "Aide : les touches communes (Ctrl K, Ctrl ,, Ctrl S, Échap)",
+      "Charte : lexique des mots fixés, bas de barre, points de vérification G et H (logiciel)",
+      "Vérification : recherche commune (E15) et bas de barre (G2)"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.14.0",
     "date": "2026-12-15",
     "titre": "Ctrl K cherche aussi dans chaque site",

@@ -438,7 +438,9 @@ ${blocs}
     const liste = GROUPES.map(([gid, gt]) => {
       const s = secs.filter((x) => x.groupe === gid);
       if (!s.length) return "";
-      return `<div data-groupe-reg="${gid}">${gt ? `<div class="reg-g">${gt}</div>` : ""}<div class="liste-r">`
+      // Les réglages propres au site : une section à son nom, toujours au 2e rang (charte 3 et 23).
+      const titreG = gid === "site" ? esc((k.site && k.site.nom) || gt) : gt;
+      return `<div data-groupe-reg="${gid}">${titreG ? `<div class="reg-g">${titreG}</div>` : ""}<div class="liste-r">`
         + s.map((x, i) => `<a class="li" href="#${esc(x.id)}" data-reg="${esc(x.id)}"><span class="li-ic${i === 0 && (gid === "compte" || gid === "site") ? " acc" : ""}">${ic(x.icone || "gear")}</span><span class="tx">${esc(x.titre)}<small>${esc(x.sous || "")}</small></span>${ic("chev", "s18 muted")}</a>`).join("")
         + `</div></div>`;
     }).join("");
@@ -1117,6 +1119,39 @@ ${blocs}
 
     return { envoyer, integre, lireMenus, VERSION };
   })();
+
+  /* ------------------------------------------------------------ bas de barre commun (charte 23, H8) */
+  /* <div class="side-foot" data-commun-pied></div> dans le menu de gauche : la personne, Paramètres, Aide,
+     Se déconnecter, dans cet ordre, sur le hub, chaque site et le logiciel. Le hub l'écrit déjà côté serveur
+     (même dessin) : un pied déjà rempli n'est pas redessiné. */
+  C.PIED = [["parametres", "gear", "Paramètres"], ["aide", "help", "Aide"], ["sortie", "logout", "Se déconnecter"]];
+  C.pied = function (k) {
+    const moi = (k && k.moi) || {};
+    const hub = (k && k.site && k.site.hub) || "";
+    document.querySelectorAll("[data-commun-pied]").forEach((el) => {
+      if (el.childElementCount) return;
+      const nom = moi.nom || moi.email || "";
+      const lignes = nom ? [`<div class="side-compte"><span class="av" aria-hidden="true">${esc(nom.trim().charAt(0).toUpperCase())}</span><span title="${esc(moi.email || nom)}">${esc(nom)}</span></div>`] : [];
+      for (const [id, icone, titre] of C.PIED) {
+        if (id === "aide") lignes.push(`<button type="button" class="side-it" data-commun-aide>${ic(icone)}<span class="nom">${titre}</span></button>`);
+        else lignes.push(`<a class="side-it" href="${id === "sortie" ? esc(hub) + "/deconnexion" : "/parametres"}"${id === "parametres" ? ' data-page="parametres"' : ""}>${ic(icone)}<span class="nom">${titre}</span></a>`);
+      }
+      el.innerHTML = lignes.join("");
+      if (E().nav) E().nav.marquer();
+    });
+  };
+
+  /* Aide : les touches communes et le « ? ». Les mêmes mots partout (charte 22 et 23). */
+  C.aide = function () {
+    const t = (k, d) => `<div class="li"><span class="tx">${d}</span><span class="kbd">${k}</span></div>`;
+    E().feuille({ titre: "Aide", html: `<div class="liste-r">
+      ${t("Ctrl K", "Chercher une page ou une chose")}${t("Ctrl ,", "Ouvrir les Paramètres")}
+      ${t("Ctrl S", "Enregistrer")}${t("Échap", "Fermer la bulle ou le menu ouvert")}</div>
+      <p class="muted petit" style="margin-top: 12px">Touche un ${'<span class="q" aria-hidden="true">?</span>'} pour savoir à quoi sert une chose.</p>` });
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-commun-aide]")) { e.preventDefault(); C.aide(); }
+  });
 
   /* ------------------------------------------------------------ recherche commune (Ctrl K, H6) */
   /* Sur chaque site : Ctrl K cherche dans les pages du site (ses menus) et dans ce que le site sait chercher

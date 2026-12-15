@@ -124,3 +124,5 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   de l'appli « Mes sites » avec les menus du site : à montrer à Noë sur son vrai téléphone.
   Recherche commune et raccourcis (hub 1.14.0, charte 22) : Ctrl K = pages du site + `kit.recherche`
   (`/api/commun/chercher`), Ctrl , = Paramètres, Échap ferme, partout pareil.
+  Mêmes mots et même bas de barre (hub 1.15.0, charte 23) : lexique fixé, bas de barre commun
+  `data-commun-pied` (la personne, Paramètres, Aide, Se déconnecter), réglages d'un site dans la section à son nom.

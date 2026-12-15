@@ -18,7 +18,8 @@ surveiller pour l'avenir : il l'ajoute dans « Points ajoutés par Claude » ave
 date et la raison, et le signale à Noë. Un numéro n'est jamais réutilisé ; un
 point retiré passe dans « Points retirés » avec la date.
 
-Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
+Version de la liste : 3 (15 décembre 2026) : lanceur MultiOutils (E15 à E17, parties G et H).
+Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 (étude du code des sites : B13 à B16, C2, E5 à E7, E10 à E14, F2, F4, F6, F7).
 
 ---
@@ -90,6 +91,10 @@ Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes ret
 - **E13** Les erreurs récentes sont gardées en mémoire (`erreurs.py`) : visibles dans Paramètres → Journal, lues par Claude (action `journal`), comptées dans `/statut`.
 - **E14** L'action `verifier` de l'outil `site` ouvre toutes les pages et API en lecture du site (`PARCOURS` dans `mcp.py` à jour) et répond « tout est OK ».
 
+- **E15** Recherche commune : Ctrl K ouvre la recherche (pages du site + `kit.recherche` si le site sait chercher quelque chose) ; `GET /api/commun/chercher?q=…` répond `{ok, resultats}` (charte 22).
+- **E16** Les mêmes touches partout : Ctrl K, Ctrl , (Paramètres), Échap, Ctrl S ; le site n'en prend aucune autre pour lui sans accord de Noë (charte 22).
+- **E17** Mode intégré : ouvert dans une appli (hôte d'essai `/hote-essai`), le site cache sa barre et l'appli montre ses menus, son titre et Paramètres ; aucune barre en double (contrat « hôte » v1).
+
 ## F. Projet
 
 - **F1** `.env.example` à jour ; seuls secrets, adresses, ports et dossiers y sont.
@@ -101,6 +106,20 @@ Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes ret
 - **F7** `docs/IDEES.md` existe : les idées « pour plus tard » de Noë y sont notées, et en sortent quand elles sont faites.
 
 ---
+
+## G. Lexique, bas de barre et Paramètres (charte 23)
+
+- **G1** Les mots du lexique (charte 23) partout dans le site, avec leurs icônes ; jamais « Réglages », « Logs », « Déconnexion ».
+- **G2** Le menu de gauche finit par `<div class="side-foot" data-commun-pied></div>` : la personne, Paramètres, Aide, Se déconnecter, dans cet ordre ; Paramètres n'est pas aussi dans la liste des pages.
+- **G3** Paramètres : les groupes de la charte 3 dans le même ordre ; les réglages propres au site dans la section à son nom, au 2e rang, nulle part ailleurs.
+
+## H. Logiciel (MultiOutils sur le PC)
+
+- **H1** `passerelle.json` du logiciel : `"genre": "logiciel"`, `"service": "aucun"`, le fichier des nouveautés ; aucune sauvegarde déclarée.
+- **H2** L'agent Windows est lancé et arrêté avec le logiciel ; la fiche du panel dit « Allumé » quand le logiciel tourne.
+- **H3** Le logiciel écrit `maj-dispo.json` quand il trouve une nouvelle version, lit `demande-maj.json` pour se mettre à jour, et ajoute ses erreurs dans `erreurs.jsonl` (dans `%APPDATA%\MultiOutils\passerelle\`).
+- **H4** Il prend le style `/commun/v1/` et l'apparence de `site.json` : une couleur ou un thème changés sur le hub se voient dans le logiciel sans rien faire.
+- **H5** Mêmes mots (G1), même bas de barre (G2), mêmes Paramètres (G3), mêmes touches (E16) que les sites ; les sites s'ouvrent dedans en mode intégré (E17), sans barre en double.
 
 ## Points ajoutés par Claude
 

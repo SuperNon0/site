@@ -144,8 +144,8 @@ function base(page: string, titre: string, contenu: string): string {
     <div class="ligne"><a class="brand" href="/" data-commun-marque></a></div>
     <nav aria-label="Pages">
       <a class="side-it" href="/" data-page="accueil">${icone("home")}<span class="nom">Accueil</span></a>
-      <a class="side-it" href="/parametres" data-page="parametres">${icone("gear")}<span class="nom">Paramètres</span></a>
     </nav>
+    <div class="side-foot" data-commun-pied></div>
   </aside>
   <div class="main">
     <header class="top">

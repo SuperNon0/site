@@ -23,7 +23,7 @@
     <a class="{{ classe }}" href="{{ n.href }}"{% if n.page %} data-page="{{ n.page }}"{% endif %}{% if n.externe %} target="_blank" rel="noopener"{% endif %}>
     {%- endmacro %}
     <nav aria-label="Pages">
-      {% for n in principal %}
+      {% for n in principal if n.page != "parametres" %}{# Paramètres : en bas de la barre (charte 23) #}
       {{ lien_nav(n, "side-it") }}{{ ic(n.icone) }}<span class="nom">{{ n.titre }}</span>{% set p = pastilles.get(n.pastille, 0) if n.pastille else 0 %}{% if p %}<span class="n hub-n">{{ p }}</span>{% endif %}</a>
       {% endfor %}
     </nav>
@@ -35,13 +35,13 @@
       {% endfor %}
     </div>
     {% endif %}
-    <div class="side-foot">
-      {% if v %}
-      <div class="side-compte">
-        <span class="av" aria-hidden="true">{{ v.initiale }}</span><span title="{{ v.email }}">{{ v.email }}</span>
-        <a class="ib" href="/deconnexion" title="Se déconnecter" aria-label="Se déconnecter">{{ ic("logout", "s18") }}</a>
-      </div>
-      {% endif %}
+    <div class="side-foot" data-commun-pied>
+      {%- if v %}
+      <div class="side-compte"><span class="av" aria-hidden="true">{{ v.initiale }}</span><span title="{{ v.email }}">{{ v.email }}</span></div>
+      {%- endif %}
+      <a class="side-it" href="/parametres" data-page="parametres">{{ ic("gear") }}<span class="nom">Paramètres</span></a>
+      <button type="button" class="side-it" data-commun-aide>{{ ic("help") }}<span class="nom">Aide</span></button>
+      <a class="side-it" href="/deconnexion">{{ ic("logout") }}<span class="nom">Se déconnecter</span></a>
     </div>
   </aside>
 

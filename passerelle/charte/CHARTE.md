@@ -70,7 +70,7 @@ Modèle : `modeles/appli/passerelle_auth.py` (lien vers le kit du hub).
 Une seule page `/parametres`, mêmes groupes et même ordre partout :
 
 1. **Mon compte** : Apparence, Mon compte (lien vers Authentik), Ajouter à l'écran d'accueil.
-2. **Ce site** : les réglages propres au site.
+2. **Une section au nom du site** (ou du logiciel) : ses réglages propres, toujours ici, au 2e rang.
 3. **Administration** (admins) : Notifications, Claude (MCP), **Mes données**, Mise à jour, Journal.
 4. **Version et nouveautés**, Aide et à propos, Se déconnecter.
 
@@ -238,6 +238,29 @@ résultats `{titre, sous_titre, adresse, image}` ; `adresse` est une page du sit
 `GET /api/commun/chercher?q=…` → `{ok, resultats}` (personne connectée ou hub ; liste vide si le site ne sait
 rien chercher). Quand le site est affiché dans une appli (mode intégré), Ctrl K et Ctrl , vont à l'appli, qui
 cherche dans tous les sites.
+
+### 23. Les mêmes mots et le même bas de barre (lanceur MultiOutils, 15/12/2026)
+Le hub, chaque site et le logiciel MultiOutils ne font qu'**une seule chose** : on ne cherche jamais une
+fonction d'un côté et de l'autre. Les mots fixés, avec leur icône (celles d'Encre) :
+
+| Mot | Icône | Jamais |
+|---|---|---|
+| Paramètres | `gear` | Réglages, Options, Préférences |
+| Apparence | `palette` | Thème, Style |
+| Mon compte | `user` | Profil |
+| Mes données | `layers` | Export, Sauvegarde (pour la page) |
+| Mise à jour | `download` | Update, Upgrade |
+| Quoi de neuf | `sparkle` | Changelog, Nouveautés (comme titre de page) |
+| Journal d'erreurs | `clock` | Logs |
+| Aide | `help` | FAQ, Support |
+| Se déconnecter | `logout` | Déconnexion, Logout |
+| Rechercher | `search` | Chercher… (bouton) |
+
+**Bas de la barre de gauche**, dans cet ordre, dessiné par l'interface commune
+(`<div class="side-foot" data-commun-pied></div>` dans `.side`, rien d'autre à écrire) : la personne (initiale et
+nom), **Paramètres**, **Aide** (les touches communes et le « ? »), **Se déconnecter** (de tous les sites).
+Paramètres n'est donc plus dans la liste des pages du menu de gauche (il reste dans la barre du bas du téléphone).
+Le logiciel reprend le même dessin.
 
 ---
 

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.5.1",
+    "date": "2026-12-15",
+    "titre": "Bas de barre commun",
+    "points": [],
+    "corrections": [
+      "Paramètres, Aide et Se déconnecter en bas de la barre, comme partout"
+    ]
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-15",
     "titre": "Recherche commune",

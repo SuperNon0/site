@@ -106,6 +106,7 @@
       k = zone ? await C.parametres(zone, C.sourceSite) : await C.sourceSite.contrat();
     } catch (e) { /* le site garde son affichage */ }
     C.recherche(k);   // Ctrl K : pages du site + kit.recherche (même sans contrat)
+    C.pied(k);        // bas de la barre : la personne, Paramètres, Aide, Se déconnecter
     if (!k) return;
     C.contrat = k;
     document.documentElement.dataset.communSite = (k.site && k.site.id) || "";

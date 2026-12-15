@@ -53,6 +53,8 @@ POINTS = [
     ("parametres", "C1", "Page Paramètres"),
     ("mcp", "E4", "Adresses MCP"),
     ("surcharge", "B17", "Éléments communs pas redéfinis"),
+    ("chercher", "E15", "Recherche commune (Ctrl K)"),
+    ("pied", "G2", "Bas de la barre commun"),
 ]
 TITRES = {p[0]: (p[1], p[2]) for p in POINTS}
 
@@ -385,6 +387,25 @@ class Verif:
         if sans:
             return _r(False, "Sans ?v= ni « no-cache » : " + ", ".join(sans[:5]) + ".")
         return _r(True, "Chaque CSS et JS a ?v= ou se relit à chaque fois.")
+
+    def chercher(self):
+        from ..commun import appeler_site
+        try:
+            code, d = appeler_site(self.site_id, "GET", "/api/commun/chercher?q=a", delai=DELAI)
+        except RuntimeError as e:
+            return _r(False, str(e))
+        if code != 200 or not isinstance(d.get("resultats"), list):
+            return _r(False, "Pas d'adresse /api/commun/chercher : le kit est trop ancien (recherche commune).")
+        return _r(True, "Ctrl K cherche aussi dans le site." if d["resultats"]
+                  else "L'adresse répond ; le site ne cherche encore rien à lui (kit.recherche).")
+
+    def pied(self):
+        r, _ = self.page()
+        if r.status_code != 200:
+            return _r(None, f"La page d'accueil répond {r.status_code} : rien à vérifier.")
+        if "data-commun-pied" not in r.text:
+            return _r(False, 'Le menu de gauche n\'a pas <div class="side-foot" data-commun-pied></div> (charte 23).')
+        return _r(True, "La personne, Paramètres, Aide, Se déconnecter, dessinés par l'interface commune.")
 
     def parametres(self):
         r = self.get("/parametres", self.entetes_admin())
