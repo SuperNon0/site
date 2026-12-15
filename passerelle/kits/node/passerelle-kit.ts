@@ -304,6 +304,28 @@ export function reglage(cle: string, type: string, defaut: unknown, phrase: stri
 
 class Refus extends Error {}
 
+/** Recherche commune (Ctrl K, lanceur MultiOutils) : un résultat de site. */
+export type Resultat = { titre: string; sous_titre?: string; adresse: string; image?: string };
+const RE_ADRESSE_PAGE = /^\/(?![/\\])[^\s\\<>"`]{0,500}$/;
+const RE_IMAGE = /^(\/(?![/\\])|https:\/\/)[^\s\\<>"`]{1,500}$/;
+
+/** Résultats d'une recherche de site : au plus 10, adresse = une page du site, textes coupés. */
+export function normaliserResultats(brut: unknown): Resultat[] {
+  const out: Resultat[] = [];
+  for (const r of Array.isArray(brut) ? brut : []) {
+    if (!r || typeof r !== "object" || !String((r as any).titre ?? "").trim()) continue;
+    const adresse = String((r as any).adresse ?? "");
+    if (!RE_ADRESSE_PAGE.test(adresse)) continue;
+    const e: Resultat = { titre: String((r as any).titre).trim().slice(0, 120),
+      sous_titre: String((r as any).sous_titre ?? "").trim().slice(0, 200), adresse };
+    const image = String((r as any).image ?? "");
+    if (image && RE_IMAGE.test(image)) e.image = image;
+    out.push(e);
+    if (out.length === 10) break;
+  }
+  return out;
+}
+
 function lireTexte(r: Reglage, brut: string): unknown {
   if (r.type === "interrupteur") return ["1", "oui", "true", "vrai", "on"].includes(brut.trim().toLowerCase());
   return verifier(r, brut);
@@ -425,6 +447,23 @@ export class Kit {
   }
 
   /** Ce que Claude peut faire sur ce site : [{titre, genre, outil}], communs d'abord puis ceux du site. */
+  /** Ce que le site sait chercher, pour Ctrl K et le lanceur MultiOutils (GET /api/commun/chercher?q=…).
+   *  kit.recherche((texte, req) => [{ titre: "Dune", sous_titre: "Film, 2021", adresse: "/films/12" }]) ;
+   *  au plus 10 résultats, adresse = une page du site (« /… »). Sans recherche : liste vide. */
+  recherche(f: (texte: string, req: any) => unknown) { this.fRecherche = f; return f; }
+  fRecherche: ((texte: string, req: any) => unknown) | null = null;
+
+  async chercher(texte: unknown, req: any): Promise<Resultat[]> {
+    const q = String(texte ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 100);
+    if (!q || !this.fRecherche) return [];
+    try {
+      return normaliserResultats(await this.fRecherche(q, req));
+    } catch (e: any) {
+      this.noterErreur(`Recherche : ${e?.name ?? "Error"} : ${e?.message ?? e}`, "", "/api/commun/chercher");
+      return [];
+    }
+  }
+
   capacitesMcp(): { titre: string; genre: GenreOutil; outil: string }[] {
     const out = CAPACITES_SITE.map(([titre, genre, outil]) => ({ titre, genre, outil }));
     const types = Object.values(this.types);
@@ -1152,6 +1191,12 @@ export class Kit {
       if (!kit.utilisateur(req) && !kit.hub(req)) return res.status(403).json({ ok: false, erreur: "Personne connectée requise." });
       const groupe = typeof req.query?.groupe === "string" && req.query.groupe ? req.query.groupe : null;
       res.json({ ok: true, comptes: kit.comptes(groupe).map((c) => ({ id: c.id, nom: c.nom, groupes: c.groupes, admin: c.admin })) });
+    });
+
+    // --- recherche commune (Ctrl K, lanceur MultiOutils)
+    app.get("/api/commun/chercher", async (req: any, res: any) => {
+      if (!kit.utilisateur(req) && !kit.hub(req)) return res.status(403).json({ ok: false, erreur: "Personne connectée requise." });
+      res.json({ ok: true, resultats: await kit.chercher(typeof req.query?.q === "string" ? req.query.q : "", req) });
     });
 
     // --- erreurs et nouveautés

@@ -122,3 +122,5 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   « Mettre à jour » demande au logiciel de se mettre à jour lui-même, apparence de Noë dans `site.json`, nouveautés
   et erreurs envoyées avec le battement ; un logiciel n'apparaît ni sur l'accueil ni dans « Mes sites »). La barre
   de l'appli « Mes sites » avec les menus du site : à montrer à Noë sur son vrai téléphone.
+  Recherche commune et raccourcis (hub 1.14.0, charte 22) : Ctrl K = pages du site + `kit.recherche`
+  (`/api/commun/chercher`), Ctrl , = Paramètres, Échap ferme, partout pareil.

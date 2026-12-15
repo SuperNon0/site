@@ -132,6 +132,20 @@ def supprimer_tache(id, confirm=""):  # noqa: A002
     return {"message": f"Tâche n° {id} supprimée."}
 
 
+# ------------------------------------------------------------------ recherche commune (Ctrl K, lanceur MultiOutils)
+# Ce que le site sait chercher : ses pages et les tâches de la personne. Ctrl K et le lanceur l'appellent.
+PAGES = [("Accueil", "La page d'accueil du site d'essai", "/"), ("Paramètres", "Réglages du site d'essai", "/parametres")]
+
+
+@kit.recherche
+def chercher(texte):
+    q = texte.lower()
+    out = [{"titre": t, "sous_titre": s, "adresse": a} for t, s, a in PAGES if q in t.lower()]
+    out += [{"titre": t["titre"], "sous_titre": f"Tâche n° {t['id']}", "adresse": f"/#tache-{t['id']}"}
+            for t in taches.liste(limite=50) if q in str(t.get("titre") or "").lower()]
+    return out
+
+
 # ------------------------------------------------------------------ BotPanel (modules qui se parlent, brique 3)
 # Une notification qui part toute seule quand une tâche arrive (événement « tache.ajoute »), avec un bouton
 # « Marquer faite » qui lance l'action « tache_faite » du site, par le hub (qui vérifie la signature de BotPanel).

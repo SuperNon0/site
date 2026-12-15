@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2026-12-15",
+    "titre": "Recherche commune",
+    "points": [
+      "Ctrl K cherche aussi dans le site (pages et tâches)",
+      "Raccourci Ctrl , pour ouvrir les Paramètres"
+    ]
+  },
+  {
     "version": "0.4.1",
     "date": "2026-12-10",
     "titre": "Pied de page des notifications",

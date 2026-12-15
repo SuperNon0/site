@@ -22,6 +22,12 @@ python3 kits/tester.py node        # après « npm install » dans site-essai/no
 Les tests du kit Python la lancent aussi (`cd kits/python && pytest tests`). Un changement de comportement
 se fait **dans les deux kits** et s'ajoute à `cas.json`.
 
+## Recherche commune (Ctrl K)
+
+`kit.recherche(f)` : ce que le site sait chercher (charte 22). `GET /api/commun/chercher?q=…` rend
+`{ok, resultats: [{titre, sous_titre, adresse, image?}]}`, 10 au plus, `adresse` toujours une page du site ;
+une recherche qui plante rend une liste vide et note l'erreur. L'interface commune l'ajoute à Ctrl K.
+
 ## Où les trouver
 
 - Dans ce dépôt, et sur le hub : `https://<domaine>/kit/python/<fichier>`, `https://<domaine>/kit/node/<fichier>`.

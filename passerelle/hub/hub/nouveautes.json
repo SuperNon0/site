@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.14.0",
+    "date": "2026-12-15",
+    "titre": "Ctrl K cherche aussi dans chaque site",
+    "resume": "Sur chaque site, Ctrl K ouvre maintenant une recherche : les pages du site, et ce que le site sait chercher (un film, une recette, une tâche…). Ctrl , ouvre les Paramètres, partout pareil.",
+    "ajouts": [
+      "Recherche commune des sites (Ctrl K) : pages du site + ce que le site sait chercher",
+      "Ctrl , ouvre les Paramètres sur le hub et sur tous les sites",
+      "Kits Python et Node : kit.recherche pour dire ce que le site sait chercher (adresse /api/commun/chercher)"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.13.0",
     "date": "2026-12-15",
     "titre": "Le logiciel MultiOutils dans le panel",
