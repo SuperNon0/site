@@ -193,6 +193,12 @@
     o.lancement.classList.remove("fini");
     o.cadre.src = parId(id).url;
   }
+  /* Page précédente DANS le site : on le lui demande ; l'interface commune du hub (rendu.js, servie à
+     tous les sites) recule d'une page. */
+  function precedente(id) {
+    const o = ouverts.get(id);
+    if (o) o.cadre.contentWindow.postMessage({ passerelle: "retour" }, new URL(parId(id).url).origin);
+  }
   function marquerOuverts() {
     document.querySelectorAll(".t-app").forEach((a) => a.classList.toggle("ouvert", ouverts.has(a.dataset.id)));
   }
@@ -234,6 +240,7 @@
     const s = parId(actif);
     if (!s || !E().menu) return;
     E().menu($("#bulle"), [
+      { icone: "chevl", texte: "Page précédente", action: () => precedente(s.id) },
       { icone: "grid", texte: "Écran d'accueil", action: accueil },
       { icone: "refresh", texte: `Recharger ${s.nom}`, action: () => recharger(s.id) },
       { icone: "external", texte: "Ouvrir dans le navigateur", action: () => window.open(s.url, "_blank", "noopener") },

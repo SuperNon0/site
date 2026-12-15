@@ -888,4 +888,17 @@ ${blocs}
     if (action) b.querySelector("button").addEventListener("click", action.fn);
     return b;
   };
+
+  /* ------------------------------------------------------------ dans l'appli « Mes sites » (/telephone/ du hub) */
+  /* Le site est ouvert dans un cadre de l'appli iPhone, qui n'a pas de flèche retour : son bouton rond
+     demande « Page précédente » par un message. Accepté seulement du domaine (le hub ou un sous-domaine
+     parent de ce site), et il ne fait que reculer d'une page dans CE site. */
+  addEventListener("message", (e) => {
+    if (!e.data || e.data.passerelle !== "retour" || e.source !== window.parent) return;
+    let hote = "";
+    try { hote = new URL(e.origin).hostname; } catch (err) { return; }
+    const ici = location.hostname;
+    if (!(hote === ici || ici.endsWith("." + hote))) return;
+    history.back();
+  });
 })();

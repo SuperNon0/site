@@ -14,7 +14,8 @@ sa propre icône (neuf petites tuiles, `icones.py`), pour ne pas la confondre av
   a ses propres cookies : ici on se connecte une seule fois, et tous les sites du domaine suivent (ils sont
   « le même site » pour le navigateur). Un site ouvert **reste chargé** (6 au plus) : y revenir est immédiat.
 - Le bouton rond (comme l'AssistiveTouch de l'iPhone) ramène à l'accueil ; on peut le glisser sur un bord ;
-  un appui long : recharger, ouvrir dans le navigateur, fermer le site.
+  un appui long : page précédente (message `{passerelle: "retour"}` au site ; l'interface commune `rendu.js`
+  recule d'une page), recharger, ouvrir dans le navigateur, fermer le site.
 - Appui long sur une icône (ou Réglages → Déplacer) : les icônes tremblent, on les glisse (grille et dock), le
   « – » masque un site.
 - Un simple lien hors du domaine s'ouvre à part (il refuserait le cadre).

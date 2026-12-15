@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.10.0",
+    "date": "2026-12-15",
+    "titre": "Retour en arrière dans l'appli, et Claude met le hub à jour",
+    "resume": "Dans l'appli « Mes sites », un appui long sur le bouton rond propose « Page précédente ». Claude peut aussi mettre à jour le hub lui-même et l'agent d'un site, toujours après ton accord.",
+    "ajouts": [
+      "Appli « Mes sites » : « Page précédente » dans le menu du bouton rond (appui long)",
+      "Outil Claude du hub : le hub lui-même dans la liste (numéro 0), sa mise à jour, et « maj_agent » pour l'agent d'un site"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.9.0",
     "date": "2026-12-15",
     "titre": "L'appli « Mes sites » pour l'iPhone",

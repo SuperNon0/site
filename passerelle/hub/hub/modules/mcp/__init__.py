@@ -33,10 +33,11 @@ bp = blueprint("mcp", __name__)
 VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
 ACTIONS = ["liste", "etat", "erreurs", "verifier", "chercher_maj", "sauvegarder", "redemarrer", "mettre_a_jour",
-           "revenir"]
-LOURDES = {"sauvegarder", "redemarrer", "mettre_a_jour", "revenir"}
+           "revenir", "maj_agent"]
+LOURDES = {"sauvegarder", "redemarrer", "mettre_a_jour", "revenir", "maj_agent"}
 OUTIL = {"name": "sites", "description": "Le panel de tous les sites : liste, etat, erreurs, verifier (charte), "
-         "chercher_maj, sauvegarder, redemarrer, mettre_a_jour, revenir. site = nom ou numéro. Les quatre "
+         "chercher_maj, sauvegarder, redemarrer, mettre_a_jour, revenir, maj_agent. site = nom ou numéro ; "
+         "0 ou « passerelle » = le hub lui-même (les agents se mettent à jour seuls après lui). Les cinq "
          "dernières : confirm=\"OUI\".",
          "inputSchema": {"type": "object", "properties": {
              "action": {"type": "string", "enum": ACTIONS}, "site": {"type": "string"},
@@ -54,6 +55,8 @@ CAPACITES = [
     {"titre": "Redémarrer un site, après ton accord", "genre": "modifier"},
     {"titre": "Mettre à jour un site, après ton accord", "genre": "modifier"},
     {"titre": "Revenir à la version d'avant, après ton accord", "genre": "modifier"},
+    {"titre": "Mettre à jour le hub lui-même, après ton accord", "genre": "modifier"},
+    {"titre": "Mettre à jour l'agent d'un site, après ton accord", "genre": "modifier"},
 ]
 
 
@@ -102,6 +105,8 @@ def _site(texte: str) -> dict:
         raise ErreurOutil("Dis quel site (nom ou numéro ; action liste pour les voir).")
     if t.isdigit() and site_info(int(t)):
         return site_info(int(t))
+    if t.lower() in ("passerelle", "hub", "panel", cfg().NOM_SITE.lower()):
+        return site_info(0)                      # le hub lui-même (son agent : site 0)
     for s in get_db().execute("SELECT id FROM sites WHERE type = 'protege'").fetchall():
         info = site_info(s["id"])
         if t.lower() in (info["nom"].lower(), info["sous_domaine"].lower()):
@@ -127,9 +132,11 @@ def _etat(sid: int) -> dict:
 
 
 def outil_sites(action: str = "", site: str = "", confirm: str = "") -> object:
-    from ..agents import LIBELLES, ordonner
+    from ..agents import LIBELLES, agent, ordonner
     if action == "liste":
         out = []
+        if agent(0) is not None:
+            out.append({"numero": 0, "nom": f"{cfg().NOM_SITE} (le hub)", "lien": cfg().HUB_URL, **_etat(0)})
         for s in get_db().execute("SELECT id, nom, lien FROM sites WHERE type = 'protege' ORDER BY ordre, nom"):
             out.append({"numero": s["id"], "nom": s["nom"], "lien": s["lien"], **_etat(s["id"])})
         return {"sites": out}
@@ -144,6 +151,8 @@ def outil_sites(action: str = "", site: str = "", confirm: str = "") -> object:
     if action == "etat":
         return {"site": info["nom"], "lien": info["lien"], **_etat(info["id"])}
     if action == "verifier":
+        if info["id"] == 0:
+            raise ErreurOutil("La vérification de la charte sert aux sites, pas au hub.")
         from ..verification import resume, verifier
         res = verifier(info["id"])
         return {"site": info["nom"], **resume(res),

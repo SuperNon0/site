@@ -88,6 +88,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Un site « Plusieurs personnes » donne à chacune **ses** données (ex. Ciné : chaque personne a sa
   bibliothèque). (10/12)
 - Claude (MCP) : un connecteur par site, un seul lien `/api/mcp`, outils communs courts (crédits). (6/12, 8/12)
+- Claude peut **mettre à jour le hub lui-même et les sites** par le connecteur du hub (outil `sites`, hub =
+  numéro 0), et forcer la mise à jour d'un agent (`maj_agent`). Toujours après l'accord de Noë (`confirm="OUI"`).
+  Les agents se mettent à jour seuls après le hub. (15/12)
 
 ## Façon de travailler
 
