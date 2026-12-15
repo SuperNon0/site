@@ -33,6 +33,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
   brique 2 = registre de données des kits
   (`kit.type_donnees` / `kit.typeDonnees`, outil Claude `donnees`, export/import), brique 1 = module
   `comptes` (personnes de chaque site dans `site.json`, `kit.comptes()`).
+- Appli iPhone « Mes sites » : `/telephone/` du hub (module `telephone`, LISEZMOI) ; les sites s'ouvrent dans des
+  cadres : l'aiguillage remplace `X-Frame-Options` par `frame-ancestors` limité au domaine.
 - Panel (chantier en cours) : `passerelle/panel/ARCHITECTURE.md` (contrats ; §0 = les fichiers de référence à suivre avant de coder) et `passerelle/panel/SUIVI.md` (liste à cocher).
 - MCP : `passerelle/docs/mcp-oauth.md` (chaque site est son propre guichet OAuth).
 - Prompts à copier : `passerelle/prompts/`.

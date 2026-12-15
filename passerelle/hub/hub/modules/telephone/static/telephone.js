@@ -1,0 +1,511 @@
+/* Appli « Mes sites » (/telephone/) : écran d'accueil façon iPhone.
+   - Les sites s'ouvrent DANS l'appli (un cadre par site) : une seule connexion pour tous.
+   - Un site ouvert reste chargé : y revenir est immédiat.
+   - Tout s'affiche sans faire défiler : la taille des icônes s'adapte au nombre de sites.
+   - Réglages à elle seule (fond, ordre, dock…), gardés sur le téléphone ET sur le compte. */
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const h = document.documentElement;
+  const MAX_OUVERTS = 6;          // au-delà, le site le plus ancien est refermé (mémoire du téléphone)
+  const CLE_SITES = "tel-sites", CLE_REG = "tel-reglages";
+
+  const FONDS = [
+    ["nuit", "Nuit"], ["aurore", "Aurore"], ["crepuscule", "Crépuscule"], ["ocean", "Océan"],
+    ["encre", "Encre"], ["creme", "Crème"],
+  ];
+  const TAILLES = { petites: 54, moyennes: 64, grandes: 76 };
+  const DEFAUT = { fond: "nuit", photo: "", voile: 0.25, ordre: [], dock: null, caches: [], noms: true,
+                   taille: "moyennes", avecDock: true, bulle: { cote: "d", y: 0.62 }, t: 0 };
+
+  const lire = (cle, def) => { try { return JSON.parse(localStorage.getItem(cle)) ?? def; } catch (e) { return def; } };
+  let sites = lire(CLE_SITES, []);
+  let reg = { ...DEFAUT, ...lire(CLE_REG, {}) };
+  let edition = false;
+  const ouverts = new Map();     // id -> {cadre, lancement, vu}
+  let actif = null;              // id du site affiché, ou null (écran d'accueil)
+
+  const ic = (n, c = "") => `<svg class="i${c ? " " + c : ""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const parId = (id) => sites.find((s) => s.id === id);
+  const E = () => window.Encre || {};
+
+  /* ---------------------------------------------------------------- réglages */
+  let minuteur = null;
+  function sauver({ serveur = true } = {}) {
+    reg.t = Date.now();
+    try { localStorage.setItem(CLE_REG, JSON.stringify(reg)); } catch (e) {
+      E().toastErr?.("Photo trop lourde pour ce téléphone.");
+    }
+    if (!serveur) return;
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => {
+      fetch("/api/telephone/reglages", { method: "PUT", credentials: "include",
+        headers: { "Content-Type": "application/json", "X-Hub": "1" }, body: JSON.stringify(reg) }).catch(() => {});
+    }, 700);
+  }
+
+  function rangement() {
+    // L'ordre choisi, puis les nouveaux sites à la fin ; le dock à part.
+    const ids = sites.map((s) => s.id);
+    if (!Array.isArray(reg.dock) && ids.length) reg.dock = ids.slice(0, 4);
+    const dock = reg.avecDock && Array.isArray(reg.dock) ? reg.dock.filter((id) => ids.includes(id) && !reg.caches.includes(id)) : [];
+    const ordre = reg.ordre.filter((id) => ids.includes(id));
+    ids.forEach((id) => { if (!ordre.includes(id)) ordre.push(id); });
+    const grille = ordre.filter((id) => !dock.includes(id) && !reg.caches.includes(id));
+    return { grille, dock };
+  }
+
+  /* ---------------------------------------------------------------- dessin */
+  function pic(s, classe = "") {
+    const img = s.image ? `<img src="${esc(s.image)}" alt="" loading="eager" onerror="this.remove()">` : "";
+    return `<span class="t-pic${classe ? " " + classe : ""}" data-t="${esc(s.teinte)}">${ic(s.icone)}${img}</span>`;
+  }
+  function app(s, i = 0) {
+    return `<button type="button" class="t-app${ouverts.has(s.id) ? " ouvert" : ""}" role="listitem" data-id="${esc(s.id)}" aria-label="${esc(s.nom)}" style="--i:${i}">
+      <span class="t-moins" data-masquer aria-label="Masquer">${ic("minus")}</span>
+      ${pic(s)}${s.panne ? '<span class="t-panne" title="En panne">!</span>' : ""}
+      <span class="t-nom">${esc(s.nom)}</span></button>`;
+  }
+
+  function fond() {
+    h.dataset.fond = reg.photo && reg.fond === "photo" ? "photo" : (reg.fond === "photo" ? "nuit" : reg.fond);
+    const f = $("#fond");
+    f.style.backgroundImage = h.dataset.fond === "photo" ? `url("${reg.photo}")` : "";
+    f.style.setProperty("--t-voile", String(reg.voile ?? 0.25));
+  }
+
+  function dessiner() {
+    fond();
+    const { grille, dock } = rangement();
+    $("#grille").innerHTML = grille.map((id, i) => app(parId(id), i)).join("");
+    $("#dock").innerHTML = dock.map((id, i) => app(parId(id), grille.length + i)).join("");
+    $("#dock").hidden = !reg.avecDock;
+    document.body.classList.toggle("sans-noms", !reg.noms);
+    ajuster();
+  }
+
+  /* Tout doit tenir sans défiler : on cherche le nombre de colonnes qui donne les plus grandes icônes. */
+  function ajuster() {
+    const g = $("#grille"), b = document.body;
+    const n = g.children.length;
+    const dispoL = g.clientWidth, dispoH = g.clientHeight - 28;
+    const max = TAILLES[reg.taille] || 64;
+    const nom = reg.noms ? 22 : 4;
+    let mieux = { s: 0, cols: 4 };
+    const min = dispoL >= 560 ? 6 : 4;
+    for (let cols = min; cols <= min + 6; cols++) {
+      const rangs = Math.max(1, Math.ceil(n / cols));
+      const s = Math.min(max, (dispoL / cols) * 0.74, (dispoH - (rangs - 1) * 10) / rangs - nom);
+      if (s > mieux.s + 0.5) mieux = { s, cols };
+    }
+    const s = Math.max(30, Math.floor(mieux.s));
+    const rangs = Math.max(1, Math.ceil(n / mieux.cols));
+    const reste = dispoH - rangs * (s + nom);
+    b.style.setProperty("--t-s", s + "px");
+    b.style.setProperty("--t-cols", mieux.cols);
+    b.style.setProperty("--t-ecart-y", Math.max(8, Math.min(30, reste / Math.max(1, rangs - 1))) + "px");
+  }
+
+  function dater() {
+    const d = new Date();
+    $("#heure").textContent = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+    const j = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+    $("#date").textContent = j.charAt(0).toUpperCase() + j.slice(1);
+  }
+
+  /* ---------------------------------------------------------------- ouvrir un site */
+  function ouvrir(id, depuis) {
+    const s = parId(id);
+    if (!s) return;
+    if (!s.cadre) { window.open(s.url, "_blank", "noopener"); return; }
+    let o = ouverts.get(id);
+    if (!o) {
+      const cadre = document.createElement("iframe");
+      cadre.className = "t-cadre";
+      cadre.title = s.nom;
+      cadre.allow = "clipboard-read; clipboard-write; fullscreen; camera; microphone; geolocation; publickey-credentials-get *; publickey-credentials-create *";
+      cadre.src = s.url;
+      const lancement = document.createElement("div");
+      lancement.className = "t-lancement";
+      lancement.innerHTML = pic(s);
+      o = { cadre, lancement, vu: Date.now() };
+      cadre.addEventListener("load", () => lancement.classList.add("fini"));
+      setTimeout(() => lancement.classList.add("fini"), 8000);
+      $("#ecrans").append(cadre, lancement);
+      ouverts.set(id, o);
+      refermerLesVieux();
+    }
+    o.vu = Date.now();
+    ouverts.forEach((x, k) => {
+      x.cadre.classList.toggle("vu", k === id);
+      x.lancement.style.display = k === id ? "" : "none";
+    });
+    actif = id;
+    const ecrans = $("#ecrans");
+    ecrans.classList.remove("ferme");
+    $("#accueil").classList.add("recule");
+    $("#fond").classList.add("repos");     // le fond ne bouge plus derrière un site (batterie)
+    $("#bulle").hidden = false;
+    placerBulle();
+    if (depuis && ecrans.animate && h.dataset.mouvement !== "reduit") {
+      const r = depuis.getBoundingClientRect();
+      ecrans.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+      ecrans.animate([{ transform: "scale(.12)", opacity: 0, borderRadius: "40px" }, { transform: "none", opacity: 1, borderRadius: "0" }],
+        { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+    marquerOuverts();
+  }
+
+  function accueil() {
+    if (actif === null) return;
+    const ecrans = $("#ecrans");
+    const fin = () => { if (actif === null) ecrans.classList.add("ferme"); };
+    actif = null;
+    $("#accueil").classList.remove("recule");
+    $("#fond").classList.remove("repos");
+    $("#bulle").hidden = true;
+    if (ecrans.animate && h.dataset.mouvement !== "reduit") {
+      ecrans.style.transformOrigin = "50% 60%";
+      ecrans.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.85)", opacity: 0 }], { duration: 220, easing: "ease-in" }).onfinish = fin;
+    } else fin();
+    marquerOuverts();
+  }
+
+  function fermer(id) {
+    const o = ouverts.get(id);
+    if (!o) return;
+    o.cadre.remove(); o.lancement.remove();
+    ouverts.delete(id);
+    if (actif === id) { actif = "x"; accueil(); }
+    marquerOuverts();
+  }
+  function refermerLesVieux() {
+    while (ouverts.size > MAX_OUVERTS) {
+      const [vieux] = [...ouverts.entries()].filter(([k]) => k !== actif).sort((a, b) => a[1].vu - b[1].vu)[0] || [];
+      if (!vieux) break;
+      fermer(vieux);
+    }
+  }
+  function recharger(id) {
+    const o = ouverts.get(id);
+    if (!o) return;
+    o.lancement.classList.remove("fini");
+    o.cadre.src = parId(id).url;
+  }
+  /* Page précédente DANS le site : on le lui demande ; l'interface commune du hub (rendu.js, servie à
+     tous les sites) recule d'une page. */
+  function precedente(id) {
+    const o = ouverts.get(id);
+    if (o) o.cadre.contentWindow.postMessage({ passerelle: "retour" }, new URL(parId(id).url).origin);
+  }
+  function marquerOuverts() {
+    document.querySelectorAll(".t-app").forEach((a) => a.classList.toggle("ouvert", ouverts.has(a.dataset.id)));
+  }
+
+  /* ---------------------------------------------------------------- le bouton rond */
+  function placerBulle() {
+    const b = $("#bulle"), p = reg.bulle || DEFAUT.bulle;
+    const y = Math.max(60, Math.min(innerHeight - 110, p.y * innerHeight));
+    b.style.top = y + "px";
+    b.style.left = p.cote === "g" ? "10px" : `${innerWidth - 60}px`;
+  }
+  function brancherBulle() {
+    const b = $("#bulle");
+    let x0 = 0, y0 = 0, bouge = false, appui = null, long = false;
+    b.addEventListener("pointerdown", (e) => {
+      b.setPointerCapture(e.pointerId);
+      x0 = e.clientX; y0 = e.clientY; bouge = false; long = false;
+      appui = setTimeout(() => { long = true; menuSite(); }, 520);
+    });
+    b.addEventListener("pointermove", (e) => {
+      if (!b.hasPointerCapture(e.pointerId)) return;
+      if (!bouge && Math.hypot(e.clientX - x0, e.clientY - y0) < 8) return;
+      bouge = true; clearTimeout(appui);
+      b.classList.add("glisse");
+      b.style.left = `${e.clientX - 25}px`; b.style.top = `${e.clientY - 25}px`;
+    });
+    const lacher = (e) => {
+      clearTimeout(appui);
+      b.classList.remove("glisse");
+      if (bouge) {
+        reg.bulle = { cote: e.clientX < innerWidth / 2 ? "g" : "d", y: (e.clientY - 25) / innerHeight };
+        placerBulle(); sauver();
+      } else if (!long) accueil();
+    };
+    b.addEventListener("pointerup", lacher);
+    b.addEventListener("pointercancel", () => { clearTimeout(appui); b.classList.remove("glisse"); placerBulle(); });
+  }
+  function menuSite() {
+    const s = parId(actif);
+    if (!s || !E().menu) return;
+    E().menu($("#bulle"), [
+      { icone: "chevl", texte: "Page précédente", action: () => precedente(s.id) },
+      { icone: "grid", texte: "Écran d'accueil", action: accueil },
+      { icone: "refresh", texte: `Recharger ${s.nom}`, action: () => recharger(s.id) },
+      { icone: "external", texte: "Ouvrir dans le navigateur", action: () => window.open(s.url, "_blank", "noopener") },
+      null,
+      { icone: "x", texte: `Fermer ${s.nom}`, danger: true, action: () => fermer(s.id) },
+    ], { titre: s.nom });
+  }
+
+  /* ---------------------------------------------------------------- déplacer les icônes */
+  function entrerEdition() {
+    if (edition) return;
+    edition = true;
+    document.body.classList.add("edition");
+    $("#barre-edition").hidden = false;
+    $("#dock").hidden = !reg.avecDock;
+    E().vibrer?.();
+    ajuster();
+  }
+  function sortirEdition() {
+    edition = false;
+    document.body.classList.remove("edition");
+    $("#barre-edition").hidden = true;
+    lireOrdre();
+    dessiner();
+  }
+  function lireOrdre() {
+    const grille = [...$("#grille").children].map((a) => a.dataset.id);
+    const dock = [...$("#dock").children].map((a) => a.dataset.id);
+    reg.ordre = [...grille, ...dock];
+    if (reg.avecDock) reg.dock = dock;
+    sauver();
+  }
+
+  function brancherIcones() {
+    const zone = $("#accueil");
+    let appui = null, long = false, depart = null, porte = null, fantome = null, dx = 0, dy = 0, aBouge = false;
+
+    zone.addEventListener("contextmenu", (e) => { if (e.target.closest(".t-app")) e.preventDefault(); });
+    zone.addEventListener("pointerdown", (e) => {
+      const a = e.target.closest(".t-app");
+      if (!a) return;
+      depart = { x: e.clientX, y: e.clientY, a, id: e.pointerId };
+      aBouge = false; long = false;
+      if (!edition) appui = setTimeout(() => { appui = null; long = true; entrerEdition(); commencer(e, a); }, 480);
+      else if (!e.target.closest("[data-masquer]")) commencer(e, a);
+    });
+    function commencer(e, a) {
+      porte = a;
+      const r = a.getBoundingClientRect();
+      dx = depart.x - r.left; dy = depart.y - r.top;
+      fantome = a.cloneNode(true);
+      fantome.classList.add("t-fantome");
+      fantome.style.width = r.width + "px";
+      fantome.style.left = r.left + "px"; fantome.style.top = r.top + "px";
+      document.body.append(fantome);
+      a.classList.add("porte");
+      try { zone.setPointerCapture(depart.id); } catch (err) { /* déjà relâché */ }
+    }
+    zone.addEventListener("pointermove", (e) => {
+      if (!depart) return;
+      const loin = Math.hypot(e.clientX - depart.x, e.clientY - depart.y) > 8;
+      if (appui && loin) { clearTimeout(appui); appui = null; }
+      if (!porte) return;
+      if (loin) aBouge = true;
+      fantome.style.left = `${e.clientX - dx}px`; fantome.style.top = `${e.clientY - dy}px`;
+      const sous = document.elementFromPoint(e.clientX, e.clientY);
+      const dock = $("#dock");
+      dock.classList.toggle("cible", !!(sous && dock.contains(sous)));
+      const cible = sous && sous.closest(".t-app:not(.porte)");
+      if (cible && cible.parentElement) {
+        const r = cible.getBoundingClientRect();
+        const apres = e.clientX > r.left + r.width / 2;
+        cible.parentElement.insertBefore(porte, apres ? cible.nextSibling : cible);
+      } else if (sous && dock.contains(sous) && porte.parentElement !== dock && dock.children.length < 5) {
+        dock.append(porte);
+      } else if (sous && (sous === $("#grille")) && porte.parentElement === dock) {
+        $("#grille").append(porte);
+      }
+    });
+    const lacher = (e) => {
+      clearTimeout(appui);
+      const etait = depart;
+      depart = null;
+      if (porte) {
+        porte.classList.remove("porte");
+        fantome?.remove();
+        $("#dock").classList.remove("cible");
+        if ($("#dock").children.length > 5) $("#grille").prepend(porte);
+        porte = null; fantome = null;
+        lireOrdre();
+        ajuster();
+        if (aBouge) return;
+      }
+      if (!etait || e.type === "pointercancel") return;
+      if (edition) {
+        if (e.target.closest("[data-masquer]")) masquer(etait.a.dataset.id);
+        return;
+      }
+      if (!long && !aBouge && etait.a.contains(e.target)) ouvrir(etait.a.dataset.id, etait.a.querySelector(".t-pic"));
+    };
+    zone.addEventListener("pointerup", lacher);
+    zone.addEventListener("pointercancel", lacher);
+    // Toucher le fond en mode « déplacer » : on a fini.
+    zone.addEventListener("click", (e) => { if (edition && (e.target === $("#grille") || e.target === zone)) sortirEdition(); });
+  }
+
+  function masquer(id) {
+    if (!reg.caches.includes(id)) reg.caches.push(id);
+    sauver();
+    document.querySelector(`.t-app[data-id="${CSS.escape(id)}"]`)?.remove();
+    ajuster();
+    const s = parId(id);
+    E().toast?.(`${s ? s.nom : "Site"} masqué`, { annuler: () => { reg.caches = reg.caches.filter((x) => x !== id); sauver(); dessiner(); } });
+  }
+
+  function feuilleMasques() {
+    const f = E().feuille({ titre: "Sites masqués", html: '<div id="t-masques"></div>' });
+    const remplir = () => {
+      const liste = reg.caches.map(parId).filter(Boolean);
+      f.corps.querySelector("#t-masques").innerHTML = liste.length ? liste.map((s) =>
+        `<div class="t-l"><span class="t-masque">${pic(s, "t-mini")}<b>${esc(s.nom)}</b></span>
+          <button type="button" class="btn sm" data-montrer="${esc(s.id)}">${ic("plus", "s16")}Remettre</button></div>`).join("")
+        : '<div class="t-vide">Aucun site masqué.</div>';
+    };
+    remplir();
+    f.el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-montrer]");
+      if (!b) return;
+      reg.caches = reg.caches.filter((x) => x !== b.dataset.montrer);
+      sauver(); dessiner(); remplir();
+    });
+  }
+
+  /* ---------------------------------------------------------------- réglages de l'appli */
+  let invite = null;   // Android et ordinateur : la vraie invitation à installer
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; montrerInstaller(); });
+  const installee = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  function montrerInstaller() { $("#installer").hidden = installee(); }
+
+  function aideInstaller() {
+    try { return JSON.parse($("#aide-installer").textContent); } catch (e) { return { t: "", d: "" }; }
+  }
+
+  function reglages() {
+    const a = aideInstaller();
+    const q = (t, d) => `<button type="button" class="q" data-t="${esc(t)}" data-d="${esc(d)}" aria-label="Aide">?</button>`;
+    const fonds = FONDS.map(([v, t]) => `<button type="button" data-fond="${v}" class="${reg.fond === v ? "on" : ""}"><i class="t-ap-${v}"></i>${t}</button>`).join("")
+      + `<button type="button" data-fond="photo" class="${reg.fond === "photo" ? "on" : ""}"><i class="${reg.photo ? "" : "t-plus"}" ${reg.photo ? `style="background-image:url('${reg.photo}')"` : ""}>${reg.photo ? "" : ic("plus")}</i>Ta photo</button>`;
+    const f = E().feuille({ titre: "Réglages de l'appli", html: `
+      <div class="t-sec"><div class="lbl-mono">Fond d'écran ${q("Fond d'écran", "Le fond de cette appli seulement. « Ta photo » : choisis une image du téléphone ; elle est un peu assombrie pour que les noms restent lisibles.")}</div>
+        <div class="t-fonds" id="t-fonds">${fonds}</div>
+        <input type="file" accept="image/*" id="t-photo" hidden></div>
+      <div class="t-sec"><div class="lbl-mono">Icônes ${q("Icônes", "Tous tes sites tiennent toujours sur un seul écran : plus il y en a, plus les icônes se font petites. La taille choisie est la plus grande permise.")}</div>
+        <div class="seg" id="t-taille" role="group" aria-label="Taille des icônes">
+          <button type="button" data-v="petites">Petites</button><button type="button" data-v="moyennes">Moyennes</button><button type="button" data-v="grandes">Grandes</button></div>
+        <label class="t-l"><b>Noms sous les icônes</b><input type="checkbox" class="sw" id="t-noms" ${reg.noms ? "checked" : ""}></label>
+        <label class="t-l"><b>Dock en bas ${q("Dock", "La rangée du bas, comme sur l'iPhone. En mode « Déplacer », glisse une icône dedans ou dehors (5 au plus).")}</b><input type="checkbox" class="sw" id="t-dock" ${reg.avecDock ? "checked" : ""}></label>
+        <div class="t-l"><b>Ranger les icônes ${q("Déplacer les icônes", "Les icônes tremblent : glisse-les où tu veux. Le « – » masque un site (« Sites masqués » pour le remettre). Touche OK quand c'est fini. Tu peux aussi appuyer longtemps sur une icône.")}</b>
+          <button type="button" class="btn sm" id="t-deplacer">${ic("grip", "s16")}Déplacer</button></div>
+        <div class="t-l"><b>Sites masqués</b><button type="button" class="btn sm" id="t-masques-btn">${reg.caches.length || "Aucun"}</button></div></div>
+      <div class="t-sec"><div class="lbl-mono">Installer ${q(a.t, a.d)}</div>
+        <div class="t-l"><b>Ajouter à l'écran d'accueil</b>${installee() ? '<span class="t-vide">Déjà installée</span>'
+          : `<button type="button" class="btn sm pri" id="t-installer2">${ic("download", "s16")}Installer</button>`}</div></div>
+      <div class="t-sec"><div class="t-l"><b>Remettre comme au début ${q("Remettre comme au début", "Fond, ordre des icônes, dock et sites masqués reviennent comme à la première ouverture. Tes sites ne changent pas.")}</b>
+        <button type="button" class="btn sm dn" id="t-remettre">Remettre</button></div></div>
+      <div class="t-version">Mes sites · hub ${esc(h.dataset.hubVersion || "")}</div>` });
+    const c = f.el;
+    const tailles = () => c.querySelectorAll("#t-taille button").forEach((b) => b.classList.toggle("on", b.dataset.v === reg.taille));
+    tailles();
+    c.addEventListener("click", (e) => {
+      const fb = e.target.closest(".t-fonds [data-fond]");
+      if (fb) {
+        if (fb.dataset.fond === "photo" && !reg.photo) { c.querySelector("#t-photo").click(); return; }
+        if (fb.dataset.fond === "photo" && reg.fond === "photo") { c.querySelector("#t-photo").click(); return; }
+        reg.fond = fb.dataset.fond; sauver(); fond();
+        c.querySelectorAll(".t-fonds [data-fond]").forEach((b) => b.classList.toggle("on", b === fb));
+        return;
+      }
+      const tb = e.target.closest("#t-taille button");
+      if (tb) { reg.taille = tb.dataset.v; sauver(); tailles(); ajuster(); return; }
+      if (e.target.closest("#t-deplacer")) { f.fermer().then(entrerEdition); return; }
+      if (e.target.closest("#t-masques-btn")) { f.fermer().then(feuilleMasques); return; }
+      if (e.target.closest("#t-installer2")) { installer(); return; }
+      if (e.target.closest("#t-remettre")) {
+        E().confirmer?.({ titre: "Remettre comme au début ?", ok: "Remettre", danger: true }).then((oui) => {
+          if (oui === false) return;
+          reg = { ...DEFAUT }; sauver(); dessiner(); f.fermer();
+        });
+      }
+    });
+    c.querySelector("#t-noms").addEventListener("change", (e) => { reg.noms = e.target.checked; sauver(); dessiner(); });
+    c.querySelector("#t-dock").addEventListener("change", (e) => { reg.avecDock = e.target.checked; sauver(); dessiner(); });
+    c.querySelector("#t-photo").addEventListener("change", async (e) => {
+      const fichier = e.target.files && e.target.files[0];
+      if (!fichier) return;
+      try {
+        reg.photo = await reduire(fichier);
+        reg.fond = "photo"; sauver(); fond();
+        f.fermer().then(reglages);
+      } catch (err) { E().toastErr?.("Cette image ne s'ouvre pas."); }
+    });
+  }
+
+  /* La photo est réduite sur le téléphone (côté le plus long : 1600 px) avant d'être gardée. */
+  function reduire(fichier) {
+    return new Promise((ok, ko) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(img.src);
+        ok(cv.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = ko;
+      img.src = URL.createObjectURL(fichier);
+    });
+  }
+
+  function installer() {
+    if (invite) { invite.prompt(); invite.userChoice.finally(() => { invite = null; montrerInstaller(); }); return; }
+    const a = aideInstaller();
+    E().ouvrirBulle ? E().feuille({ titre: esc(a.t), html: `<p>${esc(a.d)}</p>` }) : alert(a.d);
+  }
+
+  /* ---------------------------------------------------------------- données du serveur */
+  async function charger() {
+    try {
+      const r = await fetch(`/api/telephone/etat?t=${reg.t || 0}`, { credentials: "include", cache: "no-store" });
+      if (!r.ok || r.redirected) throw new Error(String(r.status));
+      const d = await r.json();
+      sites = d.sites || [];
+      localStorage.setItem(CLE_SITES, JSON.stringify(sites));
+      if (d.reglages && (d.reglages.t || 0) > (reg.t || 0)) {
+        reg = { ...DEFAUT, ...d.reglages };
+        sauver({ serveur: false });
+      }
+      $("#reconnexion").hidden = true;
+      if (!edition) dessiner();
+    } catch (e) {
+      // Plus de connexion Authentik (ou pas de réseau) : l'écran reste là, avec le bouton pour se reconnecter.
+      if (navigator.onLine) $("#reconnexion").hidden = false;
+      if (!sites.length) dessiner();
+    }
+  }
+
+  function demarrer() {
+    document.body.classList.add("entree");
+    setTimeout(() => document.body.classList.remove("entree"), 1400);
+    dater();
+    setInterval(dater, 15000);
+    dessiner();
+    brancherIcones();
+    brancherBulle();
+    montrerInstaller();
+    $("#ouvrir-reglages").addEventListener("click", reglages);
+    $("#installer").addEventListener("click", installer);
+    $("#fin-edition").addEventListener("click", sortirEdition);
+    $("#voir-masques").addEventListener("click", feuilleMasques);
+    addEventListener("resize", () => { ajuster(); if (actif) placerBulle(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { dater(); charger(); } });
+    charger();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/telephone/sw.js", { scope: "/telephone/" }).catch(() => {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);
+  else demarrer();
+})();

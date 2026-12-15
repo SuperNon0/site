@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.10.0",
+    "date": "2026-12-15",
+    "titre": "Retour en arrière dans l'appli, et Claude met le hub à jour",
+    "resume": "Dans l'appli « Mes sites », un appui long sur le bouton rond propose « Page précédente ». Claude peut aussi mettre à jour le hub lui-même et l'agent d'un site, toujours après ton accord.",
+    "ajouts": [
+      "Appli « Mes sites » : « Page précédente » dans le menu du bouton rond (appui long)",
+      "Outil Claude du hub : le hub lui-même dans la liste (numéro 0), sa mise à jour, et « maj_agent » pour l'agent d'un site"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.9.0",
+    "date": "2026-12-15",
+    "titre": "L'appli « Mes sites » pour l'iPhone",
+    "resume": "Nouvelle adresse /telephone/ : un écran d'accueil façon iPhone avec tous tes sites. Ils s'ouvrent dans l'appli, avec une seule connexion, et restent chargés quand tu passes de l'un à l'autre.",
+    "ajouts": [
+      "Écran d'accueil façon iPhone : heure, icônes, dock, fond animé",
+      "Tous les sites tiennent sur un écran, sans défiler",
+      "Les sites s'ouvrent dans l'appli et restent chargés ; un bouton rond ramène à l'accueil",
+      "Réglages à elle : fond (ou ta photo), taille des icônes, dock, déplacer et masquer des sites",
+      "Le hub, Authentik et les sites acceptent de s'afficher dans l'appli, seulement depuis ton domaine"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.8.6",
     "date": "2026-12-15",
     "titre": "Le panel passe sur la branche principale",

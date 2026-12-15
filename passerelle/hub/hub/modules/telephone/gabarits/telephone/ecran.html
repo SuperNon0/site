@@ -1,0 +1,74 @@
+{% from "_macros.html" import ic %}
+<!doctype html>
+<html lang="fr" data-encre-sans-retour data-accent-defaut="lavande" data-encre-partage="{{ domaine }}" data-hub-version="{{ version }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="robots" content="noindex, nofollow">
+  <script>
+    /* Avant l'affichage : l'apparence partagée par tous les sites (Encre 1.5), et le fond d'écran gardé
+       sur ce téléphone, pour que rien ne clignote. */
+    try {
+      var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}") || {}, h = document.documentElement,
+          m = document.cookie.match(/(?:^|;\s*)encre-apparence=([^;]*)/), k;
+      if (m) { var c = JSON.parse(decodeURIComponent(m[1])) || {}; if ((c.t || 0) >= (p.t || 0)) for (k in c) p[k] = c[k]; }
+      if (p.accent) h.dataset.accent = p.accent === "menthe" ? "rose" : p.accent;
+      if (p.theme === "sombre") h.dataset.theme = "dark";
+      else if (p.theme === "clair") h.dataset.theme = "light";
+      else { h.dataset.theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; h.dataset.encreAuto = ""; }
+      if (/^(grande|plus-grande|tres-grande)$/.test(p.taille)) h.dataset.taille = p.taille;
+      if (p.contraste === "renforce") h.dataset.contraste = "renforce";
+      if (p.mouvement === "reduit") h.dataset.mouvement = "reduit";
+      var r = JSON.parse(localStorage.getItem("tel-reglages") || "{}") || {};
+      h.dataset.fond = r.fond || "nuit";
+    } catch (e) {}
+  </script>
+  <link rel="preload" href="/static/encre/polices/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/encre/polices.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/encre/encre.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/m/telephone/telephone.css?v={{ version }}">
+  <link rel="manifest" href="/telephone/manifest.webmanifest">
+  <link rel="icon" href="/telephone/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/telephone/icone-180.png">
+  <meta name="apple-mobile-web-app-title" content="Mes sites">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script defer src="/static/encre/encre.js?v={{ version }}"></script>
+  <script defer src="/static/m/telephone/telephone.js?v={{ version }}"></script>
+  <title>Mes sites</title>
+</head>
+<body class="tel">
+{% include "_icones.html" %}
+<div class="t-fond" id="fond" aria-hidden="true"><i></i><b></b></div>
+
+<main class="t-accueil" id="accueil">
+  <header class="t-haut">
+    <div class="t-widget" id="widget">
+      <div class="t-heure"><b id="heure"></b><span id="date"></span></div>
+      <div class="t-boutons">
+        <button type="button" class="t-rond t-installer" id="installer" hidden>{{ ic("download", "s18") }}<span>Installer</span></button>
+        <button type="button" class="t-rond" id="ouvrir-reglages" aria-label="Réglages de l'appli">{{ ic("gear", "s20") }}</button>
+      </div>
+    </div>
+  </header>
+  <div class="t-edition" id="barre-edition" hidden>
+    <button type="button" class="t-rond t-txt" id="voir-masques">{{ ic("plus", "s18") }}<span>Sites masqués</span></button>
+    <button type="button" class="t-rond t-txt t-ok" id="fin-edition">OK</button>
+  </div>
+  <div class="t-grille" id="grille" role="list" aria-label="Mes sites"></div>
+  <div class="t-dock" id="dock" role="list" aria-label="Dock"></div>
+  <div class="t-reco" id="reconnexion" hidden>
+    <b>Connexion à refaire</b>
+    <a class="btn pri sm" href="/telephone/?connexion=1">Se reconnecter</a>
+  </div>
+</main>
+
+<div class="t-ecrans ferme" id="ecrans"></div>
+<button type="button" class="t-bulle" id="bulle" aria-label="Revenir à l'écran d'accueil" hidden><i></i></button>
+
+<script type="application/json" id="aide-installer">{{ {"t": "Ajouter à l'écran d'accueil", "d": "iPhone ou iPad (Safari) : touche Partager (le carré avec une flèche), puis « Sur l'écran d'accueil », puis « Ajouter ». Android (Chrome) : menu ⋮ puis « Installer l'application », ou le bouton Installer. Ordinateur (Chrome ou Edge) : l'icône d'installation à droite de la barre d'adresse. Ensuite, ouvre « Mes sites » depuis son icône : tu te connectes une fois, et tous tes sites s'ouvrent dedans."}|tojson }}</script>
+</body>
+</html>

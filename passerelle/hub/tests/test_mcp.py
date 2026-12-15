@@ -50,6 +50,19 @@ def test_mcp_du_hub(app, client, adm, site):  # noqa: F811
     assert err and "inconnu" in t
     err, d = outil(action="erreurs")
     assert not err and d == {"erreurs": []}
+    # Le hub lui-même (site 0) et l'agent d'un site
+    jeton0 = brancher(client, adm, 0, dossier="/opt/passerelle")
+    err, d = outil(action="liste")
+    assert not err and d["sites"][0]["numero"] == 0
+    err, t = outil(action="mettre_a_jour", site="passerelle", confirm="OUI")
+    assert not err and "demandée" in t
+    assert [x for x in bat(client, jeton0).get_json()["ordres"] if x["action"] == "mettre_a_jour"]
+    err, t = outil(action="maj_agent", site="essai")
+    assert err and "confirm" in t
+    err, t = outil(action="maj_agent", site="essai", confirm="OUI")
+    assert not err and "demandée" in t
+    err, t = outil(action="verifier", site="0")
+    assert err
     # Déconnecter Claude : le jeton ne vaut plus rien
     assert client.post("/api/panel/mcp/deconnecter", headers={**adm, **X}).get_json()["ok"]
     assert client.post("/api/mcp", json={}, headers=A).status_code == 401

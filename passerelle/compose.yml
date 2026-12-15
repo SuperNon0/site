@@ -105,6 +105,7 @@ services:
       - server
     environment:
       AUTH_HOTE: ${AUTH_HOTE:-auth.${DOMAINE:?DOMAINE manque dans .env}}
+      DOMAINE: ${DOMAINE:?DOMAINE manque dans .env}
     volumes:
       - ./aiguillage/passerelle.conf.template:/etc/nginx/templates/default.conf.template:ro
     networks:

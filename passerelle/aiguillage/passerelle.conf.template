@@ -35,6 +35,14 @@ server {
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $connexion_upgrade;
 
+    # Appli « Mes sites » (/telephone/ du hub) : les sites et les pages de connexion d'Authentik
+    # s'affichent dans l'appli, dans un cadre. Authentik (et parfois un site) l'interdit avec
+    # « X-Frame-Options » : on l'enlève, et on le remplace par une règle plus précise : seul le
+    # domaine de Noë peut mettre ces pages dans un cadre. Un site plus strict (ex. « 'none' » sur sa
+    # page d'autorisation Claude) le reste : les deux règles s'additionnent.
+    proxy_hide_header X-Frame-Options;
+    add_header Content-Security-Policy "frame-ancestors 'self' https://${DOMAINE} https://*.${DOMAINE}" always;
+
     location ~ ^/(if|flows|source)/ {
         if ($host != "${AUTH_HOTE}") {
             return 302 https://${AUTH_HOTE}$request_uri;

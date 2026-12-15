@@ -43,6 +43,8 @@ MODULES = [
     # Modules qui se parlent
     "comptes",
     "botpanel",
+    # Appli téléphone (/telephone/) : écran d'accueil façon iPhone
+    "telephone",
 ]
 
 # Groupes de la page Paramètres, dans l'ordre de la charte (CHARTE.md §3).

@@ -12,6 +12,11 @@ Un connecteur Claude pour le panel lui-même : `https://<domaine>/api/mcp`, avec
 | `verifier` | la vérification 2.8 du site (points à corriger) |
 | `chercher_maj` | demande à l'agent de regarder GitHub |
 | `sauvegarder`, `redemarrer`, `mettre_a_jour`, `revenir` | `confirm="OUI"` obligatoire ; passe par l'agent comme un clic dans le panel |
+| `maj_agent` | `confirm="OUI"` ; l'agent du site se remplace par celui que sert le hub |
+
+Le hub lui-même : `site="0"` ou `"passerelle"` (son agent, site 0 ; en tête de `liste` quand il est branché).
+`mettre_a_jour` sur le hub = Paramètres → Mise à jour. Après une mise à jour du hub, chaque agent voit qu'une
+nouvelle version est servie et se met à jour tout seul : `maj_agent` ne sert qu'à le forcer.
 
 - Guichet OAuth : le même que les sites (`static/kit/passerelle_auth.py`, `docs/mcp-oauth.md`). Clé du
   guichet tirée une fois dans `DATA_DIR/mcp-secret` ; compteur « tout déconnecter » dans `DATA_DIR/mcp-oauth.json`.

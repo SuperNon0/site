@@ -1,0 +1,185 @@
+/* Appli « Mes sites » (/telephone/) : un écran d'accueil façon iPhone.
+   Tout est dans des classes à elle (t-…) : rien d'Encre n'est redéfini (règle B17).
+   Pas de flou ici : la seule chose floue reste la barre du bas d'Encre. Aucun vert. */
+
+html, body.tel { height: 100%; }
+body.tel {
+  margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  background: #0b0f17;
+  --t-s: 60px;            /* côté d'une icône (calculé pour que tout tienne sans défiler) */
+  --t-cols: 4;
+  --t-ecart-y: 24px;
+  --t-haut: env(safe-area-inset-top, 0px);
+  --t-bas: env(safe-area-inset-bottom, 0px);
+}
+
+/* ------------------------------------------------------------ fonds d'écran (animés)
+   Trois grandes taches de couleur douces qui dérivent lentement (comme les fonds dynamiques de l'iPhone).
+   Des dégradés, pas de flou. Immobiles avec « Moins d'animations ». */
+.t-fond { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--t-base, #0b0f17); background-size: cover; background-position: center;
+  --t-base: #0b0f17; --t-c1: rgba(169, 155, 255, .6); --t-c2: rgba(242, 141, 187, .42); --t-c3: rgba(99, 179, 237, .3); }
+.t-fond::before, .t-fond::after, .t-fond i { content: ""; position: absolute; border-radius: 50%; pointer-events: none; will-change: transform; }
+.t-fond::before { width: 130vmax; height: 130vmax; left: -45vmax; top: -70vmax; background: radial-gradient(closest-side, var(--t-c1), transparent); animation: t-derive1 26s ease-in-out infinite alternate; }
+.t-fond::after { width: 120vmax; height: 120vmax; right: -60vmax; bottom: -55vmax; background: radial-gradient(closest-side, var(--t-c2), transparent); animation: t-derive2 32s ease-in-out infinite alternate; }
+.t-fond i { width: 90vmax; height: 90vmax; left: -50vmax; bottom: -20vmax; background: radial-gradient(closest-side, var(--t-c3), transparent); animation: t-derive3 38s ease-in-out infinite alternate; }
+@keyframes t-derive1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(28vw, 22vh) scale(1.18); } }
+@keyframes t-derive2 { from { transform: translate(0, 0) scale(1.1); } to { transform: translate(-30vw, -26vh) scale(.92); } }
+@keyframes t-derive3 { from { transform: translate(0, 0) scale(.9); } to { transform: translate(40vw, -30vh) scale(1.15); } }
+[data-mouvement="reduit"] .t-fond::before, [data-mouvement="reduit"] .t-fond::after, [data-mouvement="reduit"] .t-fond i,
+.t-fond.repos::before, .t-fond.repos::after, .t-fond.repos i { animation-play-state: paused; }
+[data-fond="aurore"] .t-fond { --t-base: #1d1035; --t-c1: rgba(242, 141, 187, .85); --t-c2: rgba(169, 155, 255, .8); --t-c3: rgba(240, 166, 74, .6); }
+[data-fond="crepuscule"] .t-fond { --t-base: #170f2e; --t-c1: rgba(122, 47, 94, .9); --t-c2: rgba(255, 122, 89, .75); --t-c3: rgba(143, 156, 240, .45); }
+[data-fond="ocean"] .t-fond { --t-base: #0a1430; --t-c1: rgba(143, 156, 240, .6); --t-c2: rgba(99, 179, 237, .6); --t-c3: rgba(90, 104, 214, .55); }
+[data-fond="encre"] .t-fond { --t-c1: rgba(169, 155, 255, .16); --t-c2: rgba(169, 155, 255, .1); --t-c3: transparent; }
+[data-fond="creme"] .t-fond { --t-base: #f5f3ee; --t-c1: rgba(169, 155, 255, .4); --t-c2: rgba(242, 141, 187, .35); --t-c3: rgba(240, 166, 74, .2); }
+[data-fond="photo"] .t-fond::before, [data-fond="photo"] .t-fond::after, [data-fond="photo"] .t-fond i { display: none; }
+[data-fond="photo"] .t-fond > b { position: absolute; inset: 0; background: rgba(0, 0, 0, var(--t-voile, .25)); }
+/* Les vignettes des fonds dans les réglages */
+.t-ap-nuit { background: radial-gradient(70% 50% at 30% 10%, rgba(169,155,255,.7), transparent), radial-gradient(60% 40% at 90% 95%, rgba(242,141,187,.5), transparent), #0b0f17; }
+.t-ap-aurore { background: radial-gradient(70% 45% at 15% 10%, rgba(242,141,187,.9), transparent), radial-gradient(70% 50% at 90% 40%, rgba(169,155,255,.85), transparent), radial-gradient(80% 50% at 40% 100%, rgba(240,166,74,.7), transparent), #1d1035; }
+.t-ap-crepuscule { background: radial-gradient(80% 45% at 50% 100%, rgba(255,122,89,.85), transparent), radial-gradient(70% 50% at 20% 20%, rgba(122,47,94,.9), transparent), #170f2e; }
+.t-ap-ocean { background: radial-gradient(80% 50% at 80% 5%, rgba(143,156,240,.7), transparent), radial-gradient(80% 50% at 10% 100%, rgba(99,179,237,.7), transparent), #0a1430; }
+.t-ap-encre { background: radial-gradient(70% 50% at 30% 10%, rgba(169,155,255,.18), transparent), #0b0f17; }
+.t-ap-creme { background: radial-gradient(70% 50% at 90% 5%, rgba(169,155,255,.45), transparent), radial-gradient(70% 50% at 0% 100%, rgba(242,141,187,.4), transparent), #f5f3ee; }
+
+/* ------------------------------------------------------------ l'écran d'accueil */
+.t-accueil {
+  position: fixed; inset: 0; z-index: 1; color: #fff; display: flex; flex-direction: column;
+  padding: calc(var(--t-haut) + 6px) max(14px, env(safe-area-inset-right, 0px)) calc(var(--t-bas) + 10px) max(14px, env(safe-area-inset-left, 0px));
+  transition: transform .35s var(--ease), opacity .35s var(--ease);
+}
+.t-accueil.recule { transform: scale(.92); opacity: 0; pointer-events: none; }
+.t-haut { padding: 8px 4px 0; }
+.t-widget {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 16px 16px 16px 20px; border-radius: 26px;
+  background: rgba(11, 15, 23, .34); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+}
+.t-heure { display: flex; flex-direction: column; line-height: 1; text-shadow: 0 1px 8px rgba(0, 0, 0, .3); min-width: 0; }
+.t-heure b { font: 400 54px/1 var(--f-title); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.t-heure span { font: 500 15px/1.2 var(--f-body); opacity: .82; margin-top: 6px; }
+.t-boutons { display: flex; gap: 8px; }
+.t-rond {
+  height: 38px; min-width: 38px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(11, 15, 23, .42); border: 1px solid rgba(255, 255, 255, .16); color: #fff; padding: 0 10px; font: 600 14px var(--f-body);
+}
+.t-rond:active { transform: scale(.94); }
+.t-installer { background: var(--accent); color: var(--ink); border-color: transparent; }
+.t-edition { display: flex; justify-content: space-between; padding: 6px 4px 0; }
+.t-edition[hidden] { display: none; }
+.t-ok { background: #fff; color: #0b0f17; padding: 0 18px; }
+.edition .t-haut { display: none; }
+[data-fond="creme"] .t-widget { background: rgba(255, 255, 255, .55); border-color: rgba(0, 0, 0, .06); }
+
+.t-grille {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--t-cols), minmax(0, 1fr));
+  align-content: start; row-gap: var(--t-ecart-y); padding: 18px 0 10px;
+}
+.t-dock {
+  display: flex; justify-content: space-around; align-items: center; gap: 4px;
+  margin: 0 2px; padding: 12px 10px 8px; min-height: calc(var(--t-s) + 30px); border-radius: 30px;
+  background: rgba(11, 15, 23, .38); border: 1px solid rgba(255, 255, 255, .12);
+}
+.t-dock[hidden] { display: none; }
+.t-dock:empty::after { content: "Glisse une icône ici"; font-size: 13px; opacity: .6; }
+.t-dock .t-nom { display: none; }
+.sans-noms .t-nom { display: none; }
+
+/* ------------------------------------------------------------ une icône */
+.t-app {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0;
+  background: none; border: 0; padding: 0; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent;
+}
+.t-dock .t-app { flex: 0 0 auto; }
+.t-pic {
+  position: relative; width: var(--t-s); height: var(--t-s); border-radius: calc(var(--t-s) * .225); overflow: hidden;
+  display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .28); transition: transform .15s var(--ease);
+}
+.t-app:active .t-pic { transform: scale(.9); filter: brightness(.85); }
+.t-pic svg.i { width: 50%; height: 50%; color: #fff; stroke-width: 1.8; }
+.t-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.t-pic[data-t="lavande"] { background: linear-gradient(150deg, #c4b9ff, #7c69e8); }
+.t-pic[data-t="rose"] { background: linear-gradient(150deg, #f8b4d3, #d6588f); }
+.t-pic[data-t="ambre"] { background: linear-gradient(150deg, #ffc57d, #e07f1f); }
+.t-pic[data-t="corail"] { background: linear-gradient(150deg, #ffa185, #e2533a); }
+.t-pic[data-t="or"] { background: linear-gradient(150deg, #f4d873, #c79a14); }
+.t-pic[data-t="ciel"] { background: linear-gradient(150deg, #93ccf5, #2f86cf); }
+.t-pic[data-t="indigo"] { background: linear-gradient(150deg, #b0b9f7, #5a68d6); }
+.t-nom {
+  max-width: 100%; font: 500 calc(12px * min(var(--tt), 1.2))/1.15 var(--f-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .55); display: block; text-align: center;
+}
+.t-app.ouvert .t-nom::before { content: ""; display: inline-block; vertical-align: middle; margin: -2px 4px 0 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
+.t-panne { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 99px; background: var(--danger); color: #fff;
+  font: 700 12px/20px var(--f-body); text-align: center; box-shadow: 0 0 0 2px rgba(0, 0, 0, .25); }
+[data-fond="creme"] .t-accueil { color: #1b1d22; }
+[data-fond="creme"] .t-heure, [data-fond="creme"] .t-nom { text-shadow: none; }
+[data-fond="creme"] .t-rond:not(.t-installer):not(.t-ok) { background: rgba(255, 255, 255, .6); border-color: rgba(0, 0, 0, .1); color: #1b1d22; }
+[data-fond="creme"] .t-dock { background: rgba(255, 255, 255, .5); border-color: rgba(0, 0, 0, .06); }
+[data-fond="creme"] .t-ok { background: #1b1d22; color: #fff; }
+
+/* Mode « déplacer » : les icônes tremblent, on les glisse, le « – » les masque. */
+.edition .t-app .t-pic { animation: t-tremble .28s ease-in-out infinite alternate; }
+.edition .t-app:nth-child(2n) .t-pic { animation-delay: -.14s; animation-direction: alternate-reverse; }
+[data-mouvement="reduit"] .edition .t-app .t-pic { animation: none; }
+@keyframes t-tremble { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+.t-moins { display: none; position: absolute; top: -7px; left: calc(50% - var(--t-s) / 2 - 7px); z-index: 2; width: 24px; height: 24px; border-radius: 50%;
+  background: rgba(40, 44, 56, .92); color: #fff; border: 1px solid rgba(255, 255, 255, .25); place-items: center; }
+.t-moins svg.i { width: 14px; height: 14px; }
+.edition .t-moins { display: grid; }
+.edition .t-panne { display: none; }
+.t-app.porte { opacity: .25; }
+.t-fantome { position: fixed; z-index: 60; pointer-events: none; transform: scale(1.12); transition: none; }
+.t-fantome .t-pic { animation: none !important; box-shadow: 0 16px 34px rgba(0, 0, 0, .45); }
+.t-fantome .t-moins, .t-fantome .t-nom { display: none; }
+.t-dock.cible { border-color: rgba(255, 255, 255, .5); }
+
+.t-reco { margin: auto 0 0; background: var(--pop); color: var(--text); border: 1px solid var(--line2); border-radius: 18px; padding: 14px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.t-reco[hidden] { display: none; }
+
+/* ------------------------------------------------------------ les sites ouverts */
+.t-ecrans { position: fixed; inset: 0; z-index: 20; background: var(--bg); }
+.t-ecrans.ferme, .t-ecrans.ferme .t-cadre { visibility: hidden; pointer-events: none; }   /* les sites restent chargés derrière */
+.t-cadre {
+  position: absolute; left: 0; top: var(--t-haut); display: block;
+  width: 100%; height: calc(100% - var(--t-haut) - max(0px, calc(var(--t-bas) - 14px))); border: 0; background: var(--bg); visibility: hidden;
+}
+.t-cadre.vu { visibility: visible; }
+.t-lancement { position: absolute; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 2; transition: opacity .25s; }
+.t-lancement .t-pic { --t-s: 92px; box-shadow: var(--shadow); }
+.t-lancement.fini { opacity: 0; pointer-events: none; }
+
+/* Le bouton rond qui ramène à l'écran d'accueil (on peut le glisser sur un bord). Plein, sans flou. */
+.t-bulle {
+  position: fixed; z-index: 40; width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; padding: 0;
+  background: rgba(22, 24, 32, .72); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 10px 28px rgba(0, 0, 0, .32);
+  opacity: .78; touch-action: none; transition: left .3s var(--ease), top .3s var(--ease), opacity .2s, transform .15s;
+}
+.t-bulle i { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .22); box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .28); position: relative; }
+.t-bulle i::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: rgba(255, 255, 255, .92); }
+.t-bulle:active { transform: scale(.92); opacity: 1; }
+.t-bulle[hidden] { display: none; }
+.t-bulle.glisse { transition: none; opacity: 1; }
+
+/* Entrée des icônes à l'ouverture de l'appli (comme au déverrouillage de l'iPhone). */
+.entree .t-app, .entree .t-widget { animation: t-arrive .55s cubic-bezier(.2, .9, .25, 1.15) backwards; animation-delay: calc(var(--i, 0) * 28ms); }
+[data-mouvement="reduit"] .entree .t-app, [data-mouvement="reduit"] .entree .t-widget { animation: none; }
+@keyframes t-arrive { from { opacity: 0; transform: scale(1.35); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------------------------------------ réglages (dans une feuille d'Encre) */
+.t-sec { margin: 4px 0 18px; }
+.t-sec > .lbl-mono { margin: 0 2px 10px; }
+.t-fonds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.t-fonds button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--soft); }
+.t-fonds button i { display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 12px; border: 2px solid transparent; box-shadow: inset 0 0 0 1px var(--line2); background-size: cover; background-position: center; }
+.t-fonds button.on i { border-color: var(--accent); }
+.t-fonds button.on { color: var(--text); font-weight: 600; }
+.t-fonds i.t-plus { display: grid; place-items: center; background: var(--creux); color: var(--soft); }
+.t-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-top: 1px solid var(--line); font-size: calc(15px * var(--tt)); }
+.t-l:first-of-type { border-top: 0; }
+.t-l b { font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.t-l .t-mini { width: 30px; height: 30px; --t-s: 30px; border-radius: 8px; box-shadow: none; }
+.t-masque { display: flex; align-items: center; gap: 12px; }
+.t-vide { color: var(--muted); font-size: 14px; padding: 6px 2px; }
+.t-version { text-align: center; font: 500 11px var(--f-mono); color: var(--muted); margin-top: 8px; }
