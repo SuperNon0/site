@@ -14,7 +14,7 @@
     ["nuit", "Nuit"], ["aurore", "Aurore"], ["crepuscule", "Crépuscule"], ["ocean", "Océan"],
     ["encre", "Encre"], ["creme", "Crème"],
   ];
-  const TAILLES = { petites: 60, moyennes: 80, grandes: 96 };
+  const TAILLES = { petites: 54, moyennes: 64, grandes: 76 };
   const DEFAUT = { fond: "nuit", photo: "", voile: 0.25, ordre: [], dock: null, caches: [], noms: true,
                    taille: "moyennes", avecDock: true, bulle: { cote: "d", y: 0.62 }, t: 0 };
 
@@ -90,10 +90,10 @@
     const g = $("#grille"), b = document.body;
     const n = g.children.length;
     const dispoL = g.clientWidth, dispoH = g.clientHeight - 28;
-    const max = TAILLES[reg.taille] || 80;
+    const max = TAILLES[reg.taille] || 64;
     const nom = reg.noms ? 22 : 4;
     let mieux = { s: 0, cols: 4 };
-    const min = dispoL >= 560 ? 5 : 3;
+    const min = dispoL >= 560 ? 6 : 4;
     for (let cols = min; cols <= min + 6; cols++) {
       const rangs = Math.max(1, Math.ceil(n / cols));
       const s = Math.min(max, (dispoL / cols) * 0.74, (dispoH - (rangs - 1) * 10) / rangs - nom);
@@ -104,7 +104,7 @@
     const reste = dispoH - rangs * (s + nom);
     b.style.setProperty("--t-s", s + "px");
     b.style.setProperty("--t-cols", mieux.cols);
-    b.style.setProperty("--t-ecart-y", Math.max(8, Math.min(46, reste / Math.max(1, rangs - 1))) + "px");
+    b.style.setProperty("--t-ecart-y", Math.max(8, Math.min(30, reste / Math.max(1, rangs - 1))) + "px");
   }
 
   function dater() {
@@ -211,7 +211,8 @@
   /* ---------------------------------------------------------------- le bouton rond */
   function placerBulle() {
     const b = $("#bulle"), p = reg.bulle || DEFAUT.bulle;
-    const y = Math.max(60, Math.min(innerHeight - 110, p.y * innerHeight));
+    const H = hauteur();
+    const y = Math.max(60, Math.min(H - 110, p.y * H));
     poser(p.cote === "g" ? 10 : innerWidth - 66, y);
   }
   /* Position par « transform » (pas top/left) : l'iPhone ne laisse plus de traces du bouton derrière lui. */
@@ -499,6 +500,16 @@
     }
   }
 
+  /* iPhone, appli de l'écran d'accueil : la page est parfois moins haute que l'écran (d'environ la hauteur de la
+     barre d'état), ce qui laissait une bande noire en bas. On prend alors la vraie hauteur de l'écran. */
+  function hauteur() {
+    const plein = screen.height > screen.width ? screen.height : screen.width;
+    const portrait = innerHeight > innerWidth;
+    const trop = installee() && portrait && plein - innerHeight > 8 && plein - innerHeight < 120;
+    document.body.style.setProperty("--t-plein", trop ? `${plein}px` : "");
+    return trop ? plein : innerHeight;
+  }
+
   function demarrer() {
     // Ouverte DANS l'appli (ex. Passerelle → menu → Appli téléphone) : pas d'appli dans l'appli, on revient à l'accueil.
     if (window.self !== window.top) {
@@ -509,6 +520,7 @@
     addEventListener("message", (e) => {
       if (e.origin === location.origin && e.data && e.data.passerelle === "accueil") accueil();
     });
+    hauteur();
     document.body.classList.add("entree");
     setTimeout(() => document.body.classList.remove("entree"), 1400);
     dater();
@@ -521,7 +533,7 @@
     $("#installer").addEventListener("click", installer);
     $("#fin-edition").addEventListener("click", sortirEdition);
     $("#voir-masques").addEventListener("click", feuilleMasques);
-    addEventListener("resize", () => { ajuster(); if (actif) placerBulle(); });
+    addEventListener("resize", () => { hauteur(); ajuster(); if (actif) placerBulle(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { dater(); charger(); } });
     charger();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/telephone/sw.js", { scope: "/telephone/" }).catch(() => {});
