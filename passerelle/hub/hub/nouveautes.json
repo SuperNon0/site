@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.11.0",
+    "date": "2026-12-15",
+    "titre": "Les sites s'affichent « intégrés » dans une autre appli",
+    "resume": "Premier morceau du lanceur MultiOutils. Quand un site est ouvert dans une autre appli (le logiciel MultiOutils, plus tard l'appli « Mes sites »), il cache sa barre et donne ses menus à l'appli : une seule barre. Tous les sites l'ont d'un coup, sans rien changer chez eux.",
+    "ajouts": [
+      "Mode intégré dans l'interface commune : le site cache sa barre et envoie ses menus, son titre, Ctrl K et Ctrl , à l'appli qui l'affiche",
+      "Page « Hôte d'essai » (/hote-essai, admins) : ouvre un site comme le fera MultiOutils, avec les messages échangés"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.10.0",
     "date": "2026-12-15",
     "titre": "Retour en arrière dans l'appli, et Claude met le hub à jour",

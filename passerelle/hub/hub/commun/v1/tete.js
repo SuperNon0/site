@@ -22,6 +22,7 @@
   if (!d.encreSprite) d.encreSprite = "/commun/v1/icones.svg";
   if (!d.accentDefaut) d.accentDefaut = "lavande";
   if (!h.lang) h.lang = "fr";
+
   try {
     var p = JSON.parse(localStorage.getItem("encre-apparence") || "{}") || {}, k,
         m = document.cookie.match(/(?:^|;\s*)encre-apparence=([^;]*)/);

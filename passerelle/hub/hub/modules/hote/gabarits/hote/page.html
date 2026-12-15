@@ -1,0 +1,46 @@
+{% from "_macros.html" import ic %}
+<!doctype html>
+<html lang="fr" data-accent-defaut="lavande" data-encre-partage="{{ domaine }}" data-hub-version="{{ version }}" data-hub-numero="{{ numero_version }}">
+<head>
+{% include "_head.html" %}
+  <link rel="stylesheet" href="/static/m/hote/hote.css?v={{ version }}">
+  <title>Hôte d'essai · {{ cfg.NOM_SITE }}</title>
+</head>
+<body class="hote-page">
+{% include "_icones.html" %}
+<div class="hote">
+  <!-- La barre de l'hôte : ce que le logiciel MultiOutils dessinera. Les menus viennent du site ouvert. -->
+  <aside class="hote-barre" aria-label="Barre de l'hôte">
+    <div class="hote-tete">
+      <span class="marque" aria-hidden="true">{{ marque_lettre }}</span>
+      <span class="hote-nom"><b id="hote-site">Hôte d'essai</b><small id="hote-titre">Choisis un site</small></span>
+      <button type="button" class="q" data-t="Hôte d'essai" data-d="Cette page fait comme le logiciel MultiOutils : elle ouvre un site en « mode intégré ». Le site cache sa barre et donne ses menus, dessinés ici à gauche. Une seule barre. À droite, les messages échangés (contrat « hôte » v1). Pour les essais seulement." aria-label="Aide">?</button>
+    </div>
+    <label class="hote-choix">
+      <span class="sr">Site à ouvrir</span>
+      <select class="input" id="hote-choix">
+        {% for s in sites %}<option value="{{ s.url }}">{{ s.nom }}</option>{% endfor %}
+        <option value="">Autre adresse…</option>
+      </select>
+    </label>
+    <button class="side-search" type="button" data-encre-recherche>{{ ic("search", "s18") }}Rechercher…<span class="kbd">Ctrl K</span></button>
+    <nav class="hote-menus" id="hote-menus" aria-label="Menus du site"></nav>
+    <div class="side-foot hote-pied">
+      <a class="side-it" href="#" id="hote-parametres">{{ ic("gear") }}<span class="nom">Paramètres</span><span class="kbd">Ctrl ,</span></a>
+      <a class="side-it" href="#" id="hote-retour">{{ ic("chevl") }}<span class="nom">Page précédente</span></a>
+      <a class="side-it" href="#" id="hote-journal-bt">{{ ic("list") }}<span class="nom">Messages</span><span class="n" id="hote-n">0</span></a>
+    </div>
+  </aside>
+  <main class="hote-vue">
+    <iframe id="hote-cadre" title="Site ouvert" referrerpolicy="origin"></iframe>
+    <div class="vide hote-vide" id="hote-vide">{{ ic("layers") }}<b>Aucun site ouvert</b><span>Choisis un site à gauche.</span></div>
+  </main>
+  <section class="hote-journal" id="hote-journal" aria-label="Messages échangés">
+    <div class="hote-journal-t"><b>Messages</b><span class="esp"></span><button type="button" class="ib" id="hote-vider" aria-label="Vider">{{ ic("trash", "s18") }}</button></div>
+    <ol id="hote-lignes"></ol>
+  </section>
+</div>
+<script type="application/json" id="hote-sites">{{ sites|tojson }}</script>
+<script defer src="/static/m/hote/hote.js?v={{ version }}"></script>
+</body>
+</html>

@@ -889,16 +889,232 @@ ${blocs}
     return b;
   };
 
-  /* ------------------------------------------------------------ dans l'appli « Mes sites » (/telephone/ du hub) */
-  /* Le site est ouvert dans un cadre de l'appli iPhone, qui n'a pas de flèche retour : son bouton rond
-     demande « Page précédente » par un message. Accepté seulement du domaine (le hub ou un sous-domaine
-     parent de ce site), et il ne fait que reculer d'une page dans CE site. */
-  addEventListener("message", (e) => {
-    if (!e.data || e.data.passerelle !== "retour" || e.source !== window.parent) return;
-    let hote = "";
-    try { hote = new URL(e.origin).hostname; } catch (err) { return; }
-    const ici = location.hostname;
-    if (!(hote === ici || ici.endsWith("." + hote))) return;
-    history.back();
-  });
+  /* ------------------------------------------------------------ mode intégré (contrat « hôte » v1) */
+  /* Le site est affiché DANS une appli, « l'hôte » : le logiciel MultiOutils (vue Electron) ou l'appli « Mes sites »
+     du téléphone (cadre). Le site cache alors sa barre (html.integre, posé par tete.js avant l'affichage) et donne
+     ses menus à l'hôte, qui les dessine dans SA barre : une seule barre. Sans hôte, rien ne change.
+     Messages : objets { passerelle: "<type>", ... } (contrat complet : modules/commun/LISEZMOI.md).
+       hôte → site : integre, aller, retour, chercher
+       site → hôte : pret, menus, titre, touche   (chacun porte v: 1)
+     Transport : logiciel = window.passerelleHote.envoyer(message) / MessageEvent sur window ;
+                 cadre = parent.postMessage(message, origine de l'hôte), accepté seulement du domaine.
+     Les menus sont LUS dans la barre que le site dessine déjà (.side, .tabbar, feuille « Plus ») : aucun site
+     n'a rien à déclarer. */
+  C.hote = (() => {
+    const VERSION = 1;
+    const h = document.documentElement;
+    const logiciel = () => { const p = window.passerelleHote; return p && typeof p.envoyer === "function" ? p : null; };
+    const enCadre = window.parent !== window;
+    const integre = () => h.classList.contains("integre");
+
+    /* Un message du cadre parent n'est accepté que s'il vient du domaine : le même nom, ou un domaine parent de ce
+       site (super-nono.cc pour cine.super-nono.cc). */
+    const duDomaine = (origine) => {
+      let hote = "";
+      try { hote = new URL(origine).hostname; } catch (err) { return false; }
+      const ici = location.hostname;
+      return !!hote && (hote === ici || ici.endsWith("." + hote));
+    };
+    /* L'origine de l'hôte (cadre) : celle du parent si le navigateur la donne, sinon celle d'un message déjà reçu,
+       sinon le domaine partagé. On n'envoie jamais à « * ». */
+    const ORIGINE = "passerelle-hote-origine";
+    let origine = "";
+    try {
+      const anc = location.ancestorOrigins && location.ancestorOrigins[0];
+      origine = (anc && duDomaine(anc) && anc) || sessionStorage.getItem(ORIGINE) || "";
+      if (!origine && document.referrer) {
+        const r = new URL(document.referrer).origin;
+        if (r !== location.origin && duDomaine(r)) origine = r;
+      }
+    } catch (err) { /* stockage coupé */ }
+    if (!origine && h.dataset.encrePartage) origine = `https://${h.dataset.encrePartage}`;
+    const retenir = (o) => { origine = o; try { sessionStorage.setItem(ORIGINE, o); } catch (err) { /* rien */ } };
+
+    const envoyer = (message) => {
+      const m = { ...message, v: VERSION };
+      const p = logiciel();
+      try {
+        if (p) p.envoyer(m);
+        else if (enCadre && origine) window.parent.postMessage(m, origine);
+      } catch (err) { /* hôte parti : le site continue */ }
+    };
+
+    /* ---- les menus, lus dans la barre du site */
+    const PARAMETRES = /^\/(parametres|reglages)\/?$/;
+    const icone = (a) => {
+      const u = a.querySelector("use");
+      const ref = (u && (u.getAttribute("href") || u.getAttribute("xlink:href"))) || "";
+      return (/#i-([a-z0-9-]+)$/.exec(ref) || [])[1] || "";
+    };
+    const nomDe = (a) => {
+      const n = a.querySelector(".nom");
+      let t = n ? n.textContent : [...a.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join(" ");
+      t = (t || "").replace(/\s+/g, " ").trim();
+      return t || (a.getAttribute("aria-label") || a.textContent || "").replace(/\s+/g, " ").trim();
+    };
+    const adresseDe = (a) => {
+      const brut = a.getAttribute("href");
+      if (!brut || brut === "#" || a.hasAttribute("download")) return "";
+      let u;
+      try { u = new URL(brut, location.href); } catch (err) { return ""; }
+      if (u.origin !== location.origin || /^\/(deconnexion|logout)\b|outpost\.goauthentik/.test(u.pathname)) return "";
+      return u.pathname + u.search + u.hash;
+    };
+    function lireMenus() {
+      const menus = [], vus = new Set();
+      let parametres = "", actif = "";
+      const prendre = (a, groupe) => {
+        const adresse = adresseDe(a);
+        if (!adresse) return;
+        const nom = nomDe(a);
+        const p = adresse.split("#")[0];
+        if (PARAMETRES.test(p) || /^(Paramètres|Réglages)$/i.test(nom)) {
+          // Paramètres : à part (l'hôte a son bouton Paramètres en bas de sa barre), pas dans les menus.
+          if (!parametres && !adresse.includes("#")) parametres = adresse;
+          return;
+        }
+        if (a.classList.contains("on") || a.getAttribute("aria-current") === "page") actif = actif || adresse;
+        if (vus.has(adresse) || !nom) return;
+        vus.add(adresse);
+        const m = { nom, icone: icone(a), adresse };
+        if (groupe) m.groupe = groupe;
+        menus.push(m);
+      };
+      // Menu de gauche, dans l'ordre ; un titre .side-lbl ouvre un groupe.
+      let groupe = "";
+      document.querySelectorAll(".side .side-it, .side .side-lbl").forEach((el) => {
+        if (el.classList.contains("side-lbl")) {
+          groupe = [...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join(" ").trim() || el.textContent.trim();
+        } else prendre(el, groupe);
+      });
+      // Barre du bas, puis la feuille « Plus » (ce qui n'était pas déjà dans le menu).
+      document.querySelectorAll(".tabbar a.tab").forEach((a) => prendre(a, ""));
+      document.querySelectorAll("template").forEach((t) => {
+        if (!t.id || !document.querySelector(`[data-encre-plus="${CSS.escape(t.id)}"]`)) return;
+        t.content.querySelectorAll("a.qt, a.li").forEach((a) => prendre(a, "Plus"));
+      });
+      // Page actuelle : le lien allumé par Encre, sinon l'adresse la plus longue qui commence l'adresse de la page.
+      if (!actif) {
+        const ici = location.pathname + location.hash;
+        let mieux = "";
+        for (const m of menus) {
+          const p = m.adresse;
+          if ((ici === p || (p !== "/" && ici.startsWith(p)) || (p === "/" && location.pathname === "/")) && p.length > mieux.length) mieux = p;
+        }
+        actif = mieux;
+      }
+      return { menus, actif, parametres: parametres || "/parametres" };
+    }
+    const titre = () => {
+      const t = document.querySelector(".page.on .page-t") || document.querySelector(".page-t");
+      const brut = t ? [...t.childNodes].filter((x) => x.nodeType === 3 || x.nodeName === "SPAN").map((x) => x.textContent).join(" ") : "";
+      return (brut.replace(/\s+/g, " ").trim() || document.title || "").slice(0, 120);
+    };
+
+    let dernier = "", minuteur = null;
+    const signaler = (force) => {
+      if (!integre()) return;
+      clearTimeout(minuteur);
+      minuteur = setTimeout(() => {
+        const m = lireMenus(), t = titre();
+        const cle = JSON.stringify([m, t]);
+        if (!force && cle === dernier) return;
+        dernier = cle;
+        envoyer({ passerelle: "menus", ...m });
+        envoyer({ passerelle: "titre", titre: t });
+      }, force ? 0 : 60);
+    };
+
+    function passerIntegre(qui) {
+      const nom = /^[a-z]{2,20}$/.test(qui || "") ? qui : (h.dataset.hote || "telephone");
+      h.classList.add("integre");
+      h.dataset.hote = nom;
+      if (!logiciel()) { try { sessionStorage.setItem("passerelle-integre", nom); } catch (err) { /* rien */ } }
+      signaler();
+    }
+
+    /* ---- hôte → site */
+    const CHEMIN = /^\/(?![/\\])[^\s\\<>"`]*$/;
+    function aller(adresse) {
+      if (typeof adresse !== "string" || adresse.length > 2000 || !CHEMIN.test(adresse)) return;
+      let u;
+      try { u = new URL(adresse, location.origin); } catch (err) { return; }
+      if (u.origin !== location.origin) return;
+      const fermer = E() && E().Couches ? E().Couches.fermerTout() : Promise.resolve();
+      fermer.then(() => {
+        if (u.pathname === location.pathname && u.search === location.search && u.hash) location.hash = u.hash.slice(1);
+        else location.assign(u.pathname + u.search + u.hash);
+      });
+    }
+    function chercher(texte) {
+      const t = String(texte == null ? "" : texte).replace(/[\u0000-\u001f]/g, " ").slice(0, 200);
+      const R = E() && E().recherche;
+      if (!R || !R.active) return;
+      const o = R.ouverte || R.ouvrir(t);
+      if (o && o.champ && o.champ.value !== t) { o.champ.value = t; o.champ.dispatchEvent(new Event("input", { bubbles: true })); }
+    }
+    addEventListener("message", (e) => {
+      const m = e.data;
+      if (!m || typeof m !== "object" || typeof m.passerelle !== "string") return;
+      if (logiciel()) {
+        // Le logiciel envoie par un MessageEvent sur window (sans source) ; un cadre DANS le site n'est pas l'hôte.
+        if (e.source && e.source !== window) return;
+      } else {
+        if (!enCadre || e.source !== window.parent || !duDomaine(e.origin)) return;
+        if (e.origin !== origine) retenir(e.origin);
+      }
+      switch (m.passerelle) {
+        case "integre": passerIntegre(m.hote); break;
+        case "aller": aller(m.adresse); break;
+        case "retour": history.back(); break;
+        case "chercher": chercher(m.texte); break;
+        default: break;   // type inconnu (contrat plus récent) : ignoré
+      }
+    });
+
+    /* ---- raccourcis : en mode intégré, Ctrl K et Ctrl , vont à l'hôte (une seule recherche, un seul Paramètres) */
+    addEventListener("keydown", (e) => {
+      if (!integre() || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      const k = (e.key || "").toLowerCase();
+      const touche = k === "k" ? "ctrl+k" : k === "," ? "ctrl+," : "";
+      if (!touche) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      envoyer({ passerelle: "touche", touche });
+    }, true);
+
+    /* ---- au chargement : « pret », puis les menus ; ensuite à chaque changement de page */
+    function demarrer() {
+      if (!logiciel() && !enCadre) return;
+      let fait = false;
+      const pret = (k) => {
+        if (fait) return;
+        fait = true;
+        const meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+        const site = (k && k.site) || {};
+        if (site.hub && !logiciel()) {
+          try { const o = new URL(site.hub).origin; if (!origine && duDomaine(o)) retenir(o); } catch (err) { /* rien */ }
+        }
+        envoyer({ passerelle: "pret", site: {
+          nom: site.nom || (meta && meta.content) || document.title || "",
+          version: site.version || h.dataset.hubNumero || "" } });
+        signaler(true);
+      };
+      // Un site attend son contrat (nom, version) ; le hub les a déjà dans la page.
+      if (h.dataset.hubVersion || C.contrat) pret(C.contrat);
+      else {
+        document.addEventListener("commun:pret", (e) => pret(e.detail), { once: true });
+        setTimeout(() => pret(C.contrat), 2000);
+      }
+      addEventListener("hashchange", () => signaler());
+      addEventListener("popstate", () => signaler());
+      const obs = new MutationObserver(() => signaler());
+      document.querySelectorAll(".side, .tabbar, title, .pages").forEach((el) =>
+        obs.observe(el, { subtree: true, attributes: true, attributeFilter: ["class", "aria-current"], childList: el.tagName === "TITLE" }));
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);
+    else demarrer();
+
+    return { envoyer, integre, lireMenus, VERSION };
+  })();
 })();

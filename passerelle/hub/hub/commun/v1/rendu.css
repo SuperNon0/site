@@ -124,3 +124,20 @@ body:not(:has(.tabbar)) .cm-t-pile { bottom: calc(16px + env(safe-area-inset-bot
 .cm-ex-bloc { margin-top: 22px; padding: 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--creux); }
 .cm-ex-t { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 600; font-size: calc(15px * var(--tt, 1)); }
 .cm-ex-bloc .cm-ex-c { background: var(--card); }
+
+/* Mode intégré (contrat « hôte » v1, rendu.js) : le site est affiché DANS une appli (logiciel MultiOutils, appli
+   « Mes sites »), qui dessine la seule barre avec les menus du site. La barre du site se cache : menu de gauche,
+   barre du haut, barre du bas. html.integre est posé avant l'affichage (tete.js) : rien ne clignote. */
+html.integre .side, html.integre .top, html.integre .tabbar { display: none !important; }
+html.integre .app { display: block; }
+html.integre .pages { padding-top: max(18px, env(safe-area-inset-top, 0px)); }
+@media (min-width: 1000px) { html.integre .pages { padding-top: 22px; } }
+/* Dans le logiciel (et l'hôte d'essai) la barre de l'hôte est à gauche : plus de place à garder en bas. */
+html.integre:not([data-hote="telephone"]) .pages { padding-bottom: 32px; }
+html.integre:not([data-hote="telephone"]) .toasts { bottom: 24px; }
+@media (min-width: 1000px) {
+  html.integre .toasts { left: 50%; }
+  html.integre body:has(.side) .cm-t-pile { left: 20px; }
+}
+html.integre:not([data-hote="telephone"]) .cm-t-pile { bottom: 20px; }
+html.integre:not([data-hote="telephone"]) .pied { padding-bottom: 26px; }

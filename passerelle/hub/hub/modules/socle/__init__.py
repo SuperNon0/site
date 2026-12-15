@@ -23,7 +23,16 @@ def contexte():
     return {"v": v, "cfg": c, "version": current_app.config["VERSION"], "domaine": c.DOMAINE,
             "marque_v": marque.empreinte(c.NOM_SITE), "marque_lettre": marque.lettre(c.NOM_SITE),
             "marque_mots": marque.mots(c.NOM_SITE), "raccourcis": raccourcis(v) if v else [],
-            "nav": nav, "scripts_modules": scripts(), "pastilles": _pastilles(v)}
+            "nav": nav, "scripts_modules": scripts(), "pastilles": _pastilles(v), "numero_version": _numero()}
+
+
+def _numero() -> str:
+    """Le numéro de version du hub (X.Y.Z, nouveautes.json), donné à l'hôte du mode intégré."""
+    try:
+        from ..version import version
+        return version()
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def _pastilles(v) -> dict:

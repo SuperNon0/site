@@ -113,4 +113,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   dans `/commun/v1/` (sert aussi au panel téléphone), connexion une fois gardée 1 mois, seulement les sites avec un
   agent connecté. Le logiciel marche **comme un site, avec son propre agent** (Windows) qui copie le style et
   l'apparence du hub. Logiciel et sites ne font **qu'une seule chose** : mêmes Paramètres, mêmes mots, mêmes
-  emplacements. Un seul PC pour l'instant. Cahier : `futur/multioutils-lanceur/` (coupé en deux : `partie-hub.md` à faire ici, `partie-multioutils.md` à coller dans le projet MultiOutils). Pas encore développé.
+  emplacements. Un seul PC pour l'instant. Cahier : `futur/multioutils-lanceur/` (coupé en deux : `partie-hub.md` à faire ici, `partie-multioutils.md` à coller dans le projet MultiOutils). Partie hub
+  **en cours** (15/12, branche de travail) : mode intégré fait pour tous les sites (hub 1.11.0, contrat dans
+  `hub/hub/modules/commun/LISEZMOI.md`, page « Hôte d'essai » `/hote-essai` pour l'essayer). La barre de l'appli
+  « Mes sites » avec les menus du site attend l'accord de Noë sur maquette.

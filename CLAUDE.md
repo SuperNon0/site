@@ -33,6 +33,9 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
   brique 2 = registre de données des kits
   (`kit.type_donnees` / `kit.typeDonnees`, outil Claude `donnees`, export/import), brique 1 = module
   `comptes` (personnes de chaque site dans `site.json`, `kit.comptes()`).
+- Mode intégré (lanceur MultiOutils, cahier `passerelle/futur/multioutils-lanceur/`) : un site affiché dans une appli
+  cache sa barre et donne ses menus (contrat « hôte » v1 dans `modules/commun/LISEZMOI.md` ; `commun/v1/integre.js`
+  + `rendu.js`) ; page d'essai `/hote-essai` (module `hote`).
 - Appli iPhone « Mes sites » : `/telephone/` du hub (module `telephone`, LISEZMOI) ; les sites s'ouvrent dans des
   cadres : l'aiguillage remplace `X-Frame-Options` par `frame-ancestors` limité au domaine.
 - Panel (chantier en cours) : `passerelle/panel/ARCHITECTURE.md` (contrats ; §0 = les fichiers de référence à suivre avant de coder) et `passerelle/panel/SUIVI.md` (liste à cocher).
