@@ -2,7 +2,14 @@
    Tout est dans des classes à elle (t-…) : rien d'Encre n'est redéfini (règle B17).
    Pas de flou ici : la seule chose floue reste la barre du bas d'Encre. Aucun vert. */
 
-html, body.tel { height: 100%; }
+html, body.tel { height: 100%; height: 100dvh; }
+/* iPhone, appli de l'écran d'accueil (bande noire en bas) : lancée debout, l'appli démarre moins haute que l'écran,
+   de la hauteur de la barre d'état. Une page racine en 100vh (le plein écran) la fait grandir jusqu'en bas en moins
+   d'une seconde ; en 100% ou 100dvh elle reste courte. Seulement dans l'appli installée : dans Safari, 100vh passe sous
+   la barre d'outils. La bande éventuelle prend la couleur de <html> : on lui donne celle du fond (telephone.js). */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body.tel { height: 100vh; }
+}
 body.tel {
   margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
@@ -17,7 +24,7 @@ body.tel {
 /* ------------------------------------------------------------ fonds d'écran (animés)
    Trois grandes taches de couleur douces qui dérivent lentement (comme les fonds dynamiques de l'iPhone).
    Des dégradés, pas de flou. Immobiles avec « Moins d'animations ». */
-.t-fond { position: fixed; top: 0; left: 0; right: 0; height: calc(var(--t-plein, 100lvh) + 160px); z-index: 0; overflow: hidden; background: var(--t-base, #0b0f17); background-size: cover; background-position: center;
+.t-fond { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--t-base, #0b0f17); background-size: cover; background-position: center;
   --t-base: #0b0f17; --t-c1: rgba(169, 155, 255, .6); --t-c2: rgba(242, 141, 187, .42); --t-c3: rgba(99, 179, 237, .3); }
 .t-fond::before, .t-fond::after, .t-fond i { content: ""; position: absolute; border-radius: 50%; pointer-events: none; will-change: transform; }
 .t-fond::before { width: 130vmax; height: 130vmax; left: -45vmax; top: -70vmax; background: radial-gradient(closest-side, var(--t-c1), transparent); animation: t-derive1 26s ease-in-out infinite alternate; }
@@ -44,10 +51,8 @@ body.tel {
 .t-ap-creme { background: radial-gradient(70% 50% at 90% 5%, rgba(169,155,255,.45), transparent), radial-gradient(70% 50% at 0% 100%, rgba(242,141,187,.4), transparent), #f5f3ee; }
 
 /* ------------------------------------------------------------ l'écran d'accueil */
-/* Toute la hauteur de l'écran : --t-plein = vraie hauteur quand l'iPhone (mode appli) donne une page trop courte. */
-html:has(body.tel) { background: #0b0f17; }
 .t-accueil {
-  position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: var(--t-plein, 100lvh); z-index: 1; color: #fff; display: flex; flex-direction: column;
+  position: fixed; inset: 0; z-index: 1; color: #fff; display: flex; flex-direction: column;
   padding: calc(var(--t-haut) + 6px) max(14px, env(safe-area-inset-right, 0px)) calc(var(--t-bas) + 10px) max(14px, env(safe-area-inset-left, 0px));
   transition: transform .35s var(--ease), opacity .35s var(--ease);
 }
@@ -141,7 +146,7 @@ html:has(body.tel) { background: #0b0f17; }
 .t-reco[hidden] { display: none; }
 
 /* ------------------------------------------------------------ les sites ouverts */
-.t-ecrans { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: var(--t-plein, 100lvh); z-index: 20; background: var(--bg); }
+.t-ecrans { position: fixed; inset: 0; z-index: 20; background: var(--bg); }
 /* Le zoom depuis l'icône à l'ouverture : un voile à part (jamais de transformation sur les cadres, Safari les dessine mal). */
 .t-zoom { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: grid; place-items: center; pointer-events: none; }
 .t-zoom .t-pic { --t-s: 92px; }
