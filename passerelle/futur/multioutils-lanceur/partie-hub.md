@@ -29,7 +29,16 @@
 - Il fait le reste **comme les autres agents** : battement vers `https://<domaine>/api/agent/v1/battement`
   (jamais l'inverse), version lue dans le fichier de nouveautés du logiciel, erreurs remontées, copie de
   l'interface commune et de l'**apparence de Noë**, mise à jour de l'agent vérifiée par `SHA256SUMS`.
-- Tests : `go test ./...` couvre le genre logiciel (actions refusées, chemins Windows).
+- **Le hub ne peut pas appeler le PC** (il n'a pas d'adresse fixe, il est souvent éteint). Ce que le hub va
+  aujourd'hui chercher chez un site (`/api/commun/nouveautes`, `/api/commun/erreurs`, `/statut`) est donc
+  **envoyé par l'agent** avec son battement (ou un envoi à part, avec le même jeton).
+- **Format des nouveautés** : MultiOutils a son `desktop-app/src/common/changelog.json` (clés `version`, `date`,
+  `titre`, `nouveautes`). `passerelle.json` donne le chemin du fichier ; l'agent le convertit au format de la
+  charte (`points`) au lieu d'obliger le logiciel à changer de fichier.
+- L'agent tourne **sans droits administrateur**. Un binaire non signé peut déclencher l'avertissement de Windows
+  (SmartScreen) : l'installeur du logiciel le pose, ce qui évite d'avoir à le lancer à la main.
+- Tests : `go test ./...` couvre le genre logiciel (actions refusées, chemins Windows, envoi des nouveautés et
+  erreurs, conversion du changelog).
 
 ## H2. Le genre « logiciel » dans le panel
 
@@ -37,6 +46,12 @@
   d'erreurs, Quoi de neuf. Pas d'adresse web, pas de fournisseur Authentik, pas de pare-feu, pas de sauvegarde.
 - Assistant **« Nouveau site »** (module `nouveau`) : choix « Logiciel PC » qui donne le `passerelle.json` et la
   commande d'installation de l'agent pour Windows (PowerShell, une ligne), comme pour un site.
+- **Éteint n'est pas en panne** : un PC s'éteint tous les jours. Pour le genre logiciel, aucune alerte BotPanel
+  « ne répond plus » ; la fiche montre « éteint depuis … » en gris.
+- **Deux fiches distinctes** : « MultiOutils » (le site, son agent dans le LXC) et « MultiOutils (logiciel) ». Le
+  nom les distingue partout (panel, Quoi de neuf, erreurs).
+- **Plusieurs PC** : si le logiciel est installé sur plusieurs PC, chacun a son agent et son jeton, rangés comme
+  **appareils** d'une seule fiche « MultiOutils (logiciel) » (version et état par PC). À confirmer avec Noë.
 - Le logiciel compte dans la **vérification de la charte** (module `verification`) avec les points du § H8.
 
 ## H3. La liste des sites pour le lanceur
@@ -47,6 +62,9 @@
 - Le hub (panel) lui-même est dans la liste (numéro 0).
 - Même source que l'appli « Mes sites » (`modules/telephone/_sites`), pour ne pas avoir deux listes.
 - Le choix « quels sites et dans quel ordre » est **rangé côté logiciel** (Paramètres du logiciel), pas dans le hub.
+- Connexion expirée (au bout d'un mois) : l'adresse répond par la redirection vers la connexion d'Authentik. Elle
+  doit répondre **401 en JSON** quand on l'appelle avec `Accept: application/json`, pour que le logiciel affiche
+  « Se reconnecter » au lieu d'une erreur.
 
 ## H4. Le style et l'apparence du logiciel
 
@@ -63,6 +81,15 @@ les dessine dans **sa** barre. Une seule barre, aucune impression de surcouche.
 
 Le changement est dans `commun/v1/rendu.js` + `rendu.css` (et `encre.css` si besoin, classe `html.integre`) :
 **tous les sites l'ont d'un coup**, sans prompt par site (règle du 10/12).
+
+### Pas d'éclair de la barre au chargement
+
+Le site doit savoir **avant de s'afficher** qu'il est dans un hôte, sinon sa barre apparaît puis disparaît :
+
+- logiciel : `window.passerelleHote` existe déjà quand la page démarre (posé par le `preload`) → `demarrage.js` met
+  `html.integre` tout de suite ;
+- téléphone : l'appli ouvre le site avec `?passerelle_integre=telephone` ; `demarrage.js` le garde dans
+  `sessionStorage` (les pages suivantes restent intégrées) et retire le paramètre de l'adresse.
 
 ### Contrat « hôte » v1 (les deux parties le suivent à la lettre)
 
@@ -89,6 +116,12 @@ Les messages sont des objets `{passerelle: "<type>", ...}`.
   gauche `.side` et de la barre du bas `.tabbar` : texte, icône, adresse, lien actif) : **aucun site n'a rien à
   déclarer de plus**. Un site qui dessine sa barre autrement est signalé par la vérification (§ H8).
 - Sans hôte, rien ne change : le site s'affiche comme aujourd'hui.
+- **Sécurité** : `aller` n'accepte qu'un chemin du même site (commence par `/`, jamais `//`, `javascript:` ni
+  adresse complète) ; `chercher` est du texte, jamais du HTML ; les messages d'une autre origine sont ignorés.
+- Le contrat porte un numéro (`v1`) : un changement qui casse l'ancien passe en `v2`, l'hôte gère les deux un
+  temps.
+- **Une page de test « hôte d'essai »** sur le hub (dev seulement) : un cadre + la liste des messages échangés,
+  pour essayer un site en mode intégré sans le logiciel. Elle sert aussi au développement de MultiOutils.
 
 ### Appli « Mes sites » (téléphone)
 
@@ -126,7 +159,9 @@ charte. En mode intégré, Ctrl+K et Ctrl+, vont à l'hôte.
 
 ## H9. Les pages regroupées
 
-Dans le hub, ouvertes telles quelles dans le logiciel (pas de deuxième version) :
+**Elles existent déjà** (`/panel/nouveautes`, `/panel/erreurs`, mises à jour du panel) : il faut seulement y
+ajouter le logiciel (données envoyées par son agent, § H1) et une entrée « Mises à jour » qui regroupe tout si
+elle n'existe pas encore. Dans le hub, ouvertes telles quelles dans le logiciel (pas de deuxième version) :
 
 - **Mises à jour** : le logiciel et tous les sites sur une liste (version, nouvelle version, Mettre à jour).
 - **Quoi de neuf** : les nouveautés du logiciel et de tous les sites, de la plus récente à la plus ancienne.

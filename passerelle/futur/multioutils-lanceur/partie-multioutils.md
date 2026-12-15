@@ -25,6 +25,10 @@ mots, le même style, la même apparence.
   changement poussé (grosse mise à jour +0.1.0).
 - Toute explication dans une bulle « ? », jamais en texte affiché. Pages sur toute la largeur.
 - Le logiciel ne crée aucune notification BotPanel et ne parle pas à BotPanel.
+- **Ne touche pas au lien actuel logiciel → site MultiOutils** (captures, clips relevés toutes les 30 s, « Tester
+  la connexion », jetons `mo_`) : il continue de marcher tel quel, à côté du lanceur.
+- Le site MultiOutils (`server/`) n'est **pas** concerné par ce travail, sauf s'il passe en mode intégré comme les
+  autres sites (automatique, par l'interface commune).
 
 ## M1. Le logiciel rejoint le panel, avec son agent
 
@@ -61,7 +65,9 @@ MES SITES     ■ Ciné            ← logo et couleur du site
 Noë · Paramètres · Aide · Se déconnecter   ← bas de barre identique aux sites
 ```
 
-- **Mes sites** : la liste vient de `GET https://<domaine>/api/lanceur/sites` (seulement les sites avec un agent
+- **Mes sites** : la liste vient de `GET https://<domaine>/api/lanceur/sites` (appelée **avec la session des vues**,
+  `session.fromPartition("persist:sites").fetch(…)`, en-tête `Accept: application/json` ; une réponse 401 = afficher
+  « Se reconnecter ») (seulement les sites avec un agent
   connecté), gardée en cache pour s'afficher tout de suite, rafraîchie régulièrement. Pas d'ajout à la main.
 - Ouvrir un site : ses **menus se déplient sous son nom** ; les autres sites restent visibles. Un clic sur un menu
   envoie `{passerelle: "aller", adresse}`.
@@ -81,7 +87,18 @@ Noë · Paramètres · Aide · Se déconnecter   ← bas de barre identique aux 
   `touche`, `aller`, `retour`, `chercher`.
 - Seules les adresses `https://*.<domaine>` (et `https://<domaine>`) restent dans la fenêtre. **Tout autre lien**
   (YouTube, TMDB…) s'ouvre dans le navigateur normal (`shell.openExternal`), y compris `window.open`.
-- Pas de `nodeIntegration` dans ces vues, `contextIsolation` et `sandbox` activés.
+- Pas de `nodeIntegration` dans ces vues, `contextIsolation` et `sandbox` activés. Le `preload` n'expose
+  `passerelleHote` qu'aux pages du domaine, et rien d'autre du logiciel (aucun accès aux fichiers).
+- Messages reçus d'un site : ne croire que ceux de **sa** vue ; `aller` seulement vers un chemin du même site.
+- **Site pas encore en mode intégré** (pas de message `pret` après quelques secondes, ancienne interface commune) :
+  l'afficher tel quel, sans rien cacher ni réécrire ses styles, et le signaler dans le journal.
+- **Téléchargements** (export « Mes données », fichiers des sites) : `will-download` → fenêtre « Enregistrer
+  sous » de Windows, dossier Téléchargements par défaut. Envoyer un fichier (`<input type=file>`) marche déjà.
+- **Permissions** demandées par un site (notifications, micro, caméra, position…) : refusées par défaut ;
+  seule l'écriture dans le presse-papiers est permise.
+- **Clic droit** dans une vue : Copier, Coller, Ouvrir le lien dans le navigateur, Recharger. **Recharger** aussi
+  par F5 / Ctrl+R sur le site ouvert.
+- La vue garde la page **où on l'a laissée** au redémarrage du logiciel (dernière adresse de chaque site).
 
 ## M5. La connexion
 
@@ -90,6 +107,11 @@ Noë · Paramètres · Aide · Se déconnecter   ← bas de barre identique aux 
 - Google refuse souvent les connexions dans un logiciel : si c'est le cas, une bulle « ? » le dit et propose la clé
   d'accès. Pas de jeton qui ouvrirait les sites sans connexion.
 - Vérifie que la clé d'accès (WebAuthn / Windows Hello) marche dans Electron 33 ; sinon, dis-le à Noë.
+- Toute la connexion se passe sur `auth.<domaine>` (même domaine : elle reste dans la vue). Si Noë essaie Google,
+  la page de Google doit rester dans la vue pendant la connexion (exception à la règle « autres liens dans le
+  navigateur »), sinon la connexion ne revient jamais.
+- **Se déconnecter** : `https://<domaine>/outpost.goauthentik.io/sign_out`, puis effacer les cookies de
+  `persist:sites` et fermer les vues.
 
 ## M6. Quand un site ne répond pas
 
@@ -122,6 +144,14 @@ Noë · Paramètres · Aide · Se déconnecter   ← bas de barre identique aux 
 
 - « Passerelle (hub) » est dans Mes sites, comme les autres : le panel (mises à jour, sauvegardes, erreurs…)
   s'ouvre dans la fenêtre.
+
+## M10. Pour essayer
+
+- La page « hôte d'essai » du hub (`partie-hub.md` § H5) montre ce que le logiciel doit envoyer et recevoir.
+- Essayer d'abord avec les sites d'essai du hub (`essai.`, `essai-node.`), puis Ciné, BotPanel et le hub.
+- Cas à essayer : première connexion, connexion expirée, site éteint, PC sans Internet (copie du style et liste
+  en cache), téléchargement, lien externe, Alt+Espace « ciné dune », Ctrl+K dans un site, changement de couleur sur
+  le hub (le logiciel suit).
 
 ## Non retenu par Noë
 
