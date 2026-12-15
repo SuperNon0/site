@@ -134,3 +134,14 @@ def test_fichiers_windows_publics(client, tmp_path, monkeypatch):
     assert client.get("/agent/passerelle-agent-windows-amd64.exe").data == b"MZ"
     from hub.sites import SKIP_HUB
     assert re.search(SKIP_HUB, "/agent/installer.ps1") or "installer\\.ps1" in SKIP_HUB
+
+
+def test_pages_regroupees(client, adm, logiciel):
+    sid, jeton, _ = logiciel
+    bat(client, jeton, etat={"genre": "logiciel", "version": "0.7.0"},
+        nouveautes=[{"version": "0.7.0", "date": "2026-12-15", "titre": "Le lanceur", "points": ["Tous les sites"]}],
+        erreurs=[{"t": 1797364800.0, "message": "Le Stream Deck ne répond pas", "version": "0.7.0"}])
+    maj = client.get("/panel/mises-a-jour", headers=adm).get_data(as_text=True)
+    assert "MultiOutils (logiciel)" in maj and "Logiciel sur le PC" in maj and "version 0.7.0" in maj
+    assert "Le lanceur" in client.get("/panel/nouveautes", headers=adm).get_data(as_text=True)
+    assert "Stream Deck" in client.get("/panel/erreurs", headers=adm).get_data(as_text=True)

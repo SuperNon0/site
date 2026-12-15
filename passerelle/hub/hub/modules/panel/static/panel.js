@@ -44,7 +44,9 @@
 
   async function ordonner(site, action, params = {}, btn = null) {
     const nom = site.dataset.nom;
-    const info = LOURDES[action];
+    const info = action === "mettre_a_jour" && site.dataset.genre === "logiciel"
+      ? { t: "Mettre à jour", d: "Le logiciel télécharge sa nouvelle version et redémarre tout seul sur le PC." }
+      : LOURDES[action];
     if (info && !(await Encre.confirmer(info.d, { titre: `${info.t} : ${nom}`, ok: info.t }))) return;
     await Encre.occupe(btn, async () => {
       try {

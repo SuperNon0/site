@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.16.0",
+    "date": "2026-12-15",
+    "titre": "Toutes les mises à jour sur une seule page",
+    "resume": "Sites → Mises à jour : le hub, chaque site et le logiciel du PC sur une liste, avec la version, la nouvelle et le bouton Mettre à jour. Le logiciel apparaît aussi dans Quoi de neuf et dans les erreurs.",
+    "ajouts": [
+      "Page « Mises à jour » (Sites → Mises à jour) : le hub, les sites et le logiciel",
+      "Le logiciel dans Quoi de neuf et dans le Journal d'erreurs",
+      "Prompt pour mettre les sites à la recherche commune et au bas de barre commun"
+    ],
+    "corrections": [
+      "La version du hub s'affiche dans le panel même sans agent"
+    ]
+  },
+  {
     "version": "1.15.0",
     "date": "2026-12-15",
     "titre": "Les mêmes mots et le même bas de barre partout",

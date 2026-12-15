@@ -126,3 +126,5 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   (`/api/commun/chercher`), Ctrl , = Paramètres, Échap ferme, partout pareil.
   Mêmes mots et même bas de barre (hub 1.15.0, charte 23) : lexique fixé, bas de barre commun
   `data-commun-pied` (la personne, Paramètres, Aide, Se déconnecter), réglages d'un site dans la section à son nom.
+  Pages regroupées (hub 1.16.0) : Sites → Mises à jour (`/panel/mises-a-jour`), le logiciel dans Quoi de neuf et
+  Erreurs. Partie hub finie ; prompt des sites : `prompts/sites-recherche-et-bas-de-barre.md`.

@@ -109,6 +109,12 @@ def resume(site_id: int) -> dict | None:
                              "AND qui != 'panel' ORDER BY id LIMIT 1", (site_id,)).fetchone()
         if o:
             r["ordre"] = {"id": o["id"], "libelle": LIBELLES.get(o["action"], o["action"]), "etat": o["etat"]}
+    if site_id == PASSERELLE and not r["version"]:
+        try:
+            from ..version import version
+            r["version"] = version()      # le hub connaît sa version, même sans agent
+        except Exception:  # noqa: BLE001
+            pass
     return r
 
 
@@ -134,7 +140,9 @@ CONTRAT = Contrat(
                       contexte=lambda: {"branche": branche_suivie(), "garder": sauvegardes_gardees()})],
     raccourcis=lambda v: ([{"titre": "Panel", "sous": "Tous les sites", "icone": "layers", "href": "/panel",
                             "mots": "tableau bord mise a jour sauvegarde"},
-                           {"titre": "Tout mettre à jour", "sous": "Panel", "icone": "download", "href": "/panel#tout"}]
+                           {"titre": "Mises à jour", "sous": "Le hub, les sites et le logiciel", "icone": "download",
+                           "href": "/panel/mises-a-jour", "mots": "maj version nouvelle"},
+                          {"titre": "Tout mettre à jour", "sous": "Panel", "icone": "download", "href": "/panel#tout"}]
                           if v.admin else []),
     schema=SCHEMA,
     site_json=lambda site_id: {"modules": modules_site(site_id)},
@@ -149,6 +157,18 @@ def tableau():
     chercher_si_ancien()
     cartes = [r for r in (resume(i) for i in ids_sites()) if r]
     return render_template("panel/tableau.html", cartes=cartes, page="panel", rubrique="panel")
+
+
+@bp.get("/panel/mises-a-jour")
+@admin
+def mises_a_jour():
+    """Toutes les mises à jour sur une liste : le hub, chaque site et le logiciel PC (lanceur MultiOutils, H9).
+    La même page s'ouvre telle quelle dans le logiciel."""
+    from ..agents import chercher_si_ancien
+    chercher_si_ancien()
+    lignes = [r for r in (resume(i) for i in ids_sites()) if r]
+    lignes.sort(key=lambda r: (not r["maj"].get("nombre"), r["id"] != 0))   # ce qui attend d'abord
+    return render_template("panel/mises_a_jour.html", lignes=lignes, page="panel", rubrique="panel")
 
 
 @bp.get("/api/panel/cartes")
