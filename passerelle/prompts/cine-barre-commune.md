@@ -18,16 +18,19 @@ quel que soit celui qui a écrit le site. Mode d'emploi complet, à lire en enti
 `passerelle/docs/barre-commune.md` du dépôt SuperNon0/site (branche `main`). Ciné est un site à **une seule
 page** (les pages sont des ancres `#…`) : la doc a une partie pour ça.
 
-## 1. Mets le kit à jour (1.1.0)
+## 1. Mets le kit à jour (1.1.1 ou plus)
 
 ```bash
 cd panel/passerelle_kit
 for f in passerelle_kit.py passerelle_auth.py; do curl -fsSLO https://super-nono.cc/kit/python/$f; done
-grep -n "VERSION_KIT" passerelle_kit.py    # doit dire 1.1.0
+grep -n "VERSION_KIT" passerelle_kit.py    # doit dire 1.1.1 ou plus
 ```
 
 Sinon : dépôt SuperNon0/site, `main`, `passerelle/kits/python/passerelle_kit.py` et
 `passerelle/hub/hub/static/kit/passerelle_auth.py`. Ne modifie jamais les fichiers du kit.
+
+Garde toujours `PASSERELLE_CLE` dans le `.env` : sans agent (pas branché, coupé, `site.json` illisible), le kit
+1.1.1 s'en sert pour que le site reste ouvert.
 
 ## 2. Déclare les pages (dans `panel/passerelle.py`, après `kit = Kit(...)`)
 

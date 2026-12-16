@@ -57,15 +57,36 @@ def test_cle_du_site(kit, tmp_path):
     assert qui(kit, None) is None                         # faux en-têtes sans clé
 
 
-def test_revoque_ferme_tout(kit, tmp_path, monkeypatch):
+def test_agent_coupe_cle_commune(kit, tmp_path, monkeypatch):
+    """Agent coupé (site.json sans clé) : le site reste ouvert avec la clé commune (Noë, 16/12/2026)."""
     ecrire(tmp_path, [])
     monkeypatch.setenv("PASSERELLE_DEV_EMAIL", "dev@exemple.fr")
-    assert qui(kit, COMMUNE) is None and qui(kit, CLE_SITE) is None and qui(kit, None) is None
+    assert qui(kit, COMMUNE) == "noe@exemple.fr"
+    assert qui(kit, CLE_SITE) is None and qui(kit, None) is None      # ni autre clé, ni mode dev
 
 
-def test_fichier_abime_ferme(kit, tmp_path):
+def test_fichier_abime_cle_commune(kit, tmp_path):
     (tmp_path / "site.json").write_text("{pas du json")
-    assert qui(kit, COMMUNE) is None
+    assert qui(kit, COMMUNE) == "noe@exemple.fr" and qui(kit, AUTRE) is None
+
+
+def test_fichier_interdit_cle_commune(kit, tmp_path):
+    """site.json que le compte du site ne peut pas lire (droits) : même chose, la clé commune."""
+    import os
+    if os.geteuid() == 0:
+        pytest.skip("root lit tout")
+    f = ecrire(tmp_path, [{"valeur": CLE_SITE}])
+    f.chmod(0)
+    try:
+        assert qui(kit, COMMUNE) == "noe@exemple.fr" and qui(kit, CLE_SITE) is None
+    finally:
+        f.chmod(0o644)
+
+
+def test_sans_cle_du_tout_ferme(kit, tmp_path, monkeypatch):
+    ecrire(tmp_path, [])
+    monkeypatch.delenv("PASSERELLE_CLE")
+    assert qui(kit, COMMUNE) is None and qui(kit, None) is None
 
 
 def test_relu_quand_il_change(kit, tmp_path):
@@ -79,8 +100,13 @@ def test_relu_quand_il_change(kit, tmp_path):
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node absent")
-def test_meme_regle_en_node(tmp_path):
-    ecrire(tmp_path, [{"valeur": CLE_SITE}, {"valeur": ANCIENNE, "jusqua": FUTUR}, {"valeur": COMMUNE, "jusqua": PASSE}])
+@pytest.mark.parametrize("cles, voulu", [
+    ([{"valeur": CLE_SITE}, {"valeur": ANCIENNE, "jusqua": FUTUR}, {"valeur": COMMUNE, "jusqua": PASSE}],
+     ["noe@exemple.fr", "noe@exemple.fr", None, None]),
+    ([], [None, None, "noe@exemple.fr", None]),                    # agent coupé : clé commune
+])
+def test_meme_regle_en_node(tmp_path, cles, voulu):
+    ecrire(tmp_path, cles)
     shutil.copy(KIT / "passerelle-auth.ts", tmp_path / "passerelle-auth.ts")
     script = tmp_path / "essai.ts"
     script.write_text(
@@ -91,4 +117,4 @@ def test_meme_regle_en_node(tmp_path):
                        env={"PATH": "/usr/bin:/bin:" + str(Path(shutil.which("node")).parent),
                             "PASSERELLE_SITE_JSON": str(tmp_path / "site.json"), "PASSERELLE_CLE": COMMUNE})
     assert r.returncode == 0, r.stderr
-    assert json.loads(r.stdout) == ["noe@exemple.fr", "noe@exemple.fr", None, None]
+    assert json.loads(r.stdout) == voulu

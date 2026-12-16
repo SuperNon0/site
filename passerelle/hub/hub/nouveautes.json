@@ -1,5 +1,40 @@
 [
   {
+    "version": "1.18.3",
+    "date": "2026-12-16",
+    "titre": "Les modules se choisissent sur le hub",
+    "resume": "Un nouveau site a toujours tous les modules en option ; tu les allumes toi-même dans l'onglet Modules.",
+    "ajouts": [
+      "Nouveau site : tous les modules à la carte sont prévus, ceux pas cochés démarrent coupés"
+    ],
+    "corrections": [
+      "Onglet Modules : « Qui utilise ce site » montre le vrai choix du site (plus « Plusieurs personnes » par défaut)"
+    ]
+  },
+  {
+    "version": "1.18.2",
+    "date": "2026-12-16",
+    "titre": "Un site reste ouvert, même sans agent",
+    "resume": "Un site pas branché, coupé, ou qui ne peut pas lire son fichier de réglages laisse quand même entrer.",
+    "ajouts": [],
+    "corrections": [
+      "Kits 1.1.1 : site.json illisible ou sans clé = clé commune (PASSERELLE_CLE), au lieu de fermer la porte à tout le monde",
+      "Révoquer un agent laisse le site ouvert : Authentik renvoie la clé commune",
+      "Statut d'un site : « personne n'entre » seulement quand c'est vraiment le cas"
+    ]
+  },
+  {
+    "version": "1.18.1",
+    "date": "2026-12-16",
+    "titre": "Mise à jour plus sûre, et Claude voit pourquoi elle échoue",
+    "resume": "L'état d'un site dans le connecteur Claude donne le résultat de la dernière mise à jour et la fin de son journal.",
+    "ajouts": [],
+    "corrections": [
+      "Agent 1.3.1 : la sauvegarde avant mise à jour n'échoue plus quand un fichier de la base change ou disparaît pendant la copie (hub.db-shm)",
+      "Connecteur Claude : état d'un site avec la dernière mise à jour (étape, erreur), plus besoin de capture"
+    ]
+  },
+  {
     "version": "1.18.0",
     "date": "2026-12-16",
     "titre": "Toute la barre posée par le hub",

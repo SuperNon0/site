@@ -55,7 +55,7 @@ from werkzeug.exceptions import HTTPException
 
 import passerelle_auth as pa
 
-VERSION_KIT = "1.1.0"  # même numéro que le kit Node : 1.1.0 = barre commune (kit.menu)
+VERSION_KIT = "1.1.1"  # même numéro que le kit Node : 1.1.1 = site ouvert même sans agent
 VERSIONS_COMMUNES = ("v1",)
 TYPES = ("texte", "nombre", "interrupteur", "liste")
 
@@ -1202,8 +1202,9 @@ class Kit:
         def statut():
             limite = time.time() - 3600
             problemes = []
-            if (kit.site_json() == {}):
-                problemes.append("site.json illisible : le site refuse tout le monde")
+            if kit.site_json() is not None and not pa.cles_acceptees():
+                # site.json illisible ou agent coupé : le site repasse sur PASSERELLE_CLE ; sans elle, personne n'entre.
+                problemes.append("Aucune clé d'entrée (agent coupé et pas de PASSERELLE_CLE) : personne n'entre")
             if kit.dossier_interface("v1") is None:
                 problemes.append("Interface commune introuvable (pas d'agent, hub injoignable)")
             return jsonify({"ok": not problemes, "version": kit.version(), "maintenance": kit.maintenance()["actif"],

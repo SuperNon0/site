@@ -27,8 +27,9 @@ Le hub parle à l'agent installé dans chaque LXC (`passerelle/agent/`, ARCHITEC
   d'une connexion (`DUREE_SESSION`, 30 jours) : Authentik fige l'en-tête à la connexion.
 - **Régénérer** : nouveau jeton (l'ancien est refusé tout de suite) et nouvelle clé ; l'ancienne clé reste acceptée
   le temps d'une connexion, pour la même raison.
-- **Révoquer** : l'agent reçoit une dernière fois un `site.json` sans aucune clé (le site refuse tout le monde), puis
-  son jeton est refusé ; Authentik reçoit une clé que personne n'a. On peut rebrancher ensuite.
+- **Révoquer** : le jeton de l'agent est refusé, mais **le site reste ouvert** (16/12/2026) : Authentik renvoie la clé
+  commune et l'agent reçoit une dernière fois un `site.json` qui ne contient qu'elle, comme un site pas branché.
+  On peut rebrancher ensuite. Côté kit, un `site.json` sans clé utilisable ou illisible = `PASSERELLE_CLE`.
 - `configurer` remet ces mappings d'après la base du hub (`Configurer.cles_sites`).
 
 ## Logiciel PC (genre « logiciel », lanceur MultiOutils)

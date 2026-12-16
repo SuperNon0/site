@@ -236,9 +236,12 @@ def _alerter(type_: str, site_id: int, message: str, **variables) -> None:
 
 # ------------------------------------------------------------------ site.json (ARCHITECTURE §6)
 def cles_acceptees(a) -> list[dict]:
-    """Les clés d'en-tête que le site doit accepter en ce moment (vides après une révocation)."""
-    if a is None or a["revoque"] or a["site_id"] == PASSERELLE or est_logiciel(a["site_id"]):
+    """Les clés d'en-tête que le site doit accepter en ce moment. Agent coupé : la clé commune seule, comme un
+    site pas branché (un site s'affiche toujours, même sans agent : Noë, 16/12/2026)."""
+    if a is None or a["site_id"] == PASSERELLE or est_logiciel(a["site_id"]):
         return []     # un logiciel n'est pas derrière Authentik : aucune clé d'en-tête
+    if a["revoque"]:
+        return [{"valeur": cfg().PASSERELLE_CLE}] if cfg().PASSERELLE_CLE else []
     cles = [{"valeur": a["cle"]}]
     if a["ancienne_cle"] and _futur(a["ancienne_jusqua"]):
         cles.append({"valeur": a["ancienne_cle"], "jusqua": _iso(datetime.fromisoformat(a["ancienne_jusqua"] + "+00:00"))})
@@ -366,15 +369,24 @@ def regenerer(site_id: int) -> str:
     return jeton
 
 
+def _remettre_cle_commune(info: dict) -> None:
+    """Authentik renvoie la clé commune à ce site (comme avant le panel) ; la clé propre au site disparaît."""
+    a_k = ak()
+    s = get_db().execute("SELECT ak_provider FROM sites WHERE id = ?", (info["id"],)).fetchone()
+    if s and s["ak_provider"]:
+        a_k.patch(f"/providers/proxy/{s['ak_provider']}/", {"property_mappings": mappings_proxy(a_k)})
+    retirer_mapping_cle(a_k, info["sous_domaine"])
+
+
 def revoquer(site_id: int) -> None:
-    """Coupe tout : l'agent reçoit une dernière fois un site.json sans aucune clé (le site refuse
-    alors tout le monde), puis son jeton est refusé. Authentik reçoit une clé que personne n'a."""
+    """Coupe l'agent : son jeton est refusé, mais le site reste ouvert. Authentik renvoie la clé commune et
+    l'agent reçoit une dernière fois un site.json qui ne contient qu'elle (comme un site pas branché)."""
     a, info = agent(site_id), site_info(site_id)
     if a["cle_active"] and info and site_id != PASSERELLE:
-        _poser_cle_authentik(info, secrets.token_urlsafe(32))
+        _remettre_cle_commune(info)
     db = get_db()
-    db.execute("UPDATE agents SET revoque = 1, ancienne_cle = '', ancienne_jusqua = '', commune_jusqua = '', "
-               "connecte = 0 WHERE site_id = ?", (site_id,))
+    db.execute("UPDATE agents SET revoque = 1, cle_active = 0, ancienne_cle = '', ancienne_jusqua = '', "
+               "commune_jusqua = '', connecte = 0 WHERE site_id = ?", (site_id,))
     _annuler_ordres(site_id, "Agent révoqué : ordre annulé.")
     db.commit()
 
@@ -815,7 +827,7 @@ def api_revoquer(site_id):
     except (AuthentikErreur, ValueError) as exc:
         return json_err(f"Authentik refuse le changement, rien n'a été coupé : {exc}", 502)
     journaliser(qui(), f"{info['nom']} : agent révoqué")
-    return jsonify({"ok": True, "message": "Agent révoqué. Le site refuse toute connexion jusqu'à un nouveau branchement."})
+    return jsonify({"ok": True, "message": "Agent révoqué. Le site reste ouvert (clé commune) jusqu'à un nouveau branchement."})
 
 
 @bp.post("/api/panel/sites/<int:site_id>/ordres")

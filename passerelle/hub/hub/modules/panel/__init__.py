@@ -178,6 +178,23 @@ def api_cartes():
     return jsonify({"ok": True, "html": render_template("panel/_cartes.html", cartes=cartes)})
 
 
+def _mode_identite(site_id: int, modules: dict) -> str | None:
+    """« Qui utilise ce site » tel que le site le vit vraiment. Sans choix fait sur le hub, c'est le choix du site
+    lui-même (Kit(identite=…)) : on le lui demande, au lieu d'afficher « Plusieurs personnes » par défaut."""
+    if "identite" not in modules:
+        return None
+    mode = (modules["identite"].get("options") or {}).get("mode")
+    if mode in ("seul", "plusieurs"):
+        return mode
+    try:
+        from ..commun import appeler_site
+        code, d = appeler_site(site_id, "GET", "/api/commun/contrat", delai=2)
+        mode = (d.get("identite") or {}).get("mode") if code == 200 and isinstance(d, dict) else None
+    except Exception:  # noqa: BLE001 — site injoignable : aucun bouton allumé plutôt qu'un faux choix
+        mode = None
+    return mode if mode in ("seul", "plusieurs") else None
+
+
 @bp.get("/panel/sites/<int:site_id>")
 @admin
 def fiche(site_id):
@@ -196,6 +213,7 @@ def fiche(site_id):
     modules = modules_site(site_id)
     ordres = get_db().execute("SELECT * FROM ordres WHERE site_id = ? AND qui != 'panel' ORDER BY id DESC LIMIT 30",
                               (site_id,)).fetchall()
+    mode_identite = _mode_identite(site_id, modules)
     proxmox = None
     try:
         from ..proxmox import contexte_fiche
@@ -210,7 +228,7 @@ def fiche(site_id):
         verif = {"le": g_["le"], "res": res, **bilan(res)}
     return render_template("panel/fiche.html", s=r, dispo=dispo, graphe=svg(dispo["barres"]), site=ligne,
                            modules=modules, catalogue=MODULES_SITE, a_la_carte=A_LA_CARTE, ordres=ordres, libelles=LIBELLES,
-                           rubriques=ONGLETS, proxmox=proxmox, verif=verif, page="panel")
+                           rubriques=ONGLETS, proxmox=proxmox, verif=verif, page="panel", mode_identite=mode_identite)
 
 
 @bp.get("/api/panel/sites/<int:site_id>/resume")

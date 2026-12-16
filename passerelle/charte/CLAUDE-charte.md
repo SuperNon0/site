@@ -94,3 +94,10 @@ Contrôlé tout seul par le hub : Vérification, point **B17**.
 ## Écarts demandés par Noë
 
 *(date, ce qui est différent, pourquoi)*
+
+## Modules à la carte (Noë, 16/12/2026)
+
+Un nouveau site déclare **tous** les modules à la carte (`mcp`, `botpanel`) dans `Kit(modules=…)` et dans
+`passerelle.json` → `modules`, même s'ils ne servent pas encore. C'est Noë qui les allume ou les coupe, site par
+site, dans l'onglet Modules du hub ; le site ne choisit jamais à sa place.
+

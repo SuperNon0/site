@@ -128,7 +128,20 @@ def _etat(sid: int) -> dict:
     return {"agent": ("connecté" if a["connecte"] else "muet") if a and not a["revoque"] else "pas branché",
             "version_site": (lire("etat", {}) or {}).get("version"), "version_agent": a["version"] if a else None,
             "nouvelle_version": maj.get("version") if maj.get("nombre") else None,
-            "derniere_sauvegarde": (sauv[0] or {}).get("id") if sauv else None, "erreurs_pas_vues": err}
+            "derniere_sauvegarde": (sauv[0] or {}).get("id") if sauv else None, "erreurs_pas_vues": err,
+            "derniere_maj": _derniere_maj(sid)}
+
+
+def _derniere_maj(sid: int) -> dict | None:
+    """La dernière mise à jour (ou retour) demandée : où elle en est, et pourquoi elle a échoué (fin du journal).
+    Claude lit ça au lieu de demander une capture à Noë."""
+    o = get_db().execute("SELECT id, action, etat, message, journal, maj_le FROM ordres WHERE site_id = ? "
+                         "AND action IN ('mettre_a_jour', 'revenir') ORDER BY id DESC LIMIT 1", (sid,)).fetchone()
+    if not o:
+        return None
+    lignes = [x for x in (o["journal"] or "").splitlines() if x.strip()]
+    return {"ordre": o["id"], "action": o["action"], "etat": o["etat"], "quand": o["maj_le"],
+            "message": o["message"], "fin_du_journal": "\n".join(lignes[-25:])[-3000:]}
 
 
 def outil_sites(action: str = "", site: str = "", confirm: str = "") -> object:

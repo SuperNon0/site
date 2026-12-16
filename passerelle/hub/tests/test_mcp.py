@@ -46,6 +46,8 @@ def test_mcp_du_hub(app, client, adm, site):  # noqa: F811
     assert not err and "demandée" in t
     o = [x for x in bat(client, jeton).get_json()["ordres"] if x["action"] == "mettre_a_jour"]
     assert len(o) == 1
+    err, d = outil(action="etat", site="essai")   # la dernière mise à jour se lit sans capture
+    assert not err and d["derniere_maj"]["action"] == "mettre_a_jour" and d["derniere_maj"]["ordre"] == o[0]["id"]
     err, t = outil(action="etat", site="inconnu")
     assert err and "inconnu" in t
     err, d = outil(action="erreurs")

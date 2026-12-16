@@ -32,7 +32,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as pa from "./passerelle-auth.ts";
 
-export const VERSION_KIT = "1.1.0";   // 1.1.0 = barre commune (kit.menu)
+export const VERSION_KIT = "1.1.1";   // 1.1.1 = site ouvert même sans agent
 export const VERSIONS_COMMUNES = ["v1"];
 const TYPES = ["texte", "nombre", "interrupteur", "liste"];
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
@@ -1159,8 +1159,9 @@ export class Kit {
     app.get("/sante", (_req: any, res: any) => res.type("text/plain").send("ok"));
     app.get("/statut", async (_req: any, res: any) => {
       const problemes: string[] = [];
-      const sj = kit.siteJson();
-      if (sj && Object.keys(sj).length === 0) problemes.push("site.json illisible : le site refuse tout le monde");
+      // site.json illisible ou agent coupé : le site repasse sur PASSERELLE_CLE ; sans elle, personne n'entre.
+      if (kit.siteJson() !== null && pa.clesAcceptees().length === 0)
+        problemes.push("Aucune clé d'entrée (agent coupé et pas de PASSERELLE_CLE) : personne n'entre");
       if (!(await kit.dossierInterface("v1"))) problemes.push("Interface commune introuvable (pas d'agent, hub injoignable)");
       const limite = Date.now() / 1000 - 3600;
       res.json({ ok: !problemes.length, version: kit.version(), maintenance: kit.maintenance().actif, problemes,

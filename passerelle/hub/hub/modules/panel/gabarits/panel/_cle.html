@@ -35,6 +35,6 @@
   <div class="reg-l"><div class="tx"><b>Régénérer la clé</b><span>Nouveau jeton (l'ancien est refusé tout de suite) et nouvelle clé d'en-tête. {% if s.genre == "logiciel" %}Il faudra recoller la ligne dans PowerShell sur le PC.{% else %}Il faudra recoller la commande dans le LXC.{% endif %}</span></div><button type="button" class="btn sm" data-pn-cle="regenerer">{{ ic("refresh", "s16") }}Régénérer</button></div>
 </div>
 <div class="zone-d" style="margin-top: 14px">
-  <div class="reg-l"><div class="tx"><b>Révoquer</b><span>{% if s.genre == "logiciel" %}Coupe tout : l'agent du PC est refusé jusqu'à un nouveau branchement.{% else %}Coupe tout : l'agent est refusé et le site refuse toute connexion jusqu'à un nouveau branchement.{% endif %}</span></div><button type="button" class="btn sm dn" data-pn-cle="revoquer">{{ ic("lock", "s16") }}Révoquer</button></div>
+  <div class="reg-l"><div class="tx"><b>Révoquer</b><span>{% if s.genre == "logiciel" %}Coupe tout : l'agent du PC est refusé jusqu'à un nouveau branchement.{% else %}Coupe l'agent jusqu'à un nouveau branchement. Le site reste ouvert.{% endif %}</span></div><button type="button" class="btn sm dn" data-pn-cle="revoquer">{{ ic("lock", "s16") }}Révoquer</button></div>
 </div>
 {% endif %}

@@ -73,6 +73,9 @@ func sauvegarder(ctx context.Context, j Journal, dossier string, p *Projet, rais
 		}
 		err := filepath.WalkDir(racine, func(abs string, d fs.DirEntry, err error) error {
 			if err != nil {
+				if errors.Is(err, fs.ErrNotExist) {
+					return nil // fichier parti entre la liste et la lecture (ex. hub.db-shm de SQLite) : rien à garder
+				}
 				return err
 			}
 			rel, _ := filepath.Rel(dossier, abs)
@@ -85,6 +88,9 @@ func sauvegarder(ctx context.Context, j Journal, dossier string, p *Projet, rais
 			}
 			info, err := d.Info()
 			if err != nil {
+				if errors.Is(err, fs.ErrNotExist) {
+					return nil // parti entre-temps
+				}
 				return err
 			}
 			if !(info.Mode().IsRegular() || info.IsDir() || info.Mode()&fs.ModeSymlink != 0) {
@@ -107,13 +113,7 @@ func sauvegarder(ctx context.Context, j Journal, dossier string, p *Projet, rais
 				return err
 			}
 			if info.Mode().IsRegular() {
-				src, err := os.Open(abs)
-				if err != nil {
-					return err
-				}
-				_, err = io.Copy(tw, src)
-				src.Close()
-				if err != nil {
+				if err := copierFige(tw, abs, hd.Size); err != nil {
 					return err
 				}
 				n++
@@ -354,4 +354,34 @@ func restaurerFichiers(j Journal, dossier string, p *Projet, id string) error {
 	}
 	j.Ecrire("Données de la sauvegarde %s remises en place.", id)
 	return nil
+}
+
+// copierFige écrit exactement taille octets du fichier (la taille notée dans l'en-tête) : un fichier qui grandit
+// ou rapetisse pendant la sauvegarde (base SQLite en marche) ne casse plus l'archive. Parti entre-temps : des zéros.
+func copierFige(tw io.Writer, abs string, taille int64) error {
+	src, err := os.Open(abs)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	ecrit := int64(0)
+	if src != nil {
+		ecrit, err = io.Copy(tw, io.LimitReader(src, taille))
+		src.Close()
+		if err != nil {
+			return err
+		}
+	}
+	if ecrit < taille {
+		_, err = io.CopyN(tw, zeros{}, taille-ecrit)
+	}
+	return err
+}
+
+type zeros struct{}
+
+func (zeros) Read(b []byte) (int, error) {
+	for i := range b {
+		b[i] = 0
+	}
+	return len(b), nil
 }

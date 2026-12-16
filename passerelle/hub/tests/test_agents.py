@@ -29,6 +29,7 @@ def sans_authentik(monkeypatch):
     from hub.modules import agents
     poses = []
     monkeypatch.setattr(agents, "_poser_cle_authentik", lambda info, cle: poses.append((info["sous_domaine"], cle)))
+    monkeypatch.setattr(agents, "_remettre_cle_commune", lambda info: poses.append((info["sous_domaine"], "commune")))
     return poses
 
 
@@ -172,12 +173,14 @@ def test_regenerer_puis_revoquer(app, client, adm, site, sans_authentik):
     c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {nouveau}"}).get_json()
     assert ancienne in [k["valeur"] for k in c["cles"] if k.get("jusqua")]
     assert len(sans_authentik) == 2 and sans_authentik[1][1] != ancienne
-    # Révoquer : l'agent reçoit une dernière fois un site.json sans clé, puis plus rien.
+    # Révoquer : le site reste ouvert. Authentik renvoie la clé commune, l'agent reçoit une dernière fois un
+    # site.json qui ne contient qu'elle, puis plus rien.
     assert client.post(f"/api/panel/sites/{site}/agent/revoquer", headers={**adm, **X}).status_code == 200
+    assert sans_authentik[-1] == ("essai", "commune")
     d = bat(client, nouveau).get_json()
     assert d["ordres"] == []
     c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {nouveau}"}).get_json()
-    assert c["cles"] == []
+    assert c["cles"] == [{"valeur": CLE}]
     assert bat(client, nouveau).status_code == 401
     # Rebrancher après une révocation : possible.
     brancher(client, adm, site)

@@ -73,7 +73,7 @@ Exclus par Noë : 3.1 (mises à jour la nuit), 3.4 (copie hors serveur : OVH suf
 
 **1.6 Une clé par site**
 - [x] Mapping Authentik par site (« Passerelle : clé <slug> ») créé et réparé par `configurer`.
-- [x] Le kit lit la clé dans `site.json` ; ancienne clé acceptée le temps d'une connexion (30 j, voir ARCHITECTURE §2) après « Régénérer », coupée net après « Révoquer ».
+- [x] Le kit lit la clé dans `site.json` ; ancienne clé acceptée le temps d'une connexion (30 j, voir ARCHITECTURE §2) après « Régénérer », coupée après « Révoquer » (le site repasse sur la clé commune, 16/12/2026).
 - [x] Sites non migrés : clé commune toujours valable.
 - [x] Test : faux en-têtes sans clé → 401 ; clé d'un autre site → 401 ; bonne clé → OK ; ancienne clé refusée une fois son délai passé (Python et Node).
 - [x] `CLAUDE.md`, kit et `CLAUDE-passerelle.md` mis à jour (règle de la clé par site).
