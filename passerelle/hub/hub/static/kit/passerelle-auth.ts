@@ -72,7 +72,7 @@ const SITE: { chemin: string; mtime: number | null; lu: number; donnees: SiteJso
   { chemin: "", mtime: null, lu: 0, donnees: null };
 
 /** Le site.json écrit par l'agent du panel (relu quand il change, au plus une fois par seconde).
- *  null : pas de fichier (mode « ancien », PASSERELLE_CLE). {} : illisible → on refuse tout. */
+ *  null : pas de fichier (mode « ancien », PASSERELLE_CLE). {} : illisible → clesAcceptees repasse sur PASSERELLE_CLE. */
 export function siteJson(): SiteJson | null {
   const chemin = process.env.PASSERELLE_SITE_JSON ?? "/var/lib/passerelle-agent/site.json";
   const maintenant = Date.now();
@@ -99,22 +99,22 @@ export function siteJson(): SiteJson | null {
   return SITE.donnees;
 }
 
-/** Les clés X-Passerelle-Cle valables en ce moment (même règle que passerelle_auth.py). */
+/** Les clés X-Passerelle-Cle valables en ce moment (même règle que passerelle_auth.py) : sans clé utilisable
+ *  dans site.json (pas de fichier, illisible, agent coupé), PASSERELLE_CLE comme un site pas branché. */
 export function clesAcceptees(): string[] {
-  const d = siteJson();
-  if (d === null) {
-    const cle = clePasserelle();
-    return cle ? [cle] : [];
-  }
   const maintenant = Date.now();
   const sortie: string[] = [];
-  for (const c of d.cles ?? []) {
+  for (const c of siteJson()?.cles ?? []) {
     if (!c || typeof c.valeur !== "string" || c.valeur.length < 16) continue;
     if (c.jusqua) {
       const t = Date.parse(c.jusqua);
       if (Number.isNaN(t) || t <= maintenant) continue;
     }
     sortie.push(c.valeur);
+  }
+  if (sortie.length === 0) {
+    const cle = clePasserelle();
+    return cle ? [cle] : [];
   }
   return sortie;
 }
@@ -124,7 +124,7 @@ export function lireUtilisateur(entetes: Entetes): Utilisateur | null {
   const groupeAdmins = process.env.PASSERELLE_GROUPE_ADMINS ?? "authentik Admins";
   if (cles.length === 0) {
     const dev = (process.env.PASSERELLE_DEV_EMAIL ?? "").trim();
-    if (!dev || siteJson() !== null) return null; // jamais quand l'agent a écrit site.json (révoqué = fermé)
+    if (!dev || siteJson() !== null) return null; // jamais quand l'agent a écrit site.json
     const admin = process.env.PASSERELLE_DEV_ADMIN === "1";
     return { email: dev, nom: "Dev", username: dev, uid: "", groupes: [admin ? groupeAdmins : "Membres"], admin };
   }

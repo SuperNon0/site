@@ -17,16 +17,19 @@ barre** (menu de gauche, barre du haut et onglets du téléphone, « Plus », ba
 quel que soit celui qui a écrit le site. Mode d'emploi complet, à lire en entier avant de coder :
 `passerelle/docs/barre-commune.md` du dépôt SuperNon0/site (branche `main`).
 
-## 1. Mets le kit à jour (1.1.0)
+## 1. Mets le kit à jour (1.1.1 ou plus)
 
 ```bash
 cd server/src/passerelle-kit
 for f in passerelle-kit.ts passerelle-auth.ts; do curl -fsSLO https://super-nono.cc/kit/node/$f; done
-grep -n "VERSION_KIT" passerelle-kit.ts    # doit dire 1.1.0
+grep -n "VERSION_KIT" passerelle-kit.ts    # doit dire 1.1.1 ou plus
 ```
 
 Sinon, les mêmes fichiers sont dans SuperNon0/site, `main` : `passerelle/kits/node/passerelle-kit.ts` et
 `passerelle/hub/hub/static/kit/passerelle-auth.ts`. Ne modifie jamais les fichiers du kit.
+
+Garde toujours `PASSERELLE_CLE` dans le `.env` : sans agent (pas branché, coupé, `site.json` illisible), le kit
+1.1.1 s'en sert pour que le site reste ouvert.
 
 ## 2. Déclare les pages (dans `brancherKit`, `server/src/passerelle.ts`)
 

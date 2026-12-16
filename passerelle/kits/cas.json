@@ -3,6 +3,7 @@
   "cas": [
     {"nom": "sante sans connexion", "requete": {"chemin": "/sante", "qui": "aucun"}, "attendu": {"statut": 200, "contient": "ok"}},
     {"nom": "statut sans connexion", "requete": {"chemin": "/statut", "qui": "aucun"}, "attendu": {"statut": 200, "json": {"ok": true, "version": "0.6.0"}}},
+    {"nom": "agent coupé sans clé commune : le statut le dit", "site_json": {"cles": []}, "requete": {"chemin": "/statut", "qui": "aucun"}, "attendu": {"statut": 200, "json": {"ok": false}, "contient": "personne n'entre"}},
     {"nom": "accueil sans en-têtes : refusé", "requete": {"chemin": "/", "qui": "aucun"}, "attendu": {"statut": 401}},
     {"nom": "accueil avec une mauvaise clé : refusé (A3)", "requete": {"chemin": "/", "qui": "faux"}, "attendu": {"statut": 401}},
     {"nom": "API avec une mauvaise clé : refusée (A3)", "requete": {"chemin": "/api/commun/contrat", "qui": "faux"}, "attendu": {"statut": 401, "json": {"ok": false}}},

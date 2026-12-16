@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.18.2",
+    "date": "2026-12-16",
+    "titre": "Un site reste ouvert, même sans agent",
+    "resume": "Un site pas branché, coupé, ou qui ne peut pas lire son fichier de réglages laisse quand même entrer.",
+    "ajouts": [],
+    "corrections": [
+      "Kits 1.1.1 : site.json illisible ou sans clé = clé commune (PASSERELLE_CLE), au lieu de fermer la porte à tout le monde",
+      "Révoquer un agent laisse le site ouvert : Authentik renvoie la clé commune",
+      "Statut d'un site : « personne n'entre » seulement quand c'est vraiment le cas"
+    ]
+  },
+  {
     "version": "1.18.1",
     "date": "2026-12-16",
     "titre": "Mise à jour plus sûre, et Claude voit pourquoi elle échoue",

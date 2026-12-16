@@ -102,7 +102,8 @@ Les modèles sont écrits en Python / Flask. Le kit Node reprend **les mêmes ad
 | `cle_entete` | Authentik → site (`X-Passerelle-Cle`) | hub (table `agents`), mapping Authentik « Passerelle : clé <slug> », `site.json` |
 | `jeton` | agent et kit → hub ; hub → kit (adresse locale) | hub (table `agents`), `/etc/passerelle-agent/agent.json`, `site.json` |
 
-« Régénérer » change les deux ; « Révoquer » les coupe et déconnecte l'agent.
+« Régénérer » change les deux ; « Révoquer » les coupe et déconnecte l'agent, mais le site reste ouvert : il repasse
+sur la clé commune (`PASSERELLE_CLE`), comme un site pas branché (16/12/2026). Un `site.json` illisible fait pareil.
 
 ## 4. Agent
 

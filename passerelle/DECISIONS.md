@@ -36,6 +36,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Les pages prennent **toute la largeur** de l'écran (Noë a un écran de 2560 px) : pas de largeur maximale fixe.
   (10/12)
 - Un site doit **toujours s'afficher**, même sans agent : le kit prend une copie de secours du style sur le hub.
+- **16/12/2026, Noë** (MultiOutils fermé à tous après son branchement : « il faudrait que le site fonctionne, même s'il
+  n'est pas branché ») : un site reste **ouvert** sans agent, avec un `site.json` illisible ou après « Révoquer ». Le kit
+  repasse alors sur `PASSERELLE_CLE` (kits 1.1.1) ; « Révoquer » remet la clé commune dans Authentik (hub 1.18.2). Le
+  `.env` de chaque site garde donc toujours `PASSERELLE_CLE`.
   (10/12)
 - Paramètres : chaque site a une section « Ajouter à l'écran d'accueil » et tout ce qu'il faut pour s'installer en
   appli (manifeste, icônes ouvertes sans connexion). (règle du projet)

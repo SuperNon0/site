@@ -11,10 +11,11 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
 - **Une clé par site** (panel) : quand l'agent du panel est installé, le kit lit la clé
   propre au site dans `/var/lib/passerelle-agent/site.json` (`PASSERELLE_SITE_JSON`),
   relu tout seul quand il change ; sans ce fichier, `PASSERELLE_CLE` du `.env` (mode
-  ancien). Une liste de clés vide (agent révoqué) ou un fichier illisible = personne
-  n'entre. Ne jamais contourner `cles_acceptees()` / `clesAcceptees()`, ne jamais
-  retomber sur `PASSERELLE_CLE` quand `site.json` existe. `PASSERELLE_CLE` reste dans
-  le `.env` (le guichet MCP en tire sa clé).
+  ancien). Si `site.json` ne donne aucune clé utilisable (agent révoqué, fichier
+  illisible), le kit repasse aussi sur `PASSERELLE_CLE` : un site s'affiche toujours,
+  même sans agent (Noë, 16/12/2026). Le mode dev reste fermé dès que `site.json` existe.
+  Ne jamais contourner `cles_acceptees()` / `clesAcceptees()`. `PASSERELLE_CLE` reste
+  **toujours** dans le `.env` (secours sans agent, et le guichet MCP en tire sa clé).
 - **Le style sans agent** : `/commun/v1/` vient de la copie de l'agent ; sans agent, le kit prend lui-même
   l'interface commune sur le hub (vérifiée par SHA-256, gardée dans `commun-secours/`). Mettre
   `PASSERELLE_URL_SITE` (ou `PASSERELLE_HUB_URL`) dans le `.env` pour que ça marche. Ne jamais embarquer de
