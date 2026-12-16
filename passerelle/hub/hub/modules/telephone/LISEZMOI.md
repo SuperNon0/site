@@ -41,3 +41,12 @@ réglages que s'ils sont plus récents que ceux du téléphone), `PUT /api/telep
   ajoute la même règle : seul le domaine peut les mettre dans un cadre. Une règle plus stricte d'un site reste
   valable (les deux s'additionnent).
 - Ouvert sans connexion (`SKIP_HUB`) : `/telephone/manifest.webmanifest`, `/telephone/sw.js`, `/telephone/icone-*.png`.
+
+## Bande noire en bas (iPhone, appli installée)
+
+Lancée debout, l'appli de l'écran d'accueil démarre moins haute que l'écran (de la hauteur de la barre d'état) et
+laisse une bande en bas. Ce qui marche : la racine (`html`, `body`) en `100vh` **seulement** en mode appli
+(`@media (display-mode: standalone)`) ; l'iPhone fait alors grandir l'appli jusqu'en bas en moins d'une seconde.
+Ce qui ne marche pas (essayé en 1.10.1) : agrandir les éléments (`100lvh`, `screen.height`) : rien n'est dessiné
+au-delà, le dock est coupé. Dans Safari, garder `100dvh` (sinon le bas passe sous la barre d'outils). La bande
+éventuelle prend la couleur de `<html>` : `teinterRacine()` lui donne celle du fond.
