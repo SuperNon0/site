@@ -1121,20 +1121,39 @@ ${blocs}
   })();
 
   /* ------------------------------------------------------------ bas de barre commun (charte 23, H8) */
-  /* <div class="side-foot" data-commun-pied></div> dans le menu de gauche : la personne, Paramètres, Aide,
-     Se déconnecter, dans cet ordre, sur le hub, chaque site et le logiciel. Le hub l'écrit déjà côté serveur
-     (même dessin) : un pied déjà rempli n'est pas redessiné. */
+  /* Le bas du menu de gauche, le même partout : la personne, Paramètres, Aide, Se déconnecter, dans cet ordre.
+     Posé par le HUB sur chaque site, sans rien changer dans le site (règle de Noë : une chose commune se règle
+     dans le hub et arrive seule partout) : un ancien pied (.side-foot) est remplacé, sinon un pied est ajouté.
+     Les liens Paramètres et Aide de la liste des pages passent en bas (cachés en haut, jamais en double).
+     Le hub écrit déjà le sien côté serveur (même dessin) : un pied [data-commun-pied] rempli n'est pas redessiné. */
   C.PIED = [["parametres", "gear", "Paramètres"], ["aide", "help", "Aide"], ["sortie", "logout", "Se déconnecter"]];
+  const lienDe = (side, re) => [...side.querySelectorAll("a.side-it")].find((a) => {
+    try { const u = new URL(a.href, location.href); return u.origin === location.origin && re.test(u.pathname); } catch (e) { return false; }
+  });
   C.pied = function (k) {
     const moi = (k && k.moi) || {};
     const hub = (k && k.site && k.site.hub) || "";
-    document.querySelectorAll("[data-commun-pied]").forEach((el) => {
-      if (el.childElementCount) return;
+    document.querySelectorAll(".side").forEach((side) => {
+      let el = side.querySelector("[data-commun-pied]");
+      if (el && el.childElementCount) return;               // déjà dessiné (le hub, ou un passage précédent)
+      if (!el) el = side.querySelector(".side-foot");       // ancien pied du site : remplacé
+      if (!el) { el = document.createElement("div"); side.append(el); }
+      el.className = "side-foot";
+      el.setAttribute("data-commun-pied", "");
+      el.hidden = false;
+      [...el.attributes].forEach((x) => { if (x.name.startsWith("data-") && x.name !== "data-commun-pied") el.removeAttribute(x.name); });
+      // Paramètres et Aide de la liste des pages : ils vivent en bas maintenant.
+      const param = lienDe(side, /^\/(parametres|reglages)\/?$/), aide = lienDe(side, /^\/aide\/?$/);
+      [param, aide].forEach((a) => { if (a && !el.contains(a)) a.hidden = true; });
       const nom = moi.nom || moi.email || "";
       const lignes = nom ? [`<div class="side-compte"><span class="av" aria-hidden="true">${esc(nom.trim().charAt(0).toUpperCase())}</span><span title="${esc(moi.email || nom)}">${esc(nom)}</span></div>`] : [];
       for (const [id, icone, titre] of C.PIED) {
-        if (id === "aide") lignes.push(`<button type="button" class="side-it" data-commun-aide>${ic(icone)}<span class="nom">${titre}</span></button>`);
-        else lignes.push(`<a class="side-it" href="${id === "sortie" ? esc(hub) + "/deconnexion" : "/parametres"}"${id === "parametres" ? ' data-page="parametres"' : ""}>${ic(icone)}<span class="nom">${titre}</span></a>`);
+        if (id === "aide" && !aide) lignes.push(`<button type="button" class="side-it" data-commun-aide>${ic(icone)}<span class="nom">${titre}</span></button>`);
+        else {
+          const href = id === "sortie" ? (hub ? esc(hub) + "/deconnexion" : "/outpost.goauthentik.io/sign_out")
+            : id === "aide" ? esc(aide.getAttribute("href")) : esc((param && param.getAttribute("href")) || "/parametres");
+          lignes.push(`<a class="side-it" href="${href}"${id !== "sortie" ? ` data-page="${id}"` : ""}>${ic(icone)}<span class="nom">${titre}</span></a>`);
+        }
       }
       el.innerHTML = lignes.join("");
       if (E().nav) E().nav.marquer();

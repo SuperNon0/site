@@ -251,10 +251,11 @@ fonction d'un côté et de l'autre. Les mots fixés, avec leur icône (celles d'
 | Se déconnecter | `logout` | Déconnexion, Logout |
 | Rechercher | `search` | Chercher… (bouton) |
 
-**Bas de la barre de gauche**, dans cet ordre, dessiné par l'interface commune
-(`<div class="side-foot" data-commun-pied></div>` dans `.side`, rien d'autre à écrire) : la personne (initiale et
-nom), **Paramètres**, **Aide** (les touches communes et le « ? »), **Se déconnecter** (de tous les sites).
-Paramètres n'est donc plus dans la liste des pages du menu de gauche (il reste dans la barre du bas du téléphone).
+**Bas de la barre de gauche**, dans cet ordre : la personne (initiale et nom), **Paramètres**, **Aide** (les touches
+communes et le « ? »), **Se déconnecter** (de tous les sites). **C'est le hub qui le pose sur chaque site**, par
+l'interface commune, sans rien changer dans le site : un ancien pied (`.side-foot`) est remplacé, sinon un pied est
+ajouté ; les liens Paramètres et Aide de la liste des pages passent en bas. Un nouveau site peut écrire
+`<div class="side-foot" data-commun-pied></div>` à la fin de `.side`, sans obligation.
 Le logiciel reprend le même dessin.
 
 ---

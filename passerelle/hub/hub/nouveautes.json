@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.0",
+    "date": "2026-12-16",
+    "titre": "Le hub pose lui-même le bas de barre sur tous les sites",
+    "resume": "Le nouveau bas de la barre de gauche (toi, Paramètres, Aide, Se déconnecter) arrive tout seul sur chaque site, BotPanel et Ciné compris, sans rien recoder dans les sites.",
+    "ajouts": [
+      "Bas de barre posé par le hub sur chaque site : l'ancien est remplacé, Paramètres et Aide passent en bas"
+    ],
+    "corrections": [
+      "Plus de prompt à lancer site par site pour le bas de barre"
+    ]
+  },
+  {
     "version": "1.16.1",
     "date": "2026-12-15",
     "titre": "Pas de recherche dans les sites",

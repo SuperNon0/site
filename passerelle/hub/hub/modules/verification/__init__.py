@@ -388,12 +388,12 @@ class Verif:
         return _r(True, "Chaque CSS et JS a ?v= ou se relit à chaque fois.")
 
     def pied(self):
-        r, _ = self.page()
+        r, t = self.page()
         if r.status_code != 200:
             return _r(None, f"La page d'accueil répond {r.status_code} : rien à vérifier.")
-        if "data-commun-pied" not in r.text:
-            return _r(False, 'Le menu de gauche n\'a pas <div class="side-foot" data-commun-pied></div> (charte 23).')
-        return _r(True, "La personne, Paramètres, Aide, Se déconnecter, dessinés par l'interface commune.")
+        if not any(src.split("?")[0].endswith("/commun/v1/commun.js") for src in t.scripts):
+            return _r(False, "La page ne charge pas /commun/v1/commun.js : le hub ne peut pas y poser le bas de barre.")
+        return _r(True, "Posé par le hub : la personne, Paramètres, Aide, Se déconnecter.")
 
     def parametres(self):
         r = self.get("/parametres", self.entetes_admin())

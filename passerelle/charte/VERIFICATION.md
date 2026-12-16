@@ -109,7 +109,7 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 ## G. Lexique, bas de barre et Paramètres (charte 23)
 
 - **G1** Les mots du lexique (charte 23) partout dans le site, avec leurs icônes ; jamais « Réglages », « Logs », « Déconnexion ».
-- **G2** Le menu de gauche finit par `<div class="side-foot" data-commun-pied></div>` : la personne, Paramètres, Aide, Se déconnecter, dans cet ordre ; Paramètres n'est pas aussi dans la liste des pages.
+- **G2** Le bas du menu de gauche est celui du hub (la personne, Paramètres, Aide, Se déconnecter), posé par l'interface commune : le site ne le recouvre pas.
 - **G3** Paramètres : les groupes de la charte 3 dans le même ordre ; les réglages propres au site dans la section à son nom, au 2e rang, nulle part ailleurs.
 
 ## H. Logiciel (MultiOutils sur le PC)

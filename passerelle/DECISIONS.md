@@ -125,7 +125,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   Touches communes (hub 1.14.0, charte 22) : Ctrl , = Paramètres, Échap ferme, partout pareil. Recherche Ctrl K
   dans les sites (`kit.recherche`) faite puis **retirée** le 15/12 à la demande de Noë (il ne s'en servirait pas,
   hub 1.16.1) : Ctrl K reste seulement sur le hub.
-  Mêmes mots et même bas de barre (hub 1.15.0, charte 23) : lexique fixé, bas de barre commun
-  `data-commun-pied` (la personne, Paramètres, Aide, Se déconnecter), réglages d'un site dans la section à son nom.
+  Mêmes mots et même bas de barre (hub 1.15.0, charte 23) : lexique fixé, bas de barre commun (la personne,
+  Paramètres, Aide, Se déconnecter), réglages d'un site dans la section à son nom. **16/12, Noë (redit, ferme)** : une
+  chose commune se règle dans le hub et arrive seule sur tous les sites ; jamais de prompt pour la recoder site par
+  site (chaque développeur ferait à sa façon). Le bas de barre est donc posé par le hub lui-même (hub 1.17.0).
   Pages regroupées (hub 1.16.0) : Sites → Mises à jour (`/panel/mises-a-jour`), le logiciel dans Quoi de neuf et
-  Erreurs. Partie hub finie ; prompt des sites : `prompts/sites-bas-de-barre.md`.
+  Erreurs. Partie hub finie ; aucun prompt de site nécessaire.
