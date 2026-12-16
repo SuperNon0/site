@@ -43,7 +43,7 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 - **B4** Aucune couleur écrite en dur hors des jetons d'`encre.css` (chercher `#`, `rgb(`, `hsl(` dans `site.css` et les gabarits).
 - **B5** Aucun vert : ni accent menthe, ni thème vert, ni vert par défaut.
 - **B6** Aucun effet verre fait par le site : ni `backdrop-filter`, ni fond transparent sur barres, feuilles et messages, ni `verre.css`, ni `data-style` (le seul flou est celui de la barre du bas, dans Encre).
-- **B7** Barre d'onglets flottante sur téléphone (3 ou 4 onglets + « Plus »), menu à gauche sur ordinateur, recherche Ctrl K.
+- **B7** Barre d'onglets flottante sur téléphone (3 onglets + « Plus »), menu à gauche sur ordinateur : posées par le hub (G4), pas de recherche Ctrl K dans un site.
 - **B8** Aucun `alert(`, `confirm(` ni `prompt(` dans le code.
 - **B9** Icônes au trait du sprite, aucun emoji dans l'interface.
 - **B10** Zoom autorisé (pas de `maximum-scale` ni `user-scalable=no`), champs en 16 px.
@@ -106,10 +106,11 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 
 ---
 
-## G. Lexique, bas de barre et Paramètres (charte 23)
+## G. Lexique, barre et Paramètres (charte 23 et 24)
 
 - **G1** Les mots du lexique (charte 23) partout dans le site, avec leurs icônes ; jamais « Réglages », « Logs », « Déconnexion ».
 - **G2** Le bas du menu de gauche est celui du hub (la personne, Paramètres, Aide, Se déconnecter), posé par l'interface commune : le site ne le recouvre pas.
+- **G4** La barre entière vient du hub (charte 24) : le site déclare ses pages (`kit.menu`, clé `menus` du contrat) et ses pages n'ont plus de `.side`, `.top`, `.tabbar` ni `.side-foot` à elles ; pas de Paramètres, Aide ou Se déconnecter dans ses pages déclarées.
 - **G3** Paramètres : les groupes de la charte 3 dans le même ordre ; les réglages propres au site dans la section à son nom, au 2e rang, nulle part ailleurs.
 
 ## H. Logiciel (MultiOutils sur le PC)

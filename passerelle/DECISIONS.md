@@ -131,3 +131,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   site (chaque développeur ferait à sa façon). Le bas de barre est donc posé par le hub lui-même (hub 1.17.0).
   Pages regroupées (hub 1.16.0) : Sites → Mises à jour (`/panel/mises-a-jour`), le logiciel dans Quoi de neuf et
   Erreurs. Partie hub finie ; aucun prompt de site nécessaire.
+- **16/12/2026, Noë : toute la barre est posée par le hub** (« chaque barre de navigation est posée par le hub, et
+  c'est chaque site qui dit ce qu'on met sur cette barre » ; « il faut qu'il soit aussi sur le hub »). Le site déclare
+  seulement ses pages (`kit.menu`, deux kits, clé `menus` du contrat) ; l'interface commune (`Commun.barre`) dessine
+  menu de gauche, barre du haut, onglets + « Plus », bas de barre, le même dessin que le hub (hub 1.18.0, charte 24,
+  Vérification G4, mode d'emploi `docs/barre-commune.md`). Un ancien site sans pages déclarées garde sa barre (seul le
+  bas change). Noë veut une très bonne documentation : chaque fonction commune a son mode d'emploi dans `docs/` et
+  le README y renvoie. Prompts « une seule fois » pour BotPanel, Ciné et MultiOutils (déclarer les pages, retirer
+  leur barre) : demandés par Noë, c'est la dernière fois qu'on touche à leur barre.

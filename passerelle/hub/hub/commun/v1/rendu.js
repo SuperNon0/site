@@ -1120,6 +1120,122 @@ ${blocs}
     return { envoyer, integre, lireMenus, VERSION };
   })();
 
+  /* ------------------------------------------------------------ barre commune (charte 24) */
+  /* TOUTE la barre est posée par le HUB (règle de Noë, 16/12/2026) : menu de gauche (ordinateur), barre du
+     haut et onglets flottants (téléphone), feuille « Plus », bas de barre. Le site ne la dessine plus : il
+     déclare seulement ses pages (kit.menu(...)), qui arrivent dans le contrat (« menus »). Le dessin est le
+     MÊME que celui du hub (templates/_base.html) : changer l'un, c'est changer l'autre.
+     Rien n'attend le réseau : la dernière barre est gardée sur l'appareil (localStorage) et redessinée tout
+     de suite au chargement suivant ; le contrat la met à jour s'il a changé. Un site qui n'a déclaré aucun
+     menu garde sa barre à lui (ancienne façon) : seul le bas de barre est remplacé (C.pied). */
+  const CLE_BARRE = "cm-barre";
+  const lienBarre = (m, classe, interieur) => {
+    const ext = /^https:\/\//.test(m.adresse);
+    return `<a class="${classe}" href="${esc(m.adresse)}"${m.page ? ` data-page="${esc(m.page)}"` : ""}${ext ? ' target="_blank" rel="noopener"' : ""}>${interieur}</a>`;
+  };
+  const pastille = (m, tab) => {
+    const n = +(C.barre._pastilles[m.page || m.adresse] || 0);
+    if (!n) return "";
+    return tab ? `<i class="hub-pastille" aria-label="${n} en attente">${n}</i>` : `<span class="n hub-n">${n}</span>`;
+  };
+  const pageActive = (menus) => {
+    // Pas de data-page sur <body> : l'adresse la plus longue qui commence l'adresse de la page.
+    let mieux = null;
+    for (const m of menus) {
+      const p = m.adresse.split(/[?#]/)[0];
+      if (!m.page || /^https:/.test(m.adresse)) continue;
+      const ok = p === "/" ? location.pathname === "/" : (location.pathname === p || location.pathname.startsWith(p.replace(/\/$/, "") + "/"));
+      if (ok && (!mieux || p.length > mieux.adresse.length)) mieux = m;
+    }
+    return mieux ? mieux.page : "";
+  };
+  C.barre = function (k) {
+    const menus = ((k && k.menus) || []).filter((m) => m && m.nom && m.adresse);
+    if (!menus.length) return false;
+    const app = document.querySelector(".app");
+    if (!app) return false;
+    const nomSite = (k.site && k.site.nom) || "";
+    const signature = JSON.stringify([menus, nomSite, (k.moi || {}).email || "", C.barre._pastilles]);
+    if (app.dataset.communBarre === signature) return true;   // déjà dessinée, rien n'a changé
+    app.dataset.communBarre = signature;
+    if (!document.body.dataset.page) { const p = pageActive(menus); if (p) document.body.dataset.page = p; }
+
+    const principal = menus.filter((m) => !m.groupe);
+    const groupes = [];
+    menus.filter((m) => m.groupe).forEach((m) => {
+      let g = groupes.find((x) => x.nom === m.groupe);
+      if (!g) groupes.push(g = { nom: m.groupe, menus: [] });
+      g.menus.push(m);
+    });
+    let onglets = principal.filter((m) => m.onglet).slice(0, 3);
+    if (!onglets.length) onglets = principal.slice(0, 3);
+    const chercher = E().recherche && E().recherche.active;
+    const marque = '<a class="brand" href="/" data-commun-marque></a>';
+    const nom = nomSite ? `<span class="cm-site">${esc(nomSite)}</span>` : "";
+
+    // Menu de gauche (ordinateur).
+    const side = document.createElement("aside");
+    side.className = "side";
+    side.setAttribute("aria-label", "Menu principal");
+    side.innerHTML = `<div class="ligne">${marque}</div>${nom}
+      ${chercher ? `<button class="side-search" type="button" data-encre-recherche>${ic("search", "s18")}Rechercher…<span class="kbd">Ctrl K</span></button>` : ""}
+      <nav aria-label="Pages">${principal.map((m) => lienBarre(m, "side-it", `${ic(m.icone || "dot")}<span class="nom">${esc(m.nom)}</span>${pastille(m)}${/^https:/.test(m.adresse) ? ic("external", "s16 muted") : ""}`)).join("")}</nav>
+      ${groupes.map((g) => `<div class="side-lbl">${esc(g.nom)}</div><div class="side-listes">${g.menus.map((m) => lienBarre(m, "side-it", `${ic(m.icone || "dot")}<span class="nom">${esc(m.nom)}</span>${pastille(m)}${/^https:/.test(m.adresse) ? ic("external", "s16 muted") : ""}`)).join("")}</div>`).join("")}
+      <div class="side-foot" data-commun-pied></div>`;
+
+    // Barre du haut (téléphone).
+    const top = document.createElement("header");
+    top.className = "top";
+    top.innerHTML = `${marque}${nom}<span class="esp"></span>${chercher ? `<button class="ib" type="button" data-encre-recherche aria-label="Rechercher">${ic("search")}</button>` : ""}`;
+
+    // Onglets flottants + « Plus » (téléphone).
+    const tabbar = document.createElement("nav");
+    tabbar.className = "tabbar";
+    tabbar.setAttribute("aria-label", "Navigation");
+    tabbar.innerHTML = onglets.map((m) => lienBarre(m, "tab", `<span class="ti">${ic(m.icone || "dot", "s22")}${pastille(m, true)}</span>${esc(m.nom)}`)).join("")
+      + `<button class="tab" type="button" data-encre-plus="commun-plus" aria-haspopup="dialog"><span class="ti">${ic("dots", "s22")}</span>Plus</button>`;
+    const hub = (k.site && k.site.hub) || "";
+    const sortie = hub ? esc(hub) + "/deconnexion" : "/outpost.goauthentik.io/sign_out";
+    const plus = document.createElement("template");
+    plus.id = "commun-plus";
+    plus.innerHTML = `<div class="q-tuiles plus-t">
+        ${principal.filter((m) => !onglets.includes(m)).map((m) => `<a class="qt" href="${esc(m.adresse)}">${ic(m.icone || "dot", "s22")}${esc(m.nom)}</a>`).join("")}
+        <a class="qt" href="/parametres" data-encre-parametres-lien>${ic("gear", "s22")}Paramètres</a>
+        <a class="qt" href="/parametres#apparence">${ic("palette", "s22")}Apparence</a>
+      </div>
+      <div class="liste-r" style="margin-top: 12px">
+        ${groupes.map((g) => g.menus.map((m) => `<a class="li" href="${esc(m.adresse)}"${/^https:/.test(m.adresse) ? ' target="_blank" rel="noopener"' : ""}><span class="li-ic">${ic(m.icone || "dot")}</span><span class="tx">${esc(m.nom)}<small>${esc(g.nom)}</small></span>${ic(/^https:/.test(m.adresse) ? "external" : "chev", "s18 muted")}</a>`).join("")).join("")}
+        <button type="button" class="li" data-commun-aide><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</button>
+        <a class="li dn" href="${sortie}"><span class="li-ic">${ic("logout")}</span><span class="tx">Se déconnecter</span></a>
+      </div>`;
+
+    // On remplace l'ancienne barre du site (s'il en a laissé une) : jamais deux barres.
+    document.querySelectorAll(".side, .top, .tabbar, template#commun-plus").forEach((x) => x.remove());
+    app.prepend(side);
+    const main = app.querySelector(".main") || app;
+    main.prepend(top);
+    app.after(tabbar);
+    tabbar.after(plus);
+    if (E().nav) E().nav.marquer();
+    return true;
+  };
+  C.barre._pastilles = {};
+  /* Un nombre sur un menu (ex. 3 messages en attente) : Commun.pastille("messages", 3) ; 0 l'enlève. */
+  C.pastille = function (page, n) {
+    C.barre._pastilles[page] = +n || 0;
+    if (C.contrat) { C.barre(C.contrat); C.pied(C.contrat); }
+  };
+  /* La dernière barre, gardée sur l'appareil : dessinée tout de suite au chargement suivant. */
+  C.barre.lire = () => { try { return JSON.parse(localStorage.getItem(CLE_BARRE) || "null"); } catch (e) { return null; } };
+  C.barre.garder = (k) => {
+    try {
+      if (k && k.menus && k.menus.length) {
+        localStorage.setItem(CLE_BARRE, JSON.stringify({ menus: k.menus, site: { nom: (k.site || {}).nom || "", hub: (k.site || {}).hub || "" },
+          moi: k.moi ? { nom: k.moi.nom || "", email: k.moi.email || "" } : null }));
+      } else localStorage.removeItem(CLE_BARRE);
+    } catch (e) { /* stockage plein ou interdit : la barre attend le contrat */ }
+  };
+
   /* ------------------------------------------------------------ bas de barre commun (charte 23, H8) */
   /* Le bas du menu de gauche, le même partout : la personne, Paramètres, Aide, Se déconnecter, dans cet ordre.
      Posé par le HUB sur chaque site, sans rien changer dans le site (règle de Noë : une chose commune se règle

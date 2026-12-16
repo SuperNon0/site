@@ -8,6 +8,20 @@ comportement** :
 | Python (Flask) | `python/passerelle_kit.py` (+ `hub/hub/static/kit/passerelle_auth.py`) | `site-essai/python/app.py` |
 | Node (Express) | `node/passerelle-kit.ts` (+ `hub/hub/static/kit/passerelle-auth.ts`) | `site-essai/node/app.ts` |
 
+## La barre : le site donne ses pages, le hub dessine
+
+Le site ne dessine aucune barre. Il déclare ses pages, dans l'ordre :
+
+```python
+kit.menu("Films", "/films", icone="film", onglet=True)          # Python
+```
+```ts
+kit.menu({ nom: "Films", adresse: "/films", icone: "film", onglet: true });   // Node
+```
+
+Le hub dessine le menu de gauche, les onglets du téléphone, « Plus » et le bas de barre. Tout est expliqué
+(options, squelette d'une page, pastilles) dans [`../docs/barre-commune.md`](../docs/barre-commune.md).
+
 ## Une seule liste de cas
 
 `cas.json` : chaque adresse commune, qui l'appelle et ce qu'elle doit répondre (sécurité des en-têtes,

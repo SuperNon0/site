@@ -54,6 +54,7 @@ POINTS = [
     ("mcp", "E4", "Adresses MCP"),
     ("surcharge", "B17", "Éléments communs pas redéfinis"),
     ("pied", "G2", "Bas de la barre commun"),
+    ("barre", "G4", "Barre posée par le hub"),
 ]
 TITRES = {p[0]: (p[1], p[2]) for p in POINTS}
 
@@ -394,6 +395,19 @@ class Verif:
         if not any(src.split("?")[0].endswith("/commun/v1/commun.js") for src in t.scripts):
             return _r(False, "La page ne charge pas /commun/v1/commun.js : le hub ne peut pas y poser le bas de barre.")
         return _r(True, "Posé par le hub : la personne, Paramètres, Aide, Se déconnecter.")
+
+    def barre(self):
+        """Charte 24 : le site déclare ses pages (kit.menu) et ne dessine plus sa barre."""
+        try:
+            menus = self.get("/api/commun/contrat", self.entetes_admin()).json().get("menus") or []
+        except ValueError:
+            return _r(False, "/api/commun/contrat ne répond pas en JSON.")
+        if not menus:
+            return _r(False, "Aucune page déclarée (kit.menu) : le site dessine encore sa barre lui-même.")
+        r, _t = self.page()
+        if r.status_code == 200 and re.search(r'class="[^"]*\b(side|tabbar)\b', r.text):
+            return _r(False, f"{len(menus)} pages déclarées, mais la page a encore sa barre à elle (.side ou .tabbar) : à retirer.")
+        return _r(True, f"{len(menus)} pages déclarées, la barre vient du hub.")
 
     def parametres(self):
         r = self.get("/parametres", self.entetes_admin())

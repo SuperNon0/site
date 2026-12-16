@@ -23,6 +23,12 @@ const kit = creerKit(app, {
   identite: process.env.ESSAI_IDENTITE === "seul" ? "seul" : "plusieurs", icones: join(STATIQUE, "icones"),
 });
 
+// La barre (menu de gauche, onglets du téléphone, « Plus », bas de barre) est dessinée par le hub : le site
+// donne seulement ses pages, dans l'ordre (charte 24). Paramètres, Aide et Se déconnecter sont déjà en bas.
+kit.menu({ nom: "Accueil", adresse: "/", icone: "home" });
+kit.menu({ nom: "Exemple", adresse: "/exemple", icone: "sparkle" });
+kit.menu({ nom: "Une page outil", adresse: "/outil", icone: "wrench", groupe: "Outils" });
+
 kit.section({ id: "essai", titre: "Essai", icone: "sparkle", sous: "Trois réglages pour essayer",
   intro: "Les réglages propres à ce site. Ils s'enregistrent dès que tu les changes, ici ou depuis la Passerelle.",
   reglages: [
@@ -113,8 +119,8 @@ kit.action("tache_faite", "Marquer la tâche faite", { id: "Numéro de la tâche
 });
 
 // ------------------------------------------------------------------ pages (même HTML que les gabarits Python)
+// Pas de barre ici : le hub la pose (charte 24), avec les pages déclarées par kit.menu(...) plus haut.
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
-const icone = (nom: string, classe = "") => `<svg class="i${classe ? " " + classe : ""}" aria-hidden="true"><use href="/commun/v1/icones.svg#i-${nom}"/></svg>`;
 
 function base(page: string, titre: string, contenu: string): string {
   return `<!doctype html>
@@ -129,19 +135,7 @@ function base(page: string, titre: string, contenu: string): string {
 </head>
 <body data-page="${page}">
 <div class="app">
-  <aside class="side" aria-label="Menu principal">
-    <div class="ligne"><a class="brand" href="/" data-commun-marque></a></div>
-    <nav aria-label="Pages">
-      <a class="side-it" href="/" data-page="accueil">${icone("home")}<span class="nom">Accueil</span></a>
-    </nav>
-    <div class="side-foot" data-commun-pied></div>
-  </aside>
   <div class="main">
-    <header class="top">
-      <a class="brand" href="/" data-commun-marque></a>
-      <span class="esp"></span>
-      <span class="essai-nom">${esc(kit.nom)}</span>
-    </header>
     <main class="pages">
       <section class="page on">
 ${contenu}
@@ -149,10 +143,6 @@ ${contenu}
     </main>
   </div>
 </div>
-<nav class="tabbar" aria-label="Navigation">
-  <a class="tab" href="/" data-page="accueil"><span class="ti">${icone("home", "s22")}</span>Accueil</a>
-  <a class="tab" href="/parametres" data-page="parametres"><span class="ti">${icone("gear", "s22")}</span>Paramètres</a>
-</nav>
 </body>
 </html>`;
 }
@@ -180,6 +170,16 @@ app.get("/", (req, res) => {
   <div class="essai-actions"><button type="button" class="btn dn sm" id="essai-erreur">Provoquer une erreur</button></div>
 </section>`));
 });
+
+const exemple = (page: string, titre: string) => (_req: any, res: any) => {
+  res.type("html").set("Cache-Control", "no-store").send(base(page, `${titre} · ${kit.nom}`, `<div class="page-h"><h1 class="page-t">${esc(titre)}</h1></div>
+<section class="carte essai-bloc">
+  <h2 class="sec-t">Une page pour essayer la barre</h2>
+  <p class="intro-p">La barre vient du hub. Le site a seulement donné ses pages.</p>
+</section>`));
+};
+app.get("/exemple", exemple("exemple", "Exemple"));
+app.get("/outil", exemple("outil", "Une page outil"));
 
 app.get("/parametres", (_req, res) => {
   res.type("html").set("Cache-Control", "no-store").send(base("parametres", `Paramètres · ${kit.nom}`,

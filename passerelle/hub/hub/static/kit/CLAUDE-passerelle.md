@@ -65,6 +65,10 @@ Guides complets : `passerelle/docs/brancher-un-projet.md` et `passerelle/docs/mc
 
 ## Style
 
+**La barre n'est jamais dessinée par le site** (Noë, 16/12/2026) : le site déclare ses pages avec `kit.menu(...)`,
+le hub dessine toute la barre (menu de gauche, onglets du téléphone, « Plus », bas de barre). Mode d'emploi :
+`passerelle/docs/barre-commune.md` du dépôt SuperNon0/site.
+
 **Règle ferme de Noë (10/12/2026) : un site ne redéfinit JAMAIS l'interface commune.** Une modification faite
 sur le hub doit changer tous les sites, sans prompt par site. Le style commun (Encre, servi par `/commun/v1/`) est
 la base de chaque page ; le site ajoute **par-dessus**, jamais à la place :

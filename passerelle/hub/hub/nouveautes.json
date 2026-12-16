@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.18.0",
+    "date": "2026-12-16",
+    "titre": "Toute la barre posée par le hub",
+    "resume": "Un site donne seulement la liste de ses pages ; le hub dessine toute la barre (menu de gauche, onglets du téléphone, « Plus », bas de barre), la même que la sienne.",
+    "ajouts": [
+      "Barre commune : kit.menu(nom, adresse, icone) dans les deux kits, le hub dessine le reste",
+      "La barre s'affiche tout de suite (gardée sur l'appareil)",
+      "Aide aussi dans « Plus » sur téléphone",
+      "Vérification : point G4 « Barre posée par le hub »",
+      "Documentation : mode d'emploi de la barre (docs/barre-commune.md), README, charte 24 et règles relus ; anciens prompts remplacés par l'assistant Nouveau site"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.17.0",
     "date": "2026-12-16",
     "titre": "Le hub pose lui-même le bas de barre sur tous les sites",

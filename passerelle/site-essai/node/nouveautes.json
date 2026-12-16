@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-16",
+    "titre": "La barre vient du hub",
+    "points": [
+      "Le site donne seulement ses pages (kit.menu) : le hub dessine toute la barre",
+      "Deux pages d'exemple pour essayer la barre"
+    ],
+    "corrections": []
+  },
+  {
     "version": "0.5.2",
     "date": "2026-12-15",
     "titre": "Sans recherche du site",

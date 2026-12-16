@@ -10,6 +10,8 @@
 </head>
 <body data-page="{{ page|default('') }}" data-rubrique="{{ rubrique|default('') }}" data-compte="{{ 1 if v else 0 }}" class="{% block classe_body %}{% endblock %}">
 {% include "_icones.html" %}
+{#- Barre commune (charte 24) : le MÊME dessin que Commun.barre (commun/v1/rendu.js), qui la pose sur chaque
+    site à partir des pages qu'il déclare (kit.menu). Changer l'un, c'est changer l'autre. #}
 <div class="app">
   <aside class="side" aria-label="Menu principal">
     <div class="ligne">
@@ -79,6 +81,7 @@
     {% for n in outils %}
     <a class="li" href="{{ n.href }}"{% if n.externe %} target="_blank" rel="noopener"{% endif %}><span class="li-ic">{{ ic(n.icone) }}</span><span class="tx">{{ n.titre }}{% if n.sous %}<small>{{ n.sous }}</small>{% endif %}</span>{{ ic("external" if n.externe else "chev", "s18 muted") }}</a>
     {% endfor %}
+    <button type="button" class="li" data-commun-aide><span class="li-ic">{{ ic("help") }}</span><span class="tx">Aide</span>{{ ic("chev", "s18 muted") }}</button>
     <a class="li dn" href="/deconnexion"><span class="li-ic">{{ ic("logout") }}</span><span class="tx">Se déconnecter</span></a>
   </div>
 </template>

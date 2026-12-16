@@ -34,6 +34,16 @@ et sa page Paramètres un seul élément : `<div data-commun-parametres></div>`.
 3. La page ouverte sur le site relit `/commun/v1/manifeste.json` toutes les 15 s : elle se recharge toute
    seule si rien n'est en cours, sinon elle affiche « Recharger ».
 
+## La barre commune (charte 24)
+
+`rendu.js` : `Commun.barre(k)` dessine **toute** la barre d'un site à partir de `k.menus` (pages déclarées par
+`kit.menu`) : `.side` (logo, nom du site `.cm-site`, pages, groupes `.side-lbl` + `.side-listes`, bas de barre
+`[data-commun-pied]`), `.top`, `.tabbar` (3 onglets + « Plus », gabarit `template#commun-plus`). Le MÊME dessin
+que `templates/_base.html` du hub : changer l'un, c'est changer l'autre. `demarrage.js` dessine d'abord la
+dernière barre gardée (`localStorage` `cm-barre`, rien ne clignote), puis celle du contrat si elle a changé, puis
+`Commun.pied`. `Commun.pastille(page, n)` pose un nombre sur un menu. Site sans `menus` : sa barre reste, seul le
+bas de barre est remplacé (`Commun.pied`). Mode d'emploi : `docs/barre-commune.md`.
+
 ## Mode intégré (contrat « hôte » v1)
 
 Le site est affiché **dans** une appli, « l'hôte » : le logiciel MultiOutils (vue Electron) ou l'appli « Mes

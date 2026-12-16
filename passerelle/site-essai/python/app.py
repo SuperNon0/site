@@ -29,6 +29,12 @@ app = Flask(__name__)
 kit = Kit(app, id="essai", nom="Essai", donnees=os.environ.get("ESSAI_DONNEES", ICI / "donnees"),
           identite=os.environ.get("ESSAI_IDENTITE", "plusieurs"))
 
+# La barre (menu de gauche, onglets du téléphone, « Plus », bas de barre) est dessinée par le hub : le site
+# donne seulement ses pages, dans l'ordre (charte 24). Paramètres, Aide et Se déconnecter sont déjà en bas.
+kit.menu("Accueil", "/", icone="home")
+kit.menu("Exemple", "/exemple", icone="sparkle")
+kit.menu("Une page outil", "/outil", icone="wrench", groupe="Outils")
+
 kit.section("essai", "Essai", icone="sparkle", sous="Trois réglages pour essayer",
             intro="Les réglages propres à ce site. Ils s'enregistrent dès que tu les changes, ici ou depuis la Passerelle.",
             reglages=[
@@ -155,6 +161,16 @@ def accueil():
                            titre=kit.reglage("essai_titre"), carte=kit.reglage("essai_carte"),
                            couleur=kit.reglage("essai_couleur"), taille=kit.reglage("essai_taille"),
                            note=_notes().get(kit.proprietaire(), ""), mode=kit.mode_identite(), moi=kit.moi())
+
+
+@app.get("/exemple")
+def exemple():
+    return render_template("exemple.html", kit=kit, page="exemple", titre="Exemple")
+
+
+@app.get("/outil")
+def outil():
+    return render_template("exemple.html", kit=kit, page="outil", titre="Une page outil")
 
 
 @app.get("/parametres")

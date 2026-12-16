@@ -341,6 +341,23 @@ export interface Options {
   publics?: string[]; racine?: string;
 }
 
+/** Une page du site dans la barre commune (dessinée par le hub, charte 24). */
+export interface Menu {
+  nom: string; adresse: string; icone?: string;
+  /** vide = liste principale ; sinon un titre (ex. « Outils ») au-dessus d'un groupe */
+  groupe?: string;
+  /** true = un des 3 onglets du bas sur téléphone (sinon les 3 premiers de la liste) */
+  onglet?: boolean;
+  /** le data-page de <body> qui allume ce menu (défaut : tiré de l'adresse) */
+  page?: string;
+  /** montré aux admins seulement */
+  admin?: boolean;
+}
+const pageDe = (adresse: string) => {
+  const chemin = adresse.split("?")[0].split("#")[0].replace(/^\/+|\/+$/g, "");
+  return chemin ? chemin.split("/")[0] : "accueil";
+};
+
 const maintenantIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 function ecrireAtomique(chemin: string, contenu: string) {
   writeFileSync(chemin + ".tmp", contenu, "utf8");
@@ -360,7 +377,7 @@ function etat(req: any): any {
 // ------------------------------------------------------------------ le kit
 export class Kit {
   app: any; id: string; nom: string; identiteDefaut: string; dossier: string; fichierNouveautes: string;
-  dossierIcones: string; couleurFond: string; publics: string[]; sections: Section[] = [];
+  dossierIcones: string; couleurFond: string; publics: string[]; sections: Section[] = []; menus: Menu[] = [];
   modules: Record<string, Record<string, unknown>> = {};
   outils: Record<string, { f: (args: any, req: any) => unknown; schema: unknown; genre: GenreOutil; titre: string }> = {};
   /** Pages ouvertes par l'action « verifier » de l'outil site (charte E14) : le site AJOUTE les siennes. */
@@ -403,6 +420,23 @@ export class Kit {
     if (this.sections.some((x) => x.id === s.id)) throw new Error(`Section « ${s.id} » déjà déclarée`);
     const propre = { icone: "gear", groupe: "site", sous: "", intro: "", reglages: [], libre: false, admin: true, ...s };
     this.sections.push(propre);
+    return propre;
+  }
+
+  /** Ajoute une page dans la barre commune, dans l'ordre des appels (charte 24). Le hub dessine toute la barre
+   *  (menu de gauche, barre du haut, onglets du téléphone, « Plus », bas de barre) : le site ne la dessine plus.
+   *  Paramètres, Aide et Se déconnecter sont déjà en bas : ne pas les déclarer. */
+  menu(m: Menu): Menu {
+    const nom = (m.nom ?? "").trim(), adresse = m.adresse ?? "";
+    if (!nom || nom.length > 40) throw new Error("menu : un nom de 1 à 40 signes");
+    if (!(adresse.startsWith("/") && !adresse.startsWith("//")) && !adresse.startsWith("https://"))
+      throw new Error(`menu « ${nom} » : une adresse qui commence par / (ou https:// pour un lien externe)`);
+    if (["parametres", "reglages", "aide"].includes(pageDe(adresse))) throw new Error(`menu « ${nom} » : Paramètres et Aide sont déjà en bas de la barre`);
+    if (this.menus.some((x) => x.adresse === adresse)) throw new Error(`menu « ${nom} » : adresse déjà déclarée`);
+    const propre: Menu = { icone: "dot", groupe: "", onglet: false, admin: false, ...m, nom };
+    if (!propre.icone) propre.icone = "dot";
+    if (!propre.page) propre.page = adresse.startsWith("https://") ? "" : pageDe(adresse);
+    this.menus.push(propre);
     return propre;
   }
 
@@ -938,7 +972,12 @@ export class Kit {
       valeurs: this.valeurs(admin), maintenance: this.maintenance(),
       types: Object.values(this.types).map((t) => t.schema()),
       botpanel: { notifications: Object.keys(this.notifications).length, actions: Object.keys(this.actions).length },
-      mcp: { capacites: this.capacitesMcp() } };
+      mcp: { capacites: this.capacitesMcp() },
+      menus: this.menus.filter((m) => admin || !m.admin).map((m) => {
+        const d: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(m)) if (k !== "admin" && v !== "" && v !== false && v !== undefined) d[k] = v;
+        return d;
+      }) };
   }
 
   // -------------------------------------------------------------- pages d'attente

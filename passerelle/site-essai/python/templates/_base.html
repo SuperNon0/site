@@ -8,21 +8,10 @@
   <link rel="stylesheet" href="/static/essai.css">
   <script defer src="/static/essai.js"></script>
 </head>
+{#- Pas de barre ici : le hub la pose (charte 24), avec les pages déclarées par kit.menu(...) dans app.py. #}
 <body data-page="{{ page }}">
 <div class="app">
-  <aside class="side" aria-label="Menu principal">
-    <div class="ligne"><a class="brand" href="/" data-commun-marque></a></div>
-    <nav aria-label="Pages">
-      <a class="side-it" href="/" data-page="accueil"><svg class="i" aria-hidden="true"><use href="/commun/v1/icones.svg#i-home"/></svg><span class="nom">Accueil</span></a>
-    </nav>
-    <div class="side-foot" data-commun-pied></div>
-  </aside>
   <div class="main">
-    <header class="top">
-      <a class="brand" href="/" data-commun-marque></a>
-      <span class="esp"></span>
-      <span class="essai-nom">{{ kit.nom }}</span>
-    </header>
     <main class="pages">
       <section class="page on">
 {% block contenu %}{% endblock %}
@@ -30,9 +19,5 @@
     </main>
   </div>
 </div>
-<nav class="tabbar" aria-label="Navigation">
-  <a class="tab" href="/" data-page="accueil"><span class="ti"><svg class="i s22" aria-hidden="true"><use href="/commun/v1/icones.svg#i-home"/></svg></span>Accueil</a>
-  <a class="tab" href="/parametres" data-page="parametres"><span class="ti"><svg class="i s22" aria-hidden="true"><use href="/commun/v1/icones.svg#i-gear"/></svg></span>Paramètres</a>
-</nav>
 </body>
 </html>

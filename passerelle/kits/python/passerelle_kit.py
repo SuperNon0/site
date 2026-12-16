@@ -417,6 +417,23 @@ class Section:
     admin: bool = True      # réglages du site : admins (et hub) seulement, par défaut
 
 
+@dataclass
+class Menu:
+    """Une page du site dans la barre commune (dessinée par le hub, charte 24)."""
+    nom: str
+    adresse: str
+    icone: str = "dot"
+    groupe: str = ""        # vide = liste principale ; sinon un titre (ex. « Outils ») au-dessus d'un groupe
+    onglet: bool = False    # True = un des 3 onglets du bas sur téléphone (sinon les 3 premiers de la liste)
+    page: str = ""          # le data-page de <body> qui allume ce menu (défaut : tiré de l'adresse)
+    admin: bool = False     # montré aux admins seulement
+
+
+def _page_de(adresse: str) -> str:
+    chemin = adresse.split("?")[0].split("#")[0].strip("/")
+    return chemin.split("/")[0] if chemin else "accueil"
+
+
 def _nb_parametres(f: Callable) -> int:
     import inspect
     try:
@@ -452,6 +469,7 @@ class Kit:
         self.couleur_fond = couleur_fond
         self.publics = tuple(publics)
         self.sections: list[Section] = []
+        self.menus: list[Menu] = []
         # Modules que le site SAIT faire, avec leurs options par défaut. Le hub les allume ou les coupe
         # (site.json) ; une option du hub passe avant celle d'ici. Aucune valeur bloquée.
         self.modules: dict[str, dict] = {m: {} for m in MODULES_COMMUNS if m != "donnees"}
@@ -488,6 +506,25 @@ class Kit:
             raise ValueError(f"Section « {id} » déjà déclarée")
         self.sections.append(s)
         return s
+
+    def menu(self, nom: str, adresse: str, icone: str = "dot", **kw) -> Menu:
+        """Ajoute une page dans la barre commune, dans l'ordre des appels. Le hub dessine toute la barre
+        (menu de gauche, barre du haut, onglets du téléphone, « Plus », bas de barre) : le site ne la
+        dessine plus. Paramètres, Aide et Se déconnecter sont déjà en bas : ne pas les déclarer."""
+        nom = (nom or "").strip()
+        if not nom or len(nom) > 40:
+            raise ValueError("menu : un nom de 1 à 40 signes")
+        if not (adresse.startswith("/") and not adresse.startswith("//")) and not adresse.startswith("https://"):
+            raise ValueError(f"menu « {nom} » : une adresse qui commence par / (ou https:// pour un lien externe)")
+        if _page_de(adresse) in ("parametres", "reglages", "aide"):
+            raise ValueError(f"menu « {nom} » : Paramètres et Aide sont déjà en bas de la barre")
+        if any(m.adresse == adresse for m in self.menus):
+            raise ValueError(f"menu « {nom} » : adresse déjà déclarée")
+        m = Menu(nom, adresse, icone or "dot", **kw)
+        if not m.page:
+            m.page = "" if adresse.startswith("https://") else _page_de(adresse)
+        self.menus.append(m)
+        return m
 
     def donnees(self, exporter: Callable[[], Any], importer: Callable[[Any, bool], str] | None = None,
                 **options) -> None:
@@ -1071,6 +1108,8 @@ class Kit:
             "types": [t.schema() for t in self.types.values()],
             "botpanel": {"notifications": len(self.notifications), "actions": len(self.actions)},
             "mcp": {"capacites": self.capacites_mcp()},
+            "menus": [{k: v for k, v in asdict(m).items() if k != "admin" and v not in ("", False)}
+                      for m in self.menus if admin or not m.admin],
         }
 
     # ------------------------------------------------------------ pages d'attente

@@ -15,7 +15,7 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - Kit pour les sites : `passerelle/hub/hub/static/kit/` (règles pour Claude dans
   `CLAUDE-passerelle.md`).
 - Design « Encre » 1.6 (barre du bas un peu transparente et floue, la seule chose floue ; rose à la place de la menthe, apparence partagée par tous les sites, taille du texte et confort ; aucun vert, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
-- **Charte des sites** (commune à TOUS les sites de Noë, décidée le 6/12/2026 ; ce n'est pas un site à installer, c'est un référentiel) : `passerelle/charte/` (`CHARTE.md`, règles `CLAUDE-charte.md`, liste `VERIFICATION.md`, code de référence `modeles/`). Claude ne met pas les sites à jour lui-même : il donne à Noë un prompt par site.
+- **Charte des sites** (commune à TOUS les sites de Noë, décidée le 6/12/2026 ; ce n'est pas un site à installer, c'est un référentiel) : `passerelle/charte/` (`CHARTE.md`, règles `CLAUDE-charte.md`, liste `VERIFICATION.md`, code de référence `modeles/`). Ce qui est commun arrive seul sur les sites par le hub ; un prompt par site seulement pour ce que le hub ne peut pas faire.
 - Surveillance : le hub relève `/statut` de chaque site et prévient par BotPanel (`passerelle/hub/hub/modules/statut/`).
 - Agent du panel (Go, un binaire par LXC) : `passerelle/agent/` (`go test ./...` ; après tout changement,
   `./construire.sh` avec Go 1.24.7 puis committer `SHA256SUMS`, sinon les agents refusent la mise à jour).
@@ -36,6 +36,9 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - Mode intégré (lanceur MultiOutils, cahier `passerelle/futur/multioutils-lanceur/`) : un site affiché dans une appli
   cache sa barre et donne ses menus (contrat « hôte » v1 dans `modules/commun/LISEZMOI.md` ; `commun/v1/integre.js`
   + `rendu.js`) ; page d'essai `/hote-essai` (module `hote`).
+- **Barre commune** (16/12/2026) : un site déclare ses pages (`kit.menu`), le hub dessine toute la barre
+  (`Commun.barre` dans `commun/v1/rendu.js`, même dessin que `templates/_base.html`). Mode d'emploi :
+  `passerelle/docs/barre-commune.md`. Jamais de barre dessinée par un site.
 - Appli iPhone « Mes sites » : `/telephone/` du hub (module `telephone`, LISEZMOI) ; les sites s'ouvrent dans des
   cadres : l'aiguillage remplace `X-Frame-Options` par `frame-ancestors` limité au domaine.
 - Panel (chantier en cours) : `passerelle/panel/ARCHITECTURE.md` (contrats ; §0 = les fichiers de référence à suivre avant de coder) et `passerelle/panel/SUIVI.md` (liste à cocher).
@@ -58,7 +61,9 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
   partir de l'« Exemple » (aperçu, nom, message, champs, boutons, variables). Heures à l'heure de Paris, lisibles.
 - Aucun vert nulle part ; une seule chose floue (la barre du bas d'Encre) ; toute explication dans une bulle « ? » ;
   pages sur toute la largeur de l'écran ; un site s'affiche toujours, même sans agent.
-- Claude ne met pas les autres sites à jour lui-même : un prompt détaillé par site dans `passerelle/prompts/`. Le
+- Une chose commune (barre, menus, style, Paramètres communs) se change dans le hub et arrive seule sur tous les
+  sites : jamais de prompt par site pour ça (Noë, 16/12/2026). Pour le reste, Claude ne met pas les autres sites à
+  jour lui-même : un prompt détaillé par site dans `passerelle/prompts/`. Le
   travail se fait sur une branche ; on ne fusionne que quand Noë dit « fusionne ».
 - `main` est la seule branche durable ; une branche de travail par tâche, supprimée
   après fusion.

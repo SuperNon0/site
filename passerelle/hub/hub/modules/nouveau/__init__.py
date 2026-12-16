@@ -166,6 +166,7 @@ def _prompt(p: dict, lien: str, fichier_json: str) -> str:
             "```python\n"
             "from passerelle_kit import Kit, Reglage\n"
             f"kit = Kit(app, id=\"{p['sous_domaine']}\", nom=\"{p['nom']}\", donnees=\"donnees\", identite=\"{p['mode']}\")\n"
+            "kit.menu(\"Accueil\", \"/\", icone=\"home\")      # les pages de la barre, dans l'ordre (le hub dessine la barre)\n"
             "kit.section(\"general\", \"Général\", icone=\"gear\", reglages=[Reglage(...)])  # les réglages du site\n"
             "```\n"
             "Les fichiers `passerelle_kit.py` et `passerelle_auth.py` vont côte à côte (à la racine du dépôt, ou dans "
@@ -176,6 +177,7 @@ def _prompt(p: dict, lien: str, fichier_json: str) -> str:
             "import { creerKit, reglage } from \"./passerelle-kit.ts\";\n"
             f"const kit = creerKit(app, {{ id: \"{p['sous_domaine']}\", nom: \"{p['nom']}\", racine: ICI, "
             f"donnees: \"donnees\", identite: \"{p['mode']}\" }});  // ICI = dossier du site\n"
+            "kit.menu({ nom: \"Accueil\", adresse: \"/\", icone: \"home\" });  // les pages de la barre, dans l'ordre\n"
             "kit.section({ id: \"general\", titre: \"Général\", icone: \"gear\", reglages: [reglage(...)] });\n"
             "// … les routes du site …\n"
             "kit.terminer();   // en dernier : pages d'erreur communes\n"
@@ -222,6 +224,13 @@ contrôle), la page `/parametres` commune (`/reglages` y renvoie), l'interface c
 manifeste, les icônes, `/sw.js`, `/sante`, `/statut`, `/api/commun/…`, la maintenance, le journal des erreurs
 et le MCP. Le site, lui, déclare ses sections et ses réglages (une ligne par réglage), et garde ses propres
 pages. Chaque page HTML du site charge l'interface commune comme dans l'exemple (`/commun/v1/…` avec `?v=`).
+
+**La barre (menu de gauche, onglets du téléphone, « Plus », bas de barre) est dessinée par le hub, jamais par
+le site.** Le site déclare seulement ses pages, dans l'ordre, avec `kit.menu(...)` (nom, adresse, icône ;
+options `groupe`, `onglet`, `page`, `admin`), sans Paramètres, Aide ni Se déconnecter (déjà en bas). Chaque page
+garde seulement le squelette `<body data-page="…"><div class="app"><div class="main"><main class="pages">…` :
+aucune `.side`, `.top`, `.tabbar` ni `.side-foot` à lui. Mode d'emploi : `passerelle/docs/barre-commune.md`
+du dépôt SuperNon0/site.
 
 ## 3. Ajoute `{fichier_json}` à la racine du dépôt
 

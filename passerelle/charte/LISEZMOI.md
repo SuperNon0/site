@@ -35,8 +35,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 PASSERELLE_DEV_EMAIL=moi@exemple.fr PASSERELLE_DEV_ADMIN=1 .venv/bin/python run.py
 ```
 
-Pour un nouveau site : le prompt `passerelle/prompts/nouveau-site.md`. Pour mettre un site
-existant à la charte : `passerelle/prompts/mettre-a-la-charte.md`. Les sites qui ne sont pas en
+Pour un nouveau site ou un site qui rejoint le panel : l'assistant du hub (**Sites → Ajouter → Nouveau
+site**), qui écrit le prompt complet (kits, barre commune `kit.menu`, voir `passerelle/docs/barre-commune.md`).
+Les modèles ci-dessus ne servent plus qu'aux sites pas encore passés au panel. Les sites qui ne sont pas en
 Flask (BotPanel en FastAPI, Jeux et MultiOutils en Node, RecipeLog en Next.js) gardent leur
 techno : ils reprennent les mêmes adresses, le même HTML, les mêmes fichiers `static/encre/`
 et `commun.js`, et le même comportement.

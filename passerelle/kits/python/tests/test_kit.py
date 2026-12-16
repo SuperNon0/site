@@ -409,3 +409,22 @@ def test_botpanel_declarations(essai, monkeypatch):
     n = next(x for x in kit.fiches_botpanel()["notifications"] if x["court"] == "note_ajoutee")
     assert n["boutons"][0]["donnees"] == {"id": "{var:id}"}
     assert "Titre : {var:titre}" in n["message"]
+
+
+def test_menus_de_la_barre_commune(essai):
+    """Charte 24 : le site déclare ses pages, le hub dessine la barre. Les erreurs sont dites tout de suite."""
+    app, _ = essai
+    kit = app.kit
+    with pytest.raises(ValueError):
+        kit.menu("Réglages", "/parametres")            # déjà en bas de la barre
+    with pytest.raises(ValueError):
+        kit.menu("Ailleurs", "//exemple.fr")           # adresse ni du site ni https
+    with pytest.raises(ValueError):
+        kit.menu("Encore", "/exemple")                 # adresse déjà déclarée
+    m = kit.menu("Secret", "/secret/x", icone="lock", admin=True)
+    assert m.page == "secret"
+    c = app.app.test_client()
+    membre = c.get("/api/commun/contrat", headers=personne("ami@exemple.fr", admin=False)).get_json()
+    admin = c.get("/api/commun/contrat", headers=personne()).get_json()
+    assert "Secret" not in [x["nom"] for x in membre["menus"]]
+    assert {"nom": "Secret", "adresse": "/secret/x", "icone": "lock", "page": "secret"} in admin["menus"]
