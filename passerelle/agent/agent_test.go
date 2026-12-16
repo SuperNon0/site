@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/tar"
+	"bytes"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -475,4 +476,23 @@ func TestSuivreSeulementLeSite(t *testing.T) {
 		t.Fatalf("dossier suivi pas compté : %+v %v", n, err)
 	}
 	_ = cfg
+}
+
+// Un fichier qui change ou disparaît pendant la sauvegarde (base SQLite en marche) ne casse pas l'archive.
+func TestCopierFige(t *testing.T) {
+	d := t.TempDir()
+	f := filepath.Join(d, "base")
+	os.WriteFile(f, []byte("abcdef"), 0o600)
+	var b bytes.Buffer
+	if err := copierFige(&b, f, 4); err != nil || b.String() != "abcd" {
+		t.Fatalf("grandi : %q %v", b.String(), err)
+	}
+	b.Reset()
+	if err := copierFige(&b, f, 8); err != nil || b.String() != "abcdef\x00\x00" {
+		t.Fatalf("rapetissé : %q %v", b.String(), err)
+	}
+	b.Reset()
+	if err := copierFige(&b, filepath.Join(d, "parti"), 3); err != nil || b.String() != "\x00\x00\x00" {
+		t.Fatalf("parti : %q %v", b.String(), err)
+	}
 }
