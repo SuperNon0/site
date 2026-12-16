@@ -26,8 +26,9 @@ const kit = creerKit(app, {
 // La barre (menu de gauche, onglets du téléphone, « Plus », bas de barre) est dessinée par le hub : le site
 // donne seulement ses pages, dans l'ordre (charte 24). Paramètres, Aide et Se déconnecter sont déjà en bas.
 kit.menu({ nom: "Accueil", adresse: "/", icone: "home" });
-kit.menu({ nom: "Exemple", adresse: "/exemple", icone: "sparkle" });
+kit.menu({ nom: "Exemple", adresse: "/exemple", icone: "sparkle", pastille: () => 2 });   // un nombre à côté du menu
 kit.menu({ nom: "Une page outil", adresse: "/outil", icone: "wrench", groupe: "Outils" });
+kit.menu({ nom: "Ma note", adresse: "/#essai-note", icone: "edit", groupe: "Outils" });    // un endroit de la page d'accueil
 
 kit.section({ id: "essai", titre: "Essai", icone: "sparkle", sous: "Trois réglages pour essayer",
   intro: "Les réglages propres à ce site. Ils s'enregistrent dès que tu les changes, ici ou depuis la Passerelle.",

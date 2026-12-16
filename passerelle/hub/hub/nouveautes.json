@@ -7,6 +7,7 @@
     "ajouts": [
       "Barre commune : kit.menu(nom, adresse, icone) dans les deux kits, le hub dessine le reste",
       "La barre s'affiche tout de suite (gardée sur l'appareil)",
+      "Nombres sur les menus (pastille), sites à une seule page (#ancre) et groupes remplis par le site (Commun.groupe, ex. « Mes listes »)",
       "Aide aussi dans « Plus » sur téléphone",
       "Vérification : point G4 « Barre posée par le hub »",
       "Documentation : mode d'emploi de la barre (docs/barre-commune.md), README, charte 24 et règles relus ; anciens prompts remplacés par l'assistant Nouveau site"

@@ -41,7 +41,7 @@ et sa page Paramètres un seul élément : `<div data-commun-parametres></div>`.
 `[data-commun-pied]`), `.top`, `.tabbar` (3 onglets + « Plus », gabarit `template#commun-plus`). Le MÊME dessin
 que `templates/_base.html` du hub : changer l'un, c'est changer l'autre. `demarrage.js` dessine d'abord la
 dernière barre gardée (`localStorage` `cm-barre`, rien ne clignote), puis celle du contrat si elle a changé, puis
-`Commun.pied`. `Commun.pastille(page, n)` pose un nombre sur un menu. Site sans `menus` : sa barre reste, seul le
+`Commun.pied`. `Commun.pastille(page, n)` pose un nombre sur un menu ; `Commun.groupe(nom, menus, options)` ajoute un groupe rempli par la page (ex. « Mes listes »). Site sans `menus` : sa barre reste, seul le
 bas de barre est remplacé (`Commun.pied`). Mode d'emploi : `docs/barre-commune.md`.
 
 ## Mode intégré (contrat « hôte » v1)

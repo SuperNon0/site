@@ -54,6 +54,11 @@ kit.menu({ nom: "Import", adresse: "/import", icone: "upload", groupe: "Outils",
 | `onglet` | non | `True` = un des 3 onglets du bas sur téléphone. Sans aucun `onglet`, les 3 premières pages de la liste principale |
 | `page` | non | le `data-page` de `<body>` qui allume ce menu. Par défaut, le premier morceau de l'adresse : `/` → `accueil`, `/films/12` → `films` |
 | `admin` | non | `True` = montré aux admins seulement |
+| `pastille` | non | une fonction qui rend un nombre, montré à côté du menu (ex. `pastille=lambda: nb_captures()` ; Node : `pastille: () => nbCaptures()`), relue à chaque chargement |
+
+**Site à une seule page** (les pages sont des ancres, comme Ciné) : adresse `"/#bibliotheque"`. Le menu s'allume
+quand l'adresse se termine par `#bibliotheque` (`page` vaut alors `bibliotheque`) ; ne pas mettre de `data-page`
+sur `<body>` (c'est l'ancre qui dit la page).
 
 Les pages arrivent dans le contrat (`/api/commun/contrat`, clé `menus`) : rien d'autre à brancher.
 
@@ -92,13 +97,25 @@ Chaque page du site garde **seulement** ce squelette (aucune `.side`, `.top`, `.
 
 Exemples complets : `site-essai/python/templates/_base.html` et la fonction `base()` de `site-essai/node/app.ts`.
 
-### 3. (Facultatif) Un nombre sur un menu
+### 3. (Facultatif) Ce qui change pendant qu'on est sur la page
 
-Pour une pastille (ex. 3 messages en attente), dans le JavaScript du site :
+Un nombre qui change sans recharger (ex. 3 messages en attente), dans le JavaScript du site :
 
 ```js
-Commun.pastille("messages", 3);   // le "page" du menu ; 0 l'enlève
+Commun.pastille("messages", 3);   // le « page » du menu ; 0 l'enlève
 ```
+
+Un groupe de menus que le site remplit lui-même parce qu'il change (ex. « Mes listes » de Ciné) :
+
+```js
+Commun.groupe("Mes listes",
+  [{ nom: "À voir", adresse: "/#liste/3", icone: "list", pastille: 12 }],
+  { bouton: { attribut: "data-nouvelle-liste", titre: "Nouvelle liste" }, vide: "Aucune liste" });
+```
+
+Le petit bouton du titre reçoit l'attribut donné (`data-nouvelle-liste`) : le site garde son propre clic dessus.
+Rappeler `Commun.groupe` avec la nouvelle liste quand elle change. Le groupe passe aussi dans « Plus » sur
+téléphone.
 
 ## Ce qu'un site ne fait jamais
 

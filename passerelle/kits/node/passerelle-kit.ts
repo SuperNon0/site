@@ -32,7 +32,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as pa from "./passerelle-auth.ts";
 
-export const VERSION_KIT = "1.0.0";
+export const VERSION_KIT = "1.1.0";   // 1.1.0 = barre commune (kit.menu)
 export const VERSIONS_COMMUNES = ["v1"];
 const TYPES = ["texte", "nombre", "interrupteur", "liste"];
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
@@ -352,9 +352,14 @@ export interface Menu {
   page?: string;
   /** montré aux admins seulement */
   admin?: boolean;
+  /** un nombre à côté du menu (ex. captures), lu à chaque contrat */
+  pastille?: () => number;
 }
+/** « / » → accueil ; « /films/12 » → films ; « /#bibliotheque » → bibliotheque (site à une seule page). */
 const pageDe = (adresse: string) => {
-  const chemin = adresse.split("?")[0].split("#")[0].replace(/^\/+|\/+$/g, "");
+  const [avant, ...reste] = adresse.split("?")[0].split("#");
+  const chemin = avant.replace(/^\/+|\/+$/g, ""), ancre = reste.join("#").replace(/^\/+|\/+$/g, "");
+  if (!chemin && ancre) return ancre.split("/")[0];
   return chemin ? chemin.split("/")[0] : "accueil";
 };
 
@@ -975,7 +980,12 @@ export class Kit {
       mcp: { capacites: this.capacitesMcp() },
       menus: this.menus.filter((m) => admin || !m.admin).map((m) => {
         const d: Record<string, unknown> = {};
-        for (const [k, v] of Object.entries(m)) if (k !== "admin" && v !== "" && v !== false && v !== undefined) d[k] = v;
+        for (const [k, v] of Object.entries(m)) if (k !== "admin" && k !== "pastille" && v !== "" && v !== false && v !== undefined) d[k] = v;
+        if (m.pastille) {
+          let n = 0;
+          try { n = Math.trunc(Number(m.pastille()) || 0); } catch { n = 0; }   // une pastille cassée ne casse pas la barre
+          if (n) d.pastille = n;
+        }
         return d;
       }) };
   }

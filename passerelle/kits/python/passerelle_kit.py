@@ -55,7 +55,7 @@ from werkzeug.exceptions import HTTPException
 
 import passerelle_auth as pa
 
-VERSION_KIT = "0.1.0"
+VERSION_KIT = "1.1.0"  # même numéro que le kit Node : 1.1.0 = barre commune (kit.menu)
 VERSIONS_COMMUNES = ("v1",)
 TYPES = ("texte", "nombre", "interrupteur", "liste")
 
@@ -427,11 +427,28 @@ class Menu:
     onglet: bool = False    # True = un des 3 onglets du bas sur téléphone (sinon les 3 premiers de la liste)
     page: str = ""          # le data-page de <body> qui allume ce menu (défaut : tiré de l'adresse)
     admin: bool = False     # montré aux admins seulement
+    pastille: Callable[[], int] | None = None   # un nombre à côté du menu (ex. captures), lu à chaque contrat
 
 
 def _page_de(adresse: str) -> str:
-    chemin = adresse.split("?")[0].split("#")[0].strip("/")
+    """« / » → accueil ; « /films/12 » → films ; « /#bibliotheque » → bibliotheque (site à une seule page)."""
+    chemin, _, ancre = adresse.split("?")[0].partition("#")
+    chemin = chemin.strip("/")
+    if not chemin and ancre.strip("/"):
+        return ancre.strip("/").split("/")[0]
     return chemin.split("/")[0] if chemin else "accueil"
+
+
+def _menu_contrat(m: "Menu") -> dict:
+    d = {k: v for k, v in asdict(m).items() if k not in ("admin", "pastille") and v not in ("", False)}
+    if m.pastille:
+        try:
+            n = int(m.pastille() or 0)
+        except Exception:   # noqa: BLE001 (une pastille cassée ne casse pas la barre)
+            n = 0
+        if n:
+            d["pastille"] = n
+    return d
 
 
 def _nb_parametres(f: Callable) -> int:
@@ -1108,8 +1125,7 @@ class Kit:
             "types": [t.schema() for t in self.types.values()],
             "botpanel": {"notifications": len(self.notifications), "actions": len(self.actions)},
             "mcp": {"capacites": self.capacites_mcp()},
-            "menus": [{k: v for k, v in asdict(m).items() if k != "admin" and v not in ("", False)}
-                      for m in self.menus if admin or not m.admin],
+            "menus": [_menu_contrat(m) for m in self.menus if admin or not m.admin],
         }
 
     # ------------------------------------------------------------ pages d'attente

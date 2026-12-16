@@ -267,7 +267,8 @@ hub, partout. Le site ne dessine plus aucune barre.
   `kit.menu({ nom: "Films", adresse: "/films", icone: "film" })` (Node). Options : `groupe`, `onglet`, `page`,
   `admin`. Jamais Paramètres, Aide ni Se déconnecter (déjà en bas).
 - Chaque page garde seulement le squelette `<body data-page="…"><div class="app"><div class="main"><main class="pages">…`.
-- Pastille sur un menu : `Commun.pastille("messages", 3)`.
+- Nombre sur un menu : `pastille=` dans `kit.menu`, ou `Commun.pastille("messages", 3)` ; groupe qui change
+  (ex. « Mes listes ») : `Commun.groupe(nom, menus, { bouton })`. Site à une page : adresses `"/#page"`.
 
 Mode d'emploi complet, avec exemples : [`docs/barre-commune.md`](../docs/barre-commune.md).
 

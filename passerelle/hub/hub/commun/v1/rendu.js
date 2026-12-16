@@ -1134,7 +1134,8 @@ ${blocs}
     return `<a class="${classe}" href="${esc(m.adresse)}"${m.page ? ` data-page="${esc(m.page)}"` : ""}${ext ? ' target="_blank" rel="noopener"' : ""}>${interieur}</a>`;
   };
   const pastille = (m, tab) => {
-    const n = +(C.barre._pastilles[m.page || m.adresse] || 0);
+    const cle = m.page || m.adresse;
+    const n = +((cle in C.barre._pastilles ? C.barre._pastilles[cle] : m.pastille) || 0);
     if (!n) return "";
     return tab ? `<i class="hub-pastille" aria-label="${n} en attente">${n}</i>` : `<span class="n hub-n">${n}</span>`;
   };
@@ -1155,10 +1156,9 @@ ${blocs}
     const app = document.querySelector(".app");
     if (!app) return false;
     const nomSite = (k.site && k.site.nom) || "";
-    const signature = JSON.stringify([menus, nomSite, (k.moi || {}).email || "", C.barre._pastilles]);
+    const signature = JSON.stringify([menus, nomSite, (k.moi || {}).email || "", C.barre._pastilles, C.barre._groupes]);
     if (app.dataset.communBarre === signature) return true;   // déjà dessinée, rien n'a changé
     app.dataset.communBarre = signature;
-    if (!document.body.dataset.page) { const p = pageActive(menus); if (p) document.body.dataset.page = p; }
 
     const principal = menus.filter((m) => !m.groupe);
     const groupes = [];
@@ -1166,6 +1166,10 @@ ${blocs}
       let g = groupes.find((x) => x.nom === m.groupe);
       if (!g) groupes.push(g = { nom: m.groupe, menus: [] });
       g.menus.push(m);
+    });
+    // Groupes donnés par la page elle-même (Commun.groupe), ex. « Mes listes » de Ciné, après les autres.
+    Object.entries(C.barre._groupes).forEach(([nom, g]) => {
+      if (!groupes.some((x) => x.nom === nom)) groupes.push({ nom, menus: g.menus, bouton: g.bouton, vide: g.vide });
     });
     let onglets = principal.filter((m) => m.onglet).slice(0, 3);
     if (!onglets.length) onglets = principal.slice(0, 3);
@@ -1180,7 +1184,7 @@ ${blocs}
     side.innerHTML = `<div class="ligne">${marque}</div>${nom}
       ${chercher ? `<button class="side-search" type="button" data-encre-recherche>${ic("search", "s18")}Rechercher…<span class="kbd">Ctrl K</span></button>` : ""}
       <nav aria-label="Pages">${principal.map((m) => lienBarre(m, "side-it", `${ic(m.icone || "dot")}<span class="nom">${esc(m.nom)}</span>${pastille(m)}${/^https:/.test(m.adresse) ? ic("external", "s16 muted") : ""}`)).join("")}</nav>
-      ${groupes.map((g) => `<div class="side-lbl">${esc(g.nom)}</div><div class="side-listes">${g.menus.map((m) => lienBarre(m, "side-it", `${ic(m.icone || "dot")}<span class="nom">${esc(m.nom)}</span>${pastille(m)}${/^https:/.test(m.adresse) ? ic("external", "s16 muted") : ""}`)).join("")}</div>`).join("")}
+      ${groupes.map((g) => `<div class="side-lbl">${esc(g.nom)}${g.bouton ? `<button type="button" ${g.bouton.attribut} title="${esc(g.bouton.titre)}" aria-label="${esc(g.bouton.titre)}">${ic(g.bouton.icone || "plus", "s16")}</button>` : ""}</div><div class="side-listes">${!g.menus.length && g.vide ? `<div class="vide-l">${esc(g.vide)}</div>` : ""}${g.menus.map((m) => lienBarre(m, "side-it", `${ic(m.icone || "dot")}<span class="nom">${esc(m.nom)}</span>${pastille(m)}${/^https:/.test(m.adresse) ? ic("external", "s16 muted") : ""}`)).join("")}</div>`).join("")}
       <div class="side-foot" data-commun-pied></div>`;
 
     // Barre du haut (téléphone).
@@ -1216,10 +1220,33 @@ ${blocs}
     main.prepend(top);
     app.after(tabbar);
     tabbar.after(plus);
-    if (E().nav) E().nav.marquer();
+    if (E().nav) {
+      // Pas de data-page sur <body> ni d'ancre : on allume le menu dont l'adresse ressemble le plus à la page.
+      const p = !document.body.dataset.page && !location.hash ? pageActive(menus) : "";
+      if (p) E().nav.marquer(p); else E().nav.marquer();
+    }
     return true;
   };
   C.barre._pastilles = {};
+  C.barre._groupes = {};
+  /* Un groupe que la page remplit elle-même (des menus qui changent, ex. « Mes listes » de Ciné) :
+       Commun.groupe("Mes listes", [{ nom: "À voir", adresse: "/#liste/3", icone: "list" }],
+                     { bouton: { attribut: "data-nouvelle-liste", titre: "Nouvelle liste" }, vide: "Aucune liste" });
+     bouton.attribut (un data-… sans valeur) est posé sur le petit bouton du titre : la page garde son propre clic.
+     Une liste vide sans « vide » enlève le groupe. */
+  C.groupe = function (nom, menus, options = {}) {
+    nom = String(nom || "").trim();
+    if (!nom) return;
+    const propres = (menus || []).filter((m) => m && m.nom && typeof m.adresse === "string"
+      && (/^\/(?!\/)/.test(m.adresse) || /^#/.test(m.adresse) || /^https:\/\//.test(m.adresse)))
+      .map((m) => ({ nom: String(m.nom), adresse: m.adresse, icone: m.icone || "dot", page: m.page || "", pastille: +m.pastille || 0 }));
+    const b = options.bouton;
+    const bouton = b && /^data-[a-z0-9-]+$/.test(b.attribut || "") ? { attribut: b.attribut, titre: String(b.titre || ""), icone: b.icone || "plus" } : null;
+    if (!propres.length && !options.vide) delete C.barre._groupes[nom];
+    else C.barre._groupes[nom] = { menus: propres, bouton, vide: options.vide ? String(options.vide) : "" };
+    if (C.contrat) C.barre(C.contrat);
+    if (C.contrat) C.pied(C.contrat);
+  };
   /* Un nombre sur un menu (ex. 3 messages en attente) : Commun.pastille("messages", 3) ; 0 l'enlève. */
   C.pastille = function (page, n) {
     C.barre._pastilles[page] = +n || 0;
