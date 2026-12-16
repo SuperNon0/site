@@ -154,3 +154,16 @@ def test_chemins_ouverts_dans_authentik(chemin):
     import re
     from hub.sites import SKIP_HUB
     assert any(re.match(rx, chemin) for rx in SKIP_HUB.split("\n"))
+
+
+def test_manifeste_du_kit(client):
+    """Les agents recopient le kit du hub dans chaque site : empreintes des 4 fichiers + version du kit."""
+    import hashlib
+    r = client.get("/kit/node/manifeste.json")
+    assert r.status_code == 200
+    m = r.get_json()
+    assert m["format"] == 1 and m["version"].count(".") == 2
+    assert set(m["fichiers"]) == {"python/passerelle_kit.py", "python/passerelle_auth.py",
+                                  "node/passerelle-kit.ts", "node/passerelle-auth.ts"}
+    corps = client.get("/kit/node/passerelle-kit.ts").data
+    assert m["fichiers"]["node/passerelle-kit.ts"] == hashlib.sha256(corps).hexdigest()

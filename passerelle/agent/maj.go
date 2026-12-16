@@ -77,6 +77,28 @@ type Nouveautes struct {
 	Version string   `json:"version"`
 }
 
+// kitHub : le kit du hub (posé par les actions de l'agent ; nil dans les tests = pas de kit à suivre).
+var kitHub func(ctx context.Context, dossier string) (*ResultatKit, error)
+
+// kitPrevu : ce que le kit du hub changerait dans ce site (nil si rien, ou hub injoignable : la mise à jour
+// du code se fait quand même, le kit suivra la prochaine fois).
+func kitPrevu(ctx context.Context, j Journal, dossier string) *ResultatKit {
+	if kitHub == nil {
+		return nil
+	}
+	r, err := kitHub(ctx, dossier)
+	if err != nil {
+		if j != nil {
+			j.Ecrire("Kit commun pas vérifié : %v", err)
+		}
+		return nil
+	}
+	if len(r.Changes) == 0 {
+		return nil
+	}
+	return r
+}
+
 func chercherMaj(ctx context.Context, j Journal, cfg *Config, p *Projet) (*Nouveautes, error) {
 	if _, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "fetch", "--quiet", "origin", cfg.Branche); err != nil {
 		return nil, fmt.Errorf("GitHub injoignable : %w", err)
@@ -99,6 +121,9 @@ func chercherMaj(ctx context.Context, j Journal, cfg *Config, p *Projet) (*Nouve
 			n.Commits = append(n.Commits, l)
 		}
 	}
+	if k := kitPrevu(ctx, nil, cfg.Dossier); k != nil {
+		n.Commits = append([]string{"Kit commun " + k.Version + " (venu du hub)"}, n.Commits...)
+	}
 	n.Nombre = len(n.Commits)
 	return n, nil
 }
@@ -111,6 +136,7 @@ type ResultatMaj struct {
 	Revenu     bool   `json:"revenu"`
 	Sauvegarde string `json:"sauvegarde"`
 	Message    string `json:"message"`
+	Kit        string `json:"kit,omitempty"`
 }
 
 // installerEtDemarrer : commandes d'installation (du NOUVEAU passerelle.json), redémarrage, santé.
@@ -162,12 +188,24 @@ func mettreAJour(ctx context.Context, j Journal, cfg *Config, garder int) (*Resu
 	}
 	j.Ecrire("2. Version en place : %s", court(r.Avant))
 	j.Ecrire("3. Nouveau code depuis GitHub (branche %s)", cfg.Branche)
+	remettreKit(ctx, cfg.Dossier, p.Utilisateur)
 	if err := allerA(ctx, j, cfg, p); err != nil {
 		return r, fmt.Errorf("récupération du code impossible, rien n'a été changé : %w", err)
 	}
 	r.Apres, _ = commitActuel(ctx, cfg.Dossier, p.Utilisateur)
 	r.Version = versionSite(ctx, cfg.Dossier, p, "HEAD")
-	if r.Apres == r.Avant && !connu {
+	// Le kit commun du hub, posé sur le nouveau code (sauvegarde déjà faite, retour automatique plus bas).
+	kit := kitPrevu(ctx, j, cfg.Dossier)
+	if kit != nil {
+		if err := appliquerKit(j, cfg.Dossier, kit); err != nil {
+			remettreKit(ctx, cfg.Dossier, p.Utilisateur)
+			j.Ecrire("Kit commun pas posé : %v", err)
+			kit = nil
+		} else {
+			r.Kit = kit.Version
+		}
+	}
+	if r.Apres == r.Avant && !connu && kit == nil {
 		// Première mise à jour par cet agent : on ne sait pas sur quel code le site a démarré (un autre
 		// site du même dépôt a pu l'avancer). On réinstalle et redémarre une fois, pour en être sûr.
 		j.Ecrire("4. Réinstallation et redémarrage sur %s", court(r.Apres))
@@ -179,14 +217,18 @@ func mettreAJour(ctx context.Context, j Journal, cfg *Config, garder int) (*Resu
 		j.Ecrire("Site réinstallé et redémarré.")
 		return r, nil
 	}
-	if r.Apres == r.Avant {
+	if r.Apres == r.Avant && kit == nil {
 		noterEnPlace(r.Apres)
 		r.DejaAJour = true
 		r.Message = "Déjà à jour."
 		j.Ecrire("Déjà à jour : rien à faire.")
 		return r, nil
 	}
-	j.Ecrire("4. Installation et redémarrage (%s → %s)", court(r.Avant), court(r.Apres))
+	if r.Apres == r.Avant {
+		j.Ecrire("4. Installation et redémarrage (kit commun %s)", kit.Version)
+	} else {
+		j.Ecrire("4. Installation et redémarrage (%s → %s)", court(r.Avant), court(r.Apres))
+	}
 	if err := installerEtDemarrer(ctx, j, cfg); err != nil {
 		j.Ecrire("ÉCHEC : %v", err)
 		j.Ecrire("5. Retour à la version d'avant et aux données d'avant")

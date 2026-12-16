@@ -8,6 +8,16 @@ comportement** :
 | Python (Flask) | `python/passerelle_kit.py` (+ `hub/hub/static/kit/passerelle_auth.py`) | `site-essai/python/app.py` |
 | Node (Express) | `node/passerelle-kit.ts` (+ `hub/hub/static/kit/passerelle-auth.ts`) | `site-essai/node/app.ts` |
 
+## Le kit arrive tout seul dans chaque site (agent 1.4.0, 16/12/2026)
+
+Les fichiers du kit sont copiés dans le code de chaque site (`passerelle_kit.py`, `passerelle_auth.py`,
+`passerelle-kit.ts`, `passerelle-auth.ts`). À chaque mise à jour d'un site, son agent les **retrouve par leur nom**
+et les remplace par ceux du hub (`/kit/node/manifeste.json` : version + SHA-256), après le nouveau code et avant
+l'installation ; sauvegarde avant, retour automatique si le site ne redémarre pas. Un kit plus récent sur le hub
+apparaît donc comme une mise à jour proposée du site (« Kit commun x.y.z »). Plus jamais de prompt pour le kit.
+Règles : ne jamais modifier ni renommer ces fichiers dans un site ; un changement du kit monte `VERSION_KIT`
+(les deux kits, même numéro).
+
 ## La barre : le site donne ses pages, le hub dessine
 
 Le site ne dessine aucune barre. Il déclare ses pages, dans l'ordre :

@@ -13,7 +13,7 @@ un par un, et que tout se ressemble, quel que soit celui qui a écrit le site.
 |---|---|
 | Ordinateur, à gauche | le logo Passerelle (il ouvre « Mes sites »), le nom du site, les pages, les groupes (ex. « Outils »), puis le **bas de barre** : la personne, Paramètres, Aide, Se déconnecter |
 | Téléphone, en haut | le logo et le nom du site |
-| Téléphone, en bas | la barre flottante : 3 onglets + **Plus** |
+| Téléphone, en bas | la barre flottante : 4 pages + **Plus** (dans l'appli « Mes sites » du téléphone : Mes sites + 3 pages + Plus) |
 | Téléphone, « Plus » | les autres pages, Paramètres, Apparence, les groupes, Aide, Se déconnecter |
 
 C'est **le même dessin que le hub** (gabarit `hub/hub/templates/_base.html`). Le code qui le pose sur les sites
@@ -54,7 +54,7 @@ kit.menu({ nom: "Import", adresse: "/import", icone: "upload", groupe: "Outils",
 | `adresse` | oui | une page du site (`/films`), ou un lien externe en `https://…` (ouvert dans un nouvel onglet) |
 | `icone` | non (`dot`) | un nom d'icône d'Encre : `home`, `film`, `tv`, `list`, `chart`, `bell`, `users`, `cal`, `wrench`, `upload`, `download`, `star`, `heart`, `chat`, `mail`, `lib`, `grid`, `layers`, `sparkle`… (liste complète : `hub/hub/static/encre/icones.svg`) |
 | `groupe` | non | vide = la liste principale ; sinon un titre (ex. `Outils`) au-dessus d'un petit groupe |
-| `onglet` | non | `True` = un des 3 onglets du bas sur téléphone. Sans aucun `onglet`, les 3 premières pages de la liste principale |
+| `onglet` | non | `True` = une des 4 pages du bas sur téléphone. Sans aucun `onglet`, les 4 premières pages de la liste principale |
 | `page` | non | le `data-page` de `<body>` qui allume ce menu. Par défaut, le premier morceau de l'adresse : `/` → `accueil`, `/films/12` → `films` |
 | `admin` | non | `True` = montré aux admins seulement |
 | `pastille` | non | une fonction qui rend un nombre, montré à côté du menu (ex. `pastille=lambda: nb_captures()` ; Node : `pastille: () => nbCaptures()`), relue à chaque chargement |

@@ -36,6 +36,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Les pages prennent **toute la largeur** de l'écran (Noë a un écran de 2560 px) : pas de largeur maximale fixe.
   (10/12)
 - Un site doit **toujours s'afficher**, même sans agent : le kit prend une copie de secours du style sur le hub.
+- **16/12/2026, Noë** (« toutes les modifications se feront sur le hub et s'appliqueront de partout ») : l'agent de
+  chaque site remplace tout seul le kit copié dans le code du site par celui du hub, à chaque mise à jour du site
+  (sauvegarde avant, retour automatique). Plus de prompt pour le kit. Agent 1.4.0, hub 1.20.0.
+- **16/12/2026, Noë** : la barre du bas sur téléphone = **4 pages puis « Plus »** (5 cases ; dans l'appli « Mes
+  sites » : Mes sites + 3 pages + Plus).
 - **16/12/2026, Noë** : dans l'appli « Mes sites » du téléphone, plus de bouton rond par-dessus les sites : le retour à
   l'écran des sites (« Mes sites ») est un onglet de la barre du bas, et les options (page précédente, recharger,
   ouvrir dans le navigateur, fermer) sont dans « Plus ». Le bouton rond ne revient que pour une page sans interface

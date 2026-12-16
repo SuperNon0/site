@@ -37,6 +37,7 @@ var actions = map[string]Action{
 		if p.logiciel() {
 			return chercherMajLogiciel(a.cfg, p), nil
 		}
+		kitHub = a.kitAJour
 		return chercherMaj(ctx, j, a.cfg, p)
 	}},
 	"mettre_a_jour": {true, func(ctx context.Context, a *Agent, j Journal, params json.RawMessage) (any, error) {
@@ -47,6 +48,7 @@ var actions = map[string]Action{
 		if p, err := lireProjet(a.cfg.Dossier); err == nil && p.logiciel() {
 			return demanderMajLogiciel(j, numeroOrdre(j))
 		}
+		kitHub = a.kitAJour
 		return mettreAJour(ctx, j, a.cfg, borne(q.Garder, 1, 100, 10))
 	}},
 	"revenir": {true, func(ctx context.Context, a *Agent, j Journal, params json.RawMessage) (any, error) {

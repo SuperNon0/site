@@ -82,7 +82,7 @@ Retire aussi de `public/` le CSS qui visait l'ancienne barre (`.side`, `.side-it
 - Lance le site en local (`PASSERELLE_DEV_EMAIL=moi@exemple.fr`) et vérifie : `/api/commun/contrat` contient
   `menus` (3 pages, la pastille de la galerie) ; la galerie, les clips, Déposer, Paramètres s'ouvrent ; sur
   ordinateur la barre de gauche montre Galerie, Clips, Déposer puis en bas Paramètres, Aide, Se déconnecter ; sur
-  téléphone (390 px) trois onglets + « Plus ».
+  téléphone (390 px) quatre pages + « Plus ».
 - Le logiciel PC et les Raccourcis iPhone ne changent pas : `/api/health`, `/api/captures`, `/api/clips` répondent
   pareil.
 - Mets à jour `CLAUDE.md` du dépôt : « la barre est dessinée par le hub ; le site déclare ses pages avec

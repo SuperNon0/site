@@ -320,6 +320,37 @@ def dossier_kits() -> Path:
     return image if image.is_dir() else Path(__file__).resolve().parents[4] / "kits"
 
 
+# Ce que l'agent de chaque site recopie dans le code du site à chaque mise à jour (agent kit.go, 16/12/2026).
+KIT_SUIVI = {"python": ("passerelle_kit.py", "passerelle_auth.py"), "node": ("passerelle-kit.ts", "passerelle-auth.ts")}
+
+
+def _chemin_kit(langage: str, fichier: str) -> Path:
+    rel = FICHIERS_KIT[langage][fichier]
+    return (KIT_AUTH / fichier) if rel is None else dossier_kits() / rel
+
+
+def manifeste_kit() -> dict:
+    import hashlib
+    import re
+    fichiers = {}
+    for lg, noms in KIT_SUIVI.items():
+        for f in noms:
+            fichiers[f"{lg}/{f}"] = hashlib.sha256(_chemin_kit(lg, f).read_bytes()).hexdigest()
+    m = re.search(r'^VERSION_KIT = "([0-9.]+)"', _chemin_kit("python", "passerelle_kit.py").read_text(encoding="utf-8"), re.M)
+    return {"format": 1, "version": m.group(1) if m else "0.0.0", "fichiers": fichiers}
+
+
+@bp.get("/kit/<langage>/manifeste.json")
+def kit_manifeste(langage):
+    """Les empreintes du kit (les deux langages), lues par les agents. Sous /kit/<langage>/ : déjà ouvert."""
+    if langage not in FICHIERS_KIT:
+        abort(404)
+    try:
+        return jsonify(manifeste_kit()), 200, {"Cache-Control": "no-cache"}
+    except OSError:
+        abort(404)
+
+
 @bp.get("/kit/<langage>/<fichier>")
 def kit_fichier(langage, fichier):
     """Le kit d'un langage, fichier par fichier (l'ancien kit reste sur /static/kit/)."""

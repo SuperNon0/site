@@ -20,7 +20,7 @@
     <button class="side-search" type="button" data-encre-recherche>{{ ic("search", "s18") }}Rechercher…<span class="kbd">Ctrl K</span></button>
     {%- set principal = nav|selectattr("zone", "equalto", "principal")|list %}
     {%- set outils = nav|selectattr("zone", "equalto", "outils")|list %}
-    {%- set onglets = (principal|selectattr("onglet")|list)[:3] %}
+    {%- set onglets = (principal|selectattr("onglet")|list)[:4] %}
     {%- macro lien_nav(n, classe, taille="") -%}
     <a class="{{ classe }}" href="{{ n.href }}"{% if n.page %} data-page="{{ n.page }}"{% endif %}{% if n.externe %} target="_blank" rel="noopener"{% endif %}>
     {%- endmacro %}

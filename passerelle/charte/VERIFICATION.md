@@ -43,7 +43,7 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 - **B4** Aucune couleur écrite en dur hors des jetons d'`encre.css` (chercher `#`, `rgb(`, `hsl(` dans `site.css` et les gabarits).
 - **B5** Aucun vert : ni accent menthe, ni thème vert, ni vert par défaut.
 - **B6** Aucun effet verre fait par le site : ni `backdrop-filter`, ni fond transparent sur barres, feuilles et messages, ni `verre.css`, ni `data-style` (le seul flou est celui de la barre du bas, dans Encre).
-- **B7** Barre d'onglets flottante sur téléphone (3 onglets + « Plus »), menu à gauche sur ordinateur : posées par le hub (G4), pas de recherche Ctrl K dans un site.
+- **B7** Barre d'onglets flottante sur téléphone (4 pages + « Plus »), menu à gauche sur ordinateur : posées par le hub (G4), pas de recherche Ctrl K dans un site.
 - **B8** Aucun `alert(`, `confirm(` ni `prompt(` dans le code.
 - **B9** Icônes au trait du sprite, aucun emoji dans l'interface.
 - **B10** Zoom autorisé (pas de `maximum-scale` ni `user-scalable=no`), champs en 16 px.

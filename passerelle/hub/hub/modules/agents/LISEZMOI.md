@@ -18,6 +18,13 @@ Le hub parle à l'agent installé dans chaque LXC (`passerelle/agent/`, ARCHITEC
   `agent_deconnecte` (sauf maintenance) ; ordre sans nouvelles depuis 20 min → échec ; ordre jamais pris en 10 min →
   annulé ; rien pendant les 45 s qui suivent le démarrage du hub (les agents reviennent) ; recherche de mise à jour toutes les 5 min (jamais d'installation automatique).
 
+## Le kit des sites (agent 1.4.0)
+
+À chaque mise à jour d'un site, l'agent remplace les fichiers du kit trouvés dans son code (par leur nom, hors
+`node_modules`, `.git`, données, et jamais les sources du kit dans le dépôt du hub) par ceux du hub, vérifiés par
+SHA-256 (`/kit/node/manifeste.json`, module `commun`). Avant de prendre le nouveau code, il les remet comme dans git
+(sinon la fusion refuse). « Chercher » propose une mise à jour quand seul le kit a changé. Code : `agent/kit.go`.
+
 ## Une clé par site (1.6)
 
 - Tant que le site ne sait pas lire `site.json`, Authentik envoie la clé commune ; `site.json` donne déjà la clé du site

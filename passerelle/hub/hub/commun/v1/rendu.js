@@ -1149,6 +1149,23 @@ ${blocs}
         a.dataset.communTel = "accueil";
         a.innerHTML = `<span class="ti">${ic("grid", "s22")}</span>Mes sites`;
         t.prepend(a);
+        // Toujours 5 cases au plus (Noë) : Mes sites + 3 pages + Plus. La 4e page passe dans « Plus ».
+        const pages = [...t.querySelectorAll("a.tab")].filter((x) => !x.hidden);
+        const plus = t.querySelector("[data-encre-plus]");
+        const tpl = plus && document.getElementById(plus.dataset.encrePlus);
+        pages.slice(3).forEach((x) => {
+          x.hidden = true;
+          x.dataset.communTelCache = "";
+          const tuiles = tpl && tpl.content.querySelector(".q-tuiles");
+          if (!tuiles) return;
+          const q = document.createElement("a");
+          q.className = "qt";
+          q.href = x.getAttribute("href") || "/";
+          const u = x.querySelector("use");
+          q.innerHTML = `${ic(((/#i-([a-z0-9-]+)$/.exec((u && u.getAttribute("href")) || "") || [])[1]) || "dot", "s22")}`;
+          q.append(document.createTextNode([...x.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ").trim()));
+          tuiles.prepend(q);
+        });
       });
       document.querySelectorAll("[data-encre-plus]").forEach((b) => {
         const tpl = document.getElementById(b.dataset.encrePlus);
@@ -1239,8 +1256,8 @@ ${blocs}
     Object.entries(C.barre._groupes).forEach(([nom, g]) => {
       if (!groupes.some((x) => x.nom === nom)) groupes.push({ nom, menus: g.menus, bouton: g.bouton, vide: g.vide });
     });
-    let onglets = principal.filter((m) => m.onglet).slice(0, 3);
-    if (!onglets.length) onglets = principal.slice(0, 3);
+    let onglets = principal.filter((m) => m.onglet).slice(0, 4);   // 4 pages, puis « Plus » (Noë, 16/12/2026)
+    if (!onglets.length) onglets = principal.slice(0, 4);
     const chercher = E().recherche && E().recherche.active;
     const marque = '<a class="brand" href="/" data-commun-marque></a>';
     const nom = nomSite ? `<span class="cm-site">${esc(nomSite)}</span>` : "";

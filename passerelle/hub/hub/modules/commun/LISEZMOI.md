@@ -38,7 +38,7 @@ et sa page Paramètres un seul élément : `<div data-commun-parametres></div>`.
 
 `rendu.js` : `Commun.barre(k)` dessine **toute** la barre d'un site à partir de `k.menus` (pages déclarées par
 `kit.menu`) : `.side` (logo, nom du site `.cm-site`, pages, groupes `.side-lbl` + `.side-listes`, bas de barre
-`[data-commun-pied]`), `.top`, `.tabbar` (3 onglets + « Plus », gabarit `template#commun-plus`). Le MÊME dessin
+`[data-commun-pied]`), `.top`, `.tabbar` (4 pages + « Plus » ; dans l'appli « Mes sites » : Mes sites + 3 pages + « Plus », gabarit `template#commun-plus`). Le MÊME dessin
 que `templates/_base.html` du hub : changer l'un, c'est changer l'autre. `demarrage.js` dessine d'abord la
 dernière barre gardée (`localStorage` `cm-barre`, rien ne clignote), puis celle du contrat si elle a changé, puis
 `Commun.pied`. `Commun.pastille(page, n)` pose un nombre sur un menu ; `Commun.groupe(nom, menus, options)` ajoute un groupe rempli par la page (ex. « Mes listes »). Site sans `menus` : sa barre reste, seul le
