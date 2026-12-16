@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.18.1",
+    "date": "2026-12-16",
+    "titre": "Claude voit pourquoi une mise à jour échoue",
+    "resume": "L'état d'un site dans le connecteur Claude donne le résultat de la dernière mise à jour et la fin de son journal.",
+    "ajouts": [],
+    "corrections": [
+      "Connecteur Claude : état d'un site avec la dernière mise à jour (étape, erreur), plus besoin de capture"
+    ]
+  },
+  {
     "version": "1.18.0",
     "date": "2026-12-16",
     "titre": "Toute la barre posée par le hub",
