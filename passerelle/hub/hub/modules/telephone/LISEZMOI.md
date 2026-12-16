@@ -13,7 +13,10 @@ sa propre icône (neuf petites tuiles, `icones.py`), pour ne pas la confondre av
 - **Les sites s'ouvrent dans l'appli** (un `<iframe>` par site). Sur iPhone chaque appli de l'écran d'accueil
   a ses propres cookies : ici on se connecte une seule fois, et tous les sites du domaine suivent (ils sont
   « le même site » pour le navigateur). Un site ouvert **reste chargé** (6 au plus) : y revenir est immédiat.
-- Le bouton rond (comme l'AssistiveTouch de l'iPhone) ramène à l'accueil ; on peut le glisser sur un bord ;
+- **Pas de bouton par-dessus les sites** (Noë, 16/12/2026) : à chaque page chargée, l'appli envoie
+  `{passerelle: "telephone"}` ; le site (interface commune) met **« Mes sites »** dans sa barre du bas et, dans
+  « Plus », Page précédente, Recharger, Ouvrir dans le navigateur, Fermer ce site. Il répond `telephone-ok`.
+- Sans réponse en 1,5 s (page de connexion, site sans interface commune), le bouton rond revient : il ramène à l'accueil ; on peut le glisser sur un bord ;
   un appui long : page précédente (message `{passerelle: "retour"}` au site ; l'interface commune `rendu.js`
   recule d'une page), recharger, ouvrir dans le navigateur, fermer le site.
 - Appui long sur une icône (ou Réglages → Déplacer) : les icônes tremblent, on les glisse (grille et dock), le

@@ -78,6 +78,9 @@ suivantes, retiré de l'adresse).
 | site → hôte | `{passerelle: "menus", menus: [{nom, icone, adresse, groupe?}], actif, parametres}` | au chargement et à chaque changement de page (seulement s'ils ont changé) |
 | site → hôte | `{passerelle: "titre", titre: "Bibliothèque"}` | le titre de la page (`.page-t`, sinon `<title>`) |
 | site → hôte | `{passerelle: "touche", touche: "ctrl+k" \| "ctrl+,"}` | en mode intégré, ces raccourcis vont à l'hôte : une seule recherche, un seul Paramètres |
+| hôte → site | `{passerelle: "telephone"}` | appli « Mes sites » (16/12/2026) : le site **garde** sa barre et y ajoute l'onglet « Mes sites » et, dans « Plus », Page précédente, Recharger, Ouvrir dans le navigateur, Fermer ce site (`C.telephone` dans `rendu.js`) |
+| site → hôte | `{passerelle: "telephone-ok"}` | réponse : sans elle (page de connexion, site sans interface commune), l'appli remet son bouton rond |
+| site → hôte | `{passerelle: "accueil" \| "recharger" \| "navigateur" \| "fermer"}` | les boutons ajoutés à la barre ; l'appli ne croit que ses propres cadres |
 
 **Les menus sont lus** dans la barre que le site dessine déjà avec les classes d'Encre : liens `.side-it` du menu
 de gauche (dans l'ordre ; un titre `.side-lbl` ouvre un `groupe`), puis `.tab` de la barre du bas, puis la feuille

@@ -1070,6 +1070,7 @@ ${blocs}
         case "aller": aller(m.adresse); break;
         case "retour": history.back(); break;
         case "chercher": chercher(m.texte); break;
+        case "telephone": C.telephone.allumer(); break;
         default: break;   // type inconnu (contrat plus récent) : ignoré
       }
     });
@@ -1118,6 +1119,70 @@ ${blocs}
     else demarrer();
 
     return { envoyer, integre, lireMenus, VERSION };
+  })();
+
+  /* ------------------------------------------------------------ appli « Mes sites » du téléphone */
+  /* Un site (ou le hub) ouvert dans l'appli « Mes sites » (/telephone/) garde SA barre du bas, et l'appli n'a plus
+     de bouton rond par-dessus (Noë, 16/12/2026) : l'appli envoie { passerelle: "telephone" } ; on ajoute alors à la
+     barre un onglet « Accueil » (retour à l'écran des sites) et, dans « Plus », Page précédente, Recharger, Ouvrir
+     dans le navigateur et Fermer ce site. On répond { passerelle: "telephone-ok" } : sans cette réponse (site sans
+     l'interface commune), l'appli remet son bouton rond.
+     site → appli : accueil, recharger, navigateur, fermer. Gardé pour la session : les pages suivantes du site
+     posent l'onglet tout de suite. */
+  C.telephone = (() => {
+    const CLE = "passerelle-telephone";
+    let allume = false;
+    try { allume = window.parent !== window && sessionStorage.getItem(CLE) === "1"; } catch (err) { /* rien */ }
+    const ACTIONS = [
+      ["precedente", "chevl", "Page précédente", ""],
+      ["recharger", "refresh", "Recharger", ""],
+      ["navigateur", "external", "Ouvrir dans le navigateur", ""],
+      ["fermer", "x", "Fermer ce site", " dn"],
+    ];
+    function poser() {
+      if (!allume) return;
+      document.querySelectorAll(".tabbar").forEach((t) => {
+        if (t.querySelector("[data-commun-tel]")) return;
+        const a = document.createElement("button");
+        a.type = "button";
+        a.className = "tab";
+        a.dataset.communTel = "accueil";
+        a.innerHTML = `<span class="ti">${ic("grid", "s22")}</span>Mes sites`;
+        t.prepend(a);
+      });
+      document.querySelectorAll("[data-encre-plus]").forEach((b) => {
+        const tpl = document.getElementById(b.dataset.encrePlus);
+        if (!tpl || tpl.content.querySelector("[data-commun-tel]")) return;
+        const liste = tpl.content.querySelector(".liste-r") || tpl.content;
+        const html = ACTIONS.map(([k, icone, texte, cl]) =>
+          `<button type="button" class="li${cl}" data-commun-tel="${k}"><span class="li-ic">${ic(icone)}</span><span class="tx">${texte}</span></button>`).join("");
+        const t = document.createElement("template");
+        t.innerHTML = html;
+        liste.prepend(t.content);
+      });
+    }
+    function allumer() {
+      allume = true;
+      try { sessionStorage.setItem(CLE, "1"); } catch (err) { /* rien */ }
+      poser();
+      C.hote.envoyer({ passerelle: "telephone-ok" });
+    }
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("[data-commun-tel]");
+      if (!b || !allume) return;
+      e.preventDefault();
+      const k = b.dataset.communTel;
+      const fermer = E() && E().Couches ? E().Couches.fermerTout() : Promise.resolve();
+      fermer.then(() => {
+        if (k === "precedente") history.back();
+        else C.hote.envoyer({ passerelle: k, adresse: location.href });
+      });
+    });
+    if (allume) {
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", poser);
+      else poser();
+    }
+    return { allumer, poser, actif: () => allume };
   })();
 
   /* ------------------------------------------------------------ barre commune (charte 24) */
@@ -1225,6 +1290,7 @@ ${blocs}
     main.prepend(top);
     app.after(tabbar);
     tabbar.after(plus);
+    if (C.telephone) C.telephone.poser();
     if (E().nav) {
       // Pas de data-page sur <body> ni d'ancre : on allume le menu dont l'adresse ressemble le plus à la page.
       const p = !document.body.dataset.page && !location.hash ? pageActive(menus) : "";

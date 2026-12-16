@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.19.0",
+    "date": "2026-12-16",
+    "titre": "Appli « Mes sites » : tout dans la barre",
+    "resume": "Plus de bouton rond par-dessus les sites : « Mes sites » est dans la barre du bas, et les options dans « Plus ».",
+    "ajouts": [
+      "Onglet « Mes sites » dans la barre de chaque site ouvert dans l'appli du téléphone",
+      "Dans « Plus » : Page précédente, Recharger, Ouvrir dans le navigateur, Fermer ce site"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.18.3",
     "date": "2026-12-16",
     "titre": "Les modules se choisissent sur le hub",

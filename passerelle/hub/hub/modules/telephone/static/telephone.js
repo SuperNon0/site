@@ -131,7 +131,15 @@
       lancement.className = "t-lancement";
       lancement.innerHTML = pic(s);
       o = { cadre, lancement, vu: Date.now() };
-      cadre.addEventListener("load", () => lancement.classList.add("fini"));
+      cadre.addEventListener("load", () => {
+        lancement.classList.add("fini");
+        // Chaque page chargée : on dit au site qu'il est dans l'appli. S'il répond (interface commune), il met
+        // Accueil et les options dans SA barre ; sinon (page de connexion, site sans interface), bouton rond.
+        o.barre = undefined;      // en attente de la réponse
+        try { cadre.contentWindow.postMessage({ passerelle: "telephone", v: 1 }, new URL(s.url).origin); } catch (e) { /* rien */ }
+        clearTimeout(o.attente);
+        o.attente = setTimeout(() => { if (o.barre !== true) o.barre = false; majBulle(); }, 1500);
+      });
       setTimeout(() => lancement.classList.add("fini"), 8000);
       $("#ecrans").append(cadre, lancement);
       ouverts.set(id, o);
@@ -147,8 +155,7 @@
     ecrans.classList.remove("ferme");
     $("#accueil").classList.add("recule");
     $("#fond").classList.add("repos");     // le fond ne bouge plus derrière un site (batterie)
-    $("#bulle").hidden = false;
-    placerBulle();
+    majBulle();
     if (depuis && document.body.animate && h.dataset.mouvement !== "reduit") {
       // Le zoom depuis l'icône : un voile qui grandit puis s'efface (le site, lui, ne bouge pas).
       const r = depuis.getBoundingClientRect(), W = innerWidth, H = innerHeight;
@@ -210,6 +217,40 @@
   }
 
   /* ---------------------------------------------------------------- le bouton rond */
+  /* Il ne sert plus que pour un site qui n'a pas pris l'appli dans sa barre (pas de « telephone-ok »). */
+  function majBulle() {
+    const o = actif !== null ? ouverts.get(actif) : null;
+    $("#bulle").hidden = !o || o.barre !== false;   // pas de réponse du site : le bouton rond revient
+    if (!$("#bulle").hidden) placerBulle();
+  }
+  /* Les messages des sites ouverts : on ne croit que nos propres cadres. */
+  function ecouterSites() {
+    addEventListener("message", (e) => {
+      const m = e.data;
+      if (!m || typeof m !== "object" || typeof m.passerelle !== "string") return;
+      let id = null;
+      ouverts.forEach((x, k) => { if (x.cadre.contentWindow === e.source) id = k; });
+      if (id === null) return;
+      const o = ouverts.get(id), s = parId(id);
+      switch (m.passerelle) {
+        case "telephone-ok": o.barre = true; clearTimeout(o.attente); if (id === actif) majBulle(); break;
+        case "accueil": if (id === actif) accueil(); break;
+        case "recharger": recharger(id); break;
+        case "navigateur": {
+          let u = s.url;
+          try {
+            const x = new URL(String(m.adresse || ""));
+            const ici = location.hostname;
+            if (x.protocol === "https:" && (x.hostname === ici || x.hostname.endsWith("." + ici))) u = x.href;
+          } catch (err) { /* l'adresse du site */ }
+          window.open(u, "_blank", "noopener");
+          break;
+        }
+        case "fermer": fermer(id); break;
+        default: break;
+      }
+    });
+  }
   function placerBulle() {
     const b = $("#bulle"), p = reg.bulle || DEFAUT.bulle;
     const H = innerHeight;
@@ -526,12 +567,13 @@
     dessiner();
     brancherIcones();
     brancherBulle();
+    ecouterSites();
     montrerInstaller();
     $("#ouvrir-reglages").addEventListener("click", reglages);
     $("#installer").addEventListener("click", installer);
     $("#fin-edition").addEventListener("click", sortirEdition);
     $("#voir-masques").addEventListener("click", feuilleMasques);
-    addEventListener("resize", () => { ajuster(); if (actif) placerBulle(); });
+    addEventListener("resize", () => { ajuster(); if (actif) majBulle(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { dater(); charger(); } });
     charger();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/telephone/sw.js", { scope: "/telephone/" }).catch(() => {});

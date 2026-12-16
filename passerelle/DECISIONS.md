@@ -36,6 +36,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Les pages prennent **toute la largeur** de l'écran (Noë a un écran de 2560 px) : pas de largeur maximale fixe.
   (10/12)
 - Un site doit **toujours s'afficher**, même sans agent : le kit prend une copie de secours du style sur le hub.
+- **16/12/2026, Noë** : dans l'appli « Mes sites » du téléphone, plus de bouton rond par-dessus les sites : le retour à
+  l'écran des sites (« Mes sites ») est un onglet de la barre du bas, et les options (page précédente, recharger,
+  ouvrir dans le navigateur, fermer) sont dans « Plus ». Le bouton rond ne revient que pour une page sans interface
+  commune. Posé par le hub (`rendu.js`), rien à faire dans les sites.
 - **16/12/2026, Noë** (MultiOutils fermé à tous après son branchement : « il faudrait que le site fonctionne, même s'il
   n'est pas branché ») : un site reste **ouvert** sans agent, avec un `site.json` illisible ou après « Révoquer ». Le kit
   repasse alors sur `PASSERELLE_CLE` (kits 1.1.1) ; « Révoquer » remet la clé commune dans Authentik (hub 1.18.2). Le
