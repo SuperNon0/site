@@ -1145,43 +1145,11 @@ ${blocs}
   C.aide = function () {
     const t = (k, d) => `<div class="li"><span class="tx">${d}</span><span class="kbd">${k}</span></div>`;
     E().feuille({ titre: "Aide", html: `<div class="liste-r">
-      ${t("Ctrl K", "Chercher une page ou une chose")}${t("Ctrl ,", "Ouvrir les Paramètres")}
+      ${E().recherche && E().recherche.active ? t("Ctrl K", "Chercher une page") : ""}${t("Ctrl ,", "Ouvrir les Paramètres")}
       ${t("Ctrl S", "Enregistrer")}${t("Échap", "Fermer la bulle ou le menu ouvert")}</div>
       <p class="muted petit" style="margin-top: 12px">Touche un ${'<span class="q" aria-hidden="true">?</span>'} pour savoir à quoi sert une chose.</p>` });
   };
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-commun-aide]")) { e.preventDefault(); C.aide(); }
   });
-
-  /* ------------------------------------------------------------ recherche commune (Ctrl K, H6) */
-  /* Sur chaque site : Ctrl K cherche dans les pages du site (ses menus) et dans ce que le site sait chercher
-     (GET /api/commun/chercher?q=…, kit.recherche). Le hub a sa propre recherche (hub.js). En mode intégré,
-     Ctrl K part à l'hôte, qui cherche dans tous les sites. */
-  C.recherche = function (k) {
-    const R = E() && E().recherche;
-    if (!R || document.documentElement.dataset.hubVersion || R._commun) return;
-    R._commun = true;
-    const nom = (k && k.site && k.site.nom) || document.title || "Ce site";
-    if (!R.raccourcis.length) {
-      const m = C.hote.lireMenus();
-      R.raccourcis = [...m.menus.map((x) => ({ titre: x.nom, sous: x.groupe || nom, icone: x.icone || "arrow", href: x.adresse })),
-        { titre: "Paramètres", sous: nom, icone: "gear", href: m.parametres, mots: "reglages options ctrl ," }];
-    }
-    const avant = R.chercher;
-    R.chercher = async (q, o = {}) => {
-      const propres = typeof avant === "function" ? ((await avant(q, o)) || []) : [];
-      let d = null;
-      try {
-        const r = await fetch(`/api/commun/chercher?q=${encodeURIComponent(q)}`,
-          { credentials: "same-origin", signal: o.signal, headers: { Accept: "application/json" } });
-        d = r.ok ? await r.json() : null;
-      } catch (e) {
-        if (e.name === "AbortError") throw e;
-      }
-      const deja = new Set(R.raccourcis.map((x) => x.href));   // une page déjà dans les raccourcis n'est pas répétée
-      const trouves = ((d && d.resultats) || []).filter((x) => !deja.has(x.adresse)).map((x) => ({ groupe: nom, iconeGroupe: "search", icone: "arrow",
-        titre: x.titre, sous: x.sous_titre || "", href: x.adresse }));
-      return [...propres, ...trouves];
-    };
-  };
 })();

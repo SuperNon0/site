@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.16.1",
+    "date": "2026-12-15",
+    "titre": "Pas de recherche dans les sites",
+    "resume": "La recherche Ctrl K dans chaque site est retirée : tu ne t'en servirais pas. Le Ctrl K du hub reste comme avant.",
+    "ajouts": [],
+    "corrections": [
+      "Recherche Ctrl K des sites retirée (kits, sites d'essai, charte, vérification)"
+    ]
+  },
+  {
     "version": "1.16.0",
     "date": "2026-12-15",
     "titre": "Toutes les mises à jour sur une seule page",
@@ -22,19 +32,17 @@
       "Bas de barre commun (la personne, Paramètres, Aide, Se déconnecter) sur le hub et les sites",
       "Aide : les touches communes (Ctrl K, Ctrl ,, Ctrl S, Échap)",
       "Charte : lexique des mots fixés, bas de barre, points de vérification G et H (logiciel)",
-      "Vérification : recherche commune (E15) et bas de barre (G2)"
+      "Vérification : bas de barre (G2)"
     ],
     "corrections": []
   },
   {
     "version": "1.14.0",
     "date": "2026-12-15",
-    "titre": "Ctrl K cherche aussi dans chaque site",
-    "resume": "Sur chaque site, Ctrl K ouvre maintenant une recherche : les pages du site, et ce que le site sait chercher (un film, une recette, une tâche…). Ctrl , ouvre les Paramètres, partout pareil.",
+    "titre": "Ctrl , ouvre les Paramètres partout",
+    "resume": "Ctrl , ouvre les Paramètres, sur le hub et sur tous les sites.",
     "ajouts": [
-      "Recherche commune des sites (Ctrl K) : pages du site + ce que le site sait chercher",
-      "Ctrl , ouvre les Paramètres sur le hub et sur tous les sites",
-      "Kits Python et Node : kit.recherche pour dire ce que le site sait chercher (adresse /api/commun/chercher)"
+      "Ctrl , ouvre les Paramètres sur le hub et sur tous les sites"
     ],
     "corrections": []
   },

@@ -77,17 +77,6 @@ const taches = kit.typeDonnees("tache", "Tâches", {
   faite: "oui_non",
 }, ["comptes", "mcp"]);
 
-// Recherche commune (Ctrl K, lanceur MultiOutils) : les pages du site et les tâches de la personne.
-const PAGES = [["Accueil", "La page d'accueil du site d'essai", "/"], ["Paramètres", "Réglages du site d'essai", "/parametres"]];
-kit.recherche((texte, req) => {
-  const q = texte.toLowerCase();
-  return [
-    ...PAGES.filter(([t]) => t.toLowerCase().includes(q)).map(([titre, sous_titre, adresse]) => ({ titre, sous_titre, adresse })),
-    ...taches.liste(req, {}, { limite: 50 }).filter((t: any) => String(t.titre ?? "").toLowerCase().includes(q))
-      .map((t: any) => ({ titre: t.titre, sous_titre: `Tâche n° ${t.id}`, adresse: `/#tache-${t.id}` })),
-  ];
-});
-
 kit.outil("ajouter_tache", "Ajoute une tâche (titre, pour = id d'une personne du site, pour_le AAAA-MM-JJ).",
   { titre: { type: "string" }, pour: { type: "string" }, pour_le: { type: "string" },
     priorite: { type: "string", enum: ["basse", "normale", "haute"] } }, ["titre"], (a, req) => {

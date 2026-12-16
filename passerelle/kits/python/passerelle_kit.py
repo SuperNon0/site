@@ -71,30 +71,6 @@ PUBLICS_MCP = ("/api/mcp", "/api/mcp/oauth/inscription", "/api/mcp/oauth/jeton",
                "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource")
 
 
-
-RE_ADRESSE_PAGE = re.compile(r"^/(?![/\\])[^\s\\<>\"`]{0,500}$")
-RE_IMAGE = re.compile(r"^(/(?![/\\])|https://)[^\s\\<>\"`]{1,500}$")
-
-
-def normaliser_resultats(brut) -> list[dict]:
-    """Résultats d'une recherche de site : au plus 10, adresse = une page du site, textes coupés."""
-    out: list[dict] = []
-    for r in brut if isinstance(brut, (list, tuple)) else []:
-        if not isinstance(r, dict) or not str(r.get("titre") or "").strip():
-            continue
-        adresse = str(r.get("adresse") or "")
-        if not RE_ADRESSE_PAGE.match(adresse):
-            continue
-        e = {"titre": str(r["titre"]).strip()[:120], "sous_titre": str(r.get("sous_titre") or "").strip()[:200],
-             "adresse": adresse}
-        image = str(r.get("image") or "")
-        if image and RE_IMAGE.match(image):
-            e["image"] = image
-        out.append(e)
-        if len(out) == 10:
-            break
-    return out
-
 class ErreurOutil(Exception):
     """Message d'un outil MCP montré tel quel à Claude (en français simple)."""
 
@@ -485,7 +461,6 @@ class Kit:
             else:
                 self.modules[m] = dict(opts or {})
         self.outils: dict[str, dict] = {}
-        self._recherche: Callable | None = None
         # Pages ouvertes par l'action « verifier » de l'outil site (charte E14) : le site AJOUTE les siennes.
         self.parcours: list[str] = ["/", "/parametres", "/statut", "/manifest.webmanifest", "/sw.js",
                                     "/api/commun/contrat", "/api/commun/version"]
@@ -1224,13 +1199,6 @@ class Kit:
                                                     for c in kit.comptes(request.args.get("groupe") or None)]})
         regle("/api/commun/comptes", "comptes", comptes)
 
-        # --- recherche commune (Ctrl K, lanceur MultiOutils)
-        def chercher():
-            if kit.utilisateur() is None and not kit._hub():
-                return jsonify({"ok": False, "erreur": "Personne connectée requise."}), 403
-            return jsonify({"ok": True, "resultats": kit.chercher(request.args.get("q", ""))})
-        regle("/api/commun/chercher", "chercher", chercher)
-
         # --- erreurs et nouveautés
         regle("/api/commun/erreurs", "erreurs", hub_ou_admin(lambda: jsonify({"ok": True, "erreurs": kit.erreurs()})))
 
@@ -1412,29 +1380,6 @@ class Kit:
                                 "destructiveHint": genre == "supprimer"}}}
             return f
         return deco
-
-    # ------------------------------------------------------------ recherche commune (Ctrl K, lanceur MultiOutils H6)
-    def recherche(self, f: Callable) -> Callable:
-        """Ce que le site sait chercher, pour Ctrl K et le lanceur MultiOutils (GET /api/commun/chercher?q=…).
-
-            @kit.recherche
-            def chercher(texte): return [{"titre": "Dune", "sous_titre": "Film, 2021", "adresse": "/films/12"}]
-
-        Rend au plus 10 résultats {titre, sous_titre, adresse, image} ; adresse = une page du site (« /… »).
-        Appelée pendant la requête : kit.utilisateur() dit qui cherche. Sans recherche : liste vide."""
-        self._recherche = f
-        return f
-
-    def chercher(self, texte) -> list[dict]:
-        q = re.sub(r"[\x00-\x1f]", " ", str(texte or "")).strip()[:100]
-        if not q or self._recherche is None:
-            return []
-        try:
-            brut = self._recherche(q)
-        except Exception as e:  # noqa: BLE001 — une recherche ratée ne casse pas la page
-            self.noter_erreur(f"Recherche : {type(e).__name__} : {e}", "", "/api/commun/chercher")
-            return []
-        return normaliser_resultats(brut)
 
     def capacites_mcp(self) -> list[dict]:
         """Ce que Claude peut faire sur ce site : [{titre, genre, outil}], communs d'abord puis ceux du site."""

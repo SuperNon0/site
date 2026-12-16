@@ -221,23 +221,18 @@ Vu dans BotPanel. Dès que Noë parle d'une idée « pour plus tard », Claude l
 
 Modèle : `modeles/docs/IDEES.md`.
 
-### 22. Recherche commune et raccourcis (lanceur MultiOutils, 15/12/2026)
-Les mêmes touches partout, sur le hub, chaque site et le logiciel MultiOutils (donné par Encre et l'interface
-commune, rien à coder dans un site) :
+### 22. Les mêmes touches partout (lanceur MultiOutils, 15/12/2026)
+Les mêmes touches sur le hub, chaque site et le logiciel MultiOutils (données par Encre et l'interface commune,
+rien à coder dans un site) :
 
 | Touche | Ce qu'elle fait |
 |---|---|
-| **Ctrl K** (⌘ K) ou « / » | ouvre la recherche : les pages du site, puis ce que le site sait chercher |
 | **Ctrl ,** (⌘ ,) | ouvre les Paramètres |
 | **Échap** | ferme la bulle « ? », le menu ou la recherche ouverte (jamais une fenêtre à croix, voir 14) |
 | **Ctrl S** | enregistre (voir 18) |
+| **Ctrl K** (⌘ K) | la recherche du hub (ses pages et tes sites) ; pas de recherche dans les sites (choix de Noë, 15/12) |
 
-Un site qui sait chercher quelque chose (des films, des recettes…) le dit au kit : `kit.recherche(f)` (Python :
-décorateur `@kit.recherche`, `f(texte)` ; Node : `kit.recherche((texte, req) => …)`), qui rend au plus 10
-résultats `{titre, sous_titre, adresse, image}` ; `adresse` est une page du site (« /… »). Adresse commune :
-`GET /api/commun/chercher?q=…` → `{ok, resultats}` (personne connectée ou hub ; liste vide si le site ne sait
-rien chercher). Quand le site est affiché dans une appli (mode intégré), Ctrl K et Ctrl , vont à l'appli, qui
-cherche dans tous les sites.
+Quand un site est affiché dans une appli (mode intégré), Ctrl K et Ctrl , vont à l'appli.
 
 ### 23. Les mêmes mots et le même bas de barre (lanceur MultiOutils, 15/12/2026)
 Le hub, chaque site et le logiciel MultiOutils ne font qu'**une seule chose** : on ne cherche jamais une

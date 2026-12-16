@@ -53,7 +53,6 @@ POINTS = [
     ("parametres", "C1", "Page Paramètres"),
     ("mcp", "E4", "Adresses MCP"),
     ("surcharge", "B17", "Éléments communs pas redéfinis"),
-    ("chercher", "E15", "Recherche commune (Ctrl K)"),
     ("pied", "G2", "Bas de la barre commun"),
 ]
 TITRES = {p[0]: (p[1], p[2]) for p in POINTS}
@@ -387,17 +386,6 @@ class Verif:
         if sans:
             return _r(False, "Sans ?v= ni « no-cache » : " + ", ".join(sans[:5]) + ".")
         return _r(True, "Chaque CSS et JS a ?v= ou se relit à chaque fois.")
-
-    def chercher(self):
-        from ..commun import appeler_site
-        try:
-            code, d = appeler_site(self.site_id, "GET", "/api/commun/chercher?q=a", delai=DELAI)
-        except RuntimeError as e:
-            return _r(False, str(e))
-        if code != 200 or not isinstance(d.get("resultats"), list):
-            return _r(False, "Pas d'adresse /api/commun/chercher : le kit est trop ancien (recherche commune).")
-        return _r(True, "Ctrl K cherche aussi dans le site." if d["resultats"]
-                  else "L'adresse répond ; le site ne cherche encore rien à lui (kit.recherche).")
 
     def pied(self):
         r, _ = self.page()

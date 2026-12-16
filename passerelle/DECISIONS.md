@@ -122,9 +122,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   « Mettre à jour » demande au logiciel de se mettre à jour lui-même, apparence de Noë dans `site.json`, nouveautés
   et erreurs envoyées avec le battement ; un logiciel n'apparaît ni sur l'accueil ni dans « Mes sites »). La barre
   de l'appli « Mes sites » avec les menus du site : à montrer à Noë sur son vrai téléphone.
-  Recherche commune et raccourcis (hub 1.14.0, charte 22) : Ctrl K = pages du site + `kit.recherche`
-  (`/api/commun/chercher`), Ctrl , = Paramètres, Échap ferme, partout pareil.
+  Touches communes (hub 1.14.0, charte 22) : Ctrl , = Paramètres, Échap ferme, partout pareil. Recherche Ctrl K
+  dans les sites (`kit.recherche`) faite puis **retirée** le 15/12 à la demande de Noë (il ne s'en servirait pas,
+  hub 1.16.1) : Ctrl K reste seulement sur le hub.
   Mêmes mots et même bas de barre (hub 1.15.0, charte 23) : lexique fixé, bas de barre commun
   `data-commun-pied` (la personne, Paramètres, Aide, Se déconnecter), réglages d'un site dans la section à son nom.
   Pages regroupées (hub 1.16.0) : Sites → Mises à jour (`/panel/mises-a-jour`), le logiciel dans Quoi de neuf et
-  Erreurs. Partie hub finie ; prompt des sites : `prompts/sites-recherche-et-bas-de-barre.md`.
+  Erreurs. Partie hub finie ; prompt des sites : `prompts/sites-bas-de-barre.md`.

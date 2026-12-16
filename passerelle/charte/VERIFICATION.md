@@ -18,7 +18,7 @@ surveiller pour l'avenir : il l'ajoute dans « Points ajoutés par Claude » ave
 date et la raison, et le signale à Noë. Un numéro n'est jamais réutilisé ; un
 point retiré passe dans « Points retirés » avec la date.
 
-Version de la liste : 3 (15 décembre 2026) : lanceur MultiOutils (E15 à E17, parties G et H).
+Version de la liste : 3 (15 décembre 2026) : lanceur MultiOutils (E16, E17, parties G et H ; E15 retiré).
 Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 (étude du code des sites : B13 à B16, C2, E5 à E7, E10 à E14, F2, F4, F6, F7).
 
@@ -91,8 +91,7 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 - **E13** Les erreurs récentes sont gardées en mémoire (`erreurs.py`) : visibles dans Paramètres → Journal, lues par Claude (action `journal`), comptées dans `/statut`.
 - **E14** L'action `verifier` de l'outil `site` ouvre toutes les pages et API en lecture du site (`PARCOURS` dans `mcp.py` à jour) et répond « tout est OK ».
 
-- **E15** Recherche commune : Ctrl K ouvre la recherche (pages du site + `kit.recherche` si le site sait chercher quelque chose) ; `GET /api/commun/chercher?q=…` répond `{ok, resultats}` (charte 22).
-- **E16** Les mêmes touches partout : Ctrl K, Ctrl , (Paramètres), Échap, Ctrl S ; le site n'en prend aucune autre pour lui sans accord de Noë (charte 22).
+- **E16** Les mêmes touches partout : Ctrl , (Paramètres), Échap, Ctrl S ; le site ne les prend pas pour autre chose (charte 22).
 - **E17** Mode intégré : ouvert dans une appli (hôte d'essai `/hote-essai`), le site cache sa barre et l'appli montre ses menus, son titre et Paramètres ; aucune barre en double (contrat « hôte » v1).
 
 ## F. Projet
@@ -130,3 +129,5 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 ## Points retirés
 
 *(date, numéro, raison)*
+
+- 15/12/2026, **E15** (recherche commune Ctrl K dans les sites) : Noë ne s'en servirait pas, retirée le jour même.
