@@ -9,22 +9,19 @@ demande lui-même un écart (le noter alors en bas de ce fichier).
 
 ## Ce qui ne se modifie JAMAIS dans un site
 
-Ces fichiers viennent de `passerelle/charte/modeles/`. On les remplace par leur
-nouvelle version, on ne les retouche pas à la main :
+Depuis le panel (décembre 2026), tout ce qui est commun vient **du hub**, par le kit et l'interface commune :
 
-- `static/encre/` : la charte « Encre » (jetons, polices, icônes, `encre.js`).
-- `static/commun.js` : Paramètres, notifications, MCP, mise à jour, « Recharger ».
-- `passerelle_auth.py` (ou `passerelle-auth.ts`) : connexion Authentik, MCP OAuth.
-- `maj.py`, `maj/agent.sh`, `maj/installer-service.sh`, `mettre-a-jour.sh` : la mise à jour
-  (sauvegarde avant, retour tout seul si la nouvelle version ne démarre pas).
-- `sauvegardes.py`, `donnees.py`, `erreurs.py`, `nouveautes.py` : sauvegardes, Mes données,
-  erreurs récentes, version.
-- `marque.py` : logo et icônes dessinés depuis le nom du site.
+- le kit : `passerelle_kit.py` + `passerelle_auth.py` (Python) ou `passerelle-kit.ts` + `passerelle-auth.ts`
+  (Node), copiés tels quels depuis `passerelle/kits/` (connexion Authentik, Paramètres, MCP, mise à jour,
+  statut, Mes données, erreurs, notifications par le hub…) ;
+- l'interface commune `/commun/v1/` (Encre, Paramètres, **toute la barre**, fenêtres, « Recharger »), publiée
+  par le hub et copiée par l'agent : jamais une copie retouchée dans le site.
 
-Ce qui est propre au site va dans : `site.css`, `site.js`, les gabarits de ses
-pages, ses routes, ses outils MCP et sa liste `PARCOURS` (`mcp.py`), ses réglages
-(`reglages.CHAMPS`), ses tables (`reglages.SCHEMA`, `MIGRATIONS`, `donnees.TABLES`),
-`nouveautes.json` et `docs/IDEES.md`.
+Une chose commune se change **dans le hub** et arrive seule sur tous les sites (règle ferme de Noë, 16/12/2026).
+Ce qui est propre au site : ses pages (contenu seulement), ses pages déclarées (`kit.menu`), son CSS et son JS
+(classes à lui), ses routes, ses sections de réglages (`kit.section`), ses outils MCP (`kit.outil`), ses types de
+données, `nouveautes.json`, `passerelle.json` et `docs/IDEES.md`. (Les anciens `modeles/` de la charte ne servent
+plus qu'aux sites pas encore passés au panel.)
 
 ## Charte graphique
 
@@ -45,7 +42,7 @@ Contrôlé tout seul par le hub : Vérification, point **B17**.
 1. Tout passe par les jetons d'`encre.css` (`var(--accent)`, `var(--text)`…) : aucune couleur écrite en dur.
 2. Jamais de vert, jamais d'effet verre fait par le site (aucun `backdrop-filter` : le seul flou est celui de la barre du bas d'Encre), lavande par défaut.
 3. Mêmes briques et mêmes noms de classes que le kit (`btn pri`, `carte`, `liste-r`, `tabbar`, `feuille`…). Avant de créer un composant, chercher dans `static/encre/demo.html` : il existe sûrement.
-4. Navigation : barre d'onglets flottante (3 ou 4 onglets + « Plus ») sur téléphone, menu à gauche sur ordinateur, recherche Ctrl K (`Encre.recherche.raccourcis` dans `site.js`).
+4. Navigation : **le site ne dessine aucune barre** (charte 24). Il déclare ses pages dans l'ordre avec `kit.menu(nom, adresse, icone=…)` (options `groupe`, `onglet`, `page`, `admin`) ; le hub dessine le menu de gauche, les onglets flottants + « Plus » du téléphone et le bas de barre. Chaque page garde seulement `<body data-page="…"><div class="app"><div class="main"><main class="pages">…`. Pas de recherche Ctrl K dans les sites. Mode d'emploi : `passerelle/docs/barre-commune.md`.
 5. Jamais `alert()`, `confirm()`, `prompt()` : `Encre.toast`, `Encre.confirmer`, `Encre.demander`, `Encre.feuille`.
    Une fenêtre ne se ferme que par sa croix, ses boutons ou le bouton retour du téléphone (jamais
    un clic à côté ni Échap) : pas de fenêtre faite maison.

@@ -1,5 +1,4 @@
 /* Le peu de style propre au site d'essai. Tout le reste vient de l'interface commune. */
-.essai-nom { font: 600 calc(12px * var(--tt))/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .essai-carte { border-radius: 18px; padding: 18px; display: grid; align-content: end; gap: 4px; margin-bottom: 16px; color: var(--ink); }
 .essai-carte b { font-family: var(--f-title); font-size: calc(24px * var(--t-scale)); font-weight: 400; }
 .essai-lavande { background: #b8a6ff; } .essai-rose { background: #f28dbb; } .essai-or { background: #e8c37a; }

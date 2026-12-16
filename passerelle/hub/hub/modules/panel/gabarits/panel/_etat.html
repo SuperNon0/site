@@ -1,5 +1,6 @@
 {% from "_macros.html" import ic %}
 {% from "panel/_carte.html" import etat_agent, etat_ligne with context %}
+{% if s.genre == "logiciel" %}{% include "panel/_etat_logiciel.html" %}{% else %}
 <div class="pn-etats">{{ etat_agent(s) }}{{ etat_ligne(s) }}</div>
 {% if s.maintenance.actif %}
 <div class="bandeau-c pn-bandeau">{{ ic("wrench", "s18") }}<span>En maintenance{% if s.maintenance.fin %} jusqu'au {{ s.maintenance.fin|date_fr(True) }}{% endif %} : « {{ s.maintenance.message }} ». Aucune alerte de panne pendant ce temps.</span></div>
@@ -27,4 +28,5 @@
 </div>
 {% else %}
 <div class="carte"><div class="vide">{{ ic("plug") }}<b>{% if s.agent == "attente" %}En attente de l'agent{% else %}Agent pas branché{% endif %}</b><span>{% if s.agent == "attente" %}Colle la commande de l'onglet Clé en root dans le LXC du site.{% else %}Branche l'agent pour mettre à jour, sauvegarder et redémarrer ce site d'ici.{% endif %}</span><a class="btn pri sm" href="#cle">{{ ic("key", "s16") }}Onglet Clé</a></div></div>
+{% endif %}
 {% endif %}

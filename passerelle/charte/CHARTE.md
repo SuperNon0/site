@@ -34,7 +34,7 @@ confort » ci-dessous.
 - **L'apparence est partagée** : une couleur ou un thème choisi sur un site s'applique à tous
   les sites et à tous les appareils (cookie du domaine + compte au hub).
 - Toutes les couleurs passent par les jetons d'`encre.css`. Les briques (boutons, cartes, listes,
-  barre d'onglets, feuilles, recherche Ctrl K) sont celles du kit, avec les mêmes noms.
+  feuilles) sont celles du kit, avec les mêmes noms ; la barre entière est posée par le hub (voir 24).
 - Tout le texte visible en français simple. Icônes au trait du sprite, jamais d'emoji.
 
 - **Règle ferme de Noë (10/12/2026) : un site ne redéfinit JAMAIS l'interface commune.** Une modification faite
@@ -70,7 +70,7 @@ Modèle : `modeles/appli/passerelle_auth.py` (lien vers le kit du hub).
 Une seule page `/parametres`, mêmes groupes et même ordre partout :
 
 1. **Mon compte** : Apparence, Mon compte (lien vers Authentik), Ajouter à l'écran d'accueil.
-2. **Ce site** : les réglages propres au site.
+2. **Une section au nom du site** (ou du logiciel) : ses réglages propres, toujours ici, au 2e rang.
 3. **Administration** (admins) : Notifications, Claude (MCP), **Mes données**, Mise à jour, Journal.
 4. **Version et nouveautés**, Aide et à propos, Se déconnecter.
 
@@ -221,6 +221,57 @@ Vu dans BotPanel. Dès que Noë parle d'une idée « pour plus tard », Claude l
 
 Modèle : `modeles/docs/IDEES.md`.
 
+### 22. Les mêmes touches partout (lanceur MultiOutils, 15/12/2026)
+Les mêmes touches sur le hub, chaque site et le logiciel MultiOutils (données par Encre et l'interface commune,
+rien à coder dans un site) :
+
+| Touche | Ce qu'elle fait |
+|---|---|
+| **Ctrl ,** (⌘ ,) | ouvre les Paramètres |
+| **Échap** | ferme la bulle « ? », le menu ou la recherche ouverte (jamais une fenêtre à croix, voir 14) |
+| **Ctrl S** | enregistre (voir 18) |
+| **Ctrl K** (⌘ K) | la recherche du hub (ses pages et tes sites) ; pas de recherche dans les sites (choix de Noë, 15/12) |
+
+Quand un site est affiché dans une appli (mode intégré), Ctrl K et Ctrl , vont à l'appli.
+
+### 23. Les mêmes mots et le même bas de barre (lanceur MultiOutils, 15/12/2026)
+Le hub, chaque site et le logiciel MultiOutils ne font qu'**une seule chose** : on ne cherche jamais une
+fonction d'un côté et de l'autre. Les mots fixés, avec leur icône (celles d'Encre) :
+
+| Mot | Icône | Jamais |
+|---|---|---|
+| Paramètres | `gear` | Réglages, Options, Préférences |
+| Apparence | `palette` | Thème, Style |
+| Mon compte | `user` | Profil |
+| Mes données | `layers` | Export, Sauvegarde (pour la page) |
+| Mise à jour | `download` | Update, Upgrade |
+| Quoi de neuf | `sparkle` | Changelog, Nouveautés (comme titre de page) |
+| Journal d'erreurs | `clock` | Logs |
+| Aide | `help` | FAQ, Support |
+| Se déconnecter | `logout` | Déconnexion, Logout |
+| Rechercher | `search` | Chercher… (bouton) |
+
+**Bas de la barre de gauche**, dans cet ordre : la personne (initiale et nom), **Paramètres**, **Aide** (les touches
+communes et le « ? »), **Se déconnecter** (de tous les sites). **C'est le hub qui le pose sur chaque site**, par
+l'interface commune, sans rien changer dans le site : un ancien pied (`.side-foot`) est remplacé, sinon un pied est
+ajouté ; les liens Paramètres et Aide de la liste des pages passent en bas. Un nouveau site peut écrire
+`<div class="side-foot" data-commun-pied></div>` à la fin de `.side`, sans obligation.
+Le logiciel reprend le même dessin.
+
+### 24. Toute la barre posée par le hub (Noë, 16/12/2026)
+**Le site donne la liste de ses pages, le hub dessine toute la barre** : menu de gauche (logo, nom du site, pages,
+groupes, bas de barre), barre du haut et onglets flottants du téléphone, feuille « Plus ». Le même dessin que le
+hub, partout. Le site ne dessine plus aucune barre.
+
+- Déclarer ses pages, dans l'ordre : `kit.menu("Films", "/films", icone="film")` (Python) ou
+  `kit.menu({ nom: "Films", adresse: "/films", icone: "film" })` (Node). Options : `groupe`, `onglet`, `page`,
+  `admin`. Jamais Paramètres ni Se déconnecter (déjà en bas) ; une page d'aide à soi se déclare (`/aide`) et le bouton Aide du bas l'ouvre.
+- Chaque page garde seulement le squelette `<body data-page="…"><div class="app"><div class="main"><main class="pages">…`.
+- Nombre sur un menu : `pastille=` dans `kit.menu`, ou `Commun.pastille("messages", 3)` ; groupe qui change
+  (ex. « Mes listes ») : `Commun.groupe(nom, menus, { bouton })`. Site à une page : adresses `"/#page"`.
+
+Mode d'emploi complet, avec exemples : [`docs/barre-commune.md`](../docs/barre-commune.md).
+
 ---
 
 ## Ce qui a été écarté (et pourquoi)
@@ -235,5 +286,9 @@ Modèle : `modeles/docs/IDEES.md`.
 
 ## Quand la charte change
 
-Claude ne met pas les sites à jour lui-même : il dit à Noë quels sites sont concernés et donne
-un prompt prêt à coller par site. Noë lance la mise à jour dans le projet de chaque site.
+**Une chose commune (barre, menus, bas de barre, style, Paramètres communs…) se change dans le hub et arrive
+seule sur tous les sites** (interface commune `/commun/v1/`, copiée par l'agent ou par le kit). Jamais de prompt
+par site pour ça (règle ferme de Noë, 16/12/2026).
+
+Un prompt par site seulement pour ce que le hub ne peut vraiment pas faire (une fois, pour qu'un site passe à une
+nouvelle façon de faire, ex. déclarer ses pages au lieu de dessiner sa barre). Noë le lance dans le projet du site.

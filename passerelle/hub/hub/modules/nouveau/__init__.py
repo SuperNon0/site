@@ -14,15 +14,17 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 from flask import jsonify, render_template, request
 
 from ...db import get_db, journaliser
-from ...identite import admin
+from ...identite import admin, visiteur
 from ...outils import cfg, json_err, qui
 from ...sites import CHEMINS_PUBLICS_DEFAUT, ICONES, RE_SOUS_DOMAINE, normaliser_cible
 from .. import Contrat, Nav, blueprint
-from ..agents import RE_BRANCHE, RE_DOSSIER, RE_INSTANCE, branche_suivie, brancher, commande_installation
+from ..agents import (RE_BRANCHE, RE_DOSSIER, RE_DOSSIER_WINDOWS, RE_INSTANCE, branche_suivie, brancher, commande_installation,
+                      commande_installation_windows)
 from ..panel import A_LA_CARTE, BASE, MODULES_SITE
 
 bp = blueprint("nouveau", __name__)
@@ -164,6 +166,7 @@ def _prompt(p: dict, lien: str, fichier_json: str) -> str:
             "```python\n"
             "from passerelle_kit import Kit, Reglage\n"
             f"kit = Kit(app, id=\"{p['sous_domaine']}\", nom=\"{p['nom']}\", donnees=\"donnees\", identite=\"{p['mode']}\")\n"
+            "kit.menu(\"Accueil\", \"/\", icone=\"home\")      # les pages de la barre, dans l'ordre (le hub dessine la barre)\n"
             "kit.section(\"general\", \"Général\", icone=\"gear\", reglages=[Reglage(...)])  # les réglages du site\n"
             "```\n"
             "Les fichiers `passerelle_kit.py` et `passerelle_auth.py` vont côte à côte (à la racine du dépôt, ou dans "
@@ -174,6 +177,7 @@ def _prompt(p: dict, lien: str, fichier_json: str) -> str:
             "import { creerKit, reglage } from \"./passerelle-kit.ts\";\n"
             f"const kit = creerKit(app, {{ id: \"{p['sous_domaine']}\", nom: \"{p['nom']}\", racine: ICI, "
             f"donnees: \"donnees\", identite: \"{p['mode']}\" }});  // ICI = dossier du site\n"
+            "kit.menu({ nom: \"Accueil\", adresse: \"/\", icone: \"home\" });  // les pages de la barre, dans l'ordre\n"
             "kit.section({ id: \"general\", titre: \"Général\", icone: \"gear\", reglages: [reglage(...)] });\n"
             "// … les routes du site …\n"
             "kit.terminer();   // en dernier : pages d'erreur communes\n"
@@ -221,6 +225,13 @@ manifeste, les icônes, `/sw.js`, `/sante`, `/statut`, `/api/commun/…`, la mai
 et le MCP. Le site, lui, déclare ses sections et ses réglages (une ligne par réglage), et garde ses propres
 pages. Chaque page HTML du site charge l'interface commune comme dans l'exemple (`/commun/v1/…` avec `?v=`).
 
+**La barre (menu de gauche, onglets du téléphone, « Plus », bas de barre) est dessinée par le hub, jamais par
+le site.** Le site déclare seulement ses pages, dans l'ordre, avec `kit.menu(...)` (nom, adresse, icône ;
+options `groupe`, `onglet`, `page`, `admin`), sans Paramètres ni Se déconnecter (déjà en bas ; une page `/aide` à lui se déclare). Chaque page
+garde seulement le squelette `<body data-page="…"><div class="app"><div class="main"><main class="pages">…` :
+aucune `.side`, `.top`, `.tabbar` ni `.side-foot` à lui. Mode d'emploi : `passerelle/docs/barre-commune.md`
+du dépôt SuperNon0/site.
+
 ## 3. Ajoute `{fichier_json}` à la racine du dépôt
 
 ```json
@@ -261,6 +272,87 @@ le site depuis ce dépôt avec `{fichier_json}`, puis le panel le vérifie (Pane
 """
 
 
+# ------------------------------------------------------------------ logiciel PC (lanceur MultiOutils, H2)
+# Un « logiciel » : un programme sur un PC Windows, avec l'agent du panel (genre « logiciel »). Pas d'adresse web,
+# pas d'Authentik, pas de pare-feu, pas de sauvegarde. Un seul PC pour l'instant (choix de Noë, 15/12).
+MODULES_LOGICIEL = ["erreurs", "nouveautes"]
+
+
+def lire_logiciel(d: dict) -> tuple[dict, dict]:
+    e: dict = {}
+    nom = str(d.get("nom") or "").strip()[:60]
+    if not nom:
+        e["nom"] = "Donne un nom au logiciel (ex. : MultiOutils (logiciel))."
+    dossier = str(d.get("dossier_pc") or "").strip() or r"%LOCALAPPDATA%\Programs\MultiOutils\resources"
+    if not RE_DOSSIER_WINDOWS.match(dossier):
+        e["dossier_pc"] = r"Écris le dossier du logiciel sur le PC, par exemple %LOCALAPPDATA%\Programs\MultiOutils\resources."
+    nouveautes = str(d.get("nouveautes") or "").strip() or "src/common/changelog.json"
+    if not RE_CHEMIN.match(nouveautes):
+        e["nouveautes"] = "Le fichier des nouveautés, à partir du dossier du logiciel (ex. : src/common/changelog.json)."
+    depot = str(d.get("depot") or "").strip().removeprefix("https://github.com/").removesuffix(".git").strip("/")
+    if depot and not RE_DEPOT.match(depot):
+        e["depot"] = "Écris le dépôt GitHub sous la forme propriétaire/nom (ex. : SuperNon0/MultiOutils)."
+    icone = d.get("icone") if d.get("icone") in ICONES else "grid"
+    return {"nom": nom, "dossier": dossier, "nouveautes": nouveautes, "depot": depot, "icone": icone}, e
+
+
+def passerelle_json_logiciel(p: dict) -> str:
+    corps = {"format": 1, "nom": p["nom"], "genre": "logiciel", "langage": "node",
+             "nouveautes": p["nouveautes"], "modules": MODULES_LOGICIEL}
+    texte = json.dumps(corps, ensure_ascii=False, indent=2)
+    return re.sub(r"\[\s+([^\[\]{}]*?)\s+\]", lambda m: "[" + re.sub(r",\s+", ", ", m.group(1)) + "]", texte)
+
+
+def prompt_logiciel(p: dict, fichier_json: str) -> str:
+    depot = f" (dépôt `{p['depot']}`)" if p["depot"] else ""
+    return f"""Le logiciel PC « {p['nom']} »{depot} rejoint le panel de la Passerelle ({cfg().HUB_URL}), avec son agent
+Windows. Suis le cahier « Lanceur MultiOutils, partie 2 » (passerelle/futur/multioutils-lanceur/partie-multioutils.md
+du dépôt SuperNon0/site), point M1 d'abord :
+
+1. Ajoute à la racine du dossier du logiciel (celui qui part dans l'installeur) ce `{fichier_json}` :
+
+```json
+{passerelle_json_logiciel(p)}
+```
+
+2. L'agent et ses fichiers sont dans `%APPDATA%\\MultiOutils\\passerelle\\`. Le logiciel :
+   - lance `passerelle-agent.exe` à son démarrage (sans fenêtre) et l'arrête en quittant ; le relance s'il s'arrête
+     (après sa propre mise à jour, l'agent s'arrête exprès) ;
+   - écrit ses erreurs (processus principal et fenêtres) dans `erreurs.jsonl`, une par ligne :
+     `{{"t": <secondes>, "message": "...", "detail": "pile", "chemin": "ecran"}}` ;
+   - écrit `maj-dispo.json` (`{{"version": "X.Y.Z"}}`) quand sa recherche GitHub trouve une nouvelle version ;
+   - surveille `demande-maj.json` : quand il apparaît, il lance SA mise à jour (bouton GitHub existant) et l'efface ;
+   - lit `site.json` (apparence de Noë : `apparence`) et la copie de l'interface commune `commun/v1/`.
+3. Chaque changement fait monter la version dans `{p['nouveautes']}` (X.Y.Z).
+
+Ouvre une pull request, ne fusionne pas. Ensuite Noë lance la commande PowerShell donnée par le hub sur le PC.
+"""
+
+
+def creer_logiciel(d: dict):
+    p, erreurs = lire_logiciel(d)
+    if erreurs:
+        return json_err("Il manque quelque chose dans le formulaire.", 422, erreurs=erreurs)
+    db = get_db()
+    if db.execute("SELECT 1 FROM sites WHERE type = 'logiciel'").fetchone():
+        return json_err("Il y a déjà un logiciel PC dans le panel (un seul PC pour l'instant). "
+                        "Pour le rebrancher : sa fiche → Clé → Régénérer.", 409)
+    cur = db.execute("INSERT INTO sites (nom, sous_domaine, cible, lien, icone, acces, type, description) "
+                     "VALUES (?, ?, '', '', ?, 'admins', 'logiciel', 'Logiciel PC')",
+                     (p["nom"], f"logiciel-{int(time.time() * 1000)}", p["icone"]))
+    site_id = cur.lastrowid
+    db.commit()
+    jeton = brancher(site_id, p["dossier"], pour=getattr(visiteur(), "email", ""))
+    journaliser(qui(), f"{p['nom']} : logiciel PC ajouté avec l'assistant (agent branché)")
+    return jsonify({
+        "ok": True, "id": site_id, "lien": "", "genre": "logiciel",
+        "message": f"« {p['nom']} » est créé. Il reste à coller le prompt et la commande.",
+        "commande": commande_installation_windows(jeton, p["dossier"]),
+        "passerelle_json": passerelle_json_logiciel(p),
+        "prompt": prompt_logiciel(p, "passerelle.json"),
+    })
+
+
 # ------------------------------------------------------------------ pages et API
 @bp.get("/panel/nouveau")
 @admin
@@ -276,6 +368,8 @@ def page():
 @admin
 def api_creer():
     d = request.get_json(silent=True) or {}
+    if d.get("genre") == "logiciel":
+        return creer_logiciel(d)
     p, erreurs = lire(d)
     if not RE_SOUS_DOMAINE.match(p["sous_domaine"]):
         erreurs.pop("dossier", None)       # le dossier par défaut vient du sous-domaine : une erreur suffit

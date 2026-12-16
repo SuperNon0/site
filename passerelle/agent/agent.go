@@ -36,6 +36,9 @@ type Agent struct {
 	dernierEt  time.Time
 	majTentee  time.Time
 	brancheHub atomic.Value // string : branche du dépôt du hub, où est publiée l'empreinte de l'agent
+	// Logiciel (genre « logiciel ») : empreinte des nouveautés déjà envoyées, et quand.
+	nouvEnvoyees string
+	nouvLe       time.Time
 }
 
 func nouvelAgent(cfg *Config) *Agent {
@@ -103,6 +106,11 @@ func (a *Agent) battement(ctx context.Context) error {
 		corps["etat"] = a.etat(ctx)
 		a.dernierEt = time.Now()
 	}
+	// Un logiciel : le hub ne peut pas l'appeler, ses nouveautés et ses erreurs partent avec le battement.
+	recu := func() {}
+	if p, err := lireProjet(a.cfg.Dossier); err == nil && p.logiciel() {
+		recu = a.envoisLogiciel(p, corps)
+	}
 	resp, err := a.requete(ctx, http.MethodPost, "/api/agent/v1/battement", corps)
 	if err != nil {
 		remettre()
@@ -122,6 +130,7 @@ func (a *Agent) battement(ctx context.Context) error {
 		remettre()
 		return err
 	}
+	recu()
 	a.mu.Lock()
 	for _, id := range finis {
 		delete(a.execs, id)
@@ -219,6 +228,9 @@ func (a *Agent) etat(ctx context.Context) map[string]any {
 	}
 	m["nom"] = p.Nom
 	m["modules"] = p.Modules
+	if p.logiciel() {
+		return a.etatLogiciel(m, p)
+	}
 	// Le code qui tourne pour ce site (pas forcément le HEAD d'un dépôt partagé).
 	if c, err := enPlace(ctx, a.cfg.Dossier, p.Utilisateur); err == nil {
 		m["commit"] = c

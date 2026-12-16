@@ -15,7 +15,7 @@ from ...db import get_db, journaliser
 from ...identite import admin
 from ...outils import ecrire_reglage, json_err, qui
 from .. import Contrat, Nav, Section, blueprint
-from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, en_maintenance, ordonner,
+from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, en_maintenance, est_logiciel, ordonner,
                       sauvegardes_gardees, site_info)
 from ..statut import surveillance
 
@@ -53,6 +53,8 @@ MODULES_SITE = {
 # du module Identité (Moi seul / Plusieurs personnes), montrée à part.
 A_LA_CARTE = ("mcp", "botpanel")
 BASE = tuple(m for m in MODULES_SITE if m not in A_LA_CARTE)
+# Un logiciel PC n'a ni adresse web, ni Authentik, ni LXC, ni sauvegarde : seulement ces onglets (H2).
+ONGLETS_LOGICIEL = [("resume", "Résumé"), ("journal", "Journal"), ("cle", "Clé")]
 ONGLETS = [("resume", "Résumé"), ("parametres", "Paramètres"), ("modules", "Modules"), ("sauvegardes", "Sauvegardes"),
            ("journal", "Journal"), ("acces", "Accès"), ("verification", "Vérification"), ("proxmox", "Proxmox"),
            ("cle", "Clé")]
@@ -66,9 +68,10 @@ def _json(texte, defaut):
 
 
 def ids_sites() -> list[int]:
-    """La passerelle d'abord, puis chaque site protégé (ceux qui ont un LXC)."""
+    """La passerelle d'abord, puis chaque site protégé (ceux qui ont un LXC), puis les logiciels PC."""
     return [PASSERELLE] + [r["id"] for r in get_db().execute(
-        "SELECT id FROM sites WHERE type = 'protege' ORDER BY categorie = '', categorie, ordre, nom")]
+        "SELECT id FROM sites WHERE type IN ('protege', 'logiciel') "
+        "ORDER BY type = 'logiciel', categorie = '', categorie, ordre, nom")]
 
 
 def resume(site_id: int) -> dict | None:
@@ -82,7 +85,7 @@ def resume(site_id: int) -> dict | None:
     m = etat_maintenance(site_id)
     r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "sauvegardes": [],
          "en_ligne": None, "detail": "", "ms": None, "depuis": "", "ordre": None, "version": "", "date": "",
-         "disque": None, "derniere": None, "commande": ""}
+         "disque": None, "derniere": None, "commande": "", "genre": info.get("genre", "site")}
     if sa:
         r["en_ligne"] = {"ok": True, "panne": False}.get(sa["etat"])
         r["detail"], r["ms"], r["depuis"] = sa["detail"], sa["ms"], sa["depuis"]
@@ -106,6 +109,12 @@ def resume(site_id: int) -> dict | None:
                              "AND qui != 'panel' ORDER BY id LIMIT 1", (site_id,)).fetchone()
         if o:
             r["ordre"] = {"id": o["id"], "libelle": LIBELLES.get(o["action"], o["action"]), "etat": o["etat"]}
+    if site_id == PASSERELLE and not r["version"]:
+        try:
+            from ..version import version
+            r["version"] = version()      # le hub connaît sa version, même sans agent
+        except Exception:  # noqa: BLE001
+            pass
     return r
 
 
@@ -131,7 +140,9 @@ CONTRAT = Contrat(
                       contexte=lambda: {"branche": branche_suivie(), "garder": sauvegardes_gardees()})],
     raccourcis=lambda v: ([{"titre": "Panel", "sous": "Tous les sites", "icone": "layers", "href": "/panel",
                             "mots": "tableau bord mise a jour sauvegarde"},
-                           {"titre": "Tout mettre à jour", "sous": "Panel", "icone": "download", "href": "/panel#tout"}]
+                           {"titre": "Mises à jour", "sous": "Le hub, les sites et le logiciel", "icone": "download",
+                           "href": "/panel/mises-a-jour", "mots": "maj version nouvelle"},
+                          {"titre": "Tout mettre à jour", "sous": "Panel", "icone": "download", "href": "/panel#tout"}]
                           if v.admin else []),
     schema=SCHEMA,
     site_json=lambda site_id: {"modules": modules_site(site_id)},
@@ -148,6 +159,18 @@ def tableau():
     return render_template("panel/tableau.html", cartes=cartes, page="panel", rubrique="panel")
 
 
+@bp.get("/panel/mises-a-jour")
+@admin
+def mises_a_jour():
+    """Toutes les mises à jour sur une liste : le hub, chaque site et le logiciel PC (lanceur MultiOutils, H9).
+    La même page s'ouvre telle quelle dans le logiciel."""
+    from ..agents import chercher_si_ancien
+    chercher_si_ancien()
+    lignes = [r for r in (resume(i) for i in ids_sites()) if r]
+    lignes.sort(key=lambda r: (not r["maj"].get("nombre"), r["id"] != 0))   # ce qui attend d'abord
+    return render_template("panel/mises_a_jour.html", lignes=lignes, page="panel", rubrique="panel")
+
+
 @bp.get("/api/panel/cartes")
 @admin
 def api_cartes():
@@ -161,6 +184,12 @@ def fiche(site_id):
     r = resume(site_id)
     if r is None:
         abort(404)
+    if r["genre"] == "logiciel":
+        ordres = get_db().execute("SELECT * FROM ordres WHERE site_id = ? AND qui != 'panel' ORDER BY id DESC LIMIT 30",
+                                  (site_id,)).fetchall()
+        return render_template("panel/fiche.html", s=r, dispo=None, graphe="", site=None, modules={},
+                               catalogue=MODULES_SITE, a_la_carte=A_LA_CARTE, ordres=ordres, libelles=LIBELLES,
+                               rubriques=ONGLETS_LOGICIEL, proxmox=None, verif=None, page="panel")
     from ..disponibilite import stats, svg
     dispo = stats(site_id)
     ligne = get_db().execute("SELECT * FROM sites WHERE id = ?", (site_id,)).fetchone() if site_id else None
@@ -207,8 +236,10 @@ def api_tout():
         nom = (site_info(sid) or {"nom": "?"})["nom"]
         if a is None or a["revoque"]:
             continue
+        if action == "sauvegarder" and est_logiciel(sid):
+            continue      # un logiciel PC n'a pas de sauvegarde
         if not a["connecte"]:
-            sautes.append(f"{nom} (agent déconnecté)")
+            sautes.append(f"{nom} ({'éteint' if est_logiciel(sid) else 'agent déconnecté'})")
             continue
         if action == "mettre_a_jour" and en_maintenance(sid):
             sautes.append(f"{nom} (en maintenance)")

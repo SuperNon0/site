@@ -45,6 +45,8 @@ MODULES = [
     "botpanel",
     # Appli téléphone (/telephone/) : écran d'accueil façon iPhone
     "telephone",
+    # Lanceur MultiOutils : l'hôte d'essai du mode intégré
+    "hote", "lanceur",
 ]
 
 # Groupes de la page Paramètres, dans l'ordre de la charte (CHARTE.md §3).

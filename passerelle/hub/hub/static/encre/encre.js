@@ -13,7 +13,7 @@
    - Feuilles du bas (téléphone) / fenêtres centrées (ordinateur), menus,
      confirmations et questions intégrées : jamais d'alert(), confirm(),
      prompt() du navigateur.
-   - Recherche rapide (Ctrl K, ⌘ K ou « / ») sur les raccourcis du site.
+   - Recherche rapide (Ctrl K, ⌘ K ou « / ») sur les raccourcis du site ; Ctrl , ouvre les Paramètres.
    - Messages avec « Annuler » pendant 5 s, bouton « occupé » (pas de
      double envoi), bulles « ? », copier, apparition en cascade, appui long.
 
@@ -1097,6 +1097,15 @@
         e.preventDefault();
         Recherche.ouvrir();
       }
+    });
+
+    // Ctrl , (⌘ ,) ouvre les Paramètres, partout pareil (charte, raccourcis communs).
+    addEventListener("keydown", (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key !== ",") return;
+      e.preventDefault();
+      const a = $('.side a[href$="/parametres"], .tabbar a[href$="/parametres"], a[data-encre-parametres-lien]');
+      const cible = (a && a.getAttribute("href")) || "/parametres";
+      Couches.fermerTout().then(() => { if (location.pathname !== cible) location.href = cible; });
     });
 
     // Échap ferme la bulle, sinon la couche du dessus.

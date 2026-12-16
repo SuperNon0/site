@@ -18,7 +18,8 @@ surveiller pour l'avenir : il l'ajoute dans « Points ajoutés par Claude » ave
 date et la raison, et le signale à Noë. Un numéro n'est jamais réutilisé ; un
 point retiré passe dans « Points retirés » avec la date.
 
-Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
+Version de la liste : 3 (15 décembre 2026) : lanceur MultiOutils (E16, E17, parties G et H ; E15 retiré).
+Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 (étude du code des sites : B13 à B16, C2, E5 à E7, E10 à E14, F2, F4, F6, F7).
 
 ---
@@ -42,7 +43,7 @@ Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes ret
 - **B4** Aucune couleur écrite en dur hors des jetons d'`encre.css` (chercher `#`, `rgb(`, `hsl(` dans `site.css` et les gabarits).
 - **B5** Aucun vert : ni accent menthe, ni thème vert, ni vert par défaut.
 - **B6** Aucun effet verre fait par le site : ni `backdrop-filter`, ni fond transparent sur barres, feuilles et messages, ni `verre.css`, ni `data-style` (le seul flou est celui de la barre du bas, dans Encre).
-- **B7** Barre d'onglets flottante sur téléphone (3 ou 4 onglets + « Plus »), menu à gauche sur ordinateur, recherche Ctrl K.
+- **B7** Barre d'onglets flottante sur téléphone (3 onglets + « Plus »), menu à gauche sur ordinateur : posées par le hub (G4), pas de recherche Ctrl K dans un site.
 - **B8** Aucun `alert(`, `confirm(` ni `prompt(` dans le code.
 - **B9** Icônes au trait du sprite, aucun emoji dans l'interface.
 - **B10** Zoom autorisé (pas de `maximum-scale` ni `user-scalable=no`), champs en 16 px.
@@ -90,6 +91,9 @@ Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes ret
 - **E13** Les erreurs récentes sont gardées en mémoire (`erreurs.py`) : visibles dans Paramètres → Journal, lues par Claude (action `journal`), comptées dans `/statut`.
 - **E14** L'action `verifier` de l'outil `site` ouvre toutes les pages et API en lecture du site (`PARCOURS` dans `mcp.py` à jour) et répond « tout est OK ».
 
+- **E16** Les mêmes touches partout : Ctrl , (Paramètres), Échap, Ctrl S ; le site ne les prend pas pour autre chose (charte 22).
+- **E17** Mode intégré : ouvert dans une appli (hôte d'essai `/hote-essai`), le site cache sa barre et l'appli montre ses menus, son titre et Paramètres ; aucune barre en double (contrat « hôte » v1).
+
 ## F. Projet
 
 - **F1** `.env.example` à jour ; seuls secrets, adresses, ports et dossiers y sont.
@@ -102,6 +106,21 @@ Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes ret
 
 ---
 
+## G. Lexique, barre et Paramètres (charte 23 et 24)
+
+- **G1** Les mots du lexique (charte 23) partout dans le site, avec leurs icônes ; jamais « Réglages », « Logs », « Déconnexion ».
+- **G2** Le bas du menu de gauche est celui du hub (la personne, Paramètres, Aide, Se déconnecter), posé par l'interface commune : le site ne le recouvre pas.
+- **G4** La barre entière vient du hub (charte 24) : le site déclare ses pages (`kit.menu`, clé `menus` du contrat) et ses pages n'ont plus de `.side`, `.top`, `.tabbar` ni `.side-foot` à elles ; pas de Paramètres ni Se déconnecter dans ses pages déclarées (une page `/aide` à soi est permise).
+- **G3** Paramètres : les groupes de la charte 3 dans le même ordre ; les réglages propres au site dans la section à son nom, au 2e rang, nulle part ailleurs.
+
+## H. Logiciel (MultiOutils sur le PC)
+
+- **H1** `passerelle.json` du logiciel : `"genre": "logiciel"`, `"service": "aucun"`, le fichier des nouveautés ; aucune sauvegarde déclarée.
+- **H2** L'agent Windows est lancé et arrêté avec le logiciel ; la fiche du panel dit « Allumé » quand le logiciel tourne.
+- **H3** Le logiciel écrit `maj-dispo.json` quand il trouve une nouvelle version, lit `demande-maj.json` pour se mettre à jour, et ajoute ses erreurs dans `erreurs.jsonl` (dans `%APPDATA%\MultiOutils\passerelle\`).
+- **H4** Il prend le style `/commun/v1/` et l'apparence de `site.json` : une couleur ou un thème changés sur le hub se voient dans le logiciel sans rien faire.
+- **H5** Mêmes mots (G1), même bas de barre (G2), mêmes Paramètres (G3), mêmes touches (E16) que les sites ; les sites s'ouvrent dedans en mode intégré (E17), sans barre en double.
+
 ## Points ajoutés par Claude
 
 *(date, numéro, raison)*
@@ -111,3 +130,5 @@ Version de la liste : 2 (6 décembre 2026) : ajout des 14 fonctions communes ret
 ## Points retirés
 
 *(date, numéro, raison)*
+
+- 15/12/2026, **E15** (recherche commune Ctrl K dans les sites) : Noë ne s'en servirait pas, retirée le jour même.

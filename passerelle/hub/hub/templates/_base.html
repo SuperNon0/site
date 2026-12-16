@@ -3,13 +3,15 @@
 <span class="marque{{ ' grand' if grand }}" aria-hidden="true">{{ marque_lettre }}</span><span class="wm">{{ marque_mots[0] }}{% if marque_mots[1] %}<b>{{ marque_mots[1] }}</b>{% endif %}</span>
 {%- endmacro -%}
 <!doctype html>
-<html lang="fr" data-accent-defaut="lavande" data-encre-partage="{{ domaine }}" data-hub-version="{{ version }}">
+<html lang="fr" data-accent-defaut="lavande" data-encre-partage="{{ domaine }}" data-hub-version="{{ version }}" data-hub-numero="{{ numero_version }}">
 <head>
 {% include "_head.html" %}
   <title>{% block titre %}{{ cfg.NOM_SITE }}{% endblock %}</title>
 </head>
 <body data-page="{{ page|default('') }}" data-rubrique="{{ rubrique|default('') }}" data-compte="{{ 1 if v else 0 }}" class="{% block classe_body %}{% endblock %}">
 {% include "_icones.html" %}
+{#- Barre commune (charte 24) : le MÊME dessin que Commun.barre (commun/v1/rendu.js), qui la pose sur chaque
+    site à partir des pages qu'il déclare (kit.menu). Changer l'un, c'est changer l'autre. #}
 <div class="app">
   <aside class="side" aria-label="Menu principal">
     <div class="ligne">
@@ -23,7 +25,7 @@
     <a class="{{ classe }}" href="{{ n.href }}"{% if n.page %} data-page="{{ n.page }}"{% endif %}{% if n.externe %} target="_blank" rel="noopener"{% endif %}>
     {%- endmacro %}
     <nav aria-label="Pages">
-      {% for n in principal %}
+      {% for n in principal if n.page != "parametres" %}{# Paramètres : en bas de la barre (charte 23) #}
       {{ lien_nav(n, "side-it") }}{{ ic(n.icone) }}<span class="nom">{{ n.titre }}</span>{% set p = pastilles.get(n.pastille, 0) if n.pastille else 0 %}{% if p %}<span class="n hub-n">{{ p }}</span>{% endif %}</a>
       {% endfor %}
     </nav>
@@ -35,13 +37,13 @@
       {% endfor %}
     </div>
     {% endif %}
-    <div class="side-foot">
-      {% if v %}
-      <div class="side-compte">
-        <span class="av" aria-hidden="true">{{ v.initiale }}</span><span title="{{ v.email }}">{{ v.email }}</span>
-        <a class="ib" href="/deconnexion" title="Se déconnecter" aria-label="Se déconnecter">{{ ic("logout", "s18") }}</a>
-      </div>
-      {% endif %}
+    <div class="side-foot" data-commun-pied>
+      {%- if v %}
+      <div class="side-compte"><span class="av" aria-hidden="true">{{ v.initiale }}</span><span title="{{ v.email }}">{{ v.email }}</span></div>
+      {%- endif %}
+      <a class="side-it" href="/parametres" data-page="parametres">{{ ic("gear") }}<span class="nom">Paramètres</span></a>
+      <button type="button" class="side-it" data-commun-aide>{{ ic("help") }}<span class="nom">Aide</span></button>
+      <a class="side-it" href="/deconnexion">{{ ic("logout") }}<span class="nom">Se déconnecter</span></a>
     </div>
   </aside>
 
@@ -79,6 +81,7 @@
     {% for n in outils %}
     <a class="li" href="{{ n.href }}"{% if n.externe %} target="_blank" rel="noopener"{% endif %}><span class="li-ic">{{ ic(n.icone) }}</span><span class="tx">{{ n.titre }}{% if n.sous %}<small>{{ n.sous }}</small>{% endif %}</span>{{ ic("external" if n.externe else "chev", "s18 muted") }}</a>
     {% endfor %}
+    <button type="button" class="li" data-commun-aide><span class="li-ic">{{ ic("help") }}</span><span class="tx">Aide</span>{{ ic("chev", "s18 muted") }}</button>
     <a class="li dn" href="/deconnexion"><span class="li-ic">{{ ic("logout") }}</span><span class="tx">Se déconnecter</span></a>
   </div>
 </template>

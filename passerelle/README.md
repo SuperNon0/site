@@ -25,13 +25,26 @@ L'aiguillage (`aiguillage/`, un petit nginx) renvoie toute page de connexion d'A
 | Tu veux… | Ouvre |
 |---|---|
 | **Installer la passerelle**, pas à pas | le guide : [`docs/guide-installation.html`](docs/guide-installation.html) (aussi en page en ligne privée, lien dans le fil du projet) |
-| **Créer un nouveau site** avec le design et la connexion | le prompt à copier : [`prompts/nouveau-site.md`](prompts/nouveau-site.md) |
-| **Mettre un site existant à niveau** | le prompt à copier : [`prompts/mettre-a-niveau.md`](prompts/mettre-a-niveau.md) |
-| **Mettre un site à la charte commune** (même style, mêmes Paramètres, mêmes fonctions) | [`prompts/mettre-a-la-charte.md`](prompts/mettre-a-la-charte.md) |
+| **Créer un nouveau site**, ou faire rejoindre le panel à un site existant | dans le hub : **Sites → Ajouter → Nouveau site** (l'assistant écrit le prompt complet à coller dans le projet du site) |
+| **Ajouter les pages d'un site dans la barre** (le hub dessine toute la barre, le site donne seulement ses pages) | [`docs/barre-commune.md`](docs/barre-commune.md) |
+| Écrire le code d'un site (kits Python et Node, un seul comportement) | [`kits/LISEZMOI.md`](kits/LISEZMOI.md), exemples dans [`site-essai/`](site-essai/) |
+| Comprendre le panel (agent, modules, contrats) | [`panel/ARCHITECTURE.md`](panel/ARCHITECTURE.md) |
+| Les décisions de Noë, datées | [`DECISIONS.md`](DECISIONS.md) |
 | **Vérifier un site point par point** | demande « vérifie le site X » : Claude passe [`charte/VERIFICATION.md`](charte/VERIFICATION.md) |
 | Comprendre comment un site se branche (personnes, adresse locale, API, comptes, groupes, pages publiques) | [`docs/brancher-un-projet.md`](docs/brancher-un-projet.md) |
 | Connecter Claude à un site (MCP) | [`docs/mcp-oauth.md`](docs/mcp-oauth.md) |
 | Passer un site de Cloudflare Access à la passerelle | [`docs/migrer-un-site.md`](docs/migrer-un-site.md) |
+
+## Projets futurs
+
+Les grosses idées validées par Noë mais **pas encore développées**. Chacune a son cahier des charges dans
+[`futur/`](futur/) et sa branche `future/…`, qu'on reprendra le jour où on la lance.
+
+| Projet | Cahier | Branche |
+|---|---|---|
+| **MultiOutils, le lanceur de tous les sites** : le logiciel PC ouvre les sites dans sa fenêtre, une seule barre, mêmes Paramètres partout (15/12/2026) | [`futur/multioutils-lanceur/`](futur/multioutils-lanceur/) (vue d'ensemble, partie hub, partie MultiOutils) | `future/multioutils-lanceur` |
+
+Les petites idées en attente sont dans [`docs/IDEES.md`](docs/IDEES.md).
 
 ## Ce que ça fait
 
@@ -81,16 +94,25 @@ Ensuite, pour mettre à jour : dans le hub, **Paramètres → Mise à jour** (no
 | `hub/hub/configurer.py` | configuration d'Authentik par son API (relançable sans risque) |
 | `hub/hub/static/kit/` | **le kit des projets** : `passerelle_auth.py`, `passerelle-auth.ts`, `exemple_comptes.py`, `verifier-site.sh`, `CLAUDE-passerelle.md` |
 | `charte/` | **la charte des sites** : ce que tout site doit avoir et comment (`CHARTE.md`), règles pour Claude (`CLAUDE-charte.md`), liste de vérification, et code de référence dans `modeles/` (Paramètres, MCP, notifications, sauvegardes, export, mise à jour avec retour en arrière, statut) |
-| `hub/hub/static/encre/` | **le design Encre 1.4** complet : `LISEZMOI.md`, `demo.html`, `modele.html`, `encre.css`, `encre.js`, `icones.svg`, polices, Tailwind |
+| `hub/hub/commun/v1/` | **l'interface commune** servie à tous les sites (`/commun/v1/`) : Paramètres, **toute la barre** (`rendu.js`, `Commun.barre`), fenêtres, mise à jour |
+| `kits/` | **les kits des sites** (Python et Node) et `cas.json`, le comportement commun |
+| `agent/` | l'agent du panel (Go, un binaire par LXC, et Windows pour le logiciel MultiOutils) |
+| `site-essai/` | les deux sites d'essai (Python et Node), modèles complets d'un site du panel |
+| `hub/hub/static/encre/` | **le design Encre 1.6** complet : `LISEZMOI.md`, `demo.html`, `modele.html`, `encre.css`, `encre.js`, `icones.svg`, polices, Tailwind |
 | `docs/` | le guide d'installation et les documents ci-dessus |
+| `futur/` | les cahiers des charges des projets futurs (voir « Projets futurs ») |
 | `prompts/` | les prompts à copier dans Claude Code |
 
 Le kit et le design se téléchargent aussi depuis le hub : **Plus → Brancher un projet**.
 
 ## Les règles à retenir
 
+- **Une chose commune se change dans le hub et arrive seule partout** (barre, menus, bas de barre, style,
+  Paramètres communs). Jamais de prompt par site pour ça (Noë, 16/12/2026).
+- **Le site ne dessine jamais sa barre** : il déclare ses pages (`kit.menu`), le hub dessine tout
+  ([`docs/barre-commune.md`](docs/barre-commune.md)).
 - Un site ne croit les en-têtes `X-Authentik-*` **que** si `X-Passerelle-Cle`
-  vaut `PASSERELLE_CLE` : sur un chemin public, n'importe qui peut les inventer.
+  vaut une clé acceptée (celle de `site.json`, sinon `PASSERELLE_CLE`) : sur un chemin public, n'importe qui peut les inventer.
   Le kit s'en charge, ne lis jamais ces en-têtes à la main.
 - Pas de page de connexion ni de mot de passe dans les sites.
 - Les machines (BotPanel, Home Assistant, autres sites) passent par l'adresse

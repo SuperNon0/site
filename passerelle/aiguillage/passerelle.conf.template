@@ -50,6 +50,22 @@ server {
         proxy_pass http://authentik-server:9000;
     }
 
+    # Lanceur MultiOutils (liste des sites, hub) : quand la connexion a expiré, Authentik répond par une
+    # redirection vers sa page de connexion. Le logiciel attend du JSON : on la remplace par un 401 en JSON,
+    # pour qu'il affiche « Se reconnecter » au lieu d'une erreur.
+    location ^~ /api/lanceur/ {
+        proxy_pass http://authentik-server:9000;
+        proxy_intercept_errors on;
+        error_page 301 302 303 307 = @connexion_json;
+    }
+
+    location @connexion_json {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "frame-ancestors 'self' https://${DOMAINE} https://*.${DOMAINE}" always;
+        return 401 '{"ok":false,"connexion":true,"message":"Connexion expirée : reconnecte-toi."}';
+    }
+
     location / {
         proxy_pass http://authentik-server:9000;
     }

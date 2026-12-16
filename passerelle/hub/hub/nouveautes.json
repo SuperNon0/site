@@ -1,5 +1,114 @@
 [
   {
+    "version": "1.18.0",
+    "date": "2026-12-16",
+    "titre": "Toute la barre posée par le hub",
+    "resume": "Un site donne seulement la liste de ses pages ; le hub dessine toute la barre (menu de gauche, onglets du téléphone, « Plus », bas de barre), la même que la sienne.",
+    "ajouts": [
+      "Barre commune : kit.menu(nom, adresse, icone) dans les deux kits, le hub dessine le reste",
+      "La barre s'affiche tout de suite (gardée sur l'appareil)",
+      "Nombres sur les menus (pastille), sites à une seule page (#ancre) et groupes remplis par le site (Commun.groupe, ex. « Mes listes »)",
+      "Aide aussi dans « Plus » sur téléphone",
+      "Vérification : point G4 « Barre posée par le hub »",
+      "Documentation : mode d'emploi de la barre (docs/barre-commune.md), README, charte 24 et règles relus ; anciens prompts remplacés par l'assistant Nouveau site"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.17.0",
+    "date": "2026-12-16",
+    "titre": "Le hub pose lui-même le bas de barre sur tous les sites",
+    "resume": "Le nouveau bas de la barre de gauche (toi, Paramètres, Aide, Se déconnecter) arrive tout seul sur chaque site, BotPanel et Ciné compris, sans rien recoder dans les sites.",
+    "ajouts": [
+      "Bas de barre posé par le hub sur chaque site : l'ancien est remplacé, Paramètres et Aide passent en bas"
+    ],
+    "corrections": [
+      "Plus de prompt à lancer site par site pour le bas de barre"
+    ]
+  },
+  {
+    "version": "1.16.1",
+    "date": "2026-12-15",
+    "titre": "Pas de recherche dans les sites",
+    "resume": "La recherche Ctrl K dans chaque site est retirée : tu ne t'en servirais pas. Le Ctrl K du hub reste comme avant.",
+    "ajouts": [],
+    "corrections": [
+      "Recherche Ctrl K des sites retirée (kits, sites d'essai, charte, vérification)"
+    ]
+  },
+  {
+    "version": "1.16.0",
+    "date": "2026-12-15",
+    "titre": "Toutes les mises à jour sur une seule page",
+    "resume": "Sites → Mises à jour : le hub, chaque site et le logiciel du PC sur une liste, avec la version, la nouvelle et le bouton Mettre à jour. Le logiciel apparaît aussi dans Quoi de neuf et dans les erreurs.",
+    "ajouts": [
+      "Page « Mises à jour » (Sites → Mises à jour) : le hub, les sites et le logiciel",
+      "Le logiciel dans Quoi de neuf et dans le Journal d'erreurs",
+      "Prompt pour mettre les sites à la recherche commune et au bas de barre commun"
+    ],
+    "corrections": [
+      "La version du hub s'affiche dans le panel même sans agent"
+    ]
+  },
+  {
+    "version": "1.15.0",
+    "date": "2026-12-15",
+    "titre": "Les mêmes mots et le même bas de barre partout",
+    "resume": "En bas de la barre de gauche, partout pareil : toi, Paramètres, Aide, Se déconnecter. Le bouton Aide rappelle les touches. Dans les Paramètres d'un site, ses réglages à lui sont dans une section à son nom.",
+    "ajouts": [
+      "Bas de barre commun (la personne, Paramètres, Aide, Se déconnecter) sur le hub et les sites",
+      "Aide : les touches communes (Ctrl K, Ctrl ,, Ctrl S, Échap)",
+      "Charte : lexique des mots fixés, bas de barre, points de vérification G et H (logiciel)",
+      "Vérification : bas de barre (G2)"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.14.0",
+    "date": "2026-12-15",
+    "titre": "Ctrl , ouvre les Paramètres partout",
+    "resume": "Ctrl , ouvre les Paramètres, sur le hub et sur tous les sites.",
+    "ajouts": [
+      "Ctrl , ouvre les Paramètres sur le hub et sur tous les sites"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.13.0",
+    "date": "2026-12-15",
+    "titre": "Le logiciel MultiOutils dans le panel",
+    "resume": "Le logiciel MultiOutils de ton PC peut avoir son agent, comme un site. Le panel montre sa version, s'il est allumé, et un bouton « Mettre à jour » qui demande au logiciel de se mettre à jour tout seul. Quand le PC est éteint, ce n'est pas une panne : aucune alerte.",
+    "ajouts": [
+      "Agent pour Windows (même programme, vérifié sur GitHub, installé en une ligne PowerShell sans être administrateur)",
+      "« Nouveau site » → « Logiciel PC » : prépare le passerelle.json, la ligne à coller et le prompt",
+      "Fiche « Logiciel » dans le panel : allumé ou éteint depuis…, version, nouvelle version, Mettre à jour, Quoi de neuf, Erreurs",
+      "Le logiciel reçoit ton apparence (couleur, thème, taille du texte) et envoie ses nouveautés et ses erreurs au hub"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.12.0",
+    "date": "2026-12-15",
+    "titre": "La liste des sites pour le logiciel MultiOutils",
+    "resume": "Le logiciel MultiOutils peut demander au hub la liste de tes sites à afficher : seulement ceux qui ont un agent, le hub en premier, avec leur état et leur version. Quand ta connexion a expiré, il le sait et te propose de te reconnecter.",
+    "ajouts": [
+      "Liste des sites pour le lanceur MultiOutils (/api/lanceur/sites) : nom, adresse, logo, couleur, état, version, nouvelle version",
+      "Connexion expirée : réponse claire pour le logiciel au lieu de la page de connexion"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.11.0",
+    "date": "2026-12-15",
+    "titre": "Les sites s'affichent « intégrés » dans une autre appli",
+    "resume": "Premier morceau du lanceur MultiOutils. Quand un site est ouvert dans une autre appli (le logiciel MultiOutils, plus tard l'appli « Mes sites »), il cache sa barre et donne ses menus à l'appli : une seule barre. Tous les sites l'ont d'un coup, sans rien changer chez eux.",
+    "ajouts": [
+      "Mode intégré dans l'interface commune : le site cache sa barre et envoie ses menus, son titre, Ctrl K et Ctrl , à l'appli qui l'affiche",
+      "Page « Hôte d'essai » (/hote-essai, admins) : ouvre un site comme le fera MultiOutils, avec les messages échangés"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.10.2",
     "date": "2026-12-15",
     "titre": "Appli « Mes sites » : la bande noire en bas, autrement",

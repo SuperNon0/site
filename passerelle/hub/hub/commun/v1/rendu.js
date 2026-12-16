@@ -438,7 +438,9 @@ ${blocs}
     const liste = GROUPES.map(([gid, gt]) => {
       const s = secs.filter((x) => x.groupe === gid);
       if (!s.length) return "";
-      return `<div data-groupe-reg="${gid}">${gt ? `<div class="reg-g">${gt}</div>` : ""}<div class="liste-r">`
+      // Les réglages propres au site : une section à son nom, toujours au 2e rang (charte 3 et 23).
+      const titreG = gid === "site" ? esc((k.site && k.site.nom) || gt) : gt;
+      return `<div data-groupe-reg="${gid}">${titreG ? `<div class="reg-g">${titreG}</div>` : ""}<div class="liste-r">`
         + s.map((x, i) => `<a class="li" href="#${esc(x.id)}" data-reg="${esc(x.id)}"><span class="li-ic${i === 0 && (gid === "compte" || gid === "site") ? " acc" : ""}">${ic(x.icone || "gear")}</span><span class="tx">${esc(x.titre)}<small>${esc(x.sous || "")}</small></span>${ic("chev", "s18 muted")}</a>`).join("")
         + `</div></div>`;
     }).join("");
@@ -889,16 +891,433 @@ ${blocs}
     return b;
   };
 
-  /* ------------------------------------------------------------ dans l'appli « Mes sites » (/telephone/ du hub) */
-  /* Le site est ouvert dans un cadre de l'appli iPhone, qui n'a pas de flèche retour : son bouton rond
-     demande « Page précédente » par un message. Accepté seulement du domaine (le hub ou un sous-domaine
-     parent de ce site), et il ne fait que reculer d'une page dans CE site. */
-  addEventListener("message", (e) => {
-    if (!e.data || e.data.passerelle !== "retour" || e.source !== window.parent) return;
-    let hote = "";
-    try { hote = new URL(e.origin).hostname; } catch (err) { return; }
-    const ici = location.hostname;
-    if (!(hote === ici || ici.endsWith("." + hote))) return;
-    history.back();
+  /* ------------------------------------------------------------ mode intégré (contrat « hôte » v1) */
+  /* Le site est affiché DANS une appli, « l'hôte » : le logiciel MultiOutils (vue Electron) ou l'appli « Mes sites »
+     du téléphone (cadre). Le site cache alors sa barre (html.integre, posé par tete.js avant l'affichage) et donne
+     ses menus à l'hôte, qui les dessine dans SA barre : une seule barre. Sans hôte, rien ne change.
+     Messages : objets { passerelle: "<type>", ... } (contrat complet : modules/commun/LISEZMOI.md).
+       hôte → site : integre, aller, retour, chercher
+       site → hôte : pret, menus, titre, touche   (chacun porte v: 1)
+     Transport : logiciel = window.passerelleHote.envoyer(message) / MessageEvent sur window ;
+                 cadre = parent.postMessage(message, origine de l'hôte), accepté seulement du domaine.
+     Les menus sont LUS dans la barre que le site dessine déjà (.side, .tabbar, feuille « Plus ») : aucun site
+     n'a rien à déclarer. */
+  C.hote = (() => {
+    const VERSION = 1;
+    const h = document.documentElement;
+    const logiciel = () => { const p = window.passerelleHote; return p && typeof p.envoyer === "function" ? p : null; };
+    const enCadre = window.parent !== window;
+    const integre = () => h.classList.contains("integre");
+
+    /* Un message du cadre parent n'est accepté que s'il vient du domaine : le même nom, ou un domaine parent de ce
+       site (super-nono.cc pour cine.super-nono.cc). */
+    const duDomaine = (origine) => {
+      let hote = "";
+      try { hote = new URL(origine).hostname; } catch (err) { return false; }
+      const ici = location.hostname;
+      return !!hote && (hote === ici || ici.endsWith("." + hote));
+    };
+    /* L'origine de l'hôte (cadre) : celle du parent si le navigateur la donne, sinon celle d'un message déjà reçu,
+       sinon le domaine partagé. On n'envoie jamais à « * ». */
+    const ORIGINE = "passerelle-hote-origine";
+    let origine = "";
+    try {
+      const anc = location.ancestorOrigins && location.ancestorOrigins[0];
+      origine = (anc && duDomaine(anc) && anc) || sessionStorage.getItem(ORIGINE) || "";
+      if (!origine && document.referrer) {
+        const r = new URL(document.referrer).origin;
+        if (r !== location.origin && duDomaine(r)) origine = r;
+      }
+    } catch (err) { /* stockage coupé */ }
+    if (!origine && h.dataset.encrePartage) origine = `https://${h.dataset.encrePartage}`;
+    const retenir = (o) => { origine = o; try { sessionStorage.setItem(ORIGINE, o); } catch (err) { /* rien */ } };
+
+    const envoyer = (message) => {
+      const m = { ...message, v: VERSION };
+      const p = logiciel();
+      try {
+        if (p) p.envoyer(m);
+        else if (enCadre && origine) window.parent.postMessage(m, origine);
+      } catch (err) { /* hôte parti : le site continue */ }
+    };
+
+    /* ---- les menus, lus dans la barre du site */
+    const PARAMETRES = /^\/(parametres|reglages)\/?$/;
+    const icone = (a) => {
+      const u = a.querySelector("use");
+      const ref = (u && (u.getAttribute("href") || u.getAttribute("xlink:href"))) || "";
+      return (/#i-([a-z0-9-]+)$/.exec(ref) || [])[1] || "";
+    };
+    const nomDe = (a) => {
+      const n = a.querySelector(".nom");
+      let t = n ? n.textContent : [...a.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join(" ");
+      t = (t || "").replace(/\s+/g, " ").trim();
+      return t || (a.getAttribute("aria-label") || a.textContent || "").replace(/\s+/g, " ").trim();
+    };
+    const adresseDe = (a) => {
+      const brut = a.getAttribute("href");
+      if (!brut || brut === "#" || a.hasAttribute("download")) return "";
+      let u;
+      try { u = new URL(brut, location.href); } catch (err) { return ""; }
+      if (u.origin !== location.origin || /^\/(deconnexion|logout)\b|outpost\.goauthentik/.test(u.pathname)) return "";
+      return u.pathname + u.search + u.hash;
+    };
+    function lireMenus() {
+      const menus = [], vus = new Set();
+      let parametres = "", actif = "";
+      const prendre = (a, groupe) => {
+        const adresse = adresseDe(a);
+        if (!adresse) return;
+        const nom = nomDe(a);
+        const p = adresse.split("#")[0];
+        if (PARAMETRES.test(p) || /^(Paramètres|Réglages)$/i.test(nom)) {
+          // Paramètres : à part (l'hôte a son bouton Paramètres en bas de sa barre), pas dans les menus.
+          if (!parametres && !adresse.includes("#")) parametres = adresse;
+          return;
+        }
+        if (a.classList.contains("on") || a.getAttribute("aria-current") === "page") actif = actif || adresse;
+        if (vus.has(adresse) || !nom) return;
+        vus.add(adresse);
+        const m = { nom, icone: icone(a), adresse };
+        if (groupe) m.groupe = groupe;
+        menus.push(m);
+      };
+      // Menu de gauche, dans l'ordre ; un titre .side-lbl ouvre un groupe.
+      let groupe = "";
+      document.querySelectorAll(".side .side-it, .side .side-lbl").forEach((el) => {
+        if (el.classList.contains("side-lbl")) {
+          groupe = [...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join(" ").trim() || el.textContent.trim();
+        } else prendre(el, groupe);
+      });
+      // Barre du bas, puis la feuille « Plus » (ce qui n'était pas déjà dans le menu).
+      document.querySelectorAll(".tabbar a.tab").forEach((a) => prendre(a, ""));
+      document.querySelectorAll("template").forEach((t) => {
+        if (!t.id || !document.querySelector(`[data-encre-plus="${CSS.escape(t.id)}"]`)) return;
+        t.content.querySelectorAll("a.qt, a.li").forEach((a) => prendre(a, "Plus"));
+      });
+      // Page actuelle : le lien allumé par Encre, sinon l'adresse la plus longue qui commence l'adresse de la page.
+      if (!actif) {
+        const ici = location.pathname + location.hash;
+        let mieux = "";
+        for (const m of menus) {
+          const p = m.adresse;
+          if ((ici === p || (p !== "/" && ici.startsWith(p)) || (p === "/" && location.pathname === "/")) && p.length > mieux.length) mieux = p;
+        }
+        actif = mieux;
+      }
+      return { menus, actif, parametres: parametres || "/parametres" };
+    }
+    const titre = () => {
+      const t = document.querySelector(".page.on .page-t") || document.querySelector(".page-t");
+      const brut = t ? [...t.childNodes].filter((x) => x.nodeType === 3 || x.nodeName === "SPAN").map((x) => x.textContent).join(" ") : "";
+      return (brut.replace(/\s+/g, " ").trim() || document.title || "").slice(0, 120);
+    };
+
+    let dernier = "", minuteur = null;
+    const signaler = (force) => {
+      if (!integre()) return;
+      clearTimeout(minuteur);
+      minuteur = setTimeout(() => {
+        const m = lireMenus(), t = titre();
+        const cle = JSON.stringify([m, t]);
+        if (!force && cle === dernier) return;
+        dernier = cle;
+        envoyer({ passerelle: "menus", ...m });
+        envoyer({ passerelle: "titre", titre: t });
+      }, force ? 0 : 60);
+    };
+
+    function passerIntegre(qui) {
+      const nom = /^[a-z]{2,20}$/.test(qui || "") ? qui : (h.dataset.hote || "telephone");
+      h.classList.add("integre");
+      h.dataset.hote = nom;
+      if (!logiciel()) { try { sessionStorage.setItem("passerelle-integre", nom); } catch (err) { /* rien */ } }
+      signaler();
+    }
+
+    /* ---- hôte → site */
+    const CHEMIN = /^\/(?![/\\])[^\s\\<>"`]*$/;
+    function aller(adresse) {
+      if (typeof adresse !== "string" || adresse.length > 2000 || !CHEMIN.test(adresse)) return;
+      let u;
+      try { u = new URL(adresse, location.origin); } catch (err) { return; }
+      if (u.origin !== location.origin) return;
+      const fermer = E() && E().Couches ? E().Couches.fermerTout() : Promise.resolve();
+      fermer.then(() => {
+        if (u.pathname === location.pathname && u.search === location.search && u.hash) location.hash = u.hash.slice(1);
+        else location.assign(u.pathname + u.search + u.hash);
+      });
+    }
+    function chercher(texte) {
+      const t = String(texte == null ? "" : texte).replace(/[\u0000-\u001f]/g, " ").slice(0, 200);
+      const R = E() && E().recherche;
+      if (!R || !R.active) return;
+      const o = R.ouverte || R.ouvrir(t);
+      if (o && o.champ && o.champ.value !== t) { o.champ.value = t; o.champ.dispatchEvent(new Event("input", { bubbles: true })); }
+    }
+    addEventListener("message", (e) => {
+      const m = e.data;
+      if (!m || typeof m !== "object" || typeof m.passerelle !== "string") return;
+      if (logiciel()) {
+        // Le logiciel envoie par un MessageEvent sur window (sans source) ; un cadre DANS le site n'est pas l'hôte.
+        if (e.source && e.source !== window) return;
+      } else {
+        if (!enCadre || e.source !== window.parent || !duDomaine(e.origin)) return;
+        if (e.origin !== origine) retenir(e.origin);
+      }
+      switch (m.passerelle) {
+        case "integre": passerIntegre(m.hote); break;
+        case "aller": aller(m.adresse); break;
+        case "retour": history.back(); break;
+        case "chercher": chercher(m.texte); break;
+        default: break;   // type inconnu (contrat plus récent) : ignoré
+      }
+    });
+
+    /* ---- raccourcis : en mode intégré, Ctrl K et Ctrl , vont à l'hôte (une seule recherche, un seul Paramètres) */
+    addEventListener("keydown", (e) => {
+      if (!integre() || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      const k = (e.key || "").toLowerCase();
+      const touche = k === "k" ? "ctrl+k" : k === "," ? "ctrl+," : "";
+      if (!touche) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      envoyer({ passerelle: "touche", touche });
+    }, true);
+
+    /* ---- au chargement : « pret », puis les menus ; ensuite à chaque changement de page */
+    function demarrer() {
+      if (!logiciel() && !enCadre) return;
+      let fait = false;
+      const pret = (k) => {
+        if (fait) return;
+        fait = true;
+        const meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+        const site = (k && k.site) || {};
+        if (site.hub && !logiciel()) {
+          try { const o = new URL(site.hub).origin; if (!origine && duDomaine(o)) retenir(o); } catch (err) { /* rien */ }
+        }
+        envoyer({ passerelle: "pret", site: {
+          nom: site.nom || (meta && meta.content) || document.title || "",
+          version: site.version || h.dataset.hubNumero || "" } });
+        signaler(true);
+      };
+      // Un site attend son contrat (nom, version) ; le hub les a déjà dans la page.
+      if (h.dataset.hubVersion || C.contrat) pret(C.contrat);
+      else {
+        document.addEventListener("commun:pret", (e) => pret(e.detail), { once: true });
+        setTimeout(() => pret(C.contrat), 2000);
+      }
+      addEventListener("hashchange", () => signaler());
+      addEventListener("popstate", () => signaler());
+      const obs = new MutationObserver(() => signaler());
+      document.querySelectorAll(".side, .tabbar, title, .pages").forEach((el) =>
+        obs.observe(el, { subtree: true, attributes: true, attributeFilter: ["class", "aria-current"], childList: el.tagName === "TITLE" }));
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);
+    else demarrer();
+
+    return { envoyer, integre, lireMenus, VERSION };
+  })();
+
+  /* ------------------------------------------------------------ barre commune (charte 24) */
+  /* TOUTE la barre est posée par le HUB (règle de Noë, 16/12/2026) : menu de gauche (ordinateur), barre du
+     haut et onglets flottants (téléphone), feuille « Plus », bas de barre. Le site ne la dessine plus : il
+     déclare seulement ses pages (kit.menu(...)), qui arrivent dans le contrat (« menus »). Le dessin est le
+     MÊME que celui du hub (templates/_base.html) : changer l'un, c'est changer l'autre.
+     Rien n'attend le réseau : la dernière barre est gardée sur l'appareil (localStorage) et redessinée tout
+     de suite au chargement suivant ; le contrat la met à jour s'il a changé. Un site qui n'a déclaré aucun
+     menu garde sa barre à lui (ancienne façon) : seul le bas de barre est remplacé (C.pied). */
+  const CLE_BARRE = "cm-barre";
+  const lienBarre = (m, classe, interieur) => {
+    const ext = /^https:\/\//.test(m.adresse);
+    return `<a class="${classe}" href="${esc(m.adresse)}"${m.page ? ` data-page="${esc(m.page)}"` : ""}${ext ? ' target="_blank" rel="noopener"' : ""}>${interieur}</a>`;
+  };
+  const pastille = (m, tab) => {
+    const cle = m.page || m.adresse;
+    const n = +((cle in C.barre._pastilles ? C.barre._pastilles[cle] : m.pastille) || 0);
+    if (!n) return "";
+    return tab ? `<i class="hub-pastille" aria-label="${n} en attente">${n}</i>` : `<span class="n hub-n">${n}</span>`;
+  };
+  const pageActive = (menus) => {
+    // Pas de data-page sur <body> : l'adresse la plus longue qui commence l'adresse de la page.
+    let mieux = null;
+    for (const m of menus) {
+      const p = m.adresse.split(/[?#]/)[0];
+      if (!m.page || /^https:/.test(m.adresse)) continue;
+      const ok = p === "/" ? location.pathname === "/" : (location.pathname === p || location.pathname.startsWith(p.replace(/\/$/, "") + "/"));
+      if (ok && (!mieux || p.length > mieux.adresse.length)) mieux = m;
+    }
+    return mieux ? mieux.page : "";
+  };
+  C.barre = function (k) {
+    const menus = ((k && k.menus) || []).filter((m) => m && m.nom && m.adresse);
+    if (!menus.length) return false;
+    const app = document.querySelector(".app");
+    if (!app) return false;
+    const nomSite = (k.site && k.site.nom) || "";
+    const signature = JSON.stringify([menus, nomSite, (k.moi || {}).email || "", C.barre._pastilles, C.barre._groupes]);
+    if (app.dataset.communBarre === signature) return true;   // déjà dessinée, rien n'a changé
+    app.dataset.communBarre = signature;
+
+    // La page d'aide du site (s'il en a une) : ouverte par le bouton Aide du bas, pas dans la liste.
+    const aide = menus.find((m) => m.page === "aide" && !/^https:/.test(m.adresse));   // « /aide » ou « /#aide »
+    const liste = menus.filter((m) => m !== aide);
+    const principal = liste.filter((m) => !m.groupe);
+    const groupes = [];
+    liste.filter((m) => m.groupe).forEach((m) => {
+      let g = groupes.find((x) => x.nom === m.groupe);
+      if (!g) groupes.push(g = { nom: m.groupe, menus: [] });
+      g.menus.push(m);
+    });
+    // Groupes donnés par la page elle-même (Commun.groupe), ex. « Mes listes » de Ciné, après les autres.
+    Object.entries(C.barre._groupes).forEach(([nom, g]) => {
+      if (!groupes.some((x) => x.nom === nom)) groupes.push({ nom, menus: g.menus, bouton: g.bouton, vide: g.vide });
+    });
+    let onglets = principal.filter((m) => m.onglet).slice(0, 3);
+    if (!onglets.length) onglets = principal.slice(0, 3);
+    const chercher = E().recherche && E().recherche.active;
+    const marque = '<a class="brand" href="/" data-commun-marque></a>';
+    const nom = nomSite ? `<span class="cm-site">${esc(nomSite)}</span>` : "";
+
+    // Menu de gauche (ordinateur).
+    const side = document.createElement("aside");
+    side.className = "side";
+    side.setAttribute("aria-label", "Menu principal");
+    side.innerHTML = `<div class="ligne">${marque}</div>${nom}
+      ${chercher ? `<button class="side-search" type="button" data-encre-recherche>${ic("search", "s18")}Rechercher…<span class="kbd">Ctrl K</span></button>` : ""}
+      <nav aria-label="Pages">${principal.map((m) => lienBarre(m, "side-it", `${ic(m.icone || "dot")}<span class="nom">${esc(m.nom)}</span>${pastille(m)}${/^https:/.test(m.adresse) ? ic("external", "s16 muted") : ""}`)).join("")}</nav>
+      ${groupes.map((g) => `<div class="side-lbl">${esc(g.nom)}${g.bouton ? `<button type="button" ${g.bouton.attribut} title="${esc(g.bouton.titre)}" aria-label="${esc(g.bouton.titre)}">${ic(g.bouton.icone || "plus", "s16")}</button>` : ""}</div><div class="side-listes">${!g.menus.length && g.vide ? `<div class="vide-l">${esc(g.vide)}</div>` : ""}${g.menus.map((m) => lienBarre(m, "side-it", `${ic(m.icone || "dot")}<span class="nom">${esc(m.nom)}</span>${pastille(m)}${/^https:/.test(m.adresse) ? ic("external", "s16 muted") : ""}`)).join("")}</div>`).join("")}
+      ${aide ? `<a class="side-it" href="${esc(aide.adresse)}" data-page="aide" hidden>${ic("help")}<span class="nom">Aide</span></a>` : ""}
+      <div class="side-foot" data-commun-pied></div>`;
+
+    // Barre du haut (téléphone).
+    const top = document.createElement("header");
+    top.className = "top";
+    top.innerHTML = `${marque}${nom}<span class="esp"></span>${chercher ? `<button class="ib" type="button" data-encre-recherche aria-label="Rechercher">${ic("search")}</button>` : ""}`;
+
+    // Onglets flottants + « Plus » (téléphone).
+    const tabbar = document.createElement("nav");
+    tabbar.className = "tabbar";
+    tabbar.setAttribute("aria-label", "Navigation");
+    tabbar.innerHTML = onglets.map((m) => lienBarre(m, "tab", `<span class="ti">${ic(m.icone || "dot", "s22")}${pastille(m, true)}</span>${esc(m.nom)}`)).join("")
+      + `<button class="tab" type="button" data-encre-plus="commun-plus" aria-haspopup="dialog"><span class="ti">${ic("dots", "s22")}</span>Plus</button>`;
+    const hub = (k.site && k.site.hub) || "";
+    const sortie = hub ? esc(hub) + "/deconnexion" : "/outpost.goauthentik.io/sign_out";
+    const plus = document.createElement("template");
+    plus.id = "commun-plus";
+    plus.innerHTML = `<div class="q-tuiles plus-t">
+        ${principal.filter((m) => !onglets.includes(m)).map((m) => `<a class="qt" href="${esc(m.adresse)}">${ic(m.icone || "dot", "s22")}${esc(m.nom)}</a>`).join("")}
+        <a class="qt" href="/parametres" data-encre-parametres-lien>${ic("gear", "s22")}Paramètres</a>
+        <a class="qt" href="/parametres#apparence">${ic("palette", "s22")}Apparence</a>
+      </div>
+      <div class="liste-r" style="margin-top: 12px">
+        ${groupes.map((g) => g.menus.map((m) => `<a class="li" href="${esc(m.adresse)}"${/^https:/.test(m.adresse) ? ' target="_blank" rel="noopener"' : ""}><span class="li-ic">${ic(m.icone || "dot")}</span><span class="tx">${esc(m.nom)}<small>${esc(g.nom)}</small></span>${ic(/^https:/.test(m.adresse) ? "external" : "chev", "s18 muted")}</a>`).join("")).join("")}
+        ${aide ? `<a class="li" href="${esc(aide.adresse)}"><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</a>`
+          : `<button type="button" class="li" data-commun-aide><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</button>`}
+        <a class="li dn" href="${sortie}"><span class="li-ic">${ic("logout")}</span><span class="tx">Se déconnecter</span></a>
+      </div>`;
+
+    // On remplace l'ancienne barre du site (s'il en a laissé une) : jamais deux barres.
+    document.querySelectorAll(".side, .top, .tabbar, template#commun-plus").forEach((x) => x.remove());
+    app.prepend(side);
+    const main = app.querySelector(".main") || app;
+    main.prepend(top);
+    app.after(tabbar);
+    tabbar.after(plus);
+    if (E().nav) {
+      // Pas de data-page sur <body> ni d'ancre : on allume le menu dont l'adresse ressemble le plus à la page.
+      const p = !document.body.dataset.page && !location.hash ? pageActive(menus) : "";
+      if (p) E().nav.marquer(p); else E().nav.marquer();
+    }
+    return true;
+  };
+  C.barre._pastilles = {};
+  C.barre._groupes = {};
+  /* Un groupe que la page remplit elle-même (des menus qui changent, ex. « Mes listes » de Ciné) :
+       Commun.groupe("Mes listes", [{ nom: "À voir", adresse: "/#liste/3", icone: "list" }],
+                     { bouton: { attribut: "data-nouvelle-liste", titre: "Nouvelle liste" }, vide: "Aucune liste" });
+     bouton.attribut (un data-… sans valeur) est posé sur le petit bouton du titre : la page garde son propre clic.
+     Une liste vide sans « vide » enlève le groupe. */
+  C.groupe = function (nom, menus, options = {}) {
+    nom = String(nom || "").trim();
+    if (!nom) return;
+    const propres = (menus || []).filter((m) => m && m.nom && typeof m.adresse === "string"
+      && (/^\/(?!\/)/.test(m.adresse) || /^#/.test(m.adresse) || /^https:\/\//.test(m.adresse)))
+      .map((m) => ({ nom: String(m.nom), adresse: m.adresse, icone: m.icone || "dot", page: m.page || "", pastille: +m.pastille || 0 }));
+    const b = options.bouton;
+    const bouton = b && /^data-[a-z0-9-]+$/.test(b.attribut || "") ? { attribut: b.attribut, titre: String(b.titre || ""), icone: b.icone || "plus" } : null;
+    if (!propres.length && !options.vide) delete C.barre._groupes[nom];
+    else C.barre._groupes[nom] = { menus: propres, bouton, vide: options.vide ? String(options.vide) : "" };
+    if (C.contrat) C.barre(C.contrat);
+    if (C.contrat) C.pied(C.contrat);
+  };
+  /* Un nombre sur un menu (ex. 3 messages en attente) : Commun.pastille("messages", 3) ; 0 l'enlève. */
+  C.pastille = function (page, n) {
+    C.barre._pastilles[page] = +n || 0;
+    if (C.contrat) { C.barre(C.contrat); C.pied(C.contrat); }
+  };
+  /* La dernière barre, gardée sur l'appareil : dessinée tout de suite au chargement suivant. */
+  C.barre.lire = () => { try { return JSON.parse(localStorage.getItem(CLE_BARRE) || "null"); } catch (e) { return null; } };
+  C.barre.garder = (k) => {
+    try {
+      if (k && k.menus && k.menus.length) {
+        localStorage.setItem(CLE_BARRE, JSON.stringify({ menus: k.menus, site: { nom: (k.site || {}).nom || "", hub: (k.site || {}).hub || "" },
+          moi: k.moi ? { nom: k.moi.nom || "", email: k.moi.email || "" } : null }));
+      } else localStorage.removeItem(CLE_BARRE);
+    } catch (e) { /* stockage plein ou interdit : la barre attend le contrat */ }
+  };
+
+  /* ------------------------------------------------------------ bas de barre commun (charte 23, H8) */
+  /* Le bas du menu de gauche, le même partout : la personne, Paramètres, Aide, Se déconnecter, dans cet ordre.
+     Posé par le HUB sur chaque site, sans rien changer dans le site (règle de Noë : une chose commune se règle
+     dans le hub et arrive seule partout) : un ancien pied (.side-foot) est remplacé, sinon un pied est ajouté.
+     Les liens Paramètres et Aide de la liste des pages passent en bas (cachés en haut, jamais en double).
+     Le hub écrit déjà le sien côté serveur (même dessin) : un pied [data-commun-pied] rempli n'est pas redessiné. */
+  C.PIED = [["parametres", "gear", "Paramètres"], ["aide", "help", "Aide"], ["sortie", "logout", "Se déconnecter"]];
+  const lienDe = (side, re) => [...side.querySelectorAll("a.side-it")].find((a) => {
+    try { const u = new URL(a.href, location.href); return u.origin === location.origin && re.test(u.pathname); } catch (e) { return false; }
+  });
+  C.pied = function (k) {
+    const moi = (k && k.moi) || {};
+    const hub = (k && k.site && k.site.hub) || "";
+    document.querySelectorAll(".side").forEach((side) => {
+      let el = side.querySelector("[data-commun-pied]");
+      if (el && el.childElementCount) return;               // déjà dessiné (le hub, ou un passage précédent)
+      if (!el) el = side.querySelector(".side-foot");       // ancien pied du site : remplacé
+      if (!el) { el = document.createElement("div"); side.append(el); }
+      el.className = "side-foot";
+      el.setAttribute("data-commun-pied", "");
+      el.hidden = false;
+      [...el.attributes].forEach((x) => { if (x.name.startsWith("data-") && x.name !== "data-commun-pied") el.removeAttribute(x.name); });
+      // Paramètres et Aide de la liste des pages : ils vivent en bas maintenant.
+      const param = lienDe(side, /^\/(parametres|reglages)\/?$/);
+      const aide = side.querySelector('a.side-it[data-page="aide"]:not([data-commun-pied] a)') || lienDe(side, /^\/aide\/?$/);
+      [param, aide].forEach((a) => { if (a && !el.contains(a)) a.hidden = true; });
+      const nom = moi.nom || moi.email || "";
+      const lignes = nom ? [`<div class="side-compte"><span class="av" aria-hidden="true">${esc(nom.trim().charAt(0).toUpperCase())}</span><span title="${esc(moi.email || nom)}">${esc(nom)}</span></div>`] : [];
+      for (const [id, icone, titre] of C.PIED) {
+        if (id === "aide" && !aide) lignes.push(`<button type="button" class="side-it" data-commun-aide>${ic(icone)}<span class="nom">${titre}</span></button>`);
+        else {
+          const href = id === "sortie" ? (hub ? esc(hub) + "/deconnexion" : "/outpost.goauthentik.io/sign_out")
+            : id === "aide" ? esc(aide.getAttribute("href")) : esc((param && param.getAttribute("href")) || "/parametres");
+          lignes.push(`<a class="side-it" href="${href}"${id !== "sortie" ? ` data-page="${id}"` : ""}>${ic(icone)}<span class="nom">${titre}</span></a>`);
+        }
+      }
+      el.innerHTML = lignes.join("");
+      if (E().nav) E().nav.marquer();
+    });
+  };
+
+  /* Aide : les touches communes et le « ? ». Les mêmes mots partout (charte 22 et 23). */
+  C.aide = function () {
+    const t = (k, d) => `<div class="li"><span class="tx">${d}</span><span class="kbd">${k}</span></div>`;
+    E().feuille({ titre: "Aide", html: `<div class="liste-r">
+      ${E().recherche && E().recherche.active ? t("Ctrl K", "Chercher une page") : ""}${t("Ctrl ,", "Ouvrir les Paramètres")}
+      ${t("Ctrl S", "Enregistrer")}${t("Échap", "Fermer la bulle ou le menu ouvert")}</div>
+      <p class="muted petit" style="margin-top: 12px">Touche un ${'<span class="q" aria-hidden="true">?</span>'} pour savoir à quoi sert une chose.</p>` });
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-commun-aide]")) { e.preventDefault(); C.aide(); }
   });
 })();

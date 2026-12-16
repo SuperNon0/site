@@ -28,7 +28,7 @@ SKIP_HUB = "\n".join([
     r"^/sante$",
     # Panel : l'agent de chaque LXC (jeton dans l'en-tête) et ses fichiers d'installation.
     r"^/api/agent/v1/.*$",
-    r"^/agent/(installer\.sh|passerelle-agent-linux-(amd64|arm64))$",
+    r"^/agent/(installer\.sh|installer\.ps1|passerelle-agent-linux-(amd64|arm64)|passerelle-agent-windows-amd64\.exe)$",
     # Interface commune (CSS, JS, icônes : rien de secret), copiée par les agents ; relais des sites (jeton).
     r"^/commun/v[0-9]+/.*$",
     r"^/api/site/v1/.*$",
@@ -126,7 +126,10 @@ def liste_groupes(texte: str) -> list[str]:
 
 
 def site_visible(ligne, v) -> bool:
-    """Le hub ne montre à chacun que les sites qu'Authentik le laissera ouvrir."""
+    """Le hub ne montre à chacun que les sites qu'Authentik le laissera ouvrir. Un logiciel PC n'est pas un site :
+    il vit seulement dans le panel (pas de bouton sur l'accueil, ni dans « Mes sites »)."""
+    if "type" in ligne.keys() and ligne["type"] == "logiciel":
+        return False
     if v.admin:
         return True
     if ligne["acces"] == "admins":

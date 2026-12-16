@@ -19,7 +19,7 @@ référence : `charte/modeles/` renvoie vers lui, jamais deux façons de faire l
 |---|---|---|
 | Design Encre 1.4 | `hub/hub/static/encre/LISEZMOI.md` | §2 les règles de Noë, §3 couleurs, §4 polices, §5 formes, §6 barre flottante, §7 briques, §8 comportements, §8 ter apparence partagée, §8 quater fenêtres / aide « ? » / saisies, §11 vérifier |
 | Toutes les briques en vrai | `hub/hub/static/encre/demo.html` | le HTML exact de chaque brique (boutons, cartes, listes, `reg-panneau`, feuilles, `bandeau`, `.vide`, squelettes `.sk`) |
-| Squelette d'une page | `hub/hub/static/encre/modele.html` | barre flottante sur téléphone, menu à gauche sur ordinateur, recherche Ctrl K |
+| Squelette d'une page | `docs/barre-commune.md` (sites) ; `hub/hub/templates/_base.html` (hub) | la barre entière est posée par le hub (`Commun.barre`) : le site déclare ses pages, sa page garde `.app > .main > .pages` |
 | Jetons et briques | `encre.css`, `encre.js`, `icones.svg` | **jamais modifiés ailleurs** ; une brique qui manque s'ajoute dans Encre (version suivante), pas dans un module |
 | Écrans actuels du hub | `hub/hub/templates/` (`_base.html`, `_head.html`) et `hub/hub/modules/*/gabarits/` | l'allure à garder : les nouvelles pages du panel leur ressemblent |
 | Pages de connexion | `hub/hub/authentik.css` | l'allure RecipeLog en lavande, à ne pas casser |
@@ -137,6 +137,18 @@ Actions (liste fermée) : `etat`, `chercher_maj`, `mettre_a_jour`, `revenir`, `r
 → commandes `installer` → redémarrage → `GET sante` jusqu'à 120 s → sinon `git reset --hard <ancienne>`, restauration de la
 sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_maj_annulee`). Le `.env` n'est jamais touché.
 
+### 4 bis. Agent d'un logiciel PC (genre `logiciel`, lanceur MultiOutils)
+
+Même code Go, compilé pour Windows (`passerelle-agent-windows-amd64.exe`, dans `SHA256SUMS`). Installation sans droits
+d'administrateur, une ligne PowerShell donnée par le hub :
+`& ([scriptblock]::Create((irm https://super-nono.cc/agent/installer.ps1))) -Jeton <jeton> -Dossier '<dossier du logiciel>'`.
+Fichiers dans `%APPDATA%\MultiOutils\passerelle\` (`agent.json`, `site.json`, `commun/`). Le logiciel lance l'agent et
+l'arrête avec lui : pas de service, de sauvegarde, de retour en arrière, de redémarrage ni de DNS (actions refusées).
+Le logiciel parle à l'agent par fichiers dans ce dossier : `maj-dispo.json` (`{"version"}` : nouvelle version trouvée),
+`demande-maj.json` (écrit par l'agent : lancer la mise à jour), `erreurs.jsonl` (une erreur par ligne). La version et
+les nouveautés viennent du fichier `nouveautes` du `passerelle.json` (changelog du logiciel, converti au format de la
+charte). Le battement porte en plus `nouveautes` et `erreurs` (le hub ne peut pas appeler un PC).
+
 ## 5. `passerelle.json` (racine du dépôt de chaque site)
 
 ```json
@@ -201,7 +213,7 @@ du kit ; les types déclarés partent dans `/api/commun/contrat` (`types`), les 
 |---|---|---|
 | `GET /sante` | tous (adresse locale) | `ok` |
 | `GET /statut` | hub | `{"ok", "version", "maintenance", "problemes": [], "erreurs_1h"}` |
-| `GET /api/commun/contrat` | hub, page | site, version, modules allumés et options, sections et réglages déclarés |
+| `GET /api/commun/contrat` | hub, page | site, version, modules allumés et options, sections et réglages déclarés, `menus` (pages déclarées par `kit.menu`, dessinées par le hub en barre commune : `docs/barre-commune.md`) |
 | `GET /api/commun/version` | personne connectée | version du site (la page voit qu'il a été mis à jour) |
 | `GET/PUT /api/commun/reglages` | admin, hub | réglages du site (enregistrés passent avant le `.env`) |
 | `GET/PUT /api/commun/apparence` | personne connectée | relais vers le hub (compte de la personne) |

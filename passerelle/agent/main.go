@@ -50,6 +50,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	nettoyerAncien()
 	ctx, arreter := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer arreter()
 	a := nouvelAgent(cfg)
@@ -77,7 +78,11 @@ func verifier() int {
 		fmt.Println("✗", err)
 		return 1
 	}
-	fmt.Printf("✓ passerelle.json : %s (%s, service %s)\n", p.Nom, p.Langage, p.Service.Type)
+	if p.logiciel() {
+		fmt.Printf("✓ passerelle.json : %s (logiciel, version %s)\n", p.Nom, versionLogiciel(cfg.Dossier, p))
+	} else {
+		fmt.Printf("✓ passerelle.json : %s (%s, service %s)\n", p.Nom, p.Langage, p.Service.Type)
+	}
 	a := nouvelAgent(cfg)
 	ctx, annuler := context.WithTimeout(context.Background(), 30*time.Second)
 	defer annuler()

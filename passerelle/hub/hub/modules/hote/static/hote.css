@@ -1,0 +1,32 @@
+/* Hôte d'essai : la barre de l'hôte (comme le logiciel MultiOutils), le site au milieu, les messages à droite.
+   Les briques viennent d'Encre (side-it, side-search, side-lbl, kbd, vide) ; ici seulement la mise en page. */
+.hote-page { overflow: hidden; }
+.hote { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) auto; height: 100vh; height: 100dvh; }
+.hote-barre { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding: 16px 14px 14px;
+  background: var(--surface); border-right: 1px solid var(--line); scrollbar-width: thin; }
+.hote-tete { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.hote-nom { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+.hote-nom b { font-family: var(--f-title); font-weight: 400; font-size: calc(19px * var(--t-scale)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hote-nom small { color: var(--muted); font-size: calc(12px * var(--tt)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hote-choix .input { width: 100%; }
+.hote-menus { display: grid; gap: 1px; }
+.hote-menus .side-lbl { margin-top: 12px; }
+.hote-pied .side-it .kbd { margin-left: auto; }
+.hote-vue { position: relative; min-width: 0; background: var(--bg); }
+.hote-vue iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+.hote-vide { position: absolute; inset: 0; display: grid; place-content: center; }
+.hote-vue.ouvert .hote-vide { display: none; }
+.hote-journal { width: 380px; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--surface); }
+.hote-journal[hidden] { display: none; }
+.hote-journal-t { display: flex; align-items: center; gap: 8px; padding: 14px 14px 8px; }
+.hote-journal-t .esp { flex: 1; }
+.hote-journal ol { list-style: none; margin: 0; padding: 0 10px 14px; overflow-y: auto; display: grid; gap: 6px; align-content: start; }
+.hote-journal li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  font: 500 calc(12px * var(--tt)) / 1.45 var(--f-mono); color: var(--soft); overflow-wrap: anywhere; }
+.hote-journal li b { color: var(--text); }
+.hote-journal li .sens { display: inline-block; min-width: 3.2em; color: var(--accent); }
+.hote-journal li.sort .sens { color: var(--prog); }
+.hote-journal li time { float: right; color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 1100px) { .hote-journal { width: 300px; } }
+@media (max-width: 800px) { .hote { grid-template-columns: 220px minmax(0, 1fr); } .hote-journal { display: none; } }

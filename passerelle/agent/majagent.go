@@ -24,7 +24,37 @@ var (
 	cheminSoi = ""
 )
 
-func nomBinaire() string { return "passerelle-agent-linux-" + runtime.GOARCH }
+func nomBinaire() string {
+	if runtime.GOOS == "windows" {
+		return "passerelle-agent-windows-" + runtime.GOARCH + ".exe"
+	}
+	return "passerelle-agent-linux-" + runtime.GOARCH
+}
+
+// remplacerSoi : met le nouveau binaire à la place de l'ancien. Sous Windows, un programme qui tourne ne peut pas
+// être écrasé, mais il peut être renommé : l'ancien devient « .ancien » (effacé au démarrage suivant).
+func remplacerSoi(nouveau, soi string) error {
+	if runtime.GOOS != "windows" {
+		return os.Rename(nouveau, soi)
+	}
+	ancien := soi + ".ancien"
+	_ = os.Remove(ancien)
+	if err := os.Rename(soi, ancien); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Rename(nouveau, soi); err != nil {
+		_ = os.Rename(ancien, soi)
+		return err
+	}
+	return nil
+}
+
+// nettoyerAncien : au démarrage, l'ancien binaire laissé par une mise à jour sous Windows.
+func nettoyerAncien() {
+	if soi, err := os.Executable(); err == nil {
+		_ = os.Remove(soi + ".ancien")
+	}
+}
 
 // empreintesPubliees lit SHA256SUMS sur GitHub : nom du binaire → empreinte.
 func empreintesPubliees(ctx context.Context, client *http.Client, branche string) (map[string]string, error) {
@@ -96,10 +126,10 @@ func (a *Agent) majAgent(ctx context.Context, j Journal) (any, error) {
 	if err := os.Chmod(tmp.Name(), 0o755); err != nil {
 		return nil, err
 	}
-	if err := os.Rename(tmp.Name(), soi); err != nil {
+	if err := remplacerSoi(tmp.Name(), soi); err != nil {
 		return nil, err
 	}
 	j.Ecrire("Nouvel agent installé (empreinte vérifiée) : redémarrage.")
-	quitterBientot() // le résultat part au battement suivant, puis systemd relance le nouveau binaire
+	quitterBientot() // le résultat part au battement suivant, puis systemd (ou le logiciel) relance le nouveau binaire
 	return map[string]string{"empreinte": recu}, nil
 }

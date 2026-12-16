@@ -10,7 +10,8 @@ le site marche donc aussi quand le hub est en panne, et dans l'appli iPhone.
 | Fichier | Fait de | Pour |
 |---|---|---|
 | `commun.css` | `static/encre/polices.css` + `encre.css` + `commun/v1/rendu.css` | la 1re ligne d'en-tête d'un site |
-| `commun.js` | `commun/v1/tete.js` + `static/encre/encre.js` + `rendu.js` + `demarrage.js` | la 2e ligne |
+| `commun.js` | `commun/v1/tete.js` + `integre.js` + `static/encre/encre.js` + `rendu.js` + `demarrage.js` | la 2e ligne |
+| `integre.js` | le début du mode intégré seul (avant l'affichage) | le hub, dans `_head.html` |
 | `rendu.js`, `rendu.css` | le dessin commun seul | le hub (qui a déjà Encre) : fiche → Paramètres, lanceur |
 | `icones.svg`, `polices/*`, `sw.js`, `marque.json` | Encre, service worker, logo de la Passerelle | |
 | `manifeste.json` | empreinte SHA-256 de chaque fichier + empreinte globale | l'agent vérifie chaque fichier avant de le garder |
@@ -32,6 +33,60 @@ et sa page Paramètres un seul élément : `<div data-commun-parametres></div>`.
    suivant (5 s), télécharge **seulement les fichiers changés**, vérifie leur SHA-256, puis bascule d'un coup.
 3. La page ouverte sur le site relit `/commun/v1/manifeste.json` toutes les 15 s : elle se recharge toute
    seule si rien n'est en cours, sinon elle affiche « Recharger ».
+
+## La barre commune (charte 24)
+
+`rendu.js` : `Commun.barre(k)` dessine **toute** la barre d'un site à partir de `k.menus` (pages déclarées par
+`kit.menu`) : `.side` (logo, nom du site `.cm-site`, pages, groupes `.side-lbl` + `.side-listes`, bas de barre
+`[data-commun-pied]`), `.top`, `.tabbar` (3 onglets + « Plus », gabarit `template#commun-plus`). Le MÊME dessin
+que `templates/_base.html` du hub : changer l'un, c'est changer l'autre. `demarrage.js` dessine d'abord la
+dernière barre gardée (`localStorage` `cm-barre`, rien ne clignote), puis celle du contrat si elle a changé, puis
+`Commun.pied`. `Commun.pastille(page, n)` pose un nombre sur un menu ; `Commun.groupe(nom, menus, options)` ajoute un groupe rempli par la page (ex. « Mes listes »). Site sans `menus` : sa barre reste, seul le
+bas de barre est remplacé (`Commun.pied`). Mode d'emploi : `docs/barre-commune.md`.
+
+## Mode intégré (contrat « hôte » v1)
+
+Le site est affiché **dans** une appli, « l'hôte » : le logiciel MultiOutils (vue Electron) ou l'appli « Mes
+sites » du téléphone (cadre). Alors le site **cache sa barre** (menu de gauche `.side`, barre du haut `.top`, barre
+du bas `.tabbar`) et **donne ses menus à l'hôte**, qui les dessine dans sa barre : une seule barre. Tous les sites
+l'ont d'un coup (`integre.js`, `rendu.js`, `rendu.css`), sans rien changer dans les sites. Sans hôte, rien ne change.
+Pour essayer : la page **Hôte d'essai** du hub (`/hote-essai`, module `hote`).
+
+**Avant l'affichage** (`integre.js`, sinon la barre apparaît puis disparaît) : `html.integre` et
+`html[data-hote]` sont posés si `window.passerelleHote` existe (logiciel : posé par le `preload`), ou si la page est
+dans un cadre et que l'adresse porte `?passerelle_integre=<hote>` (gardé dans `sessionStorage` pour les pages
+suivantes, retiré de l'adresse).
+
+**Transport**
+
+- logiciel : le `preload` expose `window.passerelleHote = { nom: "multioutils", envoyer(message) }` ; l'hôte
+  envoie au site un `MessageEvent` sur `window` (`window.postMessage(m, "*")` depuis le preload, ou
+  `dispatchEvent(new MessageEvent("message", { data: m }))`). Un message venant d'un cadre **dans** le site est
+  ignoré.
+- cadre : `parent.postMessage(message, origineDeLHote)` (jamais `*`) ; l'hôte répond par
+  `cadre.contentWindow.postMessage`. Accepté seulement du domaine (même nom, ou domaine parent du site).
+
+**Messages** : des objets `{ passerelle: "<type>", ... }`. Le site ajoute `v: 1` à chacun.
+
+| Sens | Message | Effet |
+|---|---|---|
+| hôte → site | `{passerelle: "integre", hote: "multioutils"}` | passe en mode intégré (si ce n'était pas déjà fait) et renvoie ses menus |
+| hôte → site | `{passerelle: "aller", adresse: "/bibliotheque"}` | ouvre cette page **du même site** (chemin qui commence par `/`, jamais `//`, `\`, `javascript:` ni adresse complète) |
+| hôte → site | `{passerelle: "retour"}` | page précédente |
+| hôte → site | `{passerelle: "chercher", texte: "dune"}` | ouvre la recherche du site sur ce texte (du texte, jamais du HTML ; 200 signes au plus) |
+| site → hôte | `{passerelle: "pret", site: {nom, version}}` | le site est chargé (le hub tout de suite, un site après son contrat, 2 s au plus) |
+| site → hôte | `{passerelle: "menus", menus: [{nom, icone, adresse, groupe?}], actif, parametres}` | au chargement et à chaque changement de page (seulement s'ils ont changé) |
+| site → hôte | `{passerelle: "titre", titre: "Bibliothèque"}` | le titre de la page (`.page-t`, sinon `<title>`) |
+| site → hôte | `{passerelle: "touche", touche: "ctrl+k" \| "ctrl+,"}` | en mode intégré, ces raccourcis vont à l'hôte : une seule recherche, un seul Paramètres |
+
+**Les menus sont lus** dans la barre que le site dessine déjà avec les classes d'Encre : liens `.side-it` du menu
+de gauche (dans l'ordre ; un titre `.side-lbl` ouvre un `groupe`), puis `.tab` de la barre du bas, puis la feuille
+« Plus » (`groupe: "Plus"`). `nom` = `.nom` ou le texte du lien ; `icone` = le nom du symbole du sprite commun
+(`#i-home` → `home`) ; `adresse` = chemin du site (les liens vers ailleurs et « Se déconnecter » sont laissés de
+côté). La page **Paramètres** n'est pas dans `menus` : elle est dans `parametres` (l'hôte a son bouton en bas de
+sa barre). `actif` = le lien allumé par Encre (`.on` / `aria-current`), sinon l'adresse la plus proche.
+
+Un changement qui casse ce contrat passe en v2 (`v: 2`) ; l'hôte gère les deux un temps.
 
 ## Versions
 

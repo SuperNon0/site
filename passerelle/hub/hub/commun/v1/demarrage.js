@@ -80,19 +80,24 @@
 
   /* ------------------------------------------------ démarrage */
   /* Le logo de la Passerelle là où la page a mis [data-commun-marque] (marque.json, publié par le hub). */
+  let marqueJson = null;
   async function marque() {
-    const zones = E.$$("[data-commun-marque]");
+    const zones = E.$$("[data-commun-marque]").filter((z) => !z.childElementCount);
     if (!zones.length) return;
     try {
-      const m = await (await fetch(`/commun/${VERSION_COMMUNE}/marque.json`, { credentials: "same-origin" })).json();
+      marqueJson = marqueJson || fetch(`/commun/${VERSION_COMMUNE}/marque.json`, { credentials: "same-origin" }).then((r) => r.json());
+      const m = await marqueJson;
       zones.forEach((z) => {
         z.innerHTML = `<span class="marque" aria-hidden="true">${E.esc(m.lettre)}</span><span class="wm">${E.esc(m.mots[0])}${m.mots[1] ? `<b>${E.esc(m.mots[1])}</b>` : ""}</span>`;
         z.setAttribute("aria-label", `${m.nom} : mes sites`);
       });
-    } catch (e) { /* le logo reste vide, le lanceur marche quand même */ }
+    } catch (e) { marqueJson = null; /* le logo reste vide, le lanceur marche quand même */ }
   }
 
   async function demarrer() {
+    // Barre commune (charte 24) : la dernière connue tout de suite, sans attendre le réseau.
+    const gardee = C.barre.lire();
+    if (gardee && C.barre(gardee)) C.pied(gardee);
     marque();
     C.lanceur.brancher(C.sourceSite);
     C.tache.reprendre();   // une mise à jour suivie avant le rechargement : sa pastille revient
@@ -105,6 +110,13 @@
     try {
       k = zone ? await C.parametres(zone, C.sourceSite) : await C.sourceSite.contrat();
     } catch (e) { /* le site garde son affichage */ }
+    if (k) {
+      // Le site a déclaré ses pages : le hub dessine toute la barre. Sinon le site garde la sienne.
+      if (C.barre(k)) C.barre.garder(k);
+      else if (!(k.menus || []).length) C.barre.garder(null);
+    }
+    C.pied(k);        // bas de la barre : la personne, Paramètres, Aide, Se déconnecter
+    marque();         // logo de la barre, si elle vient d'être redessinée
     if (!k) return;
     C.contrat = k;
     document.documentElement.dataset.communSite = (k.site && k.site.id) || "";

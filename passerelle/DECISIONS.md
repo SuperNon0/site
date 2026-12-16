@@ -103,3 +103,39 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   passé (BotPanel). (10/12)
 - Explications à Noë : très simples, courtes, sans jargon. Captures en version ordinateur (et téléphone quand le
   changement est sur téléphone). (9/12, 10/12)
+- **Projets futurs** : une grosse idée validée mais pas encore lancée a son cahier dans `futur/`, sa branche
+  `future/…` et une ligne dans la section « Projets futurs » du README. Le README est toujours tenu à jour. (15/12)
+
+## Projets futurs
+
+- **MultiOutils, le lanceur de tous les sites** (15/12) : le logiciel PC ouvre les sites dans sa fenêtre, comme
+  s'ils en faisaient partie : une seule barre à gauche (les menus du site se déplient sous son nom), mode intégré
+  dans `/commun/v1/` (sert aussi au panel téléphone), connexion une fois gardée 1 mois, seulement les sites avec un
+  agent connecté. Le logiciel marche **comme un site, avec son propre agent** (Windows) qui copie le style et
+  l'apparence du hub. Logiciel et sites ne font **qu'une seule chose** : mêmes Paramètres, mêmes mots, mêmes
+  emplacements. Un seul PC pour l'instant. Cahier : `futur/multioutils-lanceur/` (coupé en deux : `partie-hub.md` à faire ici, `partie-multioutils.md` à coller dans le projet MultiOutils). Partie hub
+  **en cours** (15/12, branche de travail) : mode intégré fait pour tous les sites (hub 1.11.0, contrat dans
+  `hub/hub/modules/commun/LISEZMOI.md`, page « Hôte d'essai » `/hote-essai` pour l'essayer) ; liste des sites pour le logiciel (hub 1.12.0, `/api/lanceur/sites`, module
+  `lanceur` : seulement les sites avec un agent branché, le hub en premier ; 401 en JSON quand la connexion a
+  expiré) ; logiciel PC dans le panel (hub 1.13.0, agent 1.3.0 : agent Windows, genre « logiciel » dans
+  `passerelle.json`, fiche à part sans adresse ni Authentik ni sauvegarde, éteint ≠ panne donc aucune alerte,
+  « Mettre à jour » demande au logiciel de se mettre à jour lui-même, apparence de Noë dans `site.json`, nouveautés
+  et erreurs envoyées avec le battement ; un logiciel n'apparaît ni sur l'accueil ni dans « Mes sites »). La barre
+  de l'appli « Mes sites » avec les menus du site : à montrer à Noë sur son vrai téléphone.
+  Touches communes (hub 1.14.0, charte 22) : Ctrl , = Paramètres, Échap ferme, partout pareil. Recherche Ctrl K
+  dans les sites (`kit.recherche`) faite puis **retirée** le 15/12 à la demande de Noë (il ne s'en servirait pas,
+  hub 1.16.1) : Ctrl K reste seulement sur le hub.
+  Mêmes mots et même bas de barre (hub 1.15.0, charte 23) : lexique fixé, bas de barre commun (la personne,
+  Paramètres, Aide, Se déconnecter), réglages d'un site dans la section à son nom. **16/12, Noë (redit, ferme)** : une
+  chose commune se règle dans le hub et arrive seule sur tous les sites ; jamais de prompt pour la recoder site par
+  site (chaque développeur ferait à sa façon). Le bas de barre est donc posé par le hub lui-même (hub 1.17.0).
+  Pages regroupées (hub 1.16.0) : Sites → Mises à jour (`/panel/mises-a-jour`), le logiciel dans Quoi de neuf et
+  Erreurs. Partie hub finie ; aucun prompt de site nécessaire.
+- **16/12/2026, Noë : toute la barre est posée par le hub** (« chaque barre de navigation est posée par le hub, et
+  c'est chaque site qui dit ce qu'on met sur cette barre » ; « il faut qu'il soit aussi sur le hub »). Le site déclare
+  seulement ses pages (`kit.menu`, deux kits, clé `menus` du contrat) ; l'interface commune (`Commun.barre`) dessine
+  menu de gauche, barre du haut, onglets + « Plus », bas de barre, le même dessin que le hub (hub 1.18.0, charte 24,
+  Vérification G4, mode d'emploi `docs/barre-commune.md`). Un ancien site sans pages déclarées garde sa barre (seul le
+  bas change). Noë veut une très bonne documentation : chaque fonction commune a son mode d'emploi dans `docs/` et
+  le README y renvoie. Prompts « une seule fois » pour BotPanel, Ciné et MultiOutils (déclarer les pages, retirer
+  leur barre) : demandés par Noë, c'est la dernière fois qu'on touche à leur barre.

@@ -20,6 +20,7 @@
       if (p.mouvement === "reduit") h.dataset.mouvement = "reduit";
     } catch (e) {}
   </script>
+  <script src="/commun/v1/integre.js?v={{ version }}"></script>
   <link rel="preload" href="{{ url_for('static', filename='encre/polices/archivo-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='encre/polices.css') }}?v={{ version }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='encre/encre.css') }}?v={{ version }}">

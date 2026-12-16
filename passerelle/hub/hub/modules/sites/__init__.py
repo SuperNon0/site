@@ -82,7 +82,8 @@ def _categories() -> list[str]:
 @bp.get("/admin/sites")
 @admin
 def liste():
-    lignes = get_db().execute("SELECT * FROM sites ORDER BY categorie = '', categorie, ordre, nom").fetchall()
+    lignes = get_db().execute("SELECT * FROM sites WHERE type != 'logiciel' "
+                              "ORDER BY categorie = '', categorie, ordre, nom").fetchall()
     etat, erreur = {}, ""
     try:
         etat = synchro().etat()
