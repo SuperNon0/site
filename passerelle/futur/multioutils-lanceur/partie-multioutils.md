@@ -84,7 +84,8 @@ Noë · Paramètres · Aide · Se déconnecter   ← bas de barre identique aux 
 - Un script `preload` dédié aux vues expose `window.passerelleHote.envoyer(message)` (via `contextBridge`) et
   transmet les messages de l'hôte au site par un `MessageEvent`. Dès le chargement : `{passerelle: "integre",
   hote: "multioutils"}`. Le reste suit le contrat « hôte » v1 (`partie-hub.md` § H5) : `menus`, `titre`, `pret`,
-  `touche`, `aller`, `retour`, `chercher`.
+  `touche`, `aller`, `retour`. Les menus reçus sont les pages que le site déclare (`kit.menu`, barre commune :
+  `docs/barre-commune.md` du dépôt SuperNon0/site) ; la barre du site, posée par le hub, se cache toute seule.
 - Seules les adresses `https://*.<domaine>` (et `https://<domaine>`) restent dans la fenêtre. **Tout autre lien**
   (YouTube, TMDB…) s'ouvre dans le navigateur normal (`shell.openExternal`), y compris `window.open`.
 - Pas de `nodeIntegration` dans ces vues, `contextIsolation` et `sandbox` activés. Le `preload` n'expose
@@ -134,10 +135,11 @@ Noë · Paramètres · Aide · Se déconnecter   ← bas de barre identique aux 
 ## M8. Recherche et raccourcis
 
 - **Alt+Espace** (lanceur existant, `docs/07-lanceur.md`) : nouveau fournisseur « Sites ». Taper « ciné » ouvre
-  Ciné ; « ciné dune » ouvre Ciné et cherche « dune » (adresse commune `GET /api/commun/chercher?q=` du site, puis
-  `{passerelle: "chercher", texte}`).
-- **Ctrl+K** dans la fenêtre : la même boîte de recherche que les sites, qui cherche dans tous les sites et les
-  outils. Un site en mode intégré envoie `{passerelle: "touche", touche: "ctrl+k"}` : c'est cette boîte qui s'ouvre.
+  Ciné ; taper le nom d'une page (« ciné listes ») ouvre cette page (les pages déclarées par le site, message
+  `menus`). **Pas de recherche dans le contenu des sites** (Noë, 15/12/2026 : il ne s'en servirait pas).
+- **Ctrl+K** dans la fenêtre : la boîte de recherche du logiciel (ses outils, les sites et leurs pages), comme
+  celle du hub. Un site en mode intégré envoie `{passerelle: "touche", touche: "ctrl+k"}` : c'est cette boîte qui
+  s'ouvre.
 - **Ctrl+,** ouvre les Paramètres (du site ouvert, sinon du logiciel) ; **Échap** ferme la fenêtre ouverte.
 
 ## M9. Le hub dans le logiciel
@@ -150,7 +152,7 @@ Noë · Paramètres · Aide · Se déconnecter   ← bas de barre identique aux 
 - La page « hôte d'essai » du hub (`partie-hub.md` § H5) montre ce que le logiciel doit envoyer et recevoir.
 - Essayer d'abord avec les sites d'essai du hub (`essai.`, `essai-node.`), puis Ciné, BotPanel et le hub.
 - Cas à essayer : première connexion, connexion expirée, site éteint, PC sans Internet (copie du style et liste
-  en cache), téléchargement, lien externe, Alt+Espace « ciné dune », Ctrl+K dans un site, changement de couleur sur
+  en cache), téléchargement, lien externe, Alt+Espace « ciné listes », Ctrl+K dans un site, changement de couleur sur
   le hub (le logiciel suit).
 
 ## Non retenu par Noë

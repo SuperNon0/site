@@ -265,7 +265,7 @@ hub, partout. Le site ne dessine plus aucune barre.
 
 - Déclarer ses pages, dans l'ordre : `kit.menu("Films", "/films", icone="film")` (Python) ou
   `kit.menu({ nom: "Films", adresse: "/films", icone: "film" })` (Node). Options : `groupe`, `onglet`, `page`,
-  `admin`. Jamais Paramètres, Aide ni Se déconnecter (déjà en bas).
+  `admin`. Jamais Paramètres ni Se déconnecter (déjà en bas) ; une page d'aide à soi se déclare (`/aide`) et le bouton Aide du bas l'ouvre.
 - Chaque page garde seulement le squelette `<body data-page="…"><div class="app"><div class="main"><main class="pages">…`.
 - Nombre sur un menu : `pastille=` dans `kit.menu`, ou `Commun.pastille("messages", 3)` ; groupe qui change
   (ex. « Mes listes ») : `Commun.groupe(nom, menus, { bouton })`. Site à une page : adresses `"/#page"`.

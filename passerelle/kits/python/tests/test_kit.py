@@ -417,6 +417,7 @@ def test_menus_de_la_barre_commune(essai):
     kit = app.kit
     with pytest.raises(ValueError):
         kit.menu("Réglages", "/parametres")            # déjà en bas de la barre
+    assert kit.menu("Aide", "/aide", icone="help").page == "aide"   # sa page d'aide : ouverte par le bouton du bas
     with pytest.raises(ValueError):
         kit.menu("Ailleurs", "//exemple.fr")           # adresse ni du site ni https
     with pytest.raises(ValueError):

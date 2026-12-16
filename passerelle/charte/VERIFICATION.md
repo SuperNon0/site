@@ -110,7 +110,7 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 
 - **G1** Les mots du lexique (charte 23) partout dans le site, avec leurs icônes ; jamais « Réglages », « Logs », « Déconnexion ».
 - **G2** Le bas du menu de gauche est celui du hub (la personne, Paramètres, Aide, Se déconnecter), posé par l'interface commune : le site ne le recouvre pas.
-- **G4** La barre entière vient du hub (charte 24) : le site déclare ses pages (`kit.menu`, clé `menus` du contrat) et ses pages n'ont plus de `.side`, `.top`, `.tabbar` ni `.side-foot` à elles ; pas de Paramètres, Aide ou Se déconnecter dans ses pages déclarées.
+- **G4** La barre entière vient du hub (charte 24) : le site déclare ses pages (`kit.menu`, clé `menus` du contrat) et ses pages n'ont plus de `.side`, `.top`, `.tabbar` ni `.side-foot` à elles ; pas de Paramètres ni Se déconnecter dans ses pages déclarées (une page `/aide` à soi est permise).
 - **G3** Paramètres : les groupes de la charte 3 dans le même ordre ; les réglages propres au site dans la section à son nom, au 2e rang, nulle part ailleurs.
 
 ## H. Logiciel (MultiOutils sur le PC)

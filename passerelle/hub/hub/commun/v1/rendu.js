@@ -1160,9 +1160,12 @@ ${blocs}
     if (app.dataset.communBarre === signature) return true;   // déjà dessinée, rien n'a changé
     app.dataset.communBarre = signature;
 
-    const principal = menus.filter((m) => !m.groupe);
+    // La page d'aide du site (s'il en a une) : ouverte par le bouton Aide du bas, pas dans la liste.
+    const aide = menus.find((m) => m.page === "aide" && !/^https:/.test(m.adresse));   // « /aide » ou « /#aide »
+    const liste = menus.filter((m) => m !== aide);
+    const principal = liste.filter((m) => !m.groupe);
     const groupes = [];
-    menus.filter((m) => m.groupe).forEach((m) => {
+    liste.filter((m) => m.groupe).forEach((m) => {
       let g = groupes.find((x) => x.nom === m.groupe);
       if (!g) groupes.push(g = { nom: m.groupe, menus: [] });
       g.menus.push(m);
@@ -1185,6 +1188,7 @@ ${blocs}
       ${chercher ? `<button class="side-search" type="button" data-encre-recherche>${ic("search", "s18")}Rechercher…<span class="kbd">Ctrl K</span></button>` : ""}
       <nav aria-label="Pages">${principal.map((m) => lienBarre(m, "side-it", `${ic(m.icone || "dot")}<span class="nom">${esc(m.nom)}</span>${pastille(m)}${/^https:/.test(m.adresse) ? ic("external", "s16 muted") : ""}`)).join("")}</nav>
       ${groupes.map((g) => `<div class="side-lbl">${esc(g.nom)}${g.bouton ? `<button type="button" ${g.bouton.attribut} title="${esc(g.bouton.titre)}" aria-label="${esc(g.bouton.titre)}">${ic(g.bouton.icone || "plus", "s16")}</button>` : ""}</div><div class="side-listes">${!g.menus.length && g.vide ? `<div class="vide-l">${esc(g.vide)}</div>` : ""}${g.menus.map((m) => lienBarre(m, "side-it", `${ic(m.icone || "dot")}<span class="nom">${esc(m.nom)}</span>${pastille(m)}${/^https:/.test(m.adresse) ? ic("external", "s16 muted") : ""}`)).join("")}</div>`).join("")}
+      ${aide ? `<a class="side-it" href="${esc(aide.adresse)}" data-page="aide" hidden>${ic("help")}<span class="nom">Aide</span></a>` : ""}
       <div class="side-foot" data-commun-pied></div>`;
 
     // Barre du haut (téléphone).
@@ -1209,7 +1213,8 @@ ${blocs}
       </div>
       <div class="liste-r" style="margin-top: 12px">
         ${groupes.map((g) => g.menus.map((m) => `<a class="li" href="${esc(m.adresse)}"${/^https:/.test(m.adresse) ? ' target="_blank" rel="noopener"' : ""}><span class="li-ic">${ic(m.icone || "dot")}</span><span class="tx">${esc(m.nom)}<small>${esc(g.nom)}</small></span>${ic(/^https:/.test(m.adresse) ? "external" : "chev", "s18 muted")}</a>`).join("")).join("")}
-        <button type="button" class="li" data-commun-aide><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</button>
+        ${aide ? `<a class="li" href="${esc(aide.adresse)}"><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</a>`
+          : `<button type="button" class="li" data-commun-aide><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</button>`}
         <a class="li dn" href="${sortie}"><span class="li-ic">${ic("logout")}</span><span class="tx">Se déconnecter</span></a>
       </div>`;
 
@@ -1286,7 +1291,8 @@ ${blocs}
       el.hidden = false;
       [...el.attributes].forEach((x) => { if (x.name.startsWith("data-") && x.name !== "data-commun-pied") el.removeAttribute(x.name); });
       // Paramètres et Aide de la liste des pages : ils vivent en bas maintenant.
-      const param = lienDe(side, /^\/(parametres|reglages)\/?$/), aide = lienDe(side, /^\/aide\/?$/);
+      const param = lienDe(side, /^\/(parametres|reglages)\/?$/);
+      const aide = side.querySelector('a.side-it[data-page="aide"]:not([data-commun-pied] a)') || lienDe(side, /^\/aide\/?$/);
       [param, aide].forEach((a) => { if (a && !el.contains(a)) a.hidden = true; });
       const nom = moi.nom || moi.email || "";
       const lignes = nom ? [`<div class="side-compte"><span class="av" aria-hidden="true">${esc(nom.trim().charAt(0).toUpperCase())}</span><span title="${esc(moi.email || nom)}">${esc(nom)}</span></div>`] : [];

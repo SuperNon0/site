@@ -527,14 +527,15 @@ class Kit:
     def menu(self, nom: str, adresse: str, icone: str = "dot", **kw) -> Menu:
         """Ajoute une page dans la barre commune, dans l'ordre des appels. Le hub dessine toute la barre
         (menu de gauche, barre du haut, onglets du téléphone, « Plus », bas de barre) : le site ne la
-        dessine plus. Paramètres, Aide et Se déconnecter sont déjà en bas : ne pas les déclarer."""
+        dessine plus. Paramètres et Se déconnecter sont déjà en bas : ne pas les déclarer. Une page d'aide à
+        lui (« /aide ») se déclare : le bouton Aide du bas de barre l'ouvre au lieu de l'aide commune."""
         nom = (nom or "").strip()
         if not nom or len(nom) > 40:
             raise ValueError("menu : un nom de 1 à 40 signes")
         if not (adresse.startswith("/") and not adresse.startswith("//")) and not adresse.startswith("https://"):
             raise ValueError(f"menu « {nom} » : une adresse qui commence par / (ou https:// pour un lien externe)")
-        if _page_de(adresse) in ("parametres", "reglages", "aide"):
-            raise ValueError(f"menu « {nom} » : Paramètres et Aide sont déjà en bas de la barre")
+        if _page_de(adresse) in ("parametres", "reglages"):
+            raise ValueError(f"menu « {nom} » : Paramètres est déjà en bas de la barre")
         if any(m.adresse == adresse for m in self.menus):
             raise ValueError(f"menu « {nom} » : adresse déjà déclarée")
         m = Menu(nom, adresse, icone or "dot", **kw)

@@ -227,7 +227,7 @@ pages. Chaque page HTML du site charge l'interface commune comme dans l'exemple 
 
 **La barre (menu de gauche, onglets du téléphone, « Plus », bas de barre) est dessinée par le hub, jamais par
 le site.** Le site déclare seulement ses pages, dans l'ordre, avec `kit.menu(...)` (nom, adresse, icône ;
-options `groupe`, `onglet`, `page`, `admin`), sans Paramètres, Aide ni Se déconnecter (déjà en bas). Chaque page
+options `groupe`, `onglet`, `page`, `admin`), sans Paramètres ni Se déconnecter (déjà en bas ; une page `/aide` à lui se déclare). Chaque page
 garde seulement le squelette `<body data-page="…"><div class="app"><div class="main"><main class="pages">…` :
 aucune `.side`, `.top`, `.tabbar` ni `.side-foot` à lui. Mode d'emploi : `passerelle/docs/barre-commune.md`
 du dépôt SuperNon0/site.

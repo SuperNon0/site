@@ -430,13 +430,14 @@ export class Kit {
 
   /** Ajoute une page dans la barre commune, dans l'ordre des appels (charte 24). Le hub dessine toute la barre
    *  (menu de gauche, barre du haut, onglets du téléphone, « Plus », bas de barre) : le site ne la dessine plus.
-   *  Paramètres, Aide et Se déconnecter sont déjà en bas : ne pas les déclarer. */
+   *  Paramètres et Se déconnecter sont déjà en bas : ne pas les déclarer. Une page d'aide à lui (« /aide ») se déclare :
+   *  le bouton Aide du bas de barre l'ouvre au lieu de l'aide commune. */
   menu(m: Menu): Menu {
     const nom = (m.nom ?? "").trim(), adresse = m.adresse ?? "";
     if (!nom || nom.length > 40) throw new Error("menu : un nom de 1 à 40 signes");
     if (!(adresse.startsWith("/") && !adresse.startsWith("//")) && !adresse.startsWith("https://"))
       throw new Error(`menu « ${nom} » : une adresse qui commence par / (ou https:// pour un lien externe)`);
-    if (["parametres", "reglages", "aide"].includes(pageDe(adresse))) throw new Error(`menu « ${nom} » : Paramètres et Aide sont déjà en bas de la barre`);
+    if (["parametres", "reglages"].includes(pageDe(adresse))) throw new Error(`menu « ${nom} » : Paramètres est déjà en bas de la barre`);
     if (this.menus.some((x) => x.adresse === adresse)) throw new Error(`menu « ${nom} » : adresse déjà déclarée`);
     const propre: Menu = { icone: "dot", groupe: "", onglet: false, admin: false, ...m, nom };
     if (!propre.icone) propre.icone = "dot";

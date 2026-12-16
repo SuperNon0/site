@@ -20,7 +20,10 @@ C'est **le même dessin que le hub** (gabarit `hub/hub/templates/_base.html`). L
 est `Commun.barre` dans `hub/hub/commun/v1/rendu.js`. Changer l'un, c'est changer l'autre : une modification
 faite sur le hub arrive seule sur tous les sites (par l'agent, ou la copie de secours du kit).
 
-**Paramètres, Aide et Se déconnecter sont toujours en bas** : le site ne les déclare pas (le kit refuse).
+**Paramètres, Aide et Se déconnecter sont toujours en bas** : le site ne déclare ni Paramètres ni Se déconnecter
+(le kit refuse Paramètres). Aide : sans rien déclarer, le bouton ouvre l'aide commune (les touches, le « ? ») ;
+un site qui a **sa propre page d'aide** la déclare (`kit.menu("Aide", "/aide", icone="help")`) et le bouton Aide
+du bas l'ouvre (elle n'apparaît pas en double dans la liste).
 
 ## Ce que le site fait : 3 choses
 
@@ -121,7 +124,7 @@ téléphone.
 
 - Dessiner sa barre, son menu, ses onglets ou son bas de barre (même « juste un peu »).
 - Redéfinir les classes de la barre (`.side`, `.side-it`, `.top`, `.tabbar`, `.tab`, `.side-foot`…) dans son CSS.
-- Mettre Paramètres, Aide ou Se déconnecter dans ses pages déclarées.
+- Mettre Paramètres ou Se déconnecter dans ses pages déclarées.
 - Ajouter une recherche Ctrl K (seulement sur le hub, choix de Noë du 15/12/2026).
 
 ## Comment ça marche (pour comprendre)
