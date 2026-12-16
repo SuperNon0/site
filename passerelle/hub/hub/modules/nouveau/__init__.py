@@ -29,7 +29,8 @@ from ..panel import A_LA_CARTE, BASE, MODULES_SITE
 
 bp = blueprint("nouveau", __name__)
 
-# La base (BASE) est toujours là, sur chaque site ; on ne choisit que les modules à la carte.
+# La base (BASE) est toujours là, sur chaque site. Les modules à la carte aussi sont toujours dans le code du site ;
+# l'assistant choisit seulement ceux qui démarrent allumés (le reste s'allume dans l'onglet Modules du hub).
 PAR_DEFAUT = list(A_LA_CARTE)
 LANGAGES = {
     "python": {"titre": "Python (Flask)", "installer": [".venv/bin/pip install --quiet -r requirements.txt"],
@@ -90,13 +91,16 @@ def lire(d: dict) -> tuple[dict, dict]:
             break
         sauvegarde.append(ligne)
     voulus = d.get("modules") if isinstance(d.get("modules"), list) else PAR_DEFAUT
-    modules = [m for m in MODULES_SITE if m in BASE or (m in A_LA_CARTE and m in voulus)]
+    # Noë, 16/12/2026 : un nouveau site sait TOUJOURS faire tous les modules à la carte, pour que le hub les montre
+    # tous (onglet Modules) et que Noë les allume lui-même. Ceux qu'il n'a pas cochés démarrent coupés.
+    modules = [m for m in MODULES_SITE if m in BASE or m in A_LA_CARTE]
+    coupes = [m for m in A_LA_CARTE if m not in voulus]
     mode = "seul" if d.get("mode") == "seul" else "plusieurs"
     cible = normaliser_cible(str(d.get("cible") or ""))
     port = int(cible.rsplit(":", 1)[1]) if cible else 8000
     return {"sous_domaine": sous, "langage": langage or "python", "code": code, "depot": depot, "dossier": dossier,
             "utilisateur": utilisateur, "service": service, "branche": branche, "instance": instance,
-            "sauvegarde": sauvegarde, "modules": modules, "mode": mode, "port": port,
+            "sauvegarde": sauvegarde, "modules": modules, "coupes": coupes, "mode": mode, "port": port,
             "nom": str(d.get("nom") or "").strip()[:60]}, e
 
 
@@ -388,6 +392,9 @@ def api_creer():
     db.execute("INSERT INTO site_modules (site_id, module, actif, options) VALUES (?, 'identite', 1, ?) "
                "ON CONFLICT(site_id, module) DO UPDATE SET options = excluded.options",
                (site_id, json.dumps({"mode": p["mode"]})))
+    for m in p.get("coupes") or []:
+        db.execute("INSERT OR REPLACE INTO site_modules (site_id, module, actif, options) VALUES (?, ?, 0, '{}')",
+                   (site_id, m))
     db.commit()
     jeton = brancher(site_id, p["dossier"], p["branche"], p["instance"])
     journaliser(qui(), f"{p['nom']} : créé avec l'assistant (agent branché, {p['langage']})")

@@ -64,6 +64,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'accueil, Mes données, Mise à jour, Version, Journal, Statut, Aide, Maintenance. (9/12)
 - Seuls les modules utiles à certains sites sont **à la carte** : Claude (MCP), BotPanel ; « Moi seul » /
   « Plusieurs personnes » se règle par site. Les autres modules à la carte se décident **avec** Noë. (9/12)
+- **16/12/2026, Noë** : c'est **Noë qui choisit** les modules à la carte, pas le site. Tout **nouveau** site déclare donc
+  tous les modules à la carte (dans `Kit(modules=…)` et `passerelle.json`) ; le hub les montre tous dans l'onglet
+  Modules, et l'assistant « Nouveau site » coupe au départ ceux qui ne sont pas cochés. Les sites déjà faits
+  (MultiOutils…) restent comme ils sont. L'onglet Modules montre « Qui utilise ce site » tel que le site le vit.
 
 ## Mises à jour
 

@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.18.3",
+    "date": "2026-12-16",
+    "titre": "Les modules se choisissent sur le hub",
+    "resume": "Un nouveau site a toujours tous les modules en option ; tu les allumes toi-même dans l'onglet Modules.",
+    "ajouts": [
+      "Nouveau site : tous les modules à la carte sont prévus, ceux pas cochés démarrent coupés"
+    ],
+    "corrections": [
+      "Onglet Modules : « Qui utilise ce site » montre le vrai choix du site (plus « Plusieurs personnes » par défaut)"
+    ]
+  },
+  {
     "version": "1.18.2",
     "date": "2026-12-16",
     "titre": "Un site reste ouvert, même sans agent",

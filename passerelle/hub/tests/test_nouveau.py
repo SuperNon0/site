@@ -122,4 +122,4 @@ def test_python_existant(client, adm, ak):
     assert "déjà écrit" in d["prompt"] and "/kit/python/passerelle_auth.py" in d["prompt"]
     assert ".venv/bin/pip" in d["passerelle_json"]
     pj = json.loads(d["passerelle_json"])
-    assert "mcp" not in pj["modules"] and "donnees" in pj["modules"]      # rien de coché : la base seule
+    assert "mcp" in pj["modules"] and "donnees" in pj["modules"]      # rien de coché : tout est là, à la carte coupé
