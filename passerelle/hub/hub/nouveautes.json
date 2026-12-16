@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.20.1",
+    "date": "2026-12-16",
+    "titre": "Appli « Mes sites » : plein écran, MultiOutils s'ouvre",
+    "resume": "Les sites prennent tout l'écran de l'appli, sans espace en haut ni bande noire en bas.",
+    "ajouts": [],
+    "corrections": [
+      "Plus de grand espace en haut ni de bande noire en bas quand un site est ouvert dans l'appli",
+      "Un site qui interdit les cadres par défaut (helmet, ex. MultiOutils) s'ouvre maintenant dans l'appli"
+    ]
+  },
+  {
     "version": "1.20.0",
     "date": "2026-12-16",
     "titre": "Le kit arrive tout seul dans chaque site, 4 pages en bas",

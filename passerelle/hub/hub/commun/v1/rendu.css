@@ -148,3 +148,19 @@ html.integre:not([data-hote="telephone"]) .pied { padding-bottom: 26px; }
 .side .cm-site { margin: 12px 10px 4px; }
 .side > .cm-site + nav { margin-top: 10px; }
 .side > .ligne + nav { margin-top: 16px; }
+
+/* ------------------------------------------------------------ dans l'appli « Mes sites » (téléphone)
+   Le site prend tout l'écran de l'appli : il laisse la place de la barre d'état et du bas de l'écran. Dans un
+   cadre, l'iPhone ne donne pas toujours ces hauteurs (env(...) à 0) : l'appli les envoie (--cm-tel-haut / -bas),
+   et on prend la plus grande des deux, jamais leur somme. */
+html.dans-telephone .top {
+  padding-top: calc(8px + max(env(safe-area-inset-top, 0px), var(--cm-tel-haut, 0px)));
+}
+html.dans-telephone .tabbar { bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--cm-tel-bas, 0px))); }
+html.dans-telephone .pages {
+  padding-bottom: calc(var(--tab-h) + 52px + max(env(safe-area-inset-bottom, 0px), var(--cm-tel-bas, 0px)));
+}
+html.dans-telephone .feuille {
+  padding-bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--cm-tel-bas, 0px)));
+}
+html.dans-telephone .toasts { bottom: calc(var(--tab-h) + 26px + max(env(safe-area-inset-bottom, 0px), var(--cm-tel-bas, 0px))); }

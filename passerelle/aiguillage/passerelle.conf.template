@@ -18,6 +18,15 @@ map $http_x_forwarded_proto $proto_origine {
     ''      https;
 }
 
+# Un site qui interdit lui-même les cadres avec « frame-ancestors 'self' » (réglage par défaut de helmet, ex.
+# MultiOutils) ne s'ouvrirait pas dans l'appli « Mes sites » (le cadre est sur ${DOMAINE}, pas sur le site) :
+# on retire SEULEMENT cette règle-là de sa politique ; la règle du domaine, plus bas, la remplace. Un « 'none' »
+# (page plus stricte) reste tel quel.
+map $upstream_http_content_security_policy $csp_du_site {
+    "~^(?<csp_avant>.*?)frame-ancestors 'self'(?<csp_apres>(;.*)?)$" "$csp_avant$csp_apres";
+    default $upstream_http_content_security_policy;
+}
+
 server {
     listen 9000;
     server_name _;
@@ -41,6 +50,8 @@ server {
     # domaine de Noë peut mettre ces pages dans un cadre. Un site plus strict (ex. « 'none' » sur sa
     # page d'autorisation Claude) le reste : les deux règles s'additionnent.
     proxy_hide_header X-Frame-Options;
+    proxy_hide_header Content-Security-Policy;
+    add_header Content-Security-Policy $csp_du_site always;
     add_header Content-Security-Policy "frame-ancestors 'self' https://${DOMAINE} https://*.${DOMAINE}" always;
 
     location ~ ^/(if|flows|source)/ {
