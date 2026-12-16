@@ -5,7 +5,8 @@ Ce site est publié derrière la passerelle de Noë (Authentik). Règles à resp
 - **Pas de page de connexion, pas de mot de passe, pas de Cloudflare Access** dans
   l'app. Authentik connecte les personnes avant qu'elles n'arrivent ici.
 - L'identité se lit **uniquement** avec `passerelle_auth.py` / `passerelle-auth.ts`
-  (copié tel quel dans le projet, ne pas le réécrire) : `utilisateur()` /
+  (copié tel quel dans le projet, ne pas le réécrire ; **l'agent du panel le remplace tout seul par celui du
+  hub à chaque mise à jour du site** : ne jamais y toucher, ne jamais le renommer) : `utilisateur()` /
   `lireUtilisateur()`. Ne jamais lire `X-Authentik-*` directement : ils ne valent
   que si `X-Passerelle-Cle` correspond à une clé acceptée.
 - **Une clé par site** (panel) : quand l'agent du panel est installé, le kit lit la clé

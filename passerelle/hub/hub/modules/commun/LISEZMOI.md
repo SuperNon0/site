@@ -38,7 +38,7 @@ et sa page Paramètres un seul élément : `<div data-commun-parametres></div>`.
 
 `rendu.js` : `Commun.barre(k)` dessine **toute** la barre d'un site à partir de `k.menus` (pages déclarées par
 `kit.menu`) : `.side` (logo, nom du site `.cm-site`, pages, groupes `.side-lbl` + `.side-listes`, bas de barre
-`[data-commun-pied]`), `.top`, `.tabbar` (3 onglets + « Plus », gabarit `template#commun-plus`). Le MÊME dessin
+`[data-commun-pied]`), `.top`, `.tabbar` (4 pages + « Plus » ; dans l'appli « Mes sites » : Mes sites + 3 pages + « Plus », gabarit `template#commun-plus`). Le MÊME dessin
 que `templates/_base.html` du hub : changer l'un, c'est changer l'autre. `demarrage.js` dessine d'abord la
 dernière barre gardée (`localStorage` `cm-barre`, rien ne clignote), puis celle du contrat si elle a changé, puis
 `Commun.pied`. `Commun.pastille(page, n)` pose un nombre sur un menu ; `Commun.groupe(nom, menus, options)` ajoute un groupe rempli par la page (ex. « Mes listes »). Site sans `menus` : sa barre reste, seul le
@@ -78,6 +78,9 @@ suivantes, retiré de l'adresse).
 | site → hôte | `{passerelle: "menus", menus: [{nom, icone, adresse, groupe?}], actif, parametres}` | au chargement et à chaque changement de page (seulement s'ils ont changé) |
 | site → hôte | `{passerelle: "titre", titre: "Bibliothèque"}` | le titre de la page (`.page-t`, sinon `<title>`) |
 | site → hôte | `{passerelle: "touche", touche: "ctrl+k" \| "ctrl+,"}` | en mode intégré, ces raccourcis vont à l'hôte : une seule recherche, un seul Paramètres |
+| hôte → site | `{passerelle: "telephone"}` | appli « Mes sites » (16/12/2026) : le site **garde** sa barre et y ajoute l'onglet « Mes sites » et, dans « Plus », Page précédente, Recharger, Ouvrir dans le navigateur, Fermer ce site (`C.telephone` dans `rendu.js`) |
+| site → hôte | `{passerelle: "telephone-ok"}` | réponse : sans elle (page de connexion, site sans interface commune), l'appli remet son bouton rond |
+| site → hôte | `{passerelle: "accueil" \| "recharger" \| "navigateur" \| "fermer"}` | les boutons ajoutés à la barre ; l'appli ne croit que ses propres cadres |
 
 **Les menus sont lus** dans la barre que le site dessine déjà avec les classes d'Encre : liens `.side-it` du menu
 de gauche (dans l'ordre ; un titre `.side-lbl` ouvre un `groupe`), puis `.tab` de la barre du bas, puis la feuille

@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.20.0",
+    "date": "2026-12-16",
+    "titre": "Le kit arrive tout seul dans chaque site, 4 pages en bas",
+    "resume": "Mettre à jour un site lui pose aussi le dernier kit du hub. La barre du téléphone a 4 pages puis « Plus ».",
+    "ajouts": [
+      "Agent 1.4.0 : à chaque mise à jour d'un site, le kit copié dans son code devient celui du hub (sauvegarde avant, retour automatique)",
+      "Un kit plus récent sur le hub est proposé comme mise à jour du site",
+      "Barre du bas sur téléphone : 4 pages puis « Plus » (avant : 3)"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.19.0",
+    "date": "2026-12-16",
+    "titre": "Appli « Mes sites » : tout dans la barre",
+    "resume": "Plus de bouton rond par-dessus les sites : « Mes sites » est dans la barre du bas, et les options dans « Plus ».",
+    "ajouts": [
+      "Onglet « Mes sites » dans la barre de chaque site ouvert dans l'appli du téléphone",
+      "Dans « Plus » : Page précédente, Recharger, Ouvrir dans le navigateur, Fermer ce site"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.18.3",
     "date": "2026-12-16",
     "titre": "Les modules se choisissent sur le hub",

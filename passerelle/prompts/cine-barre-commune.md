@@ -85,7 +85,7 @@ Retire le CSS du site qui visait l'ancienne barre (`.side`, `.tabbar`, `.top`…
   service worker suit.
 - Lance Ciné en local et vérifie : `/api/commun/contrat` contient `menus` (7 pages) ; chaque page s'ouvre et allume
   le bon menu ; « Mes listes » apparaît avec son « + » ; en bas : Paramètres, Aide (ta page #aide), Se déconnecter ;
-  sur téléphone (390 px) trois onglets + « Plus » (avec Futur, Listes, Profil, Mes listes).
+  sur téléphone (390 px) quatre pages + « Plus » (avec Futur, Listes, Profil, Mes listes).
 - Les tests du dépôt passent.
 - Mets à jour `CLAUDE.md` : « la barre est dessinée par le hub ; Ciné déclare ses pages avec `kit.menu` et
   « Mes listes » avec `Commun.groupe` (voir passerelle/docs/barre-commune.md) ; ne jamais redessiner de barre ».
