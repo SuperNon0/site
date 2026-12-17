@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.21.3",
+    "date": "2026-12-17",
+    "titre": "Installer l'agent juste après une nouveauté",
+    "resume": "L'installation d'un agent n'est plus refusée quand GitHub a déjà une version plus récente que celle du hub.",
+    "ajouts": [],
+    "corrections": [
+      "L'installeur (PC et LXC) et la mise à jour des agents vérifient l'empreinte de l'agent sur la version exacte du hub, plus sur la dernière de GitHub : fini « Agent refusé : son empreinte n'est pas celle publiée sur GitHub » avant la mise à jour du hub",
+      "Si l'empreinte ne correspond toujours pas, l'installeur dit de mettre la Passerelle à jour"
+    ]
+  },
+  {
     "version": "1.21.2",
     "date": "2026-12-17",
     "titre": "Menu Ajouter plus simple",

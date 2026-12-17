@@ -93,6 +93,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **17/12, Noë : on peut supprimer une sauvegarde** depuis la fiche du site (onglet Sauvegardes, bouton
   « Supprimer » avec confirmation ; effacée pour de bon). Action `supprimer_sauvegarde` de l'agent (1.5.0), refusée
   pendant une sauvegarde ou une restauration. Hub 1.21.0.
+- **17/12 : l'empreinte de l'agent se lit sur le commit exact du hub**, plus sur sa branche. Sinon, dès qu'une
+  nouvelle version de l'agent arrive sur `main`, le hub pas encore mis à jour sert l'ancien programme et
+  l'installeur le refuse (« Agent refusé », vu sur le PC pour MultiOutils). `maj/apres-git.sh` note
+  `data/hub/commit-du-code`. Hub 1.21.3.
 
 ## Notifications (BotPanel)
 

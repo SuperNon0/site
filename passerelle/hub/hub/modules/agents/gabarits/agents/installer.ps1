@@ -40,7 +40,7 @@ Write-Host "2. Téléchargement de l'agent depuis le hub"
 $Tmp = Join-Path $Base ".nouveau-agent.exe"
 Invoke-WebRequest -UseBasicParsing "$Hub/agent/$Nom" -OutFile $Tmp
 $Recue = (Get-FileHash -Algorithm SHA256 -LiteralPath $Tmp).Hash.ToLower()
-if ($Recue -ne $Attendue) { Remove-Item -Force $Tmp; Rouge "Agent refusé : son empreinte n'est pas celle publiée sur GitHub."; return }
+if ($Recue -ne $Attendue) { Remove-Item -Force $Tmp; Rouge "Agent refusé : son empreinte n'est pas celle publiée sur GitHub."; Rouge "Mets la Passerelle à jour (Paramètres du hub → Mise à jour), puis relance cette commande."; return }
 $Exe = Join-Path $Base "passerelle-agent.exe"
 Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Exe } | Stop-Process -Force
 Move-Item -Force -LiteralPath $Tmp -Destination $Exe
