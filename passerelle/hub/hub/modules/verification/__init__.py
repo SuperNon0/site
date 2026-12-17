@@ -17,12 +17,12 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 
 import requests
-from flask import jsonify, render_template
+from flask import jsonify
 
 from ...db import get_db, journaliser
 from ...identite import admin, visiteur
-from ...outils import cfg, json_err, qui
-from .. import Contrat, Nav, blueprint
+from ...outils import cfg, json_err, qui, tache_unique
+from .. import Contrat, blueprint
 
 bp = blueprint("verification", __name__)
 DELAI = 5
@@ -35,25 +35,22 @@ CREATE TABLE IF NOT EXISTS verifications (
 );
 """
 
-# (id, numéro dans charte/VERIFICATION.md, titre)
+# (id, numéro dans charte/VERIFICATION.md, titre). Seulement les points utiles à Noë (17/12/2026) : le site marche,
+# il est bien protégé, il s'installe en appli, il suit le hub. Les points purement techniques (?v=, version X.Y.Z,
+# page Paramètres, bas de barre) sont retirés : la charte les garde pour Claude (« vérifie le site X »).
 POINTS = [
     ("agent", "Panel", "Agent connecté et à jour"),
-    ("sante", "E1", "/sante répond « ok »"),
-    ("statut", "E2", "/statut sans problème"),
-    ("version", "E12", "Version X.Y.Z"),
-    ("entetes", "A3", "Faux en-têtes refusés"),
-    ("manifeste", "D1", "Manifeste complet"),
-    ("icones", "D2", "Icônes 192, 512 et maskable"),
-    ("apple", "D3", "Icône Apple 180 sans transparence"),
-    ("favicon", "D3", "Favicon"),
-    ("sw", "D4", "Service worker"),
-    ("publics", "D5", "Manifeste et icônes ouverts sans connexion"),
+    ("sante", "E1", "Le site répond"),
+    ("statut", "E2", "Le site ne signale aucun problème"),
+    ("entetes", "A3", "Personne ne peut se faire passer pour quelqu'un d'autre"),
+    ("manifeste", "D1", "Installable en appli"),
+    ("icones", "D2", "Icônes de l'appli"),
+    ("apple", "D3", "Icône de l'iPhone"),
+    ("sw", "D4", "Marche comme une appli"),
+    ("publics", "D5", "Icône visible avant la connexion"),
     ("commun", "Panel", "Interface commune à jour"),
-    ("cache", "E8", "?v= sur CSS et JS"),
-    ("parametres", "C1", "Page Paramètres"),
-    ("mcp", "E4", "Adresses MCP"),
-    ("surcharge", "B17", "Éléments communs pas redéfinis"),
-    ("pied", "G2", "Bas de la barre commun"),
+    ("mcp", "E4", "Claude peut se connecter"),
+    ("surcharge", "B17", "Suit le style du hub"),
     ("barre", "G4", "Barre posée par le hub"),
 ]
 TITRES = {p[0]: (p[1], p[2]) for p in POINTS}
@@ -515,29 +512,53 @@ def sites_a_verifier() -> list:
     return get_db().execute("SELECT id, nom FROM sites WHERE type = 'protege' ORDER BY ordre, nom").fetchall()
 
 
+JOUR_S = 24 * 3600
+
+
+def problemes_du_site(site_id: int) -> dict | None:
+    """Ce qui ne va pas sur un site, d'après sa dernière vérification (None si jamais vérifié)."""
+    g = get_db().execute("SELECT * FROM verifications WHERE site_id = ?", (site_id,)).fetchone()
+    if not g:
+        return None
+    res = json.loads(g["resultats"] or "[]")
+    garde = {p[0] for p in POINTS}
+    return {"le": g["le"], "problemes": [r for r in res if r.get("ok") is False and r.get("id") in garde]}
+
+
+def nombre_de_problemes() -> dict[int, int]:
+    """{site_id: nombre de problèmes} pour les cartes du panel (seulement les sites qui en ont)."""
+    garde = {p[0] for p in POINTS}
+    out = {}
+    for g in get_db().execute("SELECT site_id, resultats FROM verifications"):
+        try:
+            n = sum(1 for r in json.loads(g["resultats"] or "[]") if r.get("ok") is False and r.get("id") in garde)
+        except ValueError:
+            n = 0
+        if n:
+            out[g["site_id"]] = n
+    return out
+
+
+def verifier_en_retard(_app=None) -> None:
+    """Tâche de fond : chaque site protégé est vérifié tout seul, une fois par jour. Rien à cliquer, rien à lire
+    quand tout va bien (Noë, 17/12/2026). Un site à la fois, la base n'est jamais tenue pendant les appels."""
+    db = get_db()
+    vus = {g["site_id"]: g["le"] for g in db.execute("SELECT site_id, le FROM verifications")}
+    limite = db.execute("SELECT datetime('now', '-1 day')").fetchone()[0]
+    for s in sites_a_verifier():
+        if vus.get(s["id"], "") < limite:
+            try:
+                verifier(s["id"])
+            except Exception:  # noqa: BLE001 — un site injoignable ne bloque pas les autres
+                pass
+
+
 CONTRAT = Contrat(
     id="verification", titre="Vérification", js=True,
-    description="Les points de la charte qu'une machine peut tester, sur un site ou sur tous, en un clic.",
+    description="Le hub vérifie chaque site une fois par jour ; seuls les problèmes s'affichent (carte et fiche).",
     schema=SCHEMA,
-    nav=[Nav("Vérification", "/panel/verification", "checks", "verification", admin=True, ordre=42, zone="outils",
-             sous="Charte, site par site")],
-    raccourcis=lambda v: [{"titre": "Vérification", "sous": "Charte, site par site", "icone": "checks",
-                           "href": "/panel/verification", "mots": "verifier charte controle"}] if v.admin else [],
+    demarrer=lambda app: tache_unique(app, "verification", 3600, verifier_en_retard),
 )
-
-
-@bp.get("/panel/verification")
-@admin
-def page():
-    db = get_db()
-    gardes = {l["site_id"]: l for l in db.execute("SELECT * FROM verifications").fetchall()}
-    blocs = []
-    for s in sites_a_verifier():
-        g = gardes.get(s["id"])
-        res = json.loads(g["resultats"]) if g else []
-        blocs.append({"id": s["id"], "nom": s["nom"], "le": g["le"] if g else "", "res": res, **resume(res),
-                      "claude": _texte_claude(s["nom"], res) if res else ""})
-    return render_template("verification/page.html", blocs=blocs, page="verification")
 
 
 @bp.post("/api/panel/verification/<int:site_id>")
@@ -547,18 +568,7 @@ def api_verifier(site_id):
     if site_id == 0 or not site_info(site_id):
         return json_err("Ce site n'existe plus.", 404)
     res = verifier(site_id)
-    r = resume(res)
-    journaliser(qui(), f"a vérifié {site_info(site_id)['nom']} ({r['ok']} ok, {r['ko']} à corriger)")
-    return jsonify({"ok": True, "resultats": res, **r,
-                    "message": "Tout est bon." if not r["ko"] else f"{r['ko']} point{'s' if r['ko'] > 1 else ''} à corriger."})
-
-
-@bp.post("/api/panel/verification")
-@admin
-def api_tout():
-    total = {"ok": 0, "ko": 0, "nv": 0}
-    for s in sites_a_verifier():
-        for k, v in resume(verifier(s["id"])).items():
-            total[k] += v
-    journaliser(qui(), "a vérifié tous les sites")
-    return jsonify({"ok": True, **total, "message": "Tous les sites sont vérifiés."})
+    ko = len((problemes_du_site(site_id) or {}).get("problemes") or [])
+    journaliser(qui(), f"a vérifié {site_info(site_id)['nom']} ({ko} problème(s))")
+    return jsonify({"ok": True, "resultats": res, "ko": ko,
+                    "message": "Tout est bon." if not ko else f"{ko} problème{'s' if ko > 1 else ''} à corriger."})

@@ -155,8 +155,7 @@ def _site_du_prefixe(pre: str) -> int | None:
 
 
 # Boutons des notifications du panel (hub) : une petite liste fermée d'ordres pour l'agent d'un site.
-ACTIONS_PANEL = {"redemarrer": "redémarrage", "mettre_a_jour": "mise à jour", "revenir": "retour à la version d'avant",
-                 "sauvegarder": "sauvegarde"}
+ACTIONS_PANEL = {"redemarrer": "redémarrage", "mettre_a_jour": "mise à jour", "revenir": "retour à la version d'avant"}
 
 
 @bp.post("/api/botpanel/panel/<action>")
@@ -183,10 +182,7 @@ def webhook_panel(action):
     info = site_info(site_id)
     if info is None:
         return jsonify({"ok": False, "message": "❌ Site inconnu."})
-    if action == "sauvegarder":
-        params = {"raison": "manuelle"}
-    else:
-        params = {}
+    params: dict = {}
     try:
         ordonner(site_id, action, params, par=par)
     except ValueError as e:

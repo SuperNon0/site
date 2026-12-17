@@ -42,6 +42,9 @@
 .hub-etat { display: inline-flex; align-items: center; gap: 4px; font: 500 calc(11.5px * var(--tt)) var(--f-mono); color: var(--muted); }
 .hub-etat.ok { color: var(--ok); }
 .hub-etat.err { color: var(--danger); }
+.hub-etat.warn { color: var(--warn); }
+a.hub-etat.pn-pb { text-decoration: none; }
+a.hub-etat.pn-pb:hover span { text-decoration: underline; }
 @media (max-width: 420px) { .hub-etat span { display: none; } }
 .hub-n { color: var(--accent) !important; font-weight: 600; }
 .ti { position: relative; }

@@ -149,6 +149,18 @@
     toastEnAttente();
     filtre($("#filtre-sites"), $$(".hub-site"), "nom", $("#filtre-vide"), $$("[data-groupe]"));
     $$("[data-copier]").forEach((b) => b.addEventListener("click", () => Encre.copier(b.dataset.copier, b)));
+    // Boutons « ‹ Retour » : on revient à la page d'où l'on vient (Mises à jour, Accueil…), pas à une page fixe.
+    // Le lien écrit sert seulement quand on arrive directement (favori, autre site).
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest("a.hub-retour, a[data-retour]");
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      let ref = null;
+      try { ref = document.referrer ? new URL(document.referrer) : null; } catch (x) { ref = null; }
+      if (ref && ref.origin === location.origin && ref.pathname !== location.pathname && history.length > 1) {
+        e.preventDefault();
+        history.back();
+      }
+    });
     $$(".anim").forEach((el) => Encre.animerEntree(el));
     // Le logo ouvre « Mes sites » (2.6), avec le même dessin que sur chaque site (/commun/v1/rendu.js).
     if (window.Commun && document.body.dataset.compte === "1") {

@@ -69,6 +69,8 @@ def migrer(db) -> None:
         db.execute("ALTER TABLE agents ADD COLUMN instance TEXT NOT NULL DEFAULT ''")
     if "pour" not in colonnes:         # base créée avant le logiciel PC (lanceur MultiOutils)
         db.execute("ALTER TABLE agents ADD COLUMN pour TEXT NOT NULL DEFAULT ''")
+    if "kit_lit" not in colonnes:      # 17/12/2026 : le kit du site a lu site.json (il a appelé le hub avec son jeton)
+        db.execute("ALTER TABLE agents ADD COLUMN kit_lit INTEGER NOT NULL DEFAULT 0")
 RE_ID_SAUVEGARDE = re.compile(r"^\d{8}-\d{6}-[a-z][a-z-]{0,19}$")
 
 SCHEMA = """
@@ -86,6 +88,7 @@ CREATE TABLE IF NOT EXISTS agents (
     branche         TEXT NOT NULL DEFAULT '',      -- '' = la branche suivie du hub
     instance        TEXT NOT NULL DEFAULT '',      -- '' = l'agent seul du LXC ; sinon 2e agent (ex. essai-node)
     pour            TEXT NOT NULL DEFAULT '',      -- logiciel PC : la personne dont il prend l'apparence
+    kit_lit         INTEGER NOT NULL DEFAULT 0,    -- 1 : le kit du site a appelé le hub avec le jeton de site.json
     version         TEXT NOT NULL DEFAULT '',      -- version de l'agent
     etat            TEXT NOT NULL DEFAULT '{}',    -- dernier état envoyé par l'agent
     etat_le         TEXT NOT NULL DEFAULT '',
@@ -157,10 +160,10 @@ def branche_hub() -> str:
 
 
 def sauvegardes_gardees() -> int:
-    try:
-        return max(1, min(100, int(reglage("PANEL_SAUVEGARDES_GARDEES", "10"))))
-    except ValueError:
-        return 10
+    """Une seule : la copie que l'agent fait juste avant chaque mise à jour, pour revenir tout seul si le site ne
+    redémarre pas. Plus de sauvegardes à la main (Noë, 17/12/2026 : Proxmox Backup Server garde tout, GitHub
+    garde le code) : elles remplissaient les disques, celui de la Passerelle surtout."""
+    return 1
 
 
 def dossier_agent() -> Path:
@@ -219,6 +222,12 @@ def agent_du_jeton():
     a = get_db().execute("SELECT * FROM agents WHERE jeton_sha = ? AND jeton != ''", (_sha(jeton),)).fetchone()
     if not a or not hmac.compare_digest(a["jeton"].encode(), jeton.encode()):
         return None
+    if request.path.startswith("/api/site/v1/") and not a["kit_lit"]:
+        # Le KIT du site (pas l'agent) parle au hub avec le jeton de site.json : il sait donc lire ce fichier, et
+        # peut passer à sa propre clé d'en-tête (la veille s'en charge). Plus de « clé commune » sans raison.
+        db = get_db()
+        db.execute("UPDATE agents SET kit_lit = 1 WHERE site_id = ?", (a["site_id"],))
+        db.commit()
     return a
 
 
@@ -428,6 +437,8 @@ def ordonner(site_id: int, action: str, params: dict | None = None, par: str = "
     if a is None or a["revoque"]:
         raise ValueError("Ce site n'a pas d'agent branché.")
     params = dict(params or {})
+    if action in ("sauvegarder", "restaurer") and par != "agent":
+        raise ValueError("Les sauvegardes du panel sont retirées : Proxmox Backup Server s'en charge.")
     if action in ("restaurer", "supprimer_sauvegarde") and not RE_ID_SAUVEGARDE.match(str(params.get("id", ""))):
         raise ValueError("Sauvegarde inconnue.")
     if action == "sauvegarder":
@@ -505,7 +516,8 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
         if isinstance(resultat, dict) and isinstance(resultat.get("sauvegardes"), list):
             db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?",
                        (json.dumps(resultat["sauvegardes"])[:64_000], sid))
-        journaliser(o["qui"] or "panel", f"{nom} : sauvegarde {resultat.get('supprimee', '') if isinstance(resultat, dict) else ''} supprimée")
+        if o["qui"] != "panel":      # le ménage automatique ne remplit pas le Journal
+            journaliser(o["qui"] or "panel", f"{nom} : sauvegarde {resultat.get('supprimee', '') if isinstance(resultat, dict) else ''} supprimée")
     elif action == "sauvegarder":
         if isinstance(resultat, dict) and isinstance(resultat.get("sauvegardes"), list):
             db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?",
@@ -593,8 +605,8 @@ def veiller(_app=None) -> None:
     db.commit()
     for a in db.execute("SELECT * FROM agents WHERE connecte = 1 AND revoque = 0").fetchall():
         etat = _json(a["etat"], {})
-        if not a["cle_active"] and a["site_id"] != PASSERELLE and "identite" in (etat.get("modules") or []) \
-                and etat.get("genre") != "logiciel":
+        if not a["cle_active"] and a["site_id"] != PASSERELLE and etat.get("genre") != "logiciel" \
+                and ("identite" in (etat.get("modules") or []) or a["kit_lit"]):
             try:
                 activer_cle(a["site_id"])
             except (AuthentikErreur, ValueError) as exc:
@@ -605,6 +617,30 @@ def veiller(_app=None) -> None:
             db.commit()
             ordonner(a["site_id"], "chercher_maj", par="panel")
         _surveiller_disque(a)
+        _menage_sauvegardes(a, etat)
+
+
+def _menage_sauvegardes(a, etat: dict) -> None:
+    """Les anciennes sauvegardes (avant le 17/12/2026, jusqu'à 10 par site) sont effacées : on ne garde que la plus
+    récente, celle d'avant la dernière mise à jour. Une suppression à la fois, sans jamais déranger une action."""
+    if etat.get("genre") == "logiciel":
+        return
+    db = get_db()
+    if db.execute("SELECT 1 FROM ordres WHERE site_id = ? AND etat IN ('attente', 'envoye', 'en_cours') "
+                  "AND action IN ('lister_sauvegardes', 'supprimer_sauvegarde', 'sauvegarder', 'restaurer', "
+                  "'mettre_a_jour', 'revenir')", (a["site_id"],)).fetchone():
+        return
+    liste = _json(a["sauvegardes"], [])
+    try:
+        annoncees = int(etat.get("sauvegardes") or 0)
+    except (TypeError, ValueError):
+        annoncees = 0
+    if len(liste) > 1:
+        sid = str((liste[-1] or {}).get("id") or "")
+        if RE_ID_SAUVEGARDE.match(sid):
+            ordonner(a["site_id"], "supprimer_sauvegarde", {"id": sid}, par="panel")
+    elif annoncees > max(1, len(liste)):
+        ordonner(a["site_id"], "lister_sauvegardes", par="panel")
 
 
 def _surveiller_disque(a) -> None:

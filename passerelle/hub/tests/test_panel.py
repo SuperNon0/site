@@ -22,8 +22,10 @@ def test_pages_du_panel(client, adm, membre, site):  # noqa: F811
         assert client.get(p, headers=membre).status_code == 403, p
     assert client.get("/panel/sites/999", headers=adm).status_code == 404
     html = client.get(f"/panel/sites/{site}", headers=adm).get_data(as_text=True)
-    for onglet in ("Résumé", "Paramètres", "Modules", "Sauvegardes", "Journal", "Accès", "Vérification", "Proxmox", "Clé"):
+    for onglet in ("Résumé", "Paramètres", "Journal", "Accès", "Proxmox", "Clé"):
         assert f">{onglet}</a>" in html
+    for retire in ("Modules", "Sauvegardes", "Vérification"):      # Noë, 17/12/2026
+        assert f">{retire}</a>" not in html
     assert "Brancher l'agent" in html
     r = client.get("/api/panel/cartes", headers=adm).get_json()
     assert "Essai" in r["html"] and "data-pn-tout" not in r["html"]
@@ -36,8 +38,7 @@ def test_carte_avec_agent(client, adm, site):  # noqa: F811
     html = client.get("/api/panel/cartes", headers=adm).get_json()["html"]
     assert "2.4" in html and "42 %" in html and 'data-pn-action="mettre_a_jour"' in html
     fiche = client.get(f"/panel/sites/{site}", headers=adm).get_data(as_text=True)
-    assert 'data-pn-identite' in fiche and 'data-pn-module="identite"' not in fiche and "Régénérer" in fiche
-    assert "Toujours là" in fiche
+    assert 'data-pn-module' not in fiche and "Régénérer" in fiche and "Sauvegarder" not in html
 
 
 def test_tout_mettre_a_jour_saute_la_maintenance(app, client, adm, site):  # noqa: F811
@@ -51,9 +52,8 @@ def test_tout_mettre_a_jour_saute_la_maintenance(app, client, adm, site):  # noq
     # Le site reçoit la maintenance dans son site.json.
     c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()
     assert c["maintenance"]["actif"] and c["maintenance"]["message"] == "Travaux" and c["maintenance"]["fin"].endswith("Z")
-    # Tout sauvegarder, lui, ne saute pas la maintenance.
-    res = client.post("/api/panel/tout", json={"action": "sauvegarder"}, headers={**adm, **X}).get_json()
-    assert res["lances"] == ["Essai"]
+    # Tout sauvegarder n'existe plus (17/12/2026).
+    assert client.post("/api/panel/tout", json={"action": "sauvegarder"}, headers={**adm, **X}).status_code == 422
     client.put(f"/api/panel/sites/{site}/maintenance", json={"actif": False}, headers={**adm, **X})
     res = client.post("/api/panel/tout", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()
     assert res["lances"] == ["Essai"]
@@ -83,12 +83,11 @@ def test_modules_du_site(client, adm, site):  # noqa: F811
 
 
 def test_reglages_du_panel(client, adm, site):  # noqa: F811
-    assert client.put("/api/panel/reglages", json={"branche": "--x", "garder": 5}, headers={**adm, **X}).status_code == 422
-    assert client.put("/api/panel/reglages", json={"branche": "claude/essai", "garder": 0}, headers={**adm, **X}).status_code == 422
-    assert client.put("/api/panel/reglages", json={"branche": "claude/essai", "garder": 3}, headers={**adm, **X}).status_code == 200
+    assert client.put("/api/panel/reglages", json={"branche": "--x"}, headers={**adm, **X}).status_code == 422
+    assert client.put("/api/panel/reglages", json={"branche": "claude/essai"}, headers={**adm, **X}).status_code == 200
     jeton = brancher(client, adm, site)
     d = bat(client, jeton).get_json()
-    assert d["branche"] == "claude/essai" and d["garder"] == 3
+    assert d["branche"] == "claude/essai" and d["garder"] == 1      # une seule : celle d'avant la mise à jour
 
 
 # ------------------------------------------------------------------ disponibilité

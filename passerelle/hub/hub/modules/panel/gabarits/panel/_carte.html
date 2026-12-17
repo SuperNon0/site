@@ -12,6 +12,7 @@
 {% if s.maintenance.actif %}<span class="hub-etat pn-maint" title="{{ s.maintenance.message }}">{{ ic("wrench", "s16") }}<span>Maintenance</span></span>{% endif %}
 {% if s.en_ligne is true %}<span class="hub-etat ok" title="Répond bien">{{ ic("signal", "s16") }}<span>En ligne</span></span>
 {% elif s.en_ligne is false %}<span class="hub-etat err" title="{{ s.detail }}">{{ ic("alert", "s16") }}<span>En panne</span></span>{% endif %}
+{% if s.problemes %}<a class="hub-etat warn pn-pb" href="/panel/sites/{{ s.id }}" title="Voir ce qui ne va pas">{{ ic("alert", "s16") }}<span>{{ s.problemes }} problème{{ 's' if s.problemes > 1 }}</span></a>{% endif %}
 {%- endmacro %}
 {% macro carte_logiciel(s) -%}
   {% if s.agent in ("absent", "revoque", "attente") %}
@@ -52,14 +53,12 @@
     <div><dt>Version</dt><dd>{{ s.version or "?" }}{% if s.date %}<small>{{ s.date|date_fr }}</small>{% endif %}</dd></div>
     <div><dt>Réponse</dt><dd>{% if s.ms is not none %}{{ s.ms }} ms{% elif s.id == 0 %}—{% else %}?{% endif %}</dd></div>
     <div><dt>Disque libre</dt><dd{% if s.disque is not none and s.disque < 10 %} class="err"{% endif %}>{% if s.disque is not none %}{{ s.disque|round|int }} %{% else %}?{% endif %}</dd></div>
-    <div><dt>Sauvegarde</dt><dd>{% if s.derniere %}{{ s.derniere.date|date_fr }}{% else %}aucune{% endif %}</dd></div>
   </dl>
   {% if s.maj.nombre %}<p class="pn-maj">{{ ic("sparkle", "s16") }}{{ s.maj.nombre }} changement{{ 's' if s.maj.nombre > 1 }} sur GitHub{% if s.maj.version %} · version {{ s.maj.version }}{% endif %}</p>{% endif %}
   {% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}…</p>{% endif %}
   <div class="pn-bts">
     {% if s.id == 0 %}<a class="btn sm{{ ' pri' if s.maj.nombre }}" href="/parametres#maj">{{ ic("download", "s16") }}Mettre à jour</a>
     {% else %}<button type="button" class="btn sm{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s16") }}Mettre à jour</button>{% endif %}
-    <button type="button" class="btn sm" data-pn-action="sauvegarder"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("layers", "s16") }}Sauvegarder</button>
     {% if s.id != 0 %}<label class="pn-sw" title="Maintenance"><input type="checkbox" class="sw" data-pn-maintenance{{ ' checked' if s.maintenance.actif }}><span>Maintenance</span></label>{% endif %}
   </div>
   {% endif %}

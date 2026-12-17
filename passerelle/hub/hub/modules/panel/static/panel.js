@@ -333,7 +333,7 @@
       err.hidden = true;
       await Encre.occupe(e.submitter, async () => {
         try {
-          const res = await api("PUT", "/api/panel/reglages", { branche: f.branche.value.trim(), garder: Number(f.garder.value) });
+          const res = await api("PUT", "/api/panel/reglages", { branche: f.branche.value.trim() });
           Encre.toast(res.message);
         } catch (x) { err.textContent = x.message; err.hidden = false; }
       });
