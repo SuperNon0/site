@@ -1,0 +1,13 @@
+{# Liste des sauvegardes de la fiche : redessinée toute seule (panel.js, rafraichir). #}
+{% from "_macros.html" import ic %}
+  {% if s.sauvegardes %}
+  <div class="liste-r" style="margin-top: 12px">
+    {% for b in s.sauvegardes %}
+    <div class="li"><span class="li-ic acc">{{ ic("layers") }}</span><span class="tx">{{ b.date|date_fr(True) }}<small>{{ b.raison }} · {{ (b.taille / 1048576)|round(1) }} Mo</small></span>
+      <button type="button" class="btn xs" data-pn-restaurer="{{ b.id }}" data-quand="{{ b.date|date_fr(True) }}"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("undo", "s16") }}Restaurer</button>
+      <button type="button" class="btn xs gh" data-pn-supprimer="{{ b.id }}" data-quand="{{ b.date|date_fr(True) }}" aria-label="Supprimer"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("x", "s16") }}<span class="hub-cache-tel">Supprimer</span></button></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="carte" style="margin-top: 12px"><div class="vide">{{ ic("layers") }}<b>Aucune sauvegarde</b><span>Fais la première avec « Sauvegarder maintenant ».</span></div></div>
+  {% endif %}

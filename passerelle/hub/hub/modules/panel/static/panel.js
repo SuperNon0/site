@@ -67,6 +67,7 @@
 
   /* Supprimer une sauvegarde : rapide, pas de fenêtre de suivi ; la ligne disparaît quand l'agent a fini. */
   async function supprimerSauvegarde(site, btn) {
+    const retirer = () => { const li = btn.closest(".li"); if (li) li.remove(); };
     await Encre.occupe(btn, async () => {
       try {
         const r = await api("POST", `/api/panel/sites/${site.dataset.site}/ordres`,
@@ -74,8 +75,12 @@
         for (let i = 0; i < 40; i++) {
           await new Promise((ok) => setTimeout(ok, 1500));
           const { ordre: o } = await api("GET", `/api/panel/ordres/${r.ordre}`);
-          if (o.etat === "fini") { Encre.toast("Sauvegarde supprimée."); break; }
-          if (o.etat === "echec") { Encre.toastErr(o.message || "La suppression n'a pas marché."); break; }
+          if (o.etat === "fini") { Encre.toast("Sauvegarde supprimée."); retirer(); break; }
+          if (o.etat === "echec") {
+            if (/introuvable/.test(o.message || "")) { Encre.toast("Cette sauvegarde n'existait déjà plus."); retirer(); }
+            else Encre.toastErr(o.message || "La suppression n'a pas marché.");
+            break;
+          }
         }
         rafraichir();
       } catch (e) { Encre.toastErr(e); }
@@ -129,17 +134,20 @@
 
   /* ------------------------------------------------------------ rafraîchir sans recharger */
   let enCours = false;
+  // Chaque zone [data-pn-rafraichir] (résumé, liste des sauvegardes, cartes) est redessinée par le hub.
   async function rafraichir() {
-    const zone = $("[data-pn-rafraichir]");
-    if (!zone || enCours || document.hidden || Encre.Couches.ouvertes) return;
+    const zones = $$("[data-pn-rafraichir]");
+    if (!zones.length || enCours || document.hidden || Encre.Couches.ouvertes) return;
     enCours = true;
-    try {
-      const { html } = await api("GET", zone.dataset.pnRafraichir);
-      if (html !== zone.dataset.dernier && !Encre.Couches.ouvertes) {
-        zone.innerHTML = html;
-        zone.dataset.dernier = html;
-      }
-    } catch (e) { /* hors ligne un instant : on réessaie au tour suivant */ }
+    await Promise.all(zones.map(async (zone) => {
+      try {
+        const { html } = await api("GET", zone.dataset.pnRafraichir);
+        if (html !== zone.dataset.dernier && !Encre.Couches.ouvertes) {
+          zone.innerHTML = html;
+          zone.dataset.dernier = html;
+        }
+      } catch (e) { /* hors ligne un instant : on réessaie au tour suivant */ }
+    }));
     enCours = false;
   }
 

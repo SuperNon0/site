@@ -111,6 +111,10 @@ def test_supprimer_une_sauvegarde(client, adm, site):
     assert any(x["action"] == "supprimer_sauvegarde" and x["etat"] == "fini" for x in p["ordres"])
     page = client.get(f"/panel/sites/{site}", headers=adm).get_data(as_text=True)
     assert f'data-pn-supprimer="{ids[1]}"' in page and ids[0] not in page
+    # La liste se redessine toute seule (sans recharger la page) : sinon la sauvegarde supprimée restait affichée.
+    assert f'data-pn-rafraichir="/api/panel/sites/{site}/sauvegardes"' in page
+    html = client.get(f"/api/panel/sites/{site}/sauvegardes", headers=adm).get_json()["html"]
+    assert f'data-pn-supprimer="{ids[1]}"' in html and ids[0] not in html
 
 
 def test_une_action_lourde_a_la_fois(client, adm, site):

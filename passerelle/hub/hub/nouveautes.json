@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.21.3",
+    "date": "2026-12-17",
+    "titre": "Une sauvegarde supprimée disparaît de la liste",
+    "resume": "La liste des sauvegardes d'un site se met à jour toute seule, comme le résumé.",
+    "ajouts": [],
+    "corrections": [
+      "Une sauvegarde supprimée restait affichée jusqu'à ce qu'on recharge la page (et la supprimer encore disait « introuvable »)",
+      "Une nouvelle sauvegarde apparaît aussi dans la liste sans recharger la page"
+    ]
+  },
+  {
     "version": "1.21.2",
     "date": "2026-12-17",
     "titre": "Menu Ajouter plus simple",

@@ -93,6 +93,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **17/12, Noë : on peut supprimer une sauvegarde** depuis la fiche du site (onglet Sauvegardes, bouton
   « Supprimer » avec confirmation ; effacée pour de bon). Action `supprimer_sauvegarde` de l'agent (1.5.0), refusée
   pendant une sauvegarde ou une restauration. Hub 1.21.0.
+  Correction (hub 1.21.3) : la liste des sauvegardes de la fiche se redessine toute seule toutes les 5 s, comme le
+  résumé (avant, une sauvegarde supprimée restait affichée jusqu'au rechargement).
 
 ## Notifications (BotPanel)
 

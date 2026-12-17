@@ -74,17 +74,7 @@
     <div class="lbl-mono" style="margin: 0; flex: 1">Sauvegardes <button type="button" class="q" data-t="Sauvegardes" data-d="Faites dans le LXC par l'agent (copie propre de la base d'abord). Les plus anciennes partent d'elles-mêmes (réglage dans Paramètres → Panel des sites). Une restauration sauvegarde d'abord l'état actuel. « Supprimer » efface une sauvegarde pour de bon (elle ne peut plus être restaurée)." aria-label="Aide">?</button></div>
     <button type="button" class="btn pri" data-pn-action="sauvegarder"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("layers", "s18") }}Sauvegarder maintenant</button>
   </div>
-  {% if s.sauvegardes %}
-  <div class="liste-r" style="margin-top: 12px">
-    {% for b in s.sauvegardes %}
-    <div class="li"><span class="li-ic acc">{{ ic("layers") }}</span><span class="tx">{{ b.date|date_fr(True) }}<small>{{ b.raison }} · {{ (b.taille / 1048576)|round(1) }} Mo</small></span>
-      <button type="button" class="btn xs" data-pn-restaurer="{{ b.id }}" data-quand="{{ b.date|date_fr(True) }}"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("undo", "s16") }}Restaurer</button>
-      <button type="button" class="btn xs gh" data-pn-supprimer="{{ b.id }}" data-quand="{{ b.date|date_fr(True) }}" aria-label="Supprimer"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("x", "s16") }}<span class="hub-cache-tel">Supprimer</span></button></div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="carte" style="margin-top: 12px"><div class="vide">{{ ic("layers") }}<b>Aucune sauvegarde</b><span>Fais la première avec « Sauvegarder maintenant ».</span></div></div>
-  {% endif %}
+  <div data-pn-rafraichir="/api/panel/sites/{{ s.id }}/sauvegardes">{% include "panel/_sauvegardes.html" %}</div>
 </section>{% endif %}
 
 <section class="pn-panneau" data-panneau="journal" role="tabpanel" hidden>

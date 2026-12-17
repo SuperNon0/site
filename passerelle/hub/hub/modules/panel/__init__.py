@@ -240,6 +240,15 @@ def api_resume(site_id):
     return jsonify({"ok": True, "html": render_template("panel/_etat.html", s=r)})
 
 
+@bp.get("/api/panel/sites/<int:site_id>/sauvegardes")
+@admin
+def api_sauvegardes(site_id):
+    r = resume(site_id)
+    if r is None:
+        abort(404)
+    return jsonify({"ok": True, "html": render_template("panel/_sauvegardes.html", s=r)})
+
+
 # ------------------------------------------------------------------ actions groupées
 @bp.post("/api/panel/tout")
 @admin
