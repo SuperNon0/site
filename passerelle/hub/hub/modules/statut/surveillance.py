@@ -108,6 +108,7 @@ def relever_tout(app=None, session: requests.Session | None = None) -> None:
     avec = {s["id"] for s in sites}
     db.execute(f"DELETE FROM surveillance WHERE site_id NOT IN ({','.join('?' * len(avec)) or 'NULL'})",
                tuple(avec))
+    db.commit()     # jamais d'écriture en cours pendant qu'on appelle les sites (sinon : « database is locked »)
     sess = session or requests.Session()
     for s in sites:
         ok, probleme, ms = relever(s["cible"], sess)

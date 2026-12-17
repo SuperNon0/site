@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.21.1",
+    "date": "2026-12-17",
+    "titre": "Les agents ne se déconnectent plus pour rien",
+    "resume": "Les agents passaient tous « Déconnecté » d'un coup. C'est réparé, et le hub prévient quand un disque se remplit.",
+    "ajouts": [
+      "Alerte BotPanel « Disque presque plein » quand il reste moins de 10 % de place (une par jour au plus)",
+      "Chaque mise à jour de la Passerelle fait le ménage des anciennes images Docker"
+    ],
+    "corrections": [
+      "Le hub n'appelle plus BotPanel ni les sites en gardant sa base bloquée : fini les « database is locked » qui coupaient tous les agents",
+      "Un agent n'est « Déconnecté » qu'après 1 minute sans nouvelles (avant : 20 secondes, un seul raté suffisait)"
+    ]
+  },
+  {
     "version": "1.20.0",
     "date": "2026-12-16",
     "titre": "Le kit arrive tout seul dans chaque site, 4 pages en bas",

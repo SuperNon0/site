@@ -14,7 +14,7 @@ Le hub parle à l'agent installé dans chaque LXC (`passerelle/agent/`, ARCHITEC
 - **site.json** : `GET /api/agent/v1/config`. Chaque module peut y ajouter ses clés (`Contrat.site_json`).
 - **Ordres** : `POST /api/panel/sites/<id>/ordres {"action", "params"}` (liste fermée `ACTIONS`, la même que l'agent),
   `GET /api/panel/ordres/<id>` (journal en direct), `GET /api/panel/sites/<id>/ordres`.
-- **Veille** (toutes les 5 s, une seule fois malgré gunicorn) : agent muet depuis 20 s → « Déconnecté » + alerte
+- **Veille** (toutes les 5 s, une seule fois malgré gunicorn) : agent muet depuis 1 min → « Déconnecté » + alerte
   `agent_deconnecte` (sauf maintenance) ; ordre sans nouvelles depuis 20 min → échec ; ordre jamais pris en 10 min →
   annulé ; rien pendant les 45 s qui suivent le démarrage du hub (les agents reviennent) ; recherche de mise à jour toutes les 5 min (jamais d'installation automatique).
 

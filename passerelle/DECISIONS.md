@@ -156,3 +156,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   bas change). Noë veut une très bonne documentation : chaque fonction commune a son mode d'emploi dans `docs/` et
   le README y renvoie. Prompts « une seule fois » pour BotPanel, Ciné et MultiOutils (déclarer les pages, retirer
   leur barre) : demandés par Noë, c'est la dernière fois qu'on touche à leur barre.
+- **17/12/2026, agents tous « Déconnecté » (hub 1.21.1)** : cause = le hub appelait BotPanel (et les sites, dans la
+  surveillance) **au milieu d'une écriture** dans `hub.db` ; les battements des agents attendaient 10 s puis
+  échouaient (« database is locked »), et 20 s sans nouvelles suffisaient pour « Déconnecté » + alerte. Règle : jamais
+  d'appel réseau avec une écriture en cours (commit avant). « Déconnecté » après 1 min sans nouvelles. Le disque de la
+  Passerelle était à 6 % : alerte BotPanel « Disque presque plein » (< 10 %, une par jour, à créer par Noë dans
+  BotPanel : `disque_presque_plein`), et ménage des anciennes images Docker à chaque mise à jour de la Passerelle.
