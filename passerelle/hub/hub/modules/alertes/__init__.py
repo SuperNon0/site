@@ -26,6 +26,7 @@ TYPES = {
     "agent_deconnecte": "Agent déconnecté",
     "site_erreurs_en_boucle": "Erreurs en boucle",
     "sauvegarde_ratee": "Sauvegarde ratée",
+    "disque_presque_plein": "Disque presque plein",
 }
 
 SCHEMA = """
@@ -75,17 +76,22 @@ def alerter(type_: str, site_id: int | None, site: str, message: str, **variable
             variables.setdefault("fiche", f"{hub}/panel/sites/{site_id}")
         except Exception:  # noqa: BLE001
             pass
+    db = get_db()
+    # Jamais d'appel à BotPanel avec la base verrouillée : on enregistre d'abord (commit), puis on appelle.
+    # Avant, l'appel (jusqu'à 8 s) se faisait au milieu d'une écriture : les battements des agents attendaient,
+    # échouaient (« database is locked ») et tous les agents passaient « Déconnecté » (17/12/2026).
+    cur = db.execute("INSERT INTO alertes (site_id, site, type, message, variables, envoyee) VALUES (?, ?, ?, ?, ?, 0)",
+                     (site_id, site, type_, message, json.dumps(variables, ensure_ascii=False)))
+    db.execute("DELETE FROM alertes WHERE quand < datetime('now', '-90 days')")
+    db.commit()
     ok = False
     try:
         ok = notifier(slug(type_), **variables)
     except Exception:  # noqa: BLE001
         ok = False
-    db = get_db()
-    db.execute("INSERT INTO alertes (site_id, site, type, message, variables, envoyee, envoyee_le) "
-               "VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? THEN datetime('now') END)",
-               (site_id, site, type_, message, json.dumps(variables, ensure_ascii=False), int(ok), int(ok)))
-    db.execute("DELETE FROM alertes WHERE quand < datetime('now', '-90 days')")
-    db.commit()
+    if ok:
+        db.execute("UPDATE alertes SET envoyee = 1, envoyee_le = datetime('now') WHERE id = ?", (cur.lastrowid,))
+        db.commit()
     return ok
 
 
@@ -102,8 +108,8 @@ def renvoyer(_app=None) -> int:
         db.execute("UPDATE alertes SET essais = essais + 1, envoyee = ?, "
                    "envoyee_le = CASE WHEN ? THEN datetime('now') ELSE envoyee_le END WHERE id = ?",
                    (int(ok), int(ok), a["id"]))
+        db.commit()     # à chaque alerte : la base n'est pas tenue pendant l'appel suivant à BotPanel
         n += ok
-    db.commit()
     return n
 
 

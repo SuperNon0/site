@@ -147,6 +147,10 @@ def test_deconnecte_puis_alerte(app, client, adm, site):
         assert db.execute("SELECT connecte FROM agents").fetchone()[0] == 1
         db.execute("UPDATE agents SET vu_le = datetime('now', '-31 seconds')")
         db.commit()
+        agents.veiller()        # 31 s : un battement raté ne suffit plus (17/12/2026)
+        assert db.execute("SELECT connecte FROM agents").fetchone()[0] == 1
+        db.execute("UPDATE agents SET vu_le = datetime('now', '-61 seconds')")
+        db.commit()
         agents.veiller()
         assert db.execute("SELECT connecte FROM agents").fetchone()[0] == 0
         assert [r["type"] for r in db.execute("SELECT type FROM alertes")] == ["agent_deconnecte"]
@@ -312,3 +316,35 @@ def test_deja_a_jour_efface_la_maj_proposee(client, adm, site):
     with client.application.app_context():
         assert json.loads(agent(site)["maj_dispo"]) == {}
     assert "chercher_maj" in [x["action"] for x in rep.get_json()["ordres"]]
+
+
+def test_alerte_n_appelle_botpanel_qu_apres_commit(app, client, adm, site, monkeypatch):
+    """L'appel à BotPanel ne se fait jamais avec une écriture en cours (sinon « database is locked » pour les
+    battements de tous les agents, qui passent « Déconnecté »)."""
+    from hub.db import get_db
+    from hub.modules import alertes
+    vu = []
+    with app.app_context():
+        db = get_db()
+        monkeypatch.setattr(alertes, "notifier", lambda *a, **k: vu.append(db.in_transaction) or True)
+        db.execute("UPDATE sites SET nom = nom")       # une écriture en cours, comme dans le battement
+        assert db.in_transaction
+        assert alertes.alerter("sauvegarde_ratee", site, "Essai", "raté")
+        assert vu == [False]
+        assert db.execute("SELECT envoyee FROM alertes").fetchone()[0] == 1
+
+
+def test_disque_presque_plein_une_alerte_par_jour(app, client, adm, site, monkeypatch):
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    from hub.db import get_db
+    from hub.modules import agents
+    with app.app_context():
+        db = get_db()
+        db.execute("UPDATE agents SET etat = '{\"disque_libre_pct\": 6.2}'")
+        db.commit()
+        agents.veiller()
+        agents.veiller()
+        lignes = [dict(r) for r in db.execute("SELECT type, message FROM alertes")]
+        assert [r["type"] for r in lignes] == ["disque_presque_plein"]
+        assert "6 %" in lignes[0]["message"]

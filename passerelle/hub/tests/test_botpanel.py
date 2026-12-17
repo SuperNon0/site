@@ -110,7 +110,7 @@ def test_notifications_du_hub(client, adm, bp, monkeypatch):
     monkeypatch.setattr(N, "slugs_existants", lambda frais=False: (["hub_demande"], ""))
     d = client.get("/api/notifications/fiches", headers=adm).get_json()
     slugs = [f["slug"] for f in d["notifications"]]
-    assert slugs[0] == "hub_demande" and "site_en_panne" in slugs and len(slugs) == 8
+    assert slugs[0] == "hub_demande" and "site_en_panne" in slugs and len(slugs) == 9
     demande = d["notifications"][0]
     assert {v["nom"] for v in demande["variables"]} >= {"nom_complet", "email", "id"}
     assert [b["donnees"].get("action") for b in demande["boutons"] if b.get("type") != "lien"] == ["accepter", "refuser"]

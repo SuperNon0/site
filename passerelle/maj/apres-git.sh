@@ -46,6 +46,12 @@ etape "Construction du hub"
 docker compose build --quiet hub
 etape "Démarrage"
 docker compose up -d --remove-orphans
+# Ménage Docker : chaque mise à jour reconstruit le hub et laisse l'ancienne image (et parfois d'anciennes
+# images d'Authentik). Sans ménage, le disque du LXC se remplit peu à peu (6 % libre le 17/12/2026).
+# Seules les images qu'aucun conteneur n'utilise partent ; le cache de construction de plus de 3 jours aussi.
+etape "Ménage des anciennes images Docker"
+docker image prune -af >/dev/null 2>&1 || true
+docker builder prune -f --filter until=72h >/dev/null 2>&1 || true
 # L'aiguillage (nginx) ne relit son fichier qu'au redémarrage.
 if a_change aiguillage aiguillage/passerelle.conf.template; then
   docker compose restart aiguillage >/dev/null

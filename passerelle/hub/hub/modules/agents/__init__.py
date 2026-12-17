@@ -32,7 +32,9 @@ bp = Blueprint("agents", __name__, template_folder="gabarits")
 log = logging.getLogger(__name__)
 
 PASSERELLE = 0          # le numéro de « site » de la passerelle elle-même (le hub a son agent)
-MUET_S = 20             # agent sans nouvelles depuis 20 s → « Déconnecté » (vu en moins de 30 s : veille toutes les 5 s)
+MUET_S = 60             # agent sans nouvelles depuis 1 min → « Déconnecté ». 20 s était trop court : un seul battement
+                        # raté (l'agent attend alors 10 s de plus) suffisait à tout mettre « Déconnecté » (17/12/2026).
+DISQUE_BAS_PCT = 10     # moins de 10 % de disque libre → alerte « disque presque plein » (une par jour au plus)
 DEMARRAGE_S = 45        # juste après le démarrage du hub, les agents reviennent : pas de fausse alerte
 ORDRE_MAX_MIN = 20      # ordre envoyé sans nouvelles depuis 20 min → échec
 ATTENTE_MAX_MIN = 10    # ordre jamais pris (agent absent) → annulé après 10 min
@@ -555,7 +557,7 @@ def veiller(_app=None) -> None:
             continue
         journaliser("panel", f"{nom} : agent déconnecté")
         if not en_maintenance(a["site_id"]):
-            _alerter("agent_deconnecte", a["site_id"], f"L'agent ne donne plus de nouvelles depuis {MUET_S} secondes.",
+            _alerter("agent_deconnecte", a["site_id"], f"L'agent ne donne plus de nouvelles depuis {MUET_S // 60} minute.",
                      depuis=a["vu_le"])
     db.execute("UPDATE ordres SET etat = 'echec', message = 'L''agent n''a plus donné de nouvelles : ordre abandonné.', "
                "fini_le = datetime('now') WHERE etat IN ('envoye', 'en_cours') AND maj_le < datetime('now', ?)",
@@ -582,6 +584,25 @@ def veiller(_app=None) -> None:
             db.execute("UPDATE agents SET maj_cherchee_le = datetime('now') WHERE site_id = ?", (a["site_id"],))
             db.commit()
             ordonner(a["site_id"], "chercher_maj", par="panel")
+        _surveiller_disque(a)
+
+
+def _surveiller_disque(a) -> None:
+    """Disque presque plein : une alerte BotPanel, au plus une par jour et par site. Un disque plein casse tout
+    sans bruit (base du hub, sauvegardes) : on prévient avant (17/12/2026, la Passerelle était à 6 %)."""
+    etat = _json(a["etat"], {})
+    try:
+        libre = float(etat.get("disque_libre_pct"))
+    except (TypeError, ValueError):
+        return
+    if libre >= DISQUE_BAS_PCT or etat.get("genre") == "logiciel":
+        return
+    db = get_db()
+    if db.execute("SELECT 1 FROM alertes WHERE type = 'disque_presque_plein' AND site_id = ? "
+                  "AND quand > datetime('now', '-1 day')", (a["site_id"],)).fetchone():
+        return
+    _alerter("disque_presque_plein", a["site_id"], f"Il ne reste que {libre:.0f} % de place sur le disque.",
+             libre=f"{libre:.0f} %")
 
 
 def chercher_si_ancien(site_ids: list[int] | None = None, secondes: int = 60) -> None:

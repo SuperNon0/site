@@ -16,7 +16,7 @@ def get_db() -> sqlite3.Connection:
     if "db" not in g:
         chemin = chemin_db()
         chemin.parent.mkdir(parents=True, exist_ok=True)
-        g.db = sqlite3.connect(chemin, timeout=10)
+        g.db = sqlite3.connect(chemin, timeout=15)   # attendre une écriture en cours plutôt que d'échouer
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA journal_mode=WAL")
         g.db.execute("PRAGMA foreign_keys=ON")
