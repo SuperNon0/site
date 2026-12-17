@@ -64,6 +64,43 @@
     });
   }
 
+  /* ------------------------------------------------------------ mettre à jour sans clignoter */
+  /* Hub.morph(zone, html) : remplace le contenu de zone par html en ne touchant QUE ce qui a changé. Les éléments
+     identiques restent les mêmes (une image n'est pas rechargée, une animation n'est pas rejouée, le défilement et
+     le focus ne bougent pas). Sert aux pages qui se rafraîchissent seules (Sites, sur un 2e écran : rien ne doit
+     clignoter, Noë 17/12/2026). */
+  function morph(zone, html) {
+    const neuf = document.createElement(zone.tagName);
+    neuf.innerHTML = html;
+    patchEnfants(zone, neuf);
+  }
+  function memeNoeud(a, b) {
+    if (a.nodeType !== b.nodeType) return false;
+    if (a.nodeType !== 1) return true;
+    if (a.tagName !== b.tagName) return false;
+    const ka = a.getAttribute("data-site") ?? a.id, kb = b.getAttribute("data-site") ?? b.id;
+    return (ka || "") === (kb || "");
+  }
+  function patchNoeud(a, b) {
+    if (a.nodeType === 3 || a.nodeType === 8) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+    // Ce que la personne a changé dans un champ ou une case ne se perd pas.
+    if (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT") return;
+    patchEnfants(a, b);
+  }
+  function patchEnfants(a, b) {
+    const vieux = [...a.childNodes], neufs = [...b.childNodes];
+    let i = 0;
+    for (; i < neufs.length; i++) {
+      const n = neufs[i], o = vieux[i];
+      if (!o) { a.appendChild(n); continue; }
+      if (memeNoeud(o, n)) patchNoeud(o, n);
+      else a.replaceChild(n, o);
+    }
+    for (; i < vieux.length; i++) vieux[i].remove();
+  }
+
   /* ------------------------------------------------------------ rechargement tout seul */
   /* Après une mise à jour du hub, chaque page ouverte se recharge toute seule (fini Ctrl+Maj+R) :
      au retour sur l'onglet, et toutes les minutes. Si on est en train de faire quelque chose (saisie,
@@ -102,7 +139,7 @@
   let pret = false;
   function lancer(fn) { try { const r = fn(); if (r && r.catch) r.catch((e) => console.error(e)); } catch (e) { console.error(e); } }
   window.Hub = {
-    api, apres, filtre, $, $$, sansAccents,
+    api, apres, filtre, morph, $, $$, sansAccents,
     pret(fn) { if (pret) lancer(fn); else enAttente.push(fn); },
   };
 

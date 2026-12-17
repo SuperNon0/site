@@ -136,7 +136,7 @@
     try {
       const { html } = await api("GET", zone.dataset.pnRafraichir);
       if (html !== zone.dataset.dernier && !Encre.Couches.ouvertes) {
-        zone.innerHTML = html;
+        Hub.morph(zone, html);      // seulement ce qui a changé : rien ne clignote (2e écran)
         zone.dataset.dernier = html;
       }
     } catch (e) { /* hors ligne un instant : on réessaie au tour suivant */ }

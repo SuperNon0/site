@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import secrets
+import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -634,10 +635,21 @@ def chercher_si_ancien(site_ids: list[int] | None = None, secondes: int = 60) ->
     if site_ids is not None:
         sql += f" AND site_id IN ({','.join('?' * len(site_ids))})" if site_ids else " AND 0"
         args += list(site_ids)
-    for a in db.execute(sql, args).fetchall():
-        db.execute("UPDATE agents SET maj_cherchee_le = datetime('now') WHERE site_id = ?", (a["site_id"],))
+    a_chercher = [a["site_id"] for a in db.execute(sql, args).fetchall()]
+    if not a_chercher:
+        return
+    # Une page qui s'ouvre ne doit jamais attendre la base (clic sur « Sites » qui traînait, 17/12/2026) : si une
+    # écriture est en cours, on attend au plus 1 s puis on laisse faire la tâche des 5 minutes.
+    db.execute("PRAGMA busy_timeout = 1000")
+    try:
+        for sid in a_chercher:
+            db.execute("UPDATE agents SET maj_cherchee_le = datetime('now') WHERE site_id = ?", (sid,))
+            db.execute("INSERT INTO ordres (site_id, action, params, qui) VALUES (?, 'chercher_maj', '{}', 'panel')", (sid,))
         db.commit()
-        ordonner(a["site_id"], "chercher_maj", par="panel")
+    except sqlite3.OperationalError:
+        db.rollback()
+    finally:
+        db.execute("PRAGMA busy_timeout = 15000")
 
 
 def a_mettre_a_jour() -> list[str]:
