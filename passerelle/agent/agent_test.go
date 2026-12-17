@@ -123,6 +123,38 @@ func TestSauvegarderModifierRestaurer(t *testing.T) {
 	}
 }
 
+func TestSupprimerSauvegarde(t *testing.T) {
+	d, p := preparer(t, "")
+	id, err := sauvegarder(context.Background(), journalMuet{}, d, p, "manuelle", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := nouvelAgent(&Config{Dossier: d, Branche: "main"})
+	for _, mauvais := range []string{"../../etc/passwd", "", id + "/../x"} {
+		e := &Execution{}
+		executer(context.Background(), a, Ordre{ID: 1, Action: "supprimer_sauvegarde", Params: json.RawMessage(fmt.Sprintf(`{"id": %q}`, mauvais))}, e)
+		if e.Etat != "echec" {
+			t.Fatalf("id %q accepté", mauvais)
+		}
+	}
+	e := &Execution{}
+	executer(context.Background(), a, Ordre{ID: 2, Action: "supprimer_sauvegarde", Params: json.RawMessage(fmt.Sprintf(`{"id": %q}`, id))}, e)
+	if e.Etat != "fini" {
+		t.Fatalf("suppression refusée : %+v", e)
+	}
+	if len(listerSauvegardes()) != 0 {
+		t.Fatal("la sauvegarde est encore là")
+	}
+	if _, err := os.Stat(cheminArchive(id) + ".sha256"); err == nil {
+		t.Fatal("l'empreinte est restée")
+	}
+	e = &Execution{}
+	executer(context.Background(), a, Ordre{ID: 3, Action: "supprimer_sauvegarde", Params: json.RawMessage(fmt.Sprintf(`{"id": %q}`, id))}, e)
+	if e.Etat != "echec" {
+		t.Fatal("une sauvegarde déjà supprimée : échec attendu")
+	}
+}
+
 func TestSauvegardesGardees(t *testing.T) {
 	d, p := preparer(t, "")
 	for i := 0; i < 4; i++ {

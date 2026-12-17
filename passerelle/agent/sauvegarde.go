@@ -176,6 +176,21 @@ func listerSauvegardes() []Sauvegarde {
 	return l
 }
 
+// supprimerSauvegarde efface une archive (et son empreinte) demandée depuis le panel.
+func supprimerSauvegarde(id string) error {
+	if !reIDSauvegarde.MatchString(id) {
+		return errors.New("sauvegarde inconnue")
+	}
+	if _, err := os.Stat(cheminArchive(id)); err != nil {
+		return errors.New("sauvegarde introuvable (déjà supprimée ?)")
+	}
+	if err := os.Remove(cheminArchive(id)); err != nil {
+		return fmt.Errorf("suppression impossible : %w", err)
+	}
+	os.Remove(cheminArchive(id) + ".sha256")
+	return nil
+}
+
 func nettoyer(garder int) {
 	if garder < 1 {
 		garder = 10

@@ -131,7 +131,7 @@ Protocole (HTTPS, JSON, `Authorization: Bearer <jeton>`, chemins ouverts dans Au
 - `GET /agent/passerelle-agent-linux-<arch>` et `/agent/installer.sh` (publics).
 
 Actions (liste fermée) : `etat`, `chercher_maj`, `mettre_a_jour`, `revenir`, `redemarrer`, `sauvegarder`,
-`lister_sauvegardes`, `restaurer` (param `id` vérifié par expression régulière), `journal_service` (param `lignes` ≤ 500),
+`lister_sauvegardes`, `restaurer` et `supprimer_sauvegarde` (param `id` vérifié par expression régulière), `journal_service` (param `lignes` ≤ 500),
 `lire_idees`, `appliquer_config`, `copier_commun`, `maj_agent`. Une seule action lourde à la fois par site.
 
 `mettre_a_jour` : sauvegarde (raison `avant-maj`) → note `git rev-parse HEAD` → `git fetch` + `git merge --ff-only origin/<branche>`
