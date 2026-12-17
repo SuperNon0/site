@@ -21,7 +21,7 @@ sur `PASSERELLE_CLE` au lieu de refuser tout le monde. Fais ces trois choses, ri
 2. **Script `server/scripts/passer-au-panel.sh`.** Retire la phrase « En attendant l'agent, les pages du site peuvent
    refuser l'entrée : c'est normal… » : ce n'est plus vrai, et ce n'était pas normal. Ajoute une vérification :
    si le `.env` n'a pas de ligne `PASSERELLE_CLE=` non vide, le script s'arrête avant de toucher à quoi que ce soit
-   et dit en une phrase qu'il faut la clé commune (page `https://super-nono.cc/admin/brancher` du hub, « La clé de la passerelle » → Copier).
+   et dit en une phrase qu'il faut la clé commune (ligne `PASSERELLE_CLE=` du `.env` de la passerelle).
 
 3. **Version** : `nouveautes.json`, nouvelle entrée en tête (+0.0.1, « Le site reste ouvert, même sans agent »),
    `package.json` et la `VERSION` du service worker suivent. Lance la compilation et les tests habituels, pousse sur

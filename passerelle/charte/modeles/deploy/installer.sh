@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 DIR="$(pwd)"
-[ -f .env ] || { cp .env.example .env; echo "→ .env créé depuis .env.example : remplis PASSERELLE_CLE (hub → Brancher un projet)."; }
+[ -f .env ] || { cp .env.example .env; echo "→ .env créé depuis .env.example : remplis PASSERELLE_CLE (.env de la passerelle)."; }
 SERVICE="$(sed -n 's/^NOM_SERVICE=//p' .env | tail -1)"; SERVICE="${SERVICE:-site}"
 PORT="$(sed -n 's/^PORT=//p' .env | tail -1)"; PORT="${PORT:-8000}"
 apt-get install -y -qq python3-venv git curl >/dev/null

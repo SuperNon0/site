@@ -78,6 +78,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   Modules, et l'assistant « Nouveau site » coupe au départ ceux qui ne sont pas cochés. Les sites déjà faits
   (MultiOutils…) restent comme ils sont. L'onglet Modules montre « Qui utilise ce site » tel que le site le vit.
 
+- **17/12/2026, Noë** : la page « Brancher un projet » (`/admin/brancher`, choix « Brancher un ancien projet (clé
+  commune) » du menu Ajouter) est **supprimée** : elle ne sert plus, on ajoute un site par « Nouveau site » ou
+  « Site protégé ». La clé commune `PASSERELLE_CLE` **reste** (le hub, et les sites sans agent comme FuelLog ou Jeux,
+  s'en servent encore) : elle se lit dans le `.env` de la passerelle. Le kit reste servi sous `/static/kit/`. Hub 1.21.2.
+
 ## Mises à jour
 
 - **Un seul endroit** pour mettre à jour la Passerelle : Paramètres → Mise à jour. Le panel sert aux autres

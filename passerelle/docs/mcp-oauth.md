@@ -103,7 +103,7 @@ Règles tenues par le kit (ne pas les affaiblir) :
 ## 5. Variables `.env` du site
 
 ```
-PASSERELLE_CLE=…                      # hub → « Brancher un projet »
+PASSERELLE_CLE=…                      # la clé commune, dans le .env de la passerelle
 PASSERELLE_URL_SITE=https://recettes.super-nono.cc
 PASSERELLE_MCP_SECRET=                # FACULTATIF : vide = clé tirée de PASSERELLE_CLE et de l'adresse du site
 PASSERELLE_MCP_POUR=admins            # admins | tous | <groupe>
@@ -234,8 +234,8 @@ curl -si $S/api/mcp/oauth/autoriser | head -1                 # 302 vers auth.su
 ## 10. Texte à coller dans le CLAUDE.md d'un projet
 
 Le bloc complet (passerelle + MCP) est dans le kit :
-`hub/hub/static/kit/CLAUDE-passerelle.md` (aussi téléchargeable sur la page
-« Brancher un projet » du hub). La partie MCP :
+`hub/hub/static/kit/CLAUDE-passerelle.md` (aussi servi par le hub sous
+`/static/kit/`). La partie MCP :
 
 ```markdown
 ### MCP (connecteur Claude)
