@@ -94,7 +94,7 @@ func TestConversionChangelog(t *testing.T) {
 func TestActionsRefuseesPourUnLogiciel(t *testing.T) {
 	d, _ := preparerLogiciel(t)
 	a := nouvelAgent(&Config{Hub: "https://exemple.fr", Jeton: strings.Repeat("k", 43), Dossier: d})
-	for _, action := range []string{"redemarrer", "sauvegarder", "restaurer", "revenir", "journal_service", "lister_sauvegardes"} {
+	for _, action := range []string{"redemarrer", "sauvegarder", "restaurer", "revenir", "journal_service", "lister_sauvegardes", "supprimer_sauvegarde"} {
 		e := &Execution{Ordre: 1, Etat: "en_cours"}
 		executer(context.Background(), a, Ordre{ID: 1, Action: action}, e)
 		if e.Etat != "echec" || !strings.Contains(e.Message, "logiciel") {
