@@ -93,6 +93,26 @@ def test_ordres_journal_et_resultat(client, adm, site):
     assert sorted(x["action"] for x in suite if x["action"] != "chercher_maj") == ["etat", "lister_sauvegardes"]
 
 
+def test_supprimer_une_sauvegarde(client, adm, site):
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    r = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "supprimer_sauvegarde", "params": {"id": "../x"}},
+                    headers={**adm, **X})
+    assert r.status_code == 422
+    ids = ["20261208-210000-manuelle", "20261209-210000-manuelle"]
+    oids = [client.post(f"/api/panel/sites/{site}/ordres", json={"action": "supprimer_sauvegarde", "params": {"id": i}},
+                        headers={**adm, **X}).get_json()["ordre"] for i in ids]
+    assert oids[0] != oids[1]                       # deux sauvegardes différentes : deux ordres
+    o = bat(client, jeton).get_json()["ordres"]
+    assert sorted(x["params"]["id"] for x in o) == ids
+    bat(client, jeton, resultats=[{"ordre": oids[0], "etat": "fini", "journal": "",
+                                   "resultat": {"supprimee": ids[0], "sauvegardes": [{"id": ids[1], "taille": 10}]}}])
+    p = client.get(f"/api/panel/sites/{site}/ordres", headers=adm).get_json()
+    assert any(x["action"] == "supprimer_sauvegarde" and x["etat"] == "fini" for x in p["ordres"])
+    page = client.get(f"/panel/sites/{site}", headers=adm).get_data(as_text=True)
+    assert f'data-pn-supprimer="{ids[1]}"' in page and ids[0] not in page
+
+
 def test_une_action_lourde_a_la_fois(client, adm, site):
     jeton = brancher(client, adm, site)
     a = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()["ordre"]

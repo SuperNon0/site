@@ -14,6 +14,17 @@
     ]
   },
   {
+    "version": "1.21.0",
+    "date": "2026-12-17",
+    "titre": "Supprimer une sauvegarde",
+    "resume": "Dans la fiche d'un site, onglet Sauvegardes : chaque sauvegarde a maintenant un bouton « Supprimer ».",
+    "ajouts": [
+      "Bouton « Supprimer » sur chaque sauvegarde, avec confirmation",
+      "Agent 1.5.0 : sait effacer une sauvegarde (pas pendant une sauvegarde ou une restauration)"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.20.0",
     "date": "2026-12-16",
     "titre": "Le kit arrive tout seul dans chaque site, 4 pages en bas",

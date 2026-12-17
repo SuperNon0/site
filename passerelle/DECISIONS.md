@@ -85,6 +85,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Un site se met à jour depuis ses propres Paramètres **et** depuis le panel ; la fenêtre de mise à jour se réduit
   en petite pastille en bas à gauche. (9/12)
 - Les mises à jour sont cherchées toutes seules, toutes les 5 minutes. Pas de mise à jour la nuit. (8/12, 9/12)
+- **17/12, Noë : on peut supprimer une sauvegarde** depuis la fiche du site (onglet Sauvegardes, bouton
+  « Supprimer » avec confirmation ; effacée pour de bon). Action `supprimer_sauvegarde` de l'agent (1.5.0), refusée
+  pendant une sauvegarde ou une restauration. Hub 1.21.0.
 
 ## Notifications (BotPanel)
 

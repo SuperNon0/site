@@ -90,6 +90,26 @@ var actions = map[string]Action{
 	"lister_sauvegardes": {false, func(context.Context, *Agent, Journal, json.RawMessage) (any, error) {
 		return listerSauvegardes(), nil
 	}},
+	// Pas « lourde » (plusieurs suppressions d'affilée passent), mais refusée pendant une sauvegarde ou une restauration.
+	"supprimer_sauvegarde": {false, func(_ context.Context, a *Agent, j Journal, params json.RawMessage) (any, error) {
+		var q struct {
+			ID string `json:"id"`
+		}
+		if json.Unmarshal(params, &q) != nil {
+			return nil, errors.New("sauvegarde inconnue")
+		}
+		a.mu.Lock()
+		occupe := a.lourde
+		a.mu.Unlock()
+		if occupe {
+			return nil, errors.New("une autre action est en cours sur ce site : réessaie quand elle sera finie")
+		}
+		if err := supprimerSauvegarde(q.ID); err != nil {
+			return nil, err
+		}
+		j.Ecrire("Sauvegarde %s supprimée.", q.ID)
+		return map[string]any{"supprimee": q.ID, "sauvegardes": listerSauvegardes()}, nil
+	}},
 	"restaurer": {true, func(ctx context.Context, a *Agent, j Journal, params json.RawMessage) (any, error) {
 		var q struct {
 			ID     string `json:"id"`

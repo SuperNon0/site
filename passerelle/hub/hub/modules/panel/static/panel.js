@@ -65,6 +65,23 @@
     });
   }
 
+  /* Supprimer une sauvegarde : rapide, pas de fenêtre de suivi ; la ligne disparaît quand l'agent a fini. */
+  async function supprimerSauvegarde(site, btn) {
+    await Encre.occupe(btn, async () => {
+      try {
+        const r = await api("POST", `/api/panel/sites/${site.dataset.site}/ordres`,
+          { action: "supprimer_sauvegarde", params: { id: btn.dataset.pnSupprimer } });
+        for (let i = 0; i < 40; i++) {
+          await new Promise((ok) => setTimeout(ok, 1500));
+          const { ordre: o } = await api("GET", `/api/panel/ordres/${r.ordre}`);
+          if (o.etat === "fini") { Encre.toast("Sauvegarde supprimée."); break; }
+          if (o.etat === "echec") { Encre.toastErr(o.message || "La suppression n'a pas marché."); break; }
+        }
+        rafraichir();
+      } catch (e) { Encre.toastErr(e); }
+    });
+  }
+
   /* ------------------------------------------------------------ maintenance */
   async function maintenance(site, case_) {
     const nom = site.dataset.nom;
@@ -191,6 +208,15 @@
       const ok = await Encre.confirmer(`Les données de ${site.dataset.nom} reviennent à celles du ${r.dataset.quand}. L'état actuel est sauvegardé d'abord ; si le site ne repart pas, il est remis tel quel.`,
         { titre: "Restaurer cette sauvegarde ?", ok: "Restaurer", danger: true });
       if (ok) ordonner(site, "restaurer", { id: r.dataset.pnRestaurer }, r);
+      return;
+    }
+
+    const sup = e.target.closest("[data-pn-supprimer]");
+    if (sup && !sup.disabled) {
+      const site = siteDe(sup);
+      const ok = await Encre.confirmer(`La sauvegarde du ${sup.dataset.quand} de ${site.dataset.nom} est effacée pour de bon : elle ne pourra plus être restaurée.`,
+        { titre: "Supprimer cette sauvegarde ?", ok: "Supprimer", danger: true });
+      if (ok) supprimerSauvegarde(site, sup);
       return;
     }
 

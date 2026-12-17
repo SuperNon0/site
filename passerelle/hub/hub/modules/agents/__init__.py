@@ -43,13 +43,15 @@ RECHERCHE_MIN = 5       # recherche de mises à jour toutes les 5 min (jamais d'
 # La liste fermée (la même que l'agent, actions.go) : nom → lourde (une seule à la fois par site).
 ACTIONS = {
     "etat": False, "chercher_maj": False, "mettre_a_jour": True, "revenir": True, "redemarrer": True,
-    "sauvegarder": True, "lister_sauvegardes": False, "restaurer": True, "journal_service": False,
+    "sauvegarder": True, "lister_sauvegardes": False, "restaurer": True,
+    "supprimer_sauvegarde": False, "journal_service": False,
     "lire_idees": False, "appliquer_config": False, "copier_commun": False, "maj_agent": True,
 }
 LIBELLES = {
     "etat": "Relevé de l'état", "chercher_maj": "Recherche de mise à jour", "mettre_a_jour": "Mise à jour",
     "revenir": "Retour à la version précédente", "redemarrer": "Redémarrage", "sauvegarder": "Sauvegarde",
-    "lister_sauvegardes": "Liste des sauvegardes", "restaurer": "Restauration", "journal_service": "Journal du service",
+    "lister_sauvegardes": "Liste des sauvegardes", "restaurer": "Restauration",
+    "supprimer_sauvegarde": "Suppression d'une sauvegarde", "journal_service": "Journal du service",
     "lire_idees": "Lecture des idées", "appliquer_config": "Envoi des réglages", "copier_commun": "Copie de l'interface",
     "maj_agent": "Mise à jour de l'agent",
 }
@@ -425,7 +427,7 @@ def ordonner(site_id: int, action: str, params: dict | None = None, par: str = "
     if a is None or a["revoque"]:
         raise ValueError("Ce site n'a pas d'agent branché.")
     params = dict(params or {})
-    if action == "restaurer" and not RE_ID_SAUVEGARDE.match(str(params.get("id", ""))):
+    if action in ("restaurer", "supprimer_sauvegarde") and not RE_ID_SAUVEGARDE.match(str(params.get("id", ""))):
         raise ValueError("Sauvegarde inconnue.")
     if action == "sauvegarder":
         params.setdefault("raison", "manuelle")
@@ -498,6 +500,11 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
                    (json.dumps(resultat, ensure_ascii=False)[:64_000], sid))
     elif action == "lister_sauvegardes" and etat == "fini" and isinstance(resultat, list):
         db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?", (json.dumps(resultat)[:64_000], sid))
+    elif action == "supprimer_sauvegarde" and etat == "fini":
+        if isinstance(resultat, dict) and isinstance(resultat.get("sauvegardes"), list):
+            db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?",
+                       (json.dumps(resultat["sauvegardes"])[:64_000], sid))
+        journaliser(o["qui"] or "panel", f"{nom} : sauvegarde {resultat.get('supprimee', '') if isinstance(resultat, dict) else ''} supprimée")
     elif action == "sauvegarder":
         if isinstance(resultat, dict) and isinstance(resultat.get("sauvegardes"), list):
             db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?",
