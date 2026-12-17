@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.20.1",
+    "date": "2026-12-17",
+    "titre": "Menu Ajouter plus simple",
+    "resume": "Le choix « Brancher un ancien projet » et sa page ont disparu : ils ne servaient plus.",
+    "ajouts": [],
+    "corrections": [
+      "Retrait de la page « Brancher un projet » et du choix « Brancher un ancien projet (clé commune) » dans Sites → Ajouter"
+    ]
+  },
+  {
     "version": "1.20.0",
     "date": "2026-12-16",
     "titre": "Le kit arrive tout seul dans chaque site, 4 pages en bas",

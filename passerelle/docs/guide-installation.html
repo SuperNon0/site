@@ -326,7 +326,7 @@ html { scroll-behavior: smooth; }
       <li>Au passage, il ajoute qui est connecté (<code>X-Authentik-Email</code>, nom, groupes) et la clé secrète <code>X-Passerelle-Cle</code>.</li>
       <li>Le site croit ces informations seulement si la clé est la bonne (même <code>PASSERELLE_CLE</code> dans son <code>.env</code>), et le pare-feu Proxmox empêche quiconque d'autre de joindre son IP.</li>
     </ol>
-    <p class="note">Le site n'a donc plus de page de connexion, ni de Cloudflare à lui : c'est le kit (<span class="chemin">Plus → Brancher un projet</span>) qui fait la lecture, et le prompt « mettre à niveau » qui l'installe dans le site.</p></div></div>
+    <p class="note">Le site n'a donc plus de page de connexion, ni de Cloudflare à lui : c'est le kit (<span class="chemin">/static/kit/</span> du hub) qui fait la lecture, et le prompt « mettre à niveau » qui l'installe dans le site.</p></div></div>
 
   <div class="etape" data-id="site-ajout"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>Ajouter un site dans le hub</h3></div>
     <div class="etape-corps"><p>Hub → <span class="chemin">Sites → Ajouter</span> :</p>
@@ -345,7 +345,7 @@ html { scroll-behavior: smooth; }
     <p class="note att"><b>Une seule fois, avant tout :</b> <span class="chemin">Centre de données → Pare-feu</span> → ajoute deux règles « Entrée, ACCEPT » depuis ton réseau (source <code>192.168.1.0/24</code>), ports <code>8006</code> et <code>22</code>. Ensuite seulement <span class="chemin">Options → Pare-feu : Oui</span>. Sinon tu risques de perdre l'accès à Proxmox.</p>
     <p>Puis pour chaque LXC de site :</p><ol>
       <li>Le CT → <span class="chemin">Pare-feu → Ajouter</span> : Entrée, ACCEPT, source <code>192.168.1.40</code> (IP de la passerelle), port de destination = port du site.</li>
-      <li>Ajoute aussi SSH depuis ton réseau, et les machines qui appellent le site en direct sur son adresse locale. <b>BotPanel en premier</b> : tous tes sites lui envoient leurs notifications, donc autorise leurs IP (ou tout ton réseau) sur son port. Le hub explique tout ça dans <span class="chemin">Plus → Brancher un projet</span>.</li>
+      <li>Ajoute aussi SSH depuis ton réseau, et les machines qui appellent le site en direct sur son adresse locale. <b>BotPanel en premier</b> : tous tes sites lui envoient leurs notifications, donc autorise leurs IP (ou tout ton réseau) sur son port.</li>
       <li><span class="chemin">Pare-feu → Options</span> : Pare-feu <b>Oui</b>, politique d'entrée <b>DROP</b>.</li>
       <li>Vérifie : le site marche par <code>https://…super-nono.cc</code>, mais plus en tapant son IP depuis ton PC.</li>
     </ol></div></div>
@@ -402,7 +402,7 @@ apt remove -y cloudflared</pre><button class="copier" type="button">Copier</butt
 
   <div class="etape" data-id="q-savoir"><div class="etape-tete"><button class="case" type="button" aria-label="Fait"></button><h3>À savoir : comptes, groupes, pages ouvertes à tous</h3></div>
     <div class="etape-corps"><ul>
-      <li><b>Plusieurs comptes :</b> chaque personne a son compte dans chaque site, reconnu par son e-mail et créé à sa première visite. Pas de mot de passe dans les sites (exemple pour les projets : <code>exemple_comptes.py</code> dans <span class="chemin">Plus → Brancher un projet</span>).</li>
+      <li><b>Plusieurs comptes :</b> chaque personne a son compte dans chaque site, reconnu par son e-mail et créé à sa première visite. Pas de mot de passe dans les sites (exemple pour les projets : <code>exemple_comptes.py</code> dans <span class="chemin">/static/kit/</span> du hub).</li>
       <li><b>Un compte sur certains sites seulement :</b> mets la personne dans un groupe Authentik, puis réserve les sites à ce groupe dans le hub. Sans groupe, tout compte accepté entre : mets-en un sur les sites sensibles.</li>
       <li><b>Raccourci sur l'écran d'accueil :</b> pour chaque site, le hub laisse toujours passer sans connexion le manifeste et les icônes (<code>/manifest.webmanifest</code>, <code>/apple-touch-icon.png</code>, <code>/favicon.ico</code>, <code>/icones/…</code>). Le raccourci prend donc l'icône du site, pas celle de la page de connexion. Pour le hub lui-même : <span class="chemin">Paramètres → Sur le téléphone</span>.</li>
       <li><b>Pages ouvertes à tous</b> (ex. salons de jeu rejoints par QR code) : ajoute leurs chemins aux chemins publics du site (<code>/salon</code>, <code>/ws</code>, <code>/static</code>…). Les WebSockets passent, le panel admin reste protégé.</li>

@@ -33,7 +33,7 @@ from flask import Blueprint, Flask, current_app
 # L'ordre compte : il donne l'ordre des menus et des sections à égalité.
 MODULES = [
     "socle", "statut", "ecran_accueil", "apparence", "compte", "accueil", "sites", "demandes", "membres",
-    "journal", "brancher", "connexions", "notifications", "maj", "version", "aide", "parametres",
+    "journal", "connexions", "notifications", "maj", "version", "aide", "parametres",
     # Étape 2 : le panel
     "alertes", "agents", "maintenance", "disponibilite", "panel", "proxmox",
     # Étape 3 : l'interface servie par le hub
