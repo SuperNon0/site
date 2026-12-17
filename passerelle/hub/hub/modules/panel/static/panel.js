@@ -282,35 +282,9 @@
     setTimeout(() => { if (location.hash === "#parametres") parametresDuSite(site); }, 6000);
   }
 
-  // « Qui utilise ce site » (module Identité, 1.3 bis).
-  document.addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-pn-identite] [data-v]");
-    if (!b || b.classList.contains("on")) return;
-    const seg = b.closest("[data-pn-identite]"), site = siteDe(seg);
-    const avant = $(".on", seg);
-    $$("[data-v]", seg).forEach((x) => x.classList.toggle("on", x === b));
-    try {
-      await api("PUT", `/api/panel/sites/${site.dataset.site}/modules/identite`, { actif: true, options: { mode: b.dataset.v } });
-      Encre.toast(b.dataset.v === "seul" ? "Moi seul : le site ne lit plus qui est connecté" : "Plusieurs personnes : chacun a ses données");
-      recharger(site);
-    } catch (err) {
-      $$("[data-v]", seg).forEach((x) => x.classList.toggle("on", x === avant));
-      Encre.toastErr(err);
-    }
-  });
-
   document.addEventListener("change", async (e) => {
     const mt = e.target.closest("[data-pn-maintenance]");
     if (mt) { maintenance(siteDe(mt), mt); return; }
-    const mo = e.target.closest("[data-pn-module]");
-    if (mo) {
-      const site = siteDe(mo);
-      try {
-        await api("PUT", `/api/panel/sites/${site.dataset.site}/modules/${mo.dataset.pnModule}`, { actif: mo.checked });
-        Encre.toast(mo.checked ? "Module allumé" : "Module coupé");
-        recharger(site);
-      } catch (err) { mo.checked = !mo.checked; Encre.toastErr(err); }
-    }
   });
 
   document.addEventListener("submit", async (e) => {

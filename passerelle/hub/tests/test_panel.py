@@ -74,12 +74,10 @@ def test_fin_automatique_de_maintenance(app, client, adm, site):  # noqa: F811
 def test_modules_du_site(client, adm, site):  # noqa: F811
     jeton = brancher(client, adm, site)
     bat(client, jeton, etat={"modules": ["donnees", "mcp"]})
-    # La base ne se coupe pas ; Claude (MCP) oui.
-    assert client.put(f"/api/panel/sites/{site}/modules/donnees", json={"actif": False}, headers={**adm, **X}).status_code == 422
-    assert client.put(f"/api/panel/sites/{site}/modules/mcp", json={"actif": False}, headers={**adm, **X}).status_code == 200
-    assert client.put(f"/api/panel/sites/{site}/modules/inconnu", json={"actif": True}, headers={**adm, **X}).status_code == 404
+    # Plus d'interrupteur (17/12/2026) : ce que le site annonce est allumé.
+    assert client.put(f"/api/panel/sites/{site}/modules/mcp", json={"actif": False}, headers={**adm, **X}).status_code in (404, 405)
     c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()
-    assert c["modules"] == {"donnees": {"actif": True, "options": {}}, "mcp": {"actif": False, "options": {}}}
+    assert c["modules"] == {"donnees": {"actif": True, "options": {}}, "mcp": {"actif": True, "options": {}}}
 
 
 def test_reglages_du_panel(client, adm, site):  # noqa: F811

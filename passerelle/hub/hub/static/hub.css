@@ -125,7 +125,7 @@ a.hub-etat.pn-pb:hover span { text-decoration: underline; }
 .maj-liste li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .maj-liste li b { font-weight: 600; font-size: calc(14px * var(--tt)); overflow-wrap: anywhere; }
 .maj-liste li span { font-size: calc(12px * var(--tt)); color: var(--muted); }
-.maj-journal { margin: 14px 0 0; padding: 10px 12px; max-height: 260px; overflow: auto; font: calc(12px * var(--tt))/1.5 var(--f-mono, ui-monospace, monospace);
+.maj-journal { margin: 14px 0 0; padding: 10px 12px; overflow-wrap: anywhere; white-space: pre-wrap; font: calc(12px * var(--tt))/1.5 var(--f-mono, ui-monospace, monospace);
   background: var(--surface, rgba(0,0,0,.04)); border: 1px solid var(--line); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Réglages → Sur le téléphone : icône du hub et installation */
@@ -199,7 +199,7 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .faq summary .tx small { display: block; font-weight: 400; color: var(--muted); font-size: calc(12px * var(--tt)); margin-top: 2px; }
 .err-n { font: 600 calc(12px * var(--tt))/1 var(--f-mono); color: var(--danger); background: var(--danger-dim); border-radius: 99px; padding: 5px 8px; }
 .err-vue summary { color: var(--soft); }
-.err-detail { white-space: pre-wrap; word-break: break-word; font: calc(12px * var(--tt))/1.45 var(--f-mono); background: var(--creux); border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 320px; overflow: auto; margin: 8px 0; }
+.err-detail { white-space: pre-wrap; word-break: break-word; font: calc(12px * var(--tt))/1.45 var(--f-mono); background: var(--creux); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 8px 0; }
 .err-bts { gap: 8px; flex-wrap: wrap; }
 /* Quoi de neuf (module nouveautes) et Idées (module idees) */
 .ns-modules { display: grid; gap: 0 18px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
@@ -227,7 +227,7 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .nv-tag { font: 500 calc(11px * var(--tt)) var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-right: 8px; }
 .nv-neuf { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .nv-b { color: var(--accent); border-color: var(--acc-line); }
-.idees-texte { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: calc(14px * var(--tt)); margin: 0 0 12px; max-height: 60vh; overflow: auto; }
+.idees-texte { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: calc(14px * var(--tt)); margin: 0 0 12px; }
 /* Accès (module acces) */
 /* Personnes (17/12/2026) : une carte aérée par personne, ses sites en petites pastilles. */
 .ac-grille { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: stretch; margin-top: 18px; }
@@ -268,7 +268,7 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 #ns-resultat:not([hidden]) { display: grid; gap: 14px; }
 
 /* Pages sœurs (Journal, Sites, Personnes) : une rangée d'onglets sous le titre. */
-.hub-onglets { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; overflow-x: auto; }
+.hub-onglets { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .hub-onglets .chip { background: none; border: 0; border-radius: 0; padding: 10px 14px; margin-bottom: -1px;
   color: var(--soft); border-bottom: 2px solid transparent; white-space: nowrap; }
 .hub-onglets .chip:hover { color: var(--text); background: none; }

@@ -43,12 +43,6 @@ def prefixe(cle_site: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", str(cle_site).lower()).strip("_") or "site"
 
 
-def _module_coupe(site_id: int) -> bool:
-    from ..panel import modules_site
-    m = modules_site(site_id).get("botpanel")
-    return bool(m and not m["actif"])
-
-
 def _trop(site_id: int) -> bool:
     with _verrou:
         q = _envois.setdefault(site_id, collections.deque())
@@ -77,8 +71,6 @@ def relais_notifier():
     slug, variables = str(c.get("slug") or ""), c.get("vars") if isinstance(c.get("vars"), dict) else {}
     if not slug.startswith(prefixe(info.get("cle_site", "")) + "_") or not re.fullmatch(r"[a-z0-9_]{1,64}", slug):
         return json_err("Slug refusé : il doit commencer par le nom du site.", 422)
-    if _module_coupe(site_id):
-        return json_err("Le module BotPanel est coupé pour ce site (fiche → Modules).", 409)
     if not cfg().BOTPANEL_URL:
         return json_err("BotPanel n'est pas réglé dans la Passerelle (Paramètres → Notifications).", 409)
     if _trop(site_id):
@@ -203,8 +195,6 @@ def webhook_action(pre, nom):
     site_id = _site_du_prefixe(pre)
     if site_id is None:
         return jsonify({"ok": False, "message": "❌ Ce site n'est pas branché au panel."}), 404
-    if _module_coupe(site_id):
-        return jsonify({"ok": False, "message": "❌ Le module BotPanel est coupé pour ce site."})
     try:
         charge = json.loads(corps or b"{}")
     except ValueError:

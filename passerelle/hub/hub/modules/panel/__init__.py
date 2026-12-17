@@ -48,9 +48,8 @@ MODULES_SITE = {
     "aide": ("Aide « ? »", "Bulles d'aide", "help"),
     "maintenance": ("Maintenance", "Bandeau pour tous", "wrench"),
 }
-# Les seuls modules qu'on allume ou coupe site par site (onglet Modules). Tous les autres sont la base :
-# toujours là, sur chaque site, sans interrupteur (Noë, 9/12/2026). « Plusieurs comptes » est l'option
-# du module Identité (Moi seul / Plusieurs personnes), montrée à part.
+# Les modules à la carte : le site les a ou non selon les réponses données à l'assistant Nouveau site
+# (docs/modules-nouveau-site.md). Tous les autres sont la base, toujours là (Noë, 9/12 puis 17/12/2026).
 A_LA_CARTE = ("mcp", "botpanel")
 BASE = tuple(m for m in MODULES_SITE if m not in A_LA_CARTE)
 # Un logiciel PC n'a ni adresse web, ni Authentik, ni LXC, ni sauvegarde : seulement ces onglets (H2).
@@ -123,11 +122,12 @@ def resume(site_id: int) -> dict | None:
 
 
 def modules_site(site_id: int) -> dict:
-    """Pour site.json : les modules que le site sait faire, allumés ou non (onglet Modules)."""
+    """Pour site.json : les modules que le site sait faire. Plus d'interrupteur dans le panel (Noë, 17/12/2026) :
+    ce que le site annonce est allumé ; le choix se fait à la création du site (questions de l'assistant)."""
     a = agent(site_id)
     sait = (_json(a["etat"], {}).get("modules") if a else None) or []
     reglages = {r["module"]: r for r in get_db().execute("SELECT * FROM site_modules WHERE site_id = ?", (site_id,))}
-    return {m: {"actif": bool(reglages[m]["actif"]) if m in reglages and m in A_LA_CARTE else True,
+    return {m: {"actif": True,
                 "options": _json(reglages[m]["options"], {}) if m in reglages else {}}
             for m in sait if isinstance(m, str) and re.fullmatch(r"[a-z_]{1,30}", m)}
 
@@ -254,34 +254,6 @@ def api_tout():
     if sautes:
         message += " Sautés : " + ", ".join(sautes) + "."
     return jsonify({"ok": True, "message": message, "lances": lances, "sautes": sautes, "sites": ids})
-
-
-# ------------------------------------------------------------------ modules d'un site
-@bp.put("/api/panel/sites/<int:site_id>/modules/<module>")
-@admin
-def api_module(site_id, module):
-    if site_info(site_id) is None or module not in modules_site(site_id):
-        return json_err("Ce site n'a pas ce module.", 404)
-    d = request.get_json(silent=True) or {}
-    if module not in A_LA_CARTE:
-        if module != "identite" or not isinstance(d.get("options"), dict):
-            return json_err("Ce module fait partie de la base : il est toujours là.", 422)
-        d["actif"] = True     # Identité : seul son choix « Moi seul / Plusieurs personnes » change
-    avant = get_db().execute("SELECT options FROM site_modules WHERE site_id = ? AND module = ?",
-                             (site_id, module)).fetchone()
-    # Sans « options » : on garde celles d'avant (allumer ou couper ne perd pas « Qui utilise ce site »).
-    options = d["options"] if isinstance(d.get("options"), dict) else _json(avant["options"] if avant else "", {})
-    if module == "identite" and options.get("mode", "plusieurs") not in ("seul", "plusieurs"):
-        return json_err("Choix inconnu.", 422)
-    get_db().execute("INSERT INTO site_modules (site_id, module, actif, options) VALUES (?, ?, ?, ?) "
-                     "ON CONFLICT(site_id, module) DO UPDATE SET actif = excluded.actif, options = excluded.options",
-                     (site_id, module, int(bool(d.get("actif"))), json.dumps(options)[:4000]))
-    get_db().commit()
-    quoi = f"module {module} {'allumé' if d.get('actif') else 'coupé'}"
-    if module == "identite" and "mode" in options:
-        quoi = "qui utilise ce site : " + ("moi seul" if options["mode"] == "seul" else "plusieurs personnes")
-    journaliser(qui(), f"{site_info(site_id)['nom']} : {quoi}")
-    return jsonify({"ok": True})
 
 
 # ------------------------------------------------------------------ réglages du panel (Paramètres)

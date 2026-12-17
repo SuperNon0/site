@@ -2,13 +2,17 @@
 
 `/panel/nouveau` (admins) : un assistant en trois blocs.
 
-1. **Le site** : nom, sous-domaine, IP:port (bouton Tester), icône, qui peut l'ouvrir (tous, certains groupes,
-   admins). Le site est créé dans Authentik par le même code que « Ajouter un site » (`sites.enregistrer`).
-2. **Le code** : Python ou Node, site neuf ou existant, dépôt GitHub (pour le prompt), dossier dans le LXC,
-   service systemd, utilisateur Linux, branche, dossiers à sauvegarder, et le nom d'un second agent si le LXC
-   en a déjà un (`--instance`).
-3. **Les modules** du `passerelle.json` (les indispensables au panel sont toujours cochés) et « Qui utilise ce
-   site » (posé tout de suite dans l'onglet Modules de la fiche).
+Page allégée le 17/12/2026 (Noë) : ne restent visibles que le nom, l'adresse, l'IP:port, le langage, site neuf ou
+existant, et « Qui peut l'ouvrir » (Moi seul / Moi et ces personnes, cases à cocher, voir module `acces`). Le reste
+(description, icône, dossier, service, utilisateur, branche, second agent `--instance`) est replié dans « Plus de
+réglages », prérempli.
+
+Plus de cases de modules ni de dossiers à sauvegarder : le prompt commence par **six questions que Claude pose à Noë**
+(un ou plusieurs comptes, Claude MCP, BotPanel, données…), avec le guide `passerelle/docs/modules-nouveau-site.md`.
+Le site annonce lui-même ses modules dans son `passerelle.json` ; le panel n'a plus d'interrupteur.
+
+`GET /panel/logiciel` : la même page en mode « Connecter Multi-outils » (le seul logiciel PC), ouverte depuis
+Paramètres → Administration.
 
 `POST /api/panel/nouveau` rend : le lien du site, la commande de l'agent (jeton montré une fois), le
 `passerelle.json` et le prompt à coller dans le projet Claude du site (kit pris sur `/kit/<langage>/…`).
