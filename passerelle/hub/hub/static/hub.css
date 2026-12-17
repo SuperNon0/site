@@ -229,13 +229,21 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .nv-b { color: var(--accent); border-color: var(--acc-line); }
 .idees-texte { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: calc(14px * var(--tt)); margin: 0 0 12px; max-height: 60vh; overflow: auto; }
 /* Accès (module acces) */
-.ac-sites { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; }
-.ac-site { display: grid; gap: 10px; }
-.ac-site-t { align-items: baseline; gap: 8px; }
-.ac-site .chips { flex-wrap: wrap; }
-.ac-qui { margin: 0; }
-.ac-ajout { gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.ac-ajout .select { flex: 1; min-width: 180px; }
+/* Personnes (17/12/2026) : une carte aérée par personne, ses sites en petites pastilles. */
+.ac-grille { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: stretch; margin-top: 18px; }
+.ac-p { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
+.ac-p.bloque { opacity: .7; }
+.ac-p-t { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ac-p-t .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.ac-p-t .tx b { font-size: calc(15.5px * var(--tt)); }
+.ac-p-t .tx small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-p-s { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; line-height: 1.5; flex: 1; align-content: flex-start; }
+.ac-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--acc-dim); color: var(--accent); font-size: calc(12.5px * var(--tt)); font-weight: 500; }
+.ac-p-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.ac-feuille { display: grid; gap: 2px; margin-bottom: 14px; }
+[data-ac-site] .seg { margin-top: 10px; }
+.ac-personnes { display: grid; gap: 2px; margin-top: 12px; }
+.ac-personnes .reg-l { gap: 12px; }
 /* Vérification (module verification) */
 .vf-liste .li { align-items: center; }
 .vf-ref { height: 22px; padding: 0 8px; flex: none; }

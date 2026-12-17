@@ -22,14 +22,13 @@ def test_comptes_dans_site_json(app, client, adm, site, faux_ak, faux_authentik)
     assert lea == {"id": "lea@exemple.fr", "nom": "Léa", "email": "lea@exemple.fr", "groupes": ["Membres"], "admin": False}
     assert c[1]["admin"] is True
     assert all("password" not in x and "pk" not in x for x in c)
-    # Réservé à « famille » : la liste suit tout de suite (sans attendre le tour de 5 minutes)
-    r = client.put(f"/api/panel/acces/sites/{site}", json={"mode": "groupes", "groupes": ["famille"]}, headers={**adm, **X})
+    # « Moi seul » : la liste suit tout de suite (sans attendre le tour de 5 minutes)
+    r = client.put(f"/api/panel/acces/sites/{site}", json={"personnes": []}, headers={**adm, **X})
     assert r.status_code == 200
     assert [x["id"] for x in config(client, jeton)["comptes"]] == ["noe@exemple.fr"]
-    fam = faux_ak.pk("famille")
-    client.post(f"/api/panel/acces/groupes/{fam}/membres", json={"personne": 3, "dans": True}, headers={**adm, **X})
+    client.put(f"/api/panel/acces/sites/{site}", json={"personnes": [3]}, headers={**adm, **X})
     c = config(client, jeton)["comptes"]
-    assert [x["id"] for x in c] == ["lea@exemple.fr", "noe@exemple.fr"] and "famille" in c[0]["groupes"]
+    assert [x["id"] for x in c] == ["lea@exemple.fr", "noe@exemple.fr"]
     # Une personne désactivée n'est plus proposée
     faux_ak.users[3]["is_active"] = False
     with app.app_context():

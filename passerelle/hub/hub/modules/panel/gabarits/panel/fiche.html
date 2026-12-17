@@ -70,17 +70,23 @@
 </section>
 
 {% if s.genre != "logiciel" %}<section class="pn-panneau" data-panneau="acces" role="tabpanel" hidden>
-  <div class="carte pn-pad">
-    {% if site %}
-    <div class="reg-l"><div class="tx"><b>Qui peut ouvrir le site</b><span>{% if site.acces == "admins" %}Les administrateurs seulement{% elif site.groupes %}Les groupes {{ site.groupes }} (et les admins){% else %}Toute personne connectée{% endif %}</span></div></div>
-    <div class="reg-l"><div class="tx"><b>Adresse</b><span>{{ site.lien }} → {{ site.cible.split('//')[-1] }}</span></div></div>
-    <div class="reg-l"><div class="tx"><b>Chemins ouverts sans connexion</b><span class="mono-p">{{ (site.chemins_publics or "aucun").replace("\n", " · ") }}</span></div></div>
-    <div class="reg-l"><div class="tx"><b>Clé d'en-tête</b><span>{% if s.cle_active %}Propre au site{% else %}Clé commune (le site ne lit pas encore site.json){% endif %}</span></div></div>
-    <div class="ligne" style="margin-top: 10px; gap: 8px"><a class="btn sm pri" href="/panel/acces">{{ ic("key", "s16") }}Changer qui l'ouvre</a><a class="btn sm" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Adresse et chemins ouverts</a></div>
-    {% else %}
-    <div class="reg-l"><div class="tx"><b>La passerelle</b><span>Le hub est ouvert à toute personne connectée ; les pages d'administration aux admins (groupe {{ cfg.GROUPE_ADMINS }}).</span></div></div>
-    {% endif %}
+  {% if site %}
+  <div class="carte pn-pad" data-ac-site="{{ s.id }}">
+    <div class="lbl-mono">Qui peut l'ouvrir <button type="button" class="q" data-t="Qui peut l'ouvrir" data-d="« Moi seul » : seuls les administrateurs (toi) l'ouvrent. « Moi et ces personnes » : coche les personnes avec qui tu le partages (10 au plus). Les autres personnes se gèrent dans Personnes." aria-label="Aide">?</button></div>
+    <div class="seg" role="group" aria-label="Qui peut l'ouvrir">
+      <button type="button" data-ac-mode="seul" class="{{ 'on' if site.acces == 'admins' }}">Moi seul</button><button type="button" data-ac-mode="personnes" class="{{ 'on' if site.acces != 'admins' }}">Moi et ces personnes</button>
+    </div>
+    <div class="ac-personnes" hidden><p class="muted petit">Chargement…</p></div>
   </div>
+  <div class="carte pn-pad" style="margin-top: 12px">
+    <div class="reg-l"><div class="tx"><b>Adresse</b><span>{{ site.lien }} → {{ site.cible.split('//')[-1] }}</span></div></div>
+    <div class="reg-l"><div class="tx"><b>Ouvert sans connexion <button type="button" class="q" data-t="Ouvert sans connexion" data-d="Les chemins que tout le monde peut ouvrir sans se connecter : icônes de l'appli, MCP de Claude, etc." aria-label="Aide">?</button></b><span class="mono-p">{{ (site.chemins_publics or "rien").replace("\n", " · ") }}</span></div></div>
+    {% if s.agent != "absent" %}<div class="reg-l"><div class="tx"><b>Clé de sécurité <button type="button" class="q" data-t="Clé de sécurité" data-d="La clé secrète qu'Authentik montre au site pour prouver qui est connecté. Un site avec un agent a la sienne. « Commune pour l'instant » : le site n'a pas encore lu le fichier de son agent ; il passe tout seul à sa clé dès qu'il l'a lu (à sa prochaine mise à jour au plus tard)." aria-label="Aide">?</button></b><span>{% if s.cle_active %}Propre au site{% else %}Commune pour l'instant{% endif %}</span></div></div>{% endif %}
+    <div class="ligne" style="margin-top: 10px; gap: 8px"><a class="btn sm" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Modifier l'adresse</a></div>
+  </div>
+  {% else %}
+  <div class="carte pn-pad"><div class="reg-l"><div class="tx"><b>La passerelle</b><span>Le hub est ouvert à toute personne connectée ; les pages d'administration aux admins.</span></div></div></div>
+  {% endif %}
 </section>{% endif %}
 
 {% if s.genre != "logiciel" %}<section class="pn-panneau" data-panneau="proxmox" role="tabpanel" hidden>
