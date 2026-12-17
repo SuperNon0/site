@@ -539,21 +539,40 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
 
 # ------------------------------------------------------------------ veille (tâche de fond)
 _DEMARRE = time.monotonic()
+_DERNIER_PASSAGE = [0.0]     # monotonic du dernier passage de la veille (le hub bloqué = les agents ne sont pas en cause)
 
 
 def veiller(_app=None) -> None:
     """Toutes les 5 s : agents muets, ordres bloqués, passage aux clés par site, recherche de MAJ."""
+    global _DEMARRE
     db = get_db()
-    if time.monotonic() - _DEMARRE < DEMARRAGE_S:
+    maintenant_m = time.monotonic()
+    if _DERNIER_PASSAGE[0] and maintenant_m - _DERNIER_PASSAGE[0] > MUET_S / 2:
+        # La veille elle-même n'a pas tourné pendant plus de 30 s : c'est le hub qui était bloqué (base occupée,
+        # machine surchargée). On laisse aux agents le temps de revenir, comme après un démarrage (17/12/2026).
+        _DEMARRE = maintenant_m
+    _DERNIER_PASSAGE[0] = maintenant_m
+    if maintenant_m - _DEMARRE < DEMARRAGE_S:
         return
     limite = (datetime.now(timezone.utc) - timedelta(seconds=MUET_S)).strftime("%Y-%m-%d %H:%M:%S")
-    for a in db.execute("SELECT * FROM agents WHERE connecte = 1 AND vu_le < ?", (limite,)).fetchall():
+    muets = db.execute("SELECT * FROM agents WHERE connecte = 1 AND vu_le < ?", (limite,)).fetchall()
+    sites_muets = [a for a in muets if not est_logiciel(a["site_id"])]
+    connectes = db.execute("SELECT COUNT(*) FROM agents WHERE connecte = 1 AND revoque = 0").fetchone()[0]
+    # Tous les agents (au moins 3) se taisent au même moment : ce n'est pas chaque site qui tombe, c'est le hub
+    # (ou son réseau) qui ne les entend plus. Une ligne au Journal, pas une rafale d'alertes (17/12/2026).
+    tous_ensemble = len(sites_muets) >= 3 and len(muets) >= connectes
+    if tous_ensemble:
+        journaliser("panel", f"{len(sites_muets)} agents se sont tus en même temps : le hub ne les entendait plus "
+                             "(pas d'alerte, ils reviennent seuls)")
+    for a in muets:
         db.execute("UPDATE agents SET connecte = 0 WHERE site_id = ?", (a["site_id"],))
         db.commit()
         nom = (site_info(a["site_id"]) or {"nom": "?"})["nom"]
         if est_logiciel(a["site_id"]):
             # Un PC s'éteint tous les jours : éteint n'est pas en panne, aucune alerte.
             journaliser("panel", f"{nom} : éteint")
+            continue
+        if tous_ensemble:
             continue
         journaliser("panel", f"{nom} : agent déconnecté")
         if not en_maintenance(a["site_id"]):

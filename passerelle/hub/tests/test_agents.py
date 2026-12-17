@@ -169,6 +169,34 @@ def test_pas_d_alerte_juste_apres_le_demarrage(app, client, adm, site, monkeypat
         assert get_db().execute("SELECT connecte FROM agents").fetchone()[0] == 1
 
 
+def test_tous_muets_ensemble_pas_de_rafale(app, client, adm, site):
+    """Trois agents (ou plus) se taisent au même moment : c'est le hub, pas les sites → aucune alerte (17/12/2026)."""
+    from hub.db import get_db
+    from hub.modules import agents
+    with app.app_context():
+        db = get_db()
+        for sid in (101, 102, 103):
+            db.execute("INSERT INTO sites (id, nom, sous_domaine, type) VALUES (?, ?, ?, 'protege')", (sid, f"S{sid}", f"s{sid}"))
+            db.execute("INSERT INTO agents (site_id, connecte, vu_le) VALUES (?, 1, datetime('now', '-90 seconds'))", (sid,))
+        db.commit()
+        agents.veiller()
+        assert db.execute("SELECT COUNT(*) FROM agents WHERE connecte = 1").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0
+
+
+def test_hub_bloque_laisse_revenir_les_agents(app, client, adm, site, monkeypatch):
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    from hub.db import get_db
+    from hub.modules import agents
+    monkeypatch.setattr(agents, "_DERNIER_PASSAGE", [agents.time.monotonic() - 120])   # veille bloquée 2 min
+    with app.app_context():
+        get_db().execute("UPDATE agents SET vu_le = datetime('now', '-90 seconds')")
+        get_db().commit()
+        agents.veiller()
+        assert get_db().execute("SELECT connecte FROM agents").fetchone()[0] == 1
+
+
 def test_passage_a_la_cle_du_site(app, client, adm, site, sans_authentik):
     jeton = brancher(client, adm, site)
     bat(client, jeton, etat={"modules": ["identite"]})      # le site sait lire site.json
