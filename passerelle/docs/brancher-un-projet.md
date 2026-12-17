@@ -2,7 +2,7 @@
 
 Ce guide vaut pour tes projets actuels (à migrer) comme pour les prochains.
 Le kit prêt à copier est dans [`hub/hub/static/kit/`](../hub/hub/static/kit/) et
-se télécharge aussi depuis le hub : **Plus → Brancher un projet**.
+est aussi servi par le hub sous `/static/kit/`.
 
 | Fichier | Rôle |
 |---|---|
@@ -93,7 +93,7 @@ ni `X-Authentik-*`. Si l'appel fait plus que déclencher une notification (lire
 des données, écrire, supprimer), protège-le par un **jeton** :
 
 ```bash
-# Dans le .env du site APPELÉ : un jeton par appelant (le hub en génère un : Brancher un projet)
+# Dans le .env du site APPELÉ : un jeton par appelant (par exemple : openssl rand -base64 32)
 SERVICE_JETONS=homeassistant:V4n...,recipelog:Qx7...
 ```
 
@@ -288,7 +288,7 @@ public peut faire (pas d'action d'admin, taille des messages, nombre de joueurs)
 
 1. L'app écoute sur `0.0.0.0:<port>` dans son LXC. Pas de Cloudflare, pas de page de connexion.
 2. Copie `passerelle_auth.py` (ou `.ts`) et mets dans son `.env` :
-   `PASSERELLE_CLE=...` (hub → Brancher un projet) et, si besoin, `SERVICE_JETONS=...`.
+   `PASSERELLE_CLE=...` (ligne du .env de la passerelle) et, si besoin, `SERVICE_JETONS=...`.
 3. Pages : `@connexion_requise` (ou `@admin_requis`). API : `@personne_ou_machine`.
    MCP : `brancher_mcp(app)` + `@mcp_requis` sur `/api/mcp` ([`mcp-oauth.md`](mcp-oauth.md)). Webhooks : signature.
 4. Hub → Sites → **Ajouter** : sous-domaine, IP:port, accès, chemins publics

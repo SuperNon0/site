@@ -136,7 +136,6 @@
       { texte: "Nouveau site, géré par le panel", icone: "layers", action: () => { location.href = "/panel/nouveau"; } },
       { texte: "Site protégé, sans le panel", icone: "shield", action: () => { location.href = "/admin/sites/nouveau"; } },
       { texte: "Simple lien sur l'accueil", icone: "external", action: () => { location.href = "/admin/sites/nouveau?type=lien"; } },
-      { texte: "Brancher un ancien projet (clé commune)", icone: "plug", action: () => { location.href = "/admin/brancher"; } },
     ], { titre: "Ajouter" }));
   }
 

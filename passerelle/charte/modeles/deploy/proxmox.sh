@@ -150,4 +150,4 @@ printf '\n\033[1mC\x27est fait.\033[0m\n'
 echo "  Conteneur : CT $CTID ($NOM), IP ${ip_vue:-${IP%/*}}, port $PORT"
 [ "$MDP_INVENTE" = 1 ] && echo "  Mot de passe root du conteneur : $MDP   (note-le, il ne sera plus affiché)"
 echo "  Il reste à faire dans le hub : Sites → Ajouter (sous-domaine, ${ip_vue:-${IP%/*}}:$PORT),"
-echo "  puis coller PASSERELLE_CLE (hub → Brancher un projet) dans $DOSSIER/.env et : pct exec $CTID -- systemctl restart \$(sed -n 's/^NOM_SERVICE=//p' $DOSSIER/.env)"
+echo "  puis coller PASSERELLE_CLE (.env de la passerelle) dans $DOSSIER/.env et : pct exec $CTID -- systemctl restart \$(sed -n 's/^NOM_SERVICE=//p' $DOSSIER/.env)"

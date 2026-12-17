@@ -43,7 +43,7 @@ def test_cle_obligatoire(client):
 
 
 def test_pages_admin(client, adm, membre, faux_authentik):
-    for p in ("/admin/sites", "/admin/sites/nouveau", "/admin/journal", "/admin/brancher"):
+    for p in ("/admin/sites", "/admin/sites/nouveau", "/admin/journal"):
         assert client.get(p, headers=adm).status_code == 200, p
         assert client.get(p, headers=membre).status_code == 403, p
 

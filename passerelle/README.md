@@ -103,7 +103,7 @@ Ensuite, pour mettre à jour : dans le hub, **Paramètres → Mise à jour** (no
 | `futur/` | les cahiers des charges des projets futurs (voir « Projets futurs ») |
 | `prompts/` | les prompts à copier dans Claude Code |
 
-Le kit et le design se téléchargent aussi depuis le hub : **Plus → Brancher un projet**.
+Le kit et le design sont servis par le hub sous `/static/kit/` et `/static/encre/`.
 
 ## Les règles à retenir
 
