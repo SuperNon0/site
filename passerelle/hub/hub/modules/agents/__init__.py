@@ -194,7 +194,8 @@ def site_info(site_id: int) -> dict | None:
     if not s:
         return None
     return {"id": s["id"], "nom": s["nom"], "sous_domaine": s["sous_domaine"], "cible": s["cible"],
-            "lien": s["lien"], "icone": s["icone"], "cle_site": s["sous_domaine"], "genre": GENRES.get(s["type"], "site")}
+            "lien": s["lien"], "icone": s["icone"], "cle_site": s["sous_domaine"], "genre": GENRES.get(s["type"], "site"),
+            "sans_agent": bool(s["sans_agent"])}
 
 
 # Le genre d'un projet du panel : un site (LXC, adresse web) ou un logiciel (programme sur un PC, lanceur MultiOutils).

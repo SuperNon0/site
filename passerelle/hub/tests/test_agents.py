@@ -396,3 +396,27 @@ def test_disque_presque_plein_une_alerte_par_jour(app, client, adm, site, monkey
         lignes = [dict(r) for r in db.execute("SELECT type, message FROM alertes")]
         assert [r["type"] for r in lignes] == ["disque_presque_plein"]
         assert "6 %" in lignes[0]["message"]
+
+
+def test_changer_le_type_debranche_l_agent(client, adm, faux_authentik, sans_authentik):
+    """17/12/2026 : on change le type d'un site sans le recréer ; « Protégé, sans agent » débranche l'agent."""
+    from hub.db import get_db
+    site = {"type": "protege", "nom": "Essai", "sous_domaine": "essai", "cible": "192.168.0.50:8000",
+            "acces": "admins", "icone": "compass"}
+    sid = client.post("/api/sites", json=site, headers={**adm, **X}).get_json()["id"]
+    jeton = brancher(client, adm, sid)
+    bat(client, jeton)
+    r = client.put(f"/api/sites/{sid}", json={**site, "type": "seul"}, headers={**adm, **X})
+    assert r.status_code == 200, r.get_json()
+    with client.application.app_context():
+        db = get_db()
+        ligne = db.execute("SELECT type, sans_agent FROM sites WHERE id=?", (sid,)).fetchone()
+        assert (ligne["type"], ligne["sans_agent"]) == ("protege", 1)
+        assert db.execute("SELECT COUNT(*) FROM agents WHERE site_id=?", (sid,)).fetchone()[0] == 0
+    assert bat(client, jeton).status_code == 401          # l'ancien agent n'entre plus
+    page = client.get(f"/admin/sites/{sid}", headers=adm).get_data(as_text=True)
+    assert "sans agent" in page
+    # Et retour « avec un agent » : le site redevient géré par le panel.
+    assert client.put(f"/api/sites/{sid}", json=site, headers={**adm, **X}).status_code == 200
+    with client.application.app_context():
+        assert get_db().execute("SELECT sans_agent FROM sites WHERE id=?", (sid,)).fetchone()[0] == 0

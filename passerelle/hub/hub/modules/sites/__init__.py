@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS sites (
     groupes         TEXT NOT NULL DEFAULT '',  -- "famille,amis" : réservé à ces groupes (et aux admins)
     chemins_publics TEXT NOT NULL DEFAULT '',  -- un chemin par ligne, ouverts sans connexion
     type            TEXT NOT NULL DEFAULT 'protege',   -- protege (Authentik) | lien (simple lien)
+    sans_agent      INTEGER NOT NULL DEFAULT 0,        -- 1 : protégé, jamais d'agent (le panel ne le gère pas)
     ordre           INTEGER NOT NULL DEFAULT 0,
     ak_provider     INTEGER,
     ak_app_slug     TEXT,
@@ -46,6 +47,8 @@ def migrer(db) -> None:
     colonnes = {c["name"] for c in db.execute("PRAGMA table_info(sites)")}
     if "groupes" not in colonnes:  # base créée avant l'accès par groupes
         db.execute("ALTER TABLE sites ADD COLUMN groupes TEXT NOT NULL DEFAULT ''")
+    if "sans_agent" not in colonnes:   # 17/12/2026 : « Protégé, sans agent » (jamais géré par le panel)
+        db.execute("ALTER TABLE sites ADD COLUMN sans_agent INTEGER NOT NULL DEFAULT 0")
 
 
 def _raccourcis(v) -> list[dict]:
@@ -96,7 +99,7 @@ def liste():
 @bp.get("/admin/sites/nouveau")
 @admin
 def nouveau():
-    return render_template("sites/formulaire.html", site=Site(), site_id=None, icones=ICONES,
+    return render_template("sites/formulaire.html", site=Site(), site_id=None, icones=ICONES, sans_agent=True,
                            categories=_categories(), page="sites")
 
 
@@ -107,7 +110,7 @@ def modifier(site_id):
     if not ligne:
         abort(404)
     return render_template("sites/formulaire.html", site=Site.depuis_ligne(ligne), site_id=site_id, icones=ICONES,
-                           categories=_categories(), page="sites")
+                           sans_agent=bool(ligne["sans_agent"]), categories=_categories(), page="sites")
 
 
 # ------------------------------------------------------------------ API (admins)
@@ -141,7 +144,8 @@ def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
         ancien = db.execute("SELECT * FROM sites WHERE id=?", (site_id,)).fetchone()
         if not ancien:
             return err("Ce site n'existe plus.", 404)
-    s = lire_formulaire(form, c.DOMAINE)
+    sans_agent = form.get("type") == "seul"      # « Protégé, sans agent » : protégé comme les autres
+    s = lire_formulaire({**form, "type": "protege"} if sans_agent else form, c.DOMAINE)
     if s.type == "protege" and not s.erreurs.get("sous_domaine"):
         double = db.execute("SELECT id FROM sites WHERE sous_domaine=? AND id IS NOT ?",
                             (s.sous_domaine, site_id)).fetchone()
@@ -168,17 +172,31 @@ def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
     except AuthentikErreur as exc:
         return err(str(exc), 502)
 
+    # Plus d'agent (« sans agent » ou simple lien) : on le débranche proprement (clé commune remise dans Authentik
+    # avant que le site ne change), pour ne plus jamais voir « Brancher l'agent » ni d'alerte (Noë, 17/12/2026).
+    if ancien and (sans_agent or s.type == "lien"):
+        from ..agents import agent, oublier, revoquer
+        a = agent(site_id)
+        if a is not None:
+            try:
+                if a["cle_active"] and not a["revoque"]:
+                    revoquer(site_id)
+                oublier(site_id)
+            except (AuthentikErreur, ValueError) as exc:
+                return err(f"Authentik refuse de débrancher l'agent, rien n'a changé : {exc}", 502)
+            journaliser(qui(), f"{s.nom} : agent débranché (site sans agent)")
+
     valeurs = (s.nom, s.sous_domaine, s.cible, s.lien, s.description, s.icone, s.categorie, s.acces,
-               s.groupes, s.chemins_publics, s.type, s.ordre, prov, slug)
+               s.groupes, s.chemins_publics, s.type, s.ordre, prov, slug, int(sans_agent))
     if ancien:
         db.execute("UPDATE sites SET nom=?, sous_domaine=?, cible=?, lien=?, description=?, icone=?, categorie=?, "
-                   "acces=?, groupes=?, chemins_publics=?, type=?, ordre=?, ak_provider=?, ak_app_slug=? WHERE id=?",
-                   (*valeurs, site_id))
+                   "acces=?, groupes=?, chemins_publics=?, type=?, ordre=?, ak_provider=?, ak_app_slug=?, sans_agent=? "
+                   "WHERE id=?", (*valeurs, site_id))
         journaliser(qui(), f"a modifié le site {s.nom}")
     else:
         cur = db.execute("INSERT INTO sites (nom, sous_domaine, cible, lien, description, icone, categorie, acces, "
-                         "groupes, chemins_publics, type, ordre, ak_provider, ak_app_slug) "
-                         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", valeurs)
+                         "groupes, chemins_publics, type, ordre, ak_provider, ak_app_slug, sans_agent) "
+                         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", valeurs)
         site_id = cur.lastrowid
         journaliser(qui(), f"a ajouté le site {s.nom}")
     db.commit()

@@ -6,6 +6,7 @@
 {% elif s.agent == "deconnecte" %}<span class="hub-etat err" title="Plus de nouvelles depuis {{ s.vu_le|date_fr(True) }}">{{ ic("plug", "s16") }}<span>Déconnecté</span></span>
 {% elif s.agent == "attente" %}<span class="hub-etat" title="Commande pas encore collée dans le LXC">{{ ic("clock", "s16") }}<span>En attente</span></span>
 {% elif s.agent == "revoque" %}<span class="hub-etat err">{{ ic("lock", "s16") }}<span>Révoqué</span></span>
+{% elif s.sans_agent %}<span class="hub-etat">{{ ic("shield", "s16") }}<span>Protégé</span></span>
 {% else %}<span class="hub-etat">{{ ic("plug", "s16") }}<span>Sans agent</span></span>{% endif %}
 {%- endmacro %}
 {% macro etat_ligne(s) -%}
@@ -42,6 +43,9 @@
   </div>
   <div class="pn-etats">{{ etat_agent(s) }}{{ etat_ligne(s) }}</div>
   {% if s.genre == "logiciel" %}{{ carte_logiciel(s) }}
+  {% elif s.sans_agent and s.agent == "absent" %}
+  <p class="pn-vide">Protégé par la connexion, sans agent : le panel le surveille seulement.</p>
+  <div class="pn-bts"><a class="btn sm gh" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Modifier</a></div>
   {% elif s.agent == "absent" or s.agent == "revoque" %}
   <p class="pn-vide">L'agent n'est pas branché : le panel ne peut pas encore gérer ce site.</p>
   <div class="pn-bts"><a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("plug", "s16") }}Brancher l'agent</a></div>
