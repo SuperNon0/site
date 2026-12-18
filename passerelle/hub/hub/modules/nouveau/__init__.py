@@ -1,6 +1,7 @@
 """Assistant « Nouveau site » (panel 2.1) : en une page, tout ce qu'il faut pour qu'un site rejoigne le panel.
 
-1. Le site : nom, sous-domaine, IP:port, qui peut l'ouvrir (« Moi seul » ou « Moi et ces personnes ») → le site
+La page est la même que « Modifier » (sites/formulaire.html, 18/12/2026), avec tous les réglages du site.
+1. Le site : nom, sous-domaine, IP:port, logo, rubrique, chemins ouverts, qui peut l'ouvrir (« Moi seul » ou « Moi et ces personnes ») → le site
    est créé dans Authentik (même code que « Ajouter un site », modules/sites).
 2. Le code : langage (Python ou Node), site neuf ou existant, dossier dans le LXC, service, port.
 Les modules (Claude, BotPanel, une personne ou plusieurs…) ne se choisissent plus ici (Noë, 17/12/2026) : le prompt
@@ -384,9 +385,12 @@ def creer_logiciel(d: dict):
 @bp.get("/panel/nouveau")
 @admin
 def page():
-    c = cfg()
-    return render_template("nouveau/page.html", page="nouveau", domaine=c.DOMAINE, icones=ICONES,
-                           langages=LANGAGES, branche=branche_suivie(), logiciel=False,
+    """« Nouveau site » = la même page que « Modifier » (sites/formulaire.html), avec tous les réglages, plus le bloc
+    « Le code » pour un site avec agent (Noë, 18/12/2026 : il préfère tout régler dès la création)."""
+    from ...sites import Site
+    from ..sites import _categories
+    return render_template("sites/formulaire.html", site=Site(), site_id=None, icones=ICONES, sans_agent=False,
+                           categories=_categories(), page="sites", langages=LANGAGES, branche=branche_suivie(),
                            logo=normaliser_logo(None, ""))
 
 
@@ -427,9 +431,10 @@ def api_creer():
     from ..sites import enregistrer
     # « Moi seul » d'abord (les admins) ; les personnes cochées sont ajoutées juste après (page Personnes, même code).
     corps, code = enregistrer({**{k: d.get(k) for k in ("nom", "description", "sous_domaine", "cible", "icone",
-                                                        "categorie", "logo")},
+                                                        "categorie", "ordre", "logo", "seulement_proteges",
+                                                        "chemins_proteges")},
                                "acces": "admins", "groupes": "",
-                               "chemins_publics": CHEMINS_PUBLICS_DEFAUT,
+                               "chemins_publics": d["chemins_publics"] if "chemins_publics" in d else CHEMINS_PUBLICS_DEFAUT,
                                "type": "protege"})
     if code != 200:
         return jsonify(corps), code

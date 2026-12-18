@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.25.0",
+    "date": "2026-12-18",
+    "titre": "Nouveau site et Modifier : la même page",
+    "resume": "Créer un site se fait sur la même page que le modifier, avec tous les réglages dès le départ.",
+    "ajouts": [
+      "« Nouveau site » a tous les réglages de « Modifier » : type, logo, rubrique, ordre, chemins ouverts, protéger seulement certains chemins, qui peut l'ouvrir",
+      "Pour un site avec agent, le bloc « Le code » s'ajoute, et à la fin la commande, le passerelle.json et le prompt",
+      "Les trois façons d'ajouter (avec agent, protégé sans agent, simple lien) passent par cette même page"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.24.1",
     "date": "2026-12-18",
     "titre": "Nouveau site : le logo et la rubrique",

@@ -7,7 +7,7 @@ import time
 
 import requests
 import urllib3
-from flask import abort, jsonify, render_template, request
+from flask import abort, jsonify, redirect, render_template, request
 
 from ...authentik import AuthentikErreur
 from ...db import get_db, journaliser
@@ -103,8 +103,8 @@ def liste():
 @bp.get("/admin/sites/nouveau")
 @admin
 def nouveau():
-    return render_template("sites/formulaire.html", site=Site(), site_id=None, icones=ICONES, sans_agent=True,
-                           categories=_categories(), page="sites", logo=normaliser_logo(None, ""))
+    """Une seule page pour créer un site, quel que soit son type (Noë, 18/12/2026) : /panel/nouveau."""
+    return redirect("/panel/nouveau" + (f"?{request.query_string.decode()}" if request.query_string else ""))
 
 
 @bp.get("/admin/sites/<int:site_id>")
@@ -133,7 +133,17 @@ def api_modifier(site_id):
 
 
 def _enregistrer(site_id: int | None):
-    corps, code = enregistrer(request.get_json(silent=True) or {}, site_id)
+    d = request.get_json(silent=True) or {}
+    corps, code = enregistrer(d, site_id)
+    # À la création (page « Nouveau site ») : « Moi et ces personnes » → mêmes droits que la page Personnes.
+    if code == 200 and site_id is None and d.get("type") != "lien" and isinstance(d.get("personnes"), list):
+        pks = [int(x) for x in d["personnes"][:10] if str(x).isdigit()]
+        if pks:
+            from ..acces import appliquer
+            try:
+                appliquer(corps["id"], pks)
+            except Exception as exc:  # noqa: BLE001 — le site est créé ; l'accès se règle ensuite dans Personnes
+                journaliser(qui(), f"site {corps['id']} : personnes pas ajoutées ({exc})")
     return jsonify(corps), code
 
 
