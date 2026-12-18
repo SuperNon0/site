@@ -7,6 +7,17 @@ Hub.pret(() => {
   const f = form.elements;
   // Site web ou logiciel PC : on ne montre que les champs utiles.
   const montrerGenre = (g) => $$("[data-si-genre]").forEach((x) => { x.hidden = x.dataset.siGenre !== g; });
+  montrerGenre(f.genre.value);   // « Nouveau site » : un site web ; « Connecter Multi-outils » : le logiciel
+  // Les personnes à qui partager le site (comptes Authentik, sans les admins qui entrent partout).
+  const zonePersonnes = $(".ac-personnes", form);
+  if (zonePersonnes && f.genre.value === "site") {
+    api("GET", "/api/panel/acces").then((d) => {
+      const gens = (d.personnes || []).filter((p) => !p.admin && p.actif);
+      zonePersonnes.innerHTML = gens.length ? gens.map((p) => `<label class="reg-l"><span class="hub-av" aria-hidden="true">${Encre.esc(p.nom.slice(0, 1).toUpperCase())}</span>
+        <span class="tx"><b>${Encre.esc(p.nom)}</b><span>${Encre.esc(p.email)}</span></span><input type="checkbox" class="sw" value="${p.pk}"></label>`).join("")
+        : `<p class="muted petit">Personne d'autre n'a encore de compte.</p>`;
+    }).catch((x) => { zonePersonnes.innerHTML = `<p class="muted petit">${Encre.esc(x.message)}</p>`; });
+  }
   const sansAccents = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
   // Boutons à choix (seg) → champ caché du même nom.
@@ -15,7 +26,7 @@ Hub.pret(() => {
     $$("[data-v]", seg).forEach((b) => b.addEventListener("click", () => {
       $$("[data-v]", seg).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
       champ.value = b.dataset.v;
-      if (seg.dataset.choix === "acces") $("[data-si-acces]", form).hidden = b.dataset.v !== "groupes";
+      if (seg.dataset.choix === "acces") $("[data-si-acces]", form).hidden = b.dataset.v !== "personnes";
       if (seg.dataset.choix === "genre") montrerGenre(b.dataset.v);
     }));
   });
@@ -63,8 +74,9 @@ Hub.pret(() => {
       if (p) { p.hidden = !m; p.textContent = m || ""; }
     });
     const premier = Object.keys(erreurs)[0];
+    const dedans = premier && $(`[data-champ="${premier}"]`, form);
+    if (dedans && dedans.closest(".ns-plus")) dedans.closest(".ns-plus").open = true;
     if (premier) (f[premier]?.focus ? f[premier] : $(`[data-champ="${premier}"]`, form))?.focus?.();
-    if (premier === "instance") $(".ns-plus", form).open = true;
   };
 
   form.addEventListener("submit", (e) => {
@@ -73,9 +85,12 @@ Hub.pret(() => {
     if (f.genre.value === "logiciel") {
       ["genre", "nom", "icone", "dossier_pc", "nouveautes"].forEach((n) => { corps[n] = f[n].value; });
       corps.depot = f.depot_pc.value;
-    } else ["nom", "description", "sous_domaine", "cible", "icone", "acces", "groupes", "langage", "code", "depot",
-      "dossier", "service", "utilisateur", "branche", "sauvegarde", "instance", "mode"].forEach((n) => { corps[n] = f[n].value; });
-    if (f.genre.value !== "logiciel") corps.modules = $$("input[name=module]", form).filter((x) => x.checked).map((x) => x.value);
+    } else {
+      ["nom", "description", "sous_domaine", "cible", "icone", "langage", "code", "depot",
+        "dossier", "service", "utilisateur", "branche", "instance"].forEach((n) => { corps[n] = f[n].value; });
+      corps.personnes = f.acces.value === "personnes"
+        ? $$(".ac-personnes input[type=checkbox]", form).filter((x) => x.checked).map((x) => Number(x.value)) : [];
+    }
     Encre.occupe($("button[type=submit]", form), async () => {
       try {
         const r = await api("POST", "/api/panel/nouveau", corps);

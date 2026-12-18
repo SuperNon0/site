@@ -16,7 +16,7 @@
         b.classList.toggle("on", on);
         b.setAttribute("aria-checked", String(on));
       });
-      $$("[data-pour]", form).forEach((el) => { el.hidden = el.dataset.pour !== type.value; });
+      $$("[data-pour]", form).forEach((el) => { el.hidden = !el.dataset.pour.split(" ").includes(type.value); });
     };
     $$(".hub-type [data-type]", form).forEach((b) => b.addEventListener("click", () => { type.value = b.dataset.type; majType(); }));
     const seul = $("#f-seulement_proteges", form), blocProt = $("#bloc-proteges", form);
@@ -74,7 +74,7 @@
         type: f.type.value, nom: f.nom.value, description: f.description.value,
         sous_domaine: f.sous_domaine.value, cible: f.cible.value, lien: f.lien.value,
         icone: f.icone.value, categorie: f.categorie.value, ordre: f.ordre.value,
-        acces: f.acces_admins.checked ? "admins" : "membres", groupes: f.groupes.value, chemins_publics: f.chemins_publics.value,
+        acces: f.acces.value, groupes: f.groupes.value, chemins_publics: f.chemins_publics.value,
         seulement_proteges: f.seulement_proteges.checked, chemins_proteges: f.chemins_proteges.value,
       };
       Encre.occupe(bouton, async () => {

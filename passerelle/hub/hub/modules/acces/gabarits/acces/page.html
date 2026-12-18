@@ -1,63 +1,39 @@
 {% extends "_base.html" %}
-{% from "_macros.html" import ic, soeurs %}
-{% block titre %}Accès · {{ cfg.NOM_SITE }}{% endblock %}
+{% from "_macros.html" import ic %}
+{% block titre %}Personnes · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <div class="page-h">
-  <h1 class="page-t">Personnes <button type="button" class="q" data-t="Accès" data-d="Qui peut ouvrir chaque site, et qui est dans chaque groupe. Tout est écrit dans Authentik ; les admins entrent partout et se gèrent dans Authentik." aria-label="Aide">?</button></h1>
+  <h1 class="page-t">Personnes <span class="n">{{ personnes|length }}</span> <button type="button" class="q" data-t="Personnes" data-d="Chaque site est à toi seul, sauf si tu le partages. Touche « Sites » sur une personne pour cocher ce qu'elle peut ouvrir (ou fais-le depuis la fiche du site, onglet Accès). Les administrateurs ouvrent tout ; on en nomme un autre dans Authentik. Bloquer quelqu'un l'empêche d'entrer partout, tout de suite." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
-  <button type="button" class="btn sm gh" data-ac-groupe-neuf>{{ ic("plus", "s16") }}Nouveau groupe</button>
+  <a class="btn gh" href="{{ lien_authentik }}#/identity/users" target="_blank" rel="noopener">{{ ic("external", "s18") }}<span>Authentik</span></a>
 </div>
-{{ soeurs("personnes", "acces") }}
 {% if erreur_ak %}
-<div class="carte" style="margin-top: 14px"><div class="vide">{{ ic("alert") }}<b>Authentik ne répond pas</b><span>{{ erreur_ak }}</span></div></div>
+<div class="carte"><div class="vide">{{ ic("alert") }}<b>Authentik ne répond pas</b><span>{{ erreur_ak }}</span></div></div>
 {% else %}
-
-<h2 class="sec-t" style="margin-top: 22px">Les sites</h2>
-<div class="ac-sites anim">
-  {% for s in sites %}
-  <div class="carte ac-site" data-ac-site="{{ s.id }}" data-mode="{{ s.mode }}">
-    <div class="ligne ac-site-t"><b>{{ s.nom }}</b><span class="esp"></span><span class="muted petit">{{ s.ouvrent|length }} personne{{ 's' if s.ouvrent|length > 1 }} peu{{ 'vent' if s.ouvrent|length > 1 else 't' }} l'ouvrir</span></div>
-    <div class="seg" role="group" aria-label="Qui peut ouvrir {{ s.nom }}">
-      <button type="button" data-ac-mode="tous" class="{{ 'on' if s.mode == 'tous' }}">Tout le monde</button><button type="button" data-ac-mode="groupes" class="{{ 'on' if s.mode == 'groupes' }}">Certains groupes</button><button type="button" data-ac-mode="admins" class="{{ 'on' if s.mode == 'admins' }}">Admins seulement</button>
+<div class="ac-grille anim">
+  {% for p in personnes %}
+  <article class="carte ac-p{{ ' bloque' if not p.actif }}" data-pk="{{ p.pk }}" data-nom="{{ p.nom }}" data-sites="{{ p.sites|map(attribute='id')|list|tojson }}">
+    <div class="ac-p-t">
+      <span class="hub-av" aria-hidden="true">{{ p.nom[:1]|upper }}</span>
+      <span class="tx"><b>{{ p.nom }}</b><small>{{ p.email }}</small></span>
+      {% if p.admin %}<span class="role-badge role-super">Admin</span>{% elif not p.actif %}<span class="role-badge role-bloque">Bloqué</span>{% endif %}
     </div>
-    <div class="chips ac-groupes"{% if s.mode != 'groupes' %} hidden{% endif %}>
-      {% for g in groupes if not g.admins %}<button type="button" class="chip{{ ' on' if g.nom in s.groupes }}" data-ac-g="{{ g.nom }}">{{ g.nom }}</button>{% else %}<span class="muted petit">Pas encore de groupe : « Nouveau groupe » en haut.</span>{% endfor %}
+    <p class="ac-p-s">
+      {% if p.admin %}Tous les sites
+      {% elif p.sites %}{% for s in p.sites %}<span class="ac-chip">{{ s.nom }}</span>{% endfor %}
+      {% else %}<span class="muted">Aucun site partagé</span>{% endif %}
+    </p>
+    {% if not p.admin %}
+    <div class="ac-p-b">
+      <button type="button" class="btn sm" data-ac-sites>{{ ic("layers", "s16") }}Sites</button>
+      <button type="button" class="btn sm gh" data-ac-bloquer="{{ 'non' if p.actif else 'oui' }}">{{ ic("lock" if p.actif else "undo", "s16") }}{{ "Bloquer" if p.actif else "Débloquer" }}</button>
     </div>
-    <p class="muted petit ac-qui">{% for p in s.ouvrent %}{{ p.nom }}{{ ", " if not loop.last }}{% else %}Personne pour l'instant.{% endfor %}</p>
-  </div>
+    {% endif %}
+  </article>
   {% else %}
-  <div class="carte"><div class="vide">{{ ic("compass") }}<b>Aucun site protégé</b><span>Ajoute un site dans Sites.</span></div></div>
+  <div class="carte"><div class="vide">{{ ic("users") }}<b>Personne pour l'instant</b><span>Les personnes apparaissent ici quand elles ont choisi leur mot de passe.</span></div></div>
   {% endfor %}
 </div>
-
-<h2 class="sec-t" style="margin-top: 26px">Les groupes</h2>
-<div class="faq anim">
-  {% for g in groupes %}
-  <details data-ac-groupe="{{ g.pk }}" data-nom="{{ g.nom }}">
-    <summary><span class="li-ic">{{ ic("shield" if g.admins else "users") }}</span><span class="tx">{{ g.nom }}<small>{{ g.membres|length }} personne{{ 's' if g.membres|length > 1 }}{% if g.admins %} · se gère dans Authentik{% endif %}</small></span>{{ ic("chev", "s18 chev") }}</summary>
-    <div class="rep">
-      <div class="liste-r">
-        {% for p in g.membres %}
-        <div class="li"><span class="tx">{{ p.nom }}<small>{{ p.email }}{% if not p.actif %} · bloqué{% endif %}</small></span>{% if not g.admins %}<button type="button" class="btn sm gh" data-ac-retirer="{{ p.pk }}" data-qui="{{ p.nom }}">{{ ic("x", "s16") }}Retirer</button>{% endif %}</div>
-        {% else %}
-        <p class="muted petit">Personne dans ce groupe.</p>
-        {% endfor %}
-      </div>
-      {% if not g.admins %}
-      {% set dans = g.membres|map(attribute="pk")|list %}
-      {% set dehors = personnes|rejectattr("pk", "in", dans)|list %}
-      {% if dehors %}
-      <div class="ligne ac-ajout">
-        <select class="select" data-ac-choix aria-label="Personne à ajouter à {{ g.nom }}">
-          {% for p in dehors %}<option value="{{ p.pk }}">{{ p.nom }}{% if p.email %} · {{ p.email }}{% endif %}</option>{% endfor %}
-        </select>
-        <button type="button" class="btn sm pri" data-ac-ajouter>{{ ic("plus", "s16") }}Ajouter</button>
-      </div>
-      {% endif %}
-      {% endif %}
-    </div>
-  </details>
-  {% endfor %}
-</div>
+<script type="application/json" id="ac-donnees">{{ {"sites": sites|map(attribute="id")|list, "noms": sites|map(attribute="nom")|list, "toutLeMonde": sites|selectattr("tout_le_monde")|map(attribute="id")|list}|tojson }}</script>
 {% endif %}
 {% endblock %}

@@ -32,12 +32,12 @@ log = logging.getLogger(__name__)
 bp = blueprint("mcp", __name__)
 VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
-ACTIONS = ["liste", "etat", "erreurs", "verifier", "chercher_maj", "sauvegarder", "redemarrer", "mettre_a_jour",
+ACTIONS = ["liste", "etat", "erreurs", "verifier", "chercher_maj", "redemarrer", "mettre_a_jour",
            "revenir", "maj_agent"]
-LOURDES = {"sauvegarder", "redemarrer", "mettre_a_jour", "revenir", "maj_agent"}
+LOURDES = {"redemarrer", "mettre_a_jour", "revenir", "maj_agent"}
 OUTIL = {"name": "sites", "description": "Le panel de tous les sites : liste, etat, erreurs, verifier (charte), "
-         "chercher_maj, sauvegarder, redemarrer, mettre_a_jour, revenir, maj_agent. site = nom ou numéro ; "
-         "0 ou « passerelle » = le hub lui-même (les agents se mettent à jour seuls après lui). Les cinq "
+         "chercher_maj, redemarrer, mettre_a_jour, revenir, maj_agent. site = nom ou numéro ; "
+         "0 ou « passerelle » = le hub lui-même (les agents se mettent à jour seuls après lui). Les quatre "
          "dernières : confirm=\"OUI\".",
          "inputSchema": {"type": "object", "properties": {
              "action": {"type": "string", "enum": ACTIONS}, "site": {"type": "string"},
@@ -51,7 +51,6 @@ CAPACITES = [
     {"titre": "Lire les erreurs d'un site", "genre": "lire"},
     {"titre": "Vérifier un site (charte)", "genre": "lire"},
     {"titre": "Chercher les mises à jour", "genre": "lire"},
-    {"titre": "Sauvegarder un site, après ton accord", "genre": "modifier"},
     {"titre": "Redémarrer un site, après ton accord", "genre": "modifier"},
     {"titre": "Mettre à jour un site, après ton accord", "genre": "modifier"},
     {"titre": "Revenir à la version d'avant, après ton accord", "genre": "modifier"},

@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.22.0",
+    "date": "2026-12-17",
+    "titre": "Le hub relu et simplifié",
+    "resume": "Moins de choses à l'écran : accès « Moi seul / Moi et ces personnes », plus de sauvegardes ni de modules à régler, la vérification se fait toute seule.",
+    "ajouts": [
+      "Accès de chaque site : « Moi seul » ou « Moi et ces personnes » (cases à cocher), sans groupes ni rôles",
+      "Le type d'un site se change dans Modifier : avec un agent, protégé sans agent, ou simple lien",
+      "« Connecter Multi-outils » dans Paramètres → Administration (le seul logiciel PC)",
+      "Vérification faite seule chaque jour : seule une pastille « problème » se montre sur la carte du site",
+      "Barres de défilement fines, à la couleur d'accent, sur le hub et tous les sites",
+      "Page « Nouveau site » plus légère ; les choix des modules sont posés par Claude à la création"
+    ],
+    "corrections": [
+      "Plus de bande noire en bas d'un site ouvert dans l'appli téléphone",
+      "Le panel se rafraîchit sans faire clignoter les images",
+      "« Retour » revient à la page d'avant",
+      "Plus d'alertes en rafale quand le hub lui-même a calé",
+      "Plus de sauvegardes ni d'onglet Modules dans le panel ; les anciennes sauvegardes sont effacées pour libérer la place",
+      "Le lien « Appli téléphone » quitte la barre de l'ordinateur (Paramètres → Mon compte)"
+    ]
+  },
+  {
     "version": "1.21.2",
     "date": "2026-12-17",
     "titre": "Menu Ajouter plus simple",

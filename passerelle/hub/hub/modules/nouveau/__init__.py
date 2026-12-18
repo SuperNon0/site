@@ -1,9 +1,10 @@
 """Assistant « Nouveau site » (panel 2.1) : en une page, tout ce qu'il faut pour qu'un site rejoigne le panel.
 
-1. Le site : nom, sous-domaine, IP:port, qui peut l'ouvrir → le site est créé dans Authentik (même code que
-   « Ajouter un site », modules/sites).
+1. Le site : nom, sous-domaine, IP:port, qui peut l'ouvrir (« Moi seul » ou « Moi et ces personnes ») → le site
+   est créé dans Authentik (même code que « Ajouter un site », modules/sites).
 2. Le code : langage (Python ou Node), site neuf ou existant, dossier dans le LXC, service, port.
-3. Les modules communs et « Qui utilise ce site ».
+Les modules (Claude, BotPanel, une personne ou plusieurs…) ne se choisissent plus ici (Noë, 17/12/2026) : le prompt
+demande à Claude de poser ces questions à Noë avant de coder, avec le guide `docs/modules-nouveau-site.md`.
 → l'agent est branché (clé + commande à coller), et l'assistant rend le `passerelle.json` et un prompt prêt à
   coller dans le projet Claude du site. Rien n'est envoyé ailleurs : Noë colle lui-même.
 
@@ -16,22 +17,21 @@ import json
 import re
 import time
 
-from flask import jsonify, render_template, request
+from flask import jsonify, redirect, render_template, request
 
 from ...db import get_db, journaliser
 from ...identite import admin, visiteur
 from ...outils import cfg, json_err, qui
 from ...sites import CHEMINS_PUBLICS_DEFAUT, ICONES, RE_SOUS_DOMAINE, normaliser_cible
-from .. import Contrat, Nav, blueprint
+from .. import Contrat, Section, blueprint
 from ..agents import (RE_BRANCHE, RE_DOSSIER, RE_DOSSIER_WINDOWS, RE_INSTANCE, branche_suivie, brancher, commande_installation,
                       commande_installation_windows)
 from ..panel import A_LA_CARTE, BASE, MODULES_SITE
 
 bp = blueprint("nouveau", __name__)
 
-# La base (BASE) est toujours là, sur chaque site. Les modules à la carte aussi sont toujours dans le code du site ;
-# l'assistant choisit seulement ceux qui démarrent allumés (le reste s'allume dans l'onglet Modules du hub).
-PAR_DEFAUT = list(A_LA_CARTE)
+# La base (BASE) est toujours là, sur chaque site. Les modules à la carte (Claude, BotPanel) sont décidés avec Noë
+# par Claude, dans le projet du site, au moment de l'écrire (questions du prompt) : plus d'interrupteur dans le hub.
 LANGAGES = {
     "python": {"titre": "Python (Flask)", "installer": [".venv/bin/pip install --quiet -r requirements.txt"],
                "fichiers": ["passerelle_kit.py", "passerelle_auth.py", "LISEZMOI.md", "cas.json"],
@@ -49,6 +49,10 @@ CONTRAT = Contrat(
     id="nouveau", titre="Nouveau site", js=True,
     description="L'assistant qui ajoute un site au panel : Authentik, agent, passerelle.json et prompt.",
     nav=[],
+    sections=[Section("multioutils", "Multi-outils", "wrench", "administration", "nouveau/section.html",
+                      aide="Le logiciel Multi-outils de ton PC, branché au panel : il prend le style et l'apparence du hub, "
+                           "et ses mises à jour, erreurs et nouveautés se suivent ici comme pour un site.",
+                      sous=lambda v: "Logiciel du PC", admin=True, ordre=60, contexte=lambda: _section_logiciel())],
     raccourcis=lambda v: [{"titre": "Nouveau site", "sous": "Assistant du panel", "icone": "plus",
                            "href": "/panel/nouveau", "mots": "ajouter creer assistant site panel"}] if v.admin else [],
 )
@@ -81,26 +85,20 @@ def lire(d: dict) -> tuple[dict, dict]:
     instance = str(d.get("instance") or "").strip().lower()
     if instance and not RE_INSTANCE.match(instance):
         e["instance"] = "Lettres minuscules, chiffres et tirets (ex. : essai-node)."
-    sauvegarde = []
-    for ligne in str(d.get("sauvegarde") or "").splitlines():
-        ligne = ligne.strip()
-        if not ligne:
-            continue
-        if not RE_CHEMIN.match(ligne):
-            e["sauvegarde"] = "Un dossier par ligne, relatif au dossier du site (ex. : donnees/)."
-            break
-        sauvegarde.append(ligne)
-    voulus = d.get("modules") if isinstance(d.get("modules"), list) else PAR_DEFAUT
-    # Noë, 16/12/2026 : un nouveau site sait TOUJOURS faire tous les modules à la carte, pour que le hub les montre
-    # tous (onglet Modules) et que Noë les allume lui-même. Ceux qu'il n'a pas cochés démarrent coupés.
+    # Les données du site : copiées par l'agent juste avant chaque mise à jour, pour revenir tout seul si elle rate.
+    sauvegarde = ["donnees/"]
     modules = [m for m in MODULES_SITE if m in BASE or m in A_LA_CARTE]
-    coupes = [m for m in A_LA_CARTE if m not in voulus]
-    mode = "seul" if d.get("mode") == "seul" else "plusieurs"
+    personnes = []
+    for x in d.get("personnes") or []:
+        try:
+            personnes.append(int(x))
+        except (TypeError, ValueError):
+            e["personnes"] = "Liste de personnes invalide."
     cible = normaliser_cible(str(d.get("cible") or ""))
     port = int(cible.rsplit(":", 1)[1]) if cible else 8000
     return {"sous_domaine": sous, "langage": langage or "python", "code": code, "depot": depot, "dossier": dossier,
             "utilisateur": utilisateur, "service": service, "branche": branche, "instance": instance,
-            "sauvegarde": sauvegarde, "modules": modules, "coupes": coupes, "mode": mode, "port": port,
+            "sauvegarde": sauvegarde, "modules": modules, "personnes": personnes[:10], "port": port,
             "nom": str(d.get("nom") or "").strip()[:60]}, e
 
 
@@ -161,15 +159,14 @@ def _prompt(p: dict, lien: str, fichier_json: str) -> str:
     lg = LANGAGES[p["langage"]]
     kit = "```bash\n" + "\n".join(f"curl -fsSLO {hub}/kit/{p['langage']}/{f}" for f in lg["fichiers"]) + "\n```"
     depot = f"le dépôt **{p['depot']}**" if p["depot"] else "le dépôt de ce site"
-    seul = ("Le site est pour Noë seul (« Moi seul ») : pas de données par personne, pas de « Mon compte »."
-            if p["mode"] == "seul" else
-            "Plusieurs personnes utilisent le site (« Plusieurs personnes ») : les données propres à chacun "
-            "se rangent par personne (" + ("`kit.utilisateur()`" if p["langage"] == "python" else "`kit.utilisateur(req)`") + ").")
+    qui_ouvre = ("Pour l'instant, seul Noë l'ouvre (« Moi seul »)." if not p.get("personnes") else
+                 f"Noë le partage avec {len(p['personnes'])} personne{'s' if len(p['personnes']) > 1 else ''} "
+                 "(réglé dans le hub, page Personnes).")
     if p["langage"] == "python":
         branchement = (
             "```python\n"
             "from passerelle_kit import Kit, Reglage\n"
-            f"kit = Kit(app, id=\"{p['sous_domaine']}\", nom=\"{p['nom']}\", donnees=\"donnees\", identite=\"{p['mode']}\")\n"
+            f"kit = Kit(app, id=\"{p['sous_domaine']}\", nom=\"{p['nom']}\", donnees=\"donnees\", identite=\"seul\")  # ou \"plusieurs\" : réponse de Noë\n"
             "kit.menu(\"Accueil\", \"/\", icone=\"home\")      # les pages de la barre, dans l'ordre (le hub dessine la barre)\n"
             "kit.section(\"general\", \"Général\", icone=\"gear\", reglages=[Reglage(...)])  # les réglages du site\n"
             "```\n"
@@ -180,7 +177,7 @@ def _prompt(p: dict, lien: str, fichier_json: str) -> str:
             "```ts\n"
             "import { creerKit, reglage } from \"./passerelle-kit.ts\";\n"
             f"const kit = creerKit(app, {{ id: \"{p['sous_domaine']}\", nom: \"{p['nom']}\", racine: ICI, "
-            f"donnees: \"donnees\", identite: \"{p['mode']}\" }});  // ICI = dossier du site\n"
+            f"donnees: \"donnees\", identite: \"seul\" }});  // ICI = dossier du site ; \"plusieurs\" selon Noë\n"
             "kit.menu({ nom: \"Accueil\", adresse: \"/\", icone: \"home\" });  // les pages de la barre, dans l'ordre\n"
             "kit.section({ id: \"general\", titre: \"Général\", icone: \"gear\", reglages: [reglage(...)] });\n"
             "// … les routes du site …\n"
@@ -198,9 +195,30 @@ def _prompt(p: dict, lien: str, fichier_json: str) -> str:
 
 {debut}
 
-La Passerelle ({hub}) gère tous les sites de Noë : connexion (Authentik), mises à jour, sauvegardes, retour
-en arrière, maintenance, surveillance. Elle donne à chaque site la même interface (thème Encre, page
-Paramètres, modules communs) grâce à un **kit** à ajouter au site. Suis ces étapes dans l'ordre.
+La Passerelle ({hub}) gère tous les sites de Noë : connexion (Authentik), mises à jour, retour en arrière,
+maintenance, surveillance. Elle donne à chaque site la même interface (thème Encre, page Paramètres, modules
+communs) grâce à un **kit** à ajouter au site. Suis ces étapes dans l'ordre.
+
+## 0. Avant de coder : pose ces questions à Noë
+
+Les modules ne se règlent plus dans le hub : **c'est toi qui demandes**, simplement, une question à la fois, puis
+tu codes avec ses réponses. Le guide de chaque module (à quoi il sert, comment l'écrire en Python et en Node) est
+dans `passerelle/docs/modules-nouveau-site.md` du dépôt SuperNon0/site : lis-le d'abord.
+
+1. **Qui utilise ce site ?** « Toi seul » ou « plusieurs personnes, chacune avec ses données » → `identite`
+   `"seul"` ou `"plusieurs"`. (Qui peut l'ouvrir se règle à part, dans le hub : {qui_ouvre})
+2. **Claude (MCP) : veux-tu piloter ce site depuis Claude ?** Si oui : quels gestes (lire, créer, modifier,
+   supprimer) ? → outils déclarés avec `kit.outil(...)`.
+3. **Notifications : veux-tu être prévenu de quelque chose sur Discord ?** Si oui : quand, et avec quels boutons ?
+   → `kit.notification(...)` et `kit.action(...)` (Noë crée lui-même la notification dans BotPanel à partir de
+   l'« Exemple » que montre Paramètres → BotPanel).
+4. **Quelles pages dans la barre, dans quel ordre ?** → `kit.menu(...)` (4 pages au plus sur le téléphone, le reste
+   dans « Plus »).
+5. **Des réglages que tu voudras changer toi-même ?** → `kit.section(...)` avec un `Reglage` par réglage.
+6. **Des données à partager avec d'autres sites ou à faire remplir par Claude ?** → registre (`kit.type_donnees`) et
+   événements (`kit.sur`, `kit.emettre`).
+
+Écris ses réponses en haut de `docs/IDEES.md` (section « Décidé avec Noë »), puis code.
 
 ## Le site en bref
 
@@ -208,7 +226,7 @@ Paramètres, modules communs) grâce à un **kit** à ajouter au site. Suis ces 
 - Dans son LXC : dossier `{p['dossier']}`, utilisateur Linux `{p['utilisateur']}`, service systemd
   `{p['service']}`, écoute sur le port **{p['port']}** (toutes les interfaces : la passerelle l'appelle par le réseau).
 - Langage : {lg['titre']}.
-- {seul}
+- {qui_ouvre}
 
 ## 1. Ajoute le kit
 
@@ -243,13 +261,14 @@ du dépôt SuperNon0/site.
 ```
 
 Adapte `installer` si le site s'installe autrement, et `sauvegarde.chemins` si ses données sont ailleurs
-(chemins relatifs au dossier du site). Les modules annoncés :
+(chemins relatifs au dossier du site : l'agent les copie juste avant chaque mise à jour, pour revenir tout seul si
+elle rate). Les modules annoncés (garde-les tous ; Claude et BotPanel ne servent que si tu les as codés) :
 {_liste_modules(p)}
 
 ## 4. Ce que tout site doit avoir
 
-- Pas de page de connexion ni de mot de passe : c'est Authentik qui connecte. Les droits viennent des
-  groupes Authentik (le groupe des admins est dans `site.json`) ; le site ne garde aucune liste à lui.
+- Pas de page de connexion ni de mot de passe : c'est Authentik qui connecte. Qui ouvre le site se règle dans
+  le hub (Personnes) ; Noë est administrateur. Le site ne garde aucune liste de personnes à lui.
 - Notifications : seulement par BotPanel, jamais par Discord en direct.
 - Style : le thème Encre tel quel (aucun vert, pas d'effet verre) ; un peu de flou ou de transparence est
   permis pour rendre une seule chose jolie.
@@ -272,7 +291,8 @@ Adapte `installer` si le site s'installe autrement, et `sauvegarde.chemins` si s
 - Travaille sur une branche, ouvre une pull request et dis à Noë ce qui a changé. Ne fusionne pas toi-même.
 
 Après la fusion, Noë colle dans le LXC la commande de l'agent que le panel lui a donnée : l'agent installe
-le site depuis ce dépôt avec `{fichier_json}`, puis le panel le vérifie (Panel → Vérification).
+le site depuis ce dépôt avec `{fichier_json}`. Le hub le vérifie ensuite tout seul chaque jour et montre une
+pastille sur la carte du site s'il trouve un problème.
 """
 
 
@@ -363,9 +383,29 @@ def creer_logiciel(d: dict):
 def page():
     c = cfg()
     return render_template("nouveau/page.html", page="nouveau", domaine=c.DOMAINE, icones=ICONES,
-                           modules={m: MODULES_SITE[m] for m in A_LA_CARTE}, base=[MODULES_SITE[m][0] for m in BASE],
-                           par_defaut=PAR_DEFAUT,
-                           langages=LANGAGES, branche=branche_suivie())
+                           langages=LANGAGES, branche=branche_suivie(), logiciel=False)
+
+
+@bp.get("/panel/logiciel")
+@admin
+def page_logiciel():
+    """« Connecter Multi-outils » (Paramètres → Multi-outils) : le même assistant, seulement pour le logiciel du PC,
+    déjà rempli. Noë n'aura jamais qu'un logiciel : il n'est plus proposé dans « Nouveau site » (17/12/2026)."""
+    deja = get_db().execute("SELECT id FROM sites WHERE type = 'logiciel'").fetchone()
+    if deja:
+        return redirect(f"/panel/sites/{deja['id']}")
+    return render_template("nouveau/page.html", page="nouveau", domaine=cfg().DOMAINE, icones=["wrench"] + [i for i in ICONES if i != "wrench"],
+                           langages=LANGAGES, branche=branche_suivie(), logiciel=True)
+
+
+def _section_logiciel() -> dict:
+    ligne = get_db().execute("SELECT id, nom FROM sites WHERE type = 'logiciel'").fetchone()
+    if not ligne:
+        return {"logiciel": None}
+    from ..agents import agent
+    a = agent(ligne["id"])
+    etat = "absent" if a is None or a["revoque"] else ("allume" if a["connecte"] else ("eteint" if a["vu_le"] else "attente"))
+    return {"logiciel": {"id": ligne["id"], "nom": ligne["nom"], "etat": etat}}
 
 
 @bp.post("/api/panel/nouveau")
@@ -380,22 +420,21 @@ def api_creer():
     if erreurs:
         return json_err("Il manque quelque chose dans le formulaire.", 422, erreurs=erreurs)
     from ..sites import enregistrer
+    # « Moi seul » d'abord (les admins) ; les personnes cochées sont ajoutées juste après (page Personnes, même code).
     corps, code = enregistrer({**{k: d.get(k) for k in ("nom", "description", "sous_domaine", "cible", "icone",
-                                                        "categorie", "groupes")},
-                               "acces": "admins" if d.get("acces") == "admins" else "membres",
+                                                        "categorie")},
+                               "acces": "admins", "groupes": "",
                                "chemins_publics": CHEMINS_PUBLICS_DEFAUT,
                                "type": "protege"})
     if code != 200:
         return jsonify(corps), code
     site_id = corps["id"]
-    db = get_db()
-    db.execute("INSERT INTO site_modules (site_id, module, actif, options) VALUES (?, 'identite', 1, ?) "
-               "ON CONFLICT(site_id, module) DO UPDATE SET options = excluded.options",
-               (site_id, json.dumps({"mode": p["mode"]})))
-    for m in p.get("coupes") or []:
-        db.execute("INSERT OR REPLACE INTO site_modules (site_id, module, actif, options) VALUES (?, ?, 0, '{}')",
-                   (site_id, m))
-    db.commit()
+    if p["personnes"]:
+        from ..acces import appliquer
+        try:
+            appliquer(site_id, p["personnes"])
+        except Exception as exc:  # noqa: BLE001 — le site est créé ; l'accès se règle ensuite dans Personnes
+            journaliser(qui(), f"{p['nom']} : personnes pas ajoutées ({exc})")
     jeton = brancher(site_id, p["dossier"], p["branche"], p["instance"])
     journaliser(qui(), f"{p['nom']} : créé avec l'assistant (agent branché, {p['langage']})")
     return jsonify({

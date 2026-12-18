@@ -1064,6 +1064,18 @@
       // Bulles « ? » (avant tout le reste).
       const q = e.target.closest(".q");
       if (q) { e.preventDefault(); ouvrirBulle(q); return; }
+      // Onglets et sections d'une même page (#…) : on change l'adresse SANS ajouter d'étape à l'historique.
+      // Ainsi le bouton retour du navigateur ramène à la page d'avant, pas d'onglet en onglet (Noë, 17/12/2026).
+      const onglet = e.target.closest('a[role="tab"][href^="#"], a[data-reg][href^="#"]');
+      if (onglet && !Couches.ouvertes && !e.defaultPrevented && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
+        e.preventDefault();
+        const cible = onglet.getAttribute("href");
+        if (cible !== location.hash) {
+          history.replaceState(history.state, "", cible);
+          dispatchEvent(new HashChangeEvent("hashchange"));
+        }
+        return;
+      }
       // Bouton de recherche (menu de gauche, barre du haut…).
       const r = e.target.closest("[data-encre-recherche]");
       if (r && Recherche.active) { e.preventDefault(); Recherche.ouvrir(); return; }

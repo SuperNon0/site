@@ -32,6 +32,7 @@ def app(tmp_path, monkeypatch):
     a.config["TESTING"] = True
     from hub.modules import agents
     monkeypatch.setattr(agents, "_DEMARRE", agents._DEMARRE - 3600)   # hub « démarré depuis longtemps »
+    monkeypatch.setattr(agents, "_DERNIER_PASSAGE", [0.0])
     return a
 
 

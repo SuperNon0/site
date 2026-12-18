@@ -15,7 +15,7 @@ from ...db import get_db
 from ...identite import connecte, visiteur
 from ...outils import cfg, json_err
 from ...sites import site_visible
-from .. import Contrat, Nav, blueprint
+from .. import Contrat, Section, blueprint
 from . import icones
 
 bp = blueprint("telephone", __name__)
@@ -34,7 +34,12 @@ TAILLE_MAX = 3 * 1024 * 1024
 CONTRAT = Contrat(
     id="telephone", titre="Téléphone",
     description="Une appli iPhone à part : écran d'accueil avec les icônes des sites, ouverts dans l'appli.",
-    nav=[Nav("Appli téléphone", "/telephone/", "grid", "telephone", ordre=15)],
+    # Plus dans le menu de gauche (Noë, 17/12/2026 : sur l'ordinateur, il cliquait dessus sans le vouloir) : l'appli
+    # s'ouvre depuis Paramètres → Appli « Mes sites », ou Ctrl K.
+    sections=[Section("telephone", "Appli « Mes sites »", "grid", "compte", "telephone/section.html",
+                      aide="Une appli à part pour l'iPhone : tes sites en icônes, comme un écran d'accueil, ouverts dans "
+                           "l'appli avec une seule connexion. Ouvre-la sur le téléphone, puis Partager → « Sur l'écran "
+                           "d'accueil ».", sous="Tes sites façon iPhone", ordre=31)],
     raccourcis=lambda v: [{"titre": "Appli téléphone", "sous": "Tes sites façon iPhone", "icone": "grid",
                            "href": "/telephone/"}],
     schema=SCHEMA,

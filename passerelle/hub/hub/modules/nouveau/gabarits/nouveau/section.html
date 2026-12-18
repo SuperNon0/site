@@ -1,0 +1,10 @@
+{% from "_macros.html" import ic %}
+{% if ctx.logiciel %}
+<div class="reg-l"><span class="li-ic acc">{{ ic("wrench") }}</span><span class="tx"><b>{{ ctx.logiciel.nom }}</b><span>
+  {%- if ctx.logiciel.etat == "allume" %}Allumé sur le PC{% elif ctx.logiciel.etat == "eteint" %}Éteint (le PC ou le logiciel est fermé){% elif ctx.logiciel.etat == "attente" %}En attente : colle la ligne dans PowerShell sur le PC{% else %}Agent pas branché{% endif -%}
+</span></span></div>
+<div class="ligne" style="margin-top: 12px; gap: 8px"><a class="btn sm pri" href="/panel/sites/{{ ctx.logiciel.id }}">{{ ic("arrow", "s16") }}Ouvrir sa fiche</a></div>
+{% else %}
+<div class="vide">{{ ic("wrench") }}<b>Pas encore connecté</b><span>Branche le logiciel Multi-outils de ton PC au panel.</span>
+  <a class="btn pri" href="/panel/logiciel">{{ ic("plug", "s18") }}Connecter Multi-outils</a></div>
+{% endif %}

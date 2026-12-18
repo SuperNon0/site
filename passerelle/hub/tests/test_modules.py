@@ -143,15 +143,16 @@ def test_pages_soeurs_a_onglets(client, adm):
     """Journal, Sites et Personnes : une seule entrée du menu, les pages sœurs en onglets."""
     menu = client.get("/", headers=adm).get_data(as_text=True)
     menu = menu[menu.index('<aside class="side"'):menu.index("</aside>")]
+    assert 'href="/telephone/"' not in menu          # l'appli téléphone est dans Paramètres (17/12/2026)
     for parti in ('href="/panel/alertes"', 'href="/panel/erreurs"', 'href="/admin/sites"', 'href="/admin/membres"'):
         assert parti not in menu
     for adresse, rubrique, onglets in [
             ("/admin/journal", "journal", ("/panel/alertes", "/panel/erreurs")),
             ("/panel/alertes", "journal", ("/admin/journal", "/panel/erreurs")),
-            ("/admin/sites", "panel", ("/panel",)),
-            ("/admin/membres", "acces", ("/panel/acces",))]:
+            ("/admin/sites", "panel", ("/panel",))]:
         page = client.get(adresse, headers=adm).get_data(as_text=True)
         assert f'data-rubrique="{rubrique}"' in page and 'class="chips hub-onglets"' in page, adresse
         assert 'aria-current="page"' in page
         for o in onglets:
             assert f'href="{o}"' in page, (adresse, o)
+    assert client.get("/admin/membres", headers=adm).headers["Location"].endswith("/panel/acces")

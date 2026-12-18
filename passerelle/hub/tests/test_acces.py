@@ -72,51 +72,40 @@ def faux_ak(monkeypatch):
     return f
 
 
-def test_acces_site_par_groupe(app, client, adm, membre, site, faux_ak, faux_authentik):  # noqa: F811
+def test_moi_seul_ou_moi_et_ces_personnes(app, client, adm, membre, site, faux_ak, faux_authentik):  # noqa: F811
+    """Noë, 17/12/2026 : pas de groupes ni de rôles à gérer. « Moi seul » ou « Moi et ces personnes »."""
+    from hub.db import get_db
     assert client.get("/panel/acces", headers=membre).status_code == 403
     html = client.get("/panel/acces", headers=adm).data.decode()
-    assert "Essai" in html and "famille" in html and "Léa" in html
-    d = client.get("/api/panel/acces", headers=adm).get_json()
-    s = next(x for x in d["sites"] if x["id"] == site)
-    assert s["mode"] == "tous" and {p["nom"] for p in s["ouvrent"]} == {"Noë", "Léa"}
-    # Réservé à « famille » : Léa n'y est pas encore → seul l'admin l'ouvre
-    r = client.put(f"/api/panel/acces/sites/{site}", json={"mode": "groupes", "groupes": ["famille"]}, headers={**adm, **X})
-    assert r.status_code == 200, r.get_json()
-    assert ("modifier", "essai") in faux_authentik
+    assert "Léa" in html and "data-ac-groupe-neuf" not in html and "data-ac-sites" in html
     s = next(x for x in client.get("/api/panel/acces", headers=adm).get_json()["sites"] if x["id"] == site)
-    assert s["mode"] == "groupes" and s["groupes"] == ["famille"] and [p["nom"] for p in s["ouvrent"]] == ["Noë"]
+    assert s["mode"] == "ancien" and s["tout_le_monde"] and s["invites"] == [3]      # ancien « tout le monde »
+    # Moi seul
+    r = client.put(f"/api/panel/acces/sites/{site}", json={"personnes": []}, headers={**adm, **X})
+    assert r.status_code == 200 and ("modifier", "essai") in faux_authentik
     with app.app_context():
-        from hub.db import get_db
-        assert get_db().execute("SELECT groupes, acces FROM sites WHERE id = ?", (site,)).fetchone()[:] == ("famille", "membres")
-    # Léa ajoutée à « famille » → elle l'ouvre ; retirée → plus
-    fam = faux_ak.pk("famille")
-    assert client.post(f"/api/panel/acces/groupes/{fam}/membres", json={"personne": 3, "dans": True}, headers={**adm, **X}).status_code == 200
+        assert get_db().execute("SELECT groupes, acces FROM sites WHERE id = ?", (site,)).fetchone()[:] == ("", "admins")
     s = next(x for x in client.get("/api/panel/acces", headers=adm).get_json()["sites"] if x["id"] == site)
-    assert {p["nom"] for p in s["ouvrent"]} == {"Noë", "Léa"}
-    client.post(f"/api/panel/acces/groupes/{fam}/membres", json={"personne": 3, "dans": False}, headers={**adm, **X})
+    assert s["mode"] == "seul" and [p["nom"] for p in s["ouvrent"]] == ["Noë"]
+    # Moi et Léa : le hub crée lui-même le groupe du site et y met Léa
+    r = client.put(f"/api/panel/acces/sites/{site}", json={"personnes": [3]}, headers={**adm, **X})
+    assert r.status_code == 200, r.get_json()
+    g = faux_ak.groupe("acces-essai")
+    assert g and g["pk"] in faux_ak.users[3]["groups"]
+    with app.app_context():
+        assert get_db().execute("SELECT groupes, acces FROM sites WHERE id = ?", (site,)).fetchone()[:] == ("acces-essai", "membres")
     s = next(x for x in client.get("/api/panel/acces", headers=adm).get_json()["sites"] if x["id"] == site)
-    assert [p["nom"] for p in s["ouvrent"]] == ["Noë"]
-    # Admins seulement, puis tout le monde
-    client.put(f"/api/panel/acces/sites/{site}", json={"mode": "admins"}, headers={**adm, **X})
+    assert s["mode"] == "personnes" and {p["nom"] for p in s["ouvrent"]} == {"Noë", "Léa"}
+    # Depuis la personne : décocher le site
+    r = client.put("/api/panel/acces/personnes/3", json={"sites": []}, headers={**adm, **X})
+    assert r.status_code == 200 and g["pk"] not in faux_ak.users[3]["groups"]
     with app.app_context():
         assert get_db().execute("SELECT acces FROM sites WHERE id = ?", (site,)).fetchone()[0] == "admins"
-    client.put(f"/api/panel/acces/sites/{site}", json={"mode": "tous"}, headers={**adm, **X})
-    with app.app_context():
-        assert get_db().execute("SELECT groupes, acces FROM sites WHERE id = ?", (site,)).fetchone()[:] == ("", "membres")
-    # Erreurs de saisie
-    assert client.put(f"/api/panel/acces/sites/{site}", json={"mode": "groupes", "groupes": []}, headers={**adm, **X}).status_code == 422
-    assert client.put(f"/api/panel/acces/sites/{site}", json={"mode": "?"}, headers={**adm, **X}).status_code == 422
-    assert client.put(f"/api/panel/acces/sites/{site}", json={"mode": "tous"}, headers=membre).status_code == 403
-
-
-def test_groupes(client, adm, faux_ak):
-    r = client.post("/api/panel/acces/groupes", json={"nom": "amis"}, headers={**adm, **X})
-    assert r.status_code == 200 and faux_ak.groupe("amis")
-    assert client.post("/api/panel/acces/groupes", json={"nom": "amis"}, headers={**adm, **X}).status_code == 409
-    assert client.post("/api/panel/acces/groupes", json={"nom": "a|b"}, headers={**adm, **X}).status_code == 422
-    # Le groupe des admins ne se touche pas d'ici
-    adm_pk = faux_ak.pk("authentik Admins")
-    r = client.post(f"/api/panel/acces/groupes/{adm_pk}/membres", json={"personne": 3, "dans": True}, headers={**adm, **X})
-    assert r.status_code == 400 and faux_ak.pk("authentik Admins") not in faux_ak.users[3]["groups"]
-    assert client.post("/api/panel/acces/groupes/../membres", json={"personne": 3, "dans": True}, headers={**adm, **X}).status_code in (404, 405)
-    assert client.post(f"/api/panel/acces/groupes/{faux_ak.pk('famille')}/membres", json={"personne": "x"}, headers={**adm, **X}).status_code == 422
+    # … et la recocher
+    assert client.put("/api/panel/acces/personnes/3", json={"sites": [site]}, headers={**adm, **X}).status_code == 200
+    assert g["pk"] in faux_ak.users[3]["groups"]
+    # Un admin ouvre déjà tout ; erreurs de saisie
+    assert client.put("/api/panel/acces/personnes/2", json={"sites": []}, headers={**adm, **X}).status_code == 400
+    assert client.put(f"/api/panel/acces/sites/{site}", json={"personnes": ["x"]}, headers={**adm, **X}).status_code == 422
+    assert client.put(f"/api/panel/acces/sites/{site}", json={"personnes": list(range(20))}, headers={**adm, **X}).status_code == 422
+    assert client.put(f"/api/panel/acces/sites/{site}", json={"personnes": []}, headers=membre).status_code == 403

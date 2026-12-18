@@ -170,3 +170,29 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appel réseau avec une écriture en cours (commit avant). « Déconnecté » après 1 min sans nouvelles. Le disque de la
   Passerelle était à 6 % : alerte BotPanel « Disque presque plein » (< 10 %, une par jour, à créer par Noë dans
   BotPanel : `disque_presque_plein`), et ménage des anciennes images Docker à chaque mise à jour de la Passerelle.
+- **17/12/2026, Noë : grande relecture du hub (hub 1.22.0).**
+  - **Personnes** : chaque site est « Moi seul » (par défaut) ou « Moi et ces personnes » (cases à cocher, parmi les
+    personnes déjà inscrites, 10 au plus). Plus de groupes ni de rôles dans le hub : Noë est admin, les autres sont de
+    simples utilisateurs ; un autre admin se règle dans Authentik. Le hub tient un groupe Authentik `acces-<site>`
+    tout seul. Page « Personnes » : une carte par personne et ses sites ; « Membres » renvoie à cette page.
+  - **Sauvegardes retirées** du panel (Sauvegarder, Tout sauvegarder, onglet, Restaurer) : Proxmox Backup Server et
+    GitHub s'en chargent. Le hub efface les anciennes sauvegardes des agents pour libérer la place (une seule
+    gardée, celle d'avant une mise à jour) ; « Revenir » reste.
+  - **Vérification** : faite seule par le hub une fois par jour ; seuls les problèmes se voient (pastille « N
+    problème(s) » sur la carte, liste « À corriger » sur la fiche). Plus de page Vérification.
+  - **Plus d'onglet Modules** : les choix (un ou plusieurs comptes, Claude, BotPanel, pages, réglages, données) sont
+    des questions posées par Claude à la création du site ; guide `docs/modules-nouveau-site.md`. Un site annonce ses
+    modules dans `passerelle.json` ; le panel n'a plus d'interrupteur.
+  - **Type d'un site modifiable** sans le recréer : Avec un agent / Protégé, sans agent / Simple lien (Modifier).
+    Passer « sans agent » ou « lien » débranche l'agent proprement.
+  - **Un seul logiciel PC** : « Logiciel PC » retiré de Nouveau site, remplacé par « Connecter Multi-outils » dans
+    Paramètres → Administration. Le lien « Appli téléphone » quitte la barre du PC : Paramètres → Mon compte.
+  - **Nouveau site allégé** : nom, adresse, IP:port, langage, neuf ou existant, qui peut l'ouvrir ; le reste replié
+    dans « Plus de réglages ».
+  - **Barres de défilement** jolies (fines, couleur d'accent) dans Encre, donc sur tous les sites ; jamais une zone
+    qui défile dans une page qui défile (journaux et détails s'allongent avec la page).
+  - « Clé commune » dans Accès : un site passe à sa propre clé dès que son kit parle au hub avec le jeton de
+    `site.json` (plus besoin du module Identité).
+  - Corrigés : bande noire en bas d'un site ouvert dans l'appli téléphone (correctif 1.20.1 jamais fusionné, repris),
+    rafraîchissement du panel sans clignotement (seules les cartes changées sont redessinées), « Retour » revient à la
+    page d'avant, les onglets n'empilent plus l'historique, alertes en rafale quand le hub lui-même a calé.

@@ -61,7 +61,7 @@ def test_brancher_et_battement(client, adm, membre, site):
     r = bat(client, jeton, etat={"version": "1.2", "modules": ["parametres"]})
     assert r.status_code == 200
     d = r.get_json()
-    assert d["ordres"] == [] and d["config"] and d["branche"] == "main" and d["garder"] == 10
+    assert d["ordres"] == [] and d["config"] and d["branche"] == "main" and d["garder"] == 1
     c = client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()
     assert c["format"] == 1 and c["site"] == "essai" and c["jeton"] == jeton and c["empreinte"] == d["config"]
     valeurs = [k["valeur"] for k in c["cles"]]
@@ -76,17 +76,17 @@ def test_ordres_journal_et_resultat(client, adm, site):
     r = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "restaurer", "params": {"id": "../x"}},
                     headers={**adm, **X})
     assert r.status_code == 422
-    oid = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "sauvegarder"}, headers={**adm, **X}).get_json()["ordre"]
+    # Plus de sauvegarde à la main (17/12/2026 : Proxmox Backup Server s'en charge).
+    assert client.post(f"/api/panel/sites/{site}/ordres", json={"action": "sauvegarder"}, headers={**adm, **X}).status_code == 422
+    oid = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "redemarrer"}, headers={**adm, **X}).get_json()["ordre"]
     o = bat(client, jeton).get_json()["ordres"]
-    assert [x["id"] for x in o] == [oid] and o[0]["params"]["garder"] == 10 and o[0]["params"]["raison"] == "manuelle"
+    assert [x["id"] for x in o] == [oid] and o[0]["params"]["garder"] == 1
     assert bat(client, jeton).get_json()["ordres"] == []          # pas envoyé deux fois
-    bat(client, jeton, resultats=[{"ordre": oid, "etat": "en_cours", "journal": "1. Copie"}])
-    rep = bat(client, jeton, resultats=[{"ordre": oid, "etat": "fini", "journal": "2. Archive",
-                                   "resultat": {"id": "20261208-210000-manuelle",
-                                                "sauvegardes": [{"id": "20261208-210000-manuelle", "taille": 10}]}},
+    bat(client, jeton, resultats=[{"ordre": oid, "etat": "en_cours", "journal": "1. Arrêt"}])
+    rep = bat(client, jeton, resultats=[{"ordre": oid, "etat": "fini", "journal": "2. Démarrage"},
                                   {"ordre": -5, "etat": "fini"}])      # ordre de l'agent lui-même : ignoré
     d = client.get(f"/api/panel/ordres/{oid}", headers=adm).get_json()["ordre"]
-    assert d["etat"] == "fini" and d["journal"] == "1. Copie\n2. Archive"
+    assert d["etat"] == "fini" and d["journal"] == "1. Arrêt\n2. Démarrage"
     # Après une action lourde : relevé de l'état et liste des sauvegardes (dans la même réponse).
     suite = rep.get_json()["ordres"]
     # (la veille du hub peut glisser une recherche de mise à jour au même moment : on ne regarde pas celle-là)
@@ -109,8 +109,28 @@ def test_supprimer_une_sauvegarde(client, adm, site):
                                    "resultat": {"supprimee": ids[0], "sauvegardes": [{"id": ids[1], "taille": 10}]}}])
     p = client.get(f"/api/panel/sites/{site}/ordres", headers=adm).get_json()
     assert any(x["action"] == "supprimer_sauvegarde" and x["etat"] == "fini" for x in p["ordres"])
-    page = client.get(f"/panel/sites/{site}", headers=adm).get_data(as_text=True)
-    assert f'data-pn-supprimer="{ids[1]}"' in page and ids[0] not in page
+    from hub.modules import agents
+    with client.application.app_context():
+        assert [b["id"] for b in agents._json(agents.agent(site)["sauvegardes"], [])] == [ids[1]]
+
+
+def test_menage_des_vieilles_sauvegardes(app, client, adm, site):
+    """Les anciennes sauvegardes (jusqu'à 10) partent seules : on ne garde que la plus récente (17/12/2026)."""
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"sauvegardes": 3})
+    from hub.db import get_db
+    from hub.modules import agents
+    with app.app_context():
+        agents.veiller()
+        assert [o["action"] for o in get_db().execute("SELECT action FROM ordres WHERE action LIKE '%sauvegarde%'")] \
+            == ["lister_sauvegardes"]
+        liste = [{"id": f"2026120{i}-210000-avant-maj", "taille": 1} for i in (9, 8, 7)]
+        get_db().execute("UPDATE agents SET sauvegardes = ?", (agents.json.dumps(liste),))
+        get_db().execute("UPDATE ordres SET etat = 'fini'")
+        get_db().commit()
+        agents.veiller()
+        o = get_db().execute("SELECT params FROM ordres WHERE action = 'supprimer_sauvegarde'").fetchone()
+        assert agents.json.loads(o["params"])["id"] == "20261207-210000-avant-maj"     # la plus vieille d'abord
 
 
 def test_une_action_lourde_a_la_fois(client, adm, site):
@@ -164,6 +184,34 @@ def test_pas_d_alerte_juste_apres_le_demarrage(app, client, adm, site, monkeypat
     monkeypatch.setattr(agents, "_DEMARRE", agents.time.monotonic())
     with app.app_context():
         get_db().execute("UPDATE agents SET vu_le = datetime('now', '-40 seconds')")
+        get_db().commit()
+        agents.veiller()
+        assert get_db().execute("SELECT connecte FROM agents").fetchone()[0] == 1
+
+
+def test_tous_muets_ensemble_pas_de_rafale(app, client, adm, site):
+    """Trois agents (ou plus) se taisent au même moment : c'est le hub, pas les sites → aucune alerte (17/12/2026)."""
+    from hub.db import get_db
+    from hub.modules import agents
+    with app.app_context():
+        db = get_db()
+        for sid in (101, 102, 103):
+            db.execute("INSERT INTO sites (id, nom, sous_domaine, type) VALUES (?, ?, ?, 'protege')", (sid, f"S{sid}", f"s{sid}"))
+            db.execute("INSERT INTO agents (site_id, connecte, vu_le) VALUES (?, 1, datetime('now', '-90 seconds'))", (sid,))
+        db.commit()
+        agents.veiller()
+        assert db.execute("SELECT COUNT(*) FROM agents WHERE connecte = 1").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0
+
+
+def test_hub_bloque_laisse_revenir_les_agents(app, client, adm, site, monkeypatch):
+    jeton = brancher(client, adm, site)
+    bat(client, jeton)
+    from hub.db import get_db
+    from hub.modules import agents
+    monkeypatch.setattr(agents, "_DERNIER_PASSAGE", [agents.time.monotonic() - 120])   # veille bloquée 2 min
+    with app.app_context():
+        get_db().execute("UPDATE agents SET vu_le = datetime('now', '-90 seconds')")
         get_db().commit()
         agents.veiller()
         assert get_db().execute("SELECT connecte FROM agents").fetchone()[0] == 1
@@ -245,7 +293,7 @@ def test_installer_sh_valide(client, tmp_path):
 
 def test_ordres_vieux_abandonnes(app, client, adm, site):
     jeton = brancher(client, adm, site)
-    oid = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "sauvegarder"}, headers={**adm, **X}).get_json()["ordre"]
+    oid = client.post(f"/api/panel/sites/{site}/ordres", json={"action": "redemarrer"}, headers={**adm, **X}).get_json()["ordre"]
     bat(client, jeton)
     from hub.db import get_db
     from hub.modules import agents
@@ -348,3 +396,27 @@ def test_disque_presque_plein_une_alerte_par_jour(app, client, adm, site, monkey
         lignes = [dict(r) for r in db.execute("SELECT type, message FROM alertes")]
         assert [r["type"] for r in lignes] == ["disque_presque_plein"]
         assert "6 %" in lignes[0]["message"]
+
+
+def test_changer_le_type_debranche_l_agent(client, adm, faux_authentik, sans_authentik):
+    """17/12/2026 : on change le type d'un site sans le recréer ; « Protégé, sans agent » débranche l'agent."""
+    from hub.db import get_db
+    site = {"type": "protege", "nom": "Essai", "sous_domaine": "essai", "cible": "192.168.0.50:8000",
+            "acces": "admins", "icone": "compass"}
+    sid = client.post("/api/sites", json=site, headers={**adm, **X}).get_json()["id"]
+    jeton = brancher(client, adm, sid)
+    bat(client, jeton)
+    r = client.put(f"/api/sites/{sid}", json={**site, "type": "seul"}, headers={**adm, **X})
+    assert r.status_code == 200, r.get_json()
+    with client.application.app_context():
+        db = get_db()
+        ligne = db.execute("SELECT type, sans_agent FROM sites WHERE id=?", (sid,)).fetchone()
+        assert (ligne["type"], ligne["sans_agent"]) == ("protege", 1)
+        assert db.execute("SELECT COUNT(*) FROM agents WHERE site_id=?", (sid,)).fetchone()[0] == 0
+    assert bat(client, jeton).status_code == 401          # l'ancien agent n'entre plus
+    page = client.get(f"/admin/sites/{sid}", headers=adm).get_data(as_text=True)
+    assert "sans agent" in page
+    # Et retour « avec un agent » : le site redevient géré par le panel.
+    assert client.put(f"/api/sites/{sid}", json=site, headers={**adm, **X}).status_code == 200
+    with client.application.app_context():
+        assert get_db().execute("SELECT sans_agent FROM sites WHERE id=?", (sid,)).fetchone()[0] == 0

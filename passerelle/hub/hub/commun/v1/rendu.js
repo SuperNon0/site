@@ -1070,7 +1070,7 @@ ${blocs}
         case "aller": aller(m.adresse); break;
         case "retour": history.back(); break;
         case "chercher": chercher(m.texte); break;
-        case "telephone": C.telephone.allumer(); break;
+        case "telephone": C.telephone.allumer(m); break;
         default: break;   // type inconnu (contrat plus récent) : ignoré
       }
     });
@@ -1178,9 +1178,25 @@ ${blocs}
         liste.prepend(t.content);
       });
     }
-    function allumer() {
+    /* Le site prend tout l'écran de l'appli : il laisse lui-même la place de la barre d'état et du bas (hauteurs
+       données par l'appli ; rendu.css, html.dans-telephone, prend la plus grande des deux valeurs). */
+    const MARGES = "passerelle-telephone-marges";
+    function marges(m) {
+      const borne = (v) => Math.max(0, Math.min(80, Math.round(+v || 0)));
+      if (m && typeof m === "object") {
+        try { sessionStorage.setItem(MARGES, JSON.stringify({ haut: borne(m.haut), bas: borne(m.bas) })); } catch (err) { /* rien */ }
+      } else {
+        try { m = JSON.parse(sessionStorage.getItem(MARGES) || "{}") || {}; } catch (err) { m = {}; }
+      }
+      const h = document.documentElement;
+      h.classList.add("dans-telephone");
+      h.style.setProperty("--cm-tel-haut", borne(m.haut) + "px");
+      h.style.setProperty("--cm-tel-bas", borne(m.bas) + "px");
+    }
+    function allumer(m) {
       allume = true;
       try { sessionStorage.setItem(CLE, "1"); } catch (err) { /* rien */ }
+      marges(m);
       poser();
       C.hote.envoyer({ passerelle: "telephone-ok" });
     }
@@ -1196,6 +1212,7 @@ ${blocs}
       });
     });
     if (allume) {
+      marges(null);
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", poser);
       else poser();
     }

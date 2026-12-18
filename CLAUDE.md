@@ -39,6 +39,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - **Barre commune** (16/12/2026) : un site déclare ses pages (`kit.menu`), le hub dessine toute la barre
   (`Commun.barre` dans `commun/v1/rendu.js`, même dessin que `templates/_base.html`). Mode d'emploi :
   `passerelle/docs/barre-commune.md`. Jamais de barre dessinée par un site.
+- **Nouveau site** (17/12/2026) : plus d'onglet Modules ; Claude pose à Noë les questions de
+  `passerelle/docs/modules-nouveau-site.md` (comptes, Claude, BotPanel, pages, réglages, données) avant de coder.
 - Appli iPhone « Mes sites » : `/telephone/` du hub (module `telephone`, LISEZMOI) ; les sites s'ouvrent dans des
   cadres : l'aiguillage remplace `X-Frame-Options` par `frame-ancestors` limité au domaine.
 - Panel (chantier en cours) : `passerelle/panel/ARCHITECTURE.md` (contrats ; §0 = les fichiers de référence à suivre avant de coder) et `passerelle/panel/SUIVI.md` (liste à cocher).
