@@ -67,6 +67,7 @@ ATTENDU="$(awk -v n="$NOM" '$2 == n || $2 == "*" n { print $1 }' "$TMP/SHA256SUM
 RECU="$(sha256sum "$TMP/agent" | awk '{ print $1 }')"
 if [ -z "$ATTENDU" ] || [ "$ATTENDU" != "$RECU" ]; then
   rouge "✗ Le programme reçu ne correspond pas à l'empreinte publiée sur GitHub : installation arrêtée."
+  rouge "  Mets la Passerelle à jour (Paramètres du hub → Mise à jour), puis relance cette commande."
   exit 1
 fi
 vert "  ✓ Empreinte vérifiée sur GitHub"

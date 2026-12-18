@@ -347,6 +347,20 @@ def test_empreinte_lue_sur_la_branche_du_hub(client, adm, site, tmp_path):
     assert bat(client, jeton).get_json()["branche_hub"] == "main"
 
 
+def test_empreinte_lue_sur_le_commit_du_hub(client, adm, site, tmp_path):
+    """Avec le commit noté, l'empreinte se lit sur CE commit : « main » peut avancer sur GitHub sans que
+    l'agent servi par un hub pas encore mis à jour soit refusé."""
+    c = "0123456789abcdef0123456789abcdef01234567"
+    (tmp_path / "branche-du-code").write_text("main\n")
+    (tmp_path / "commit-du-code").write_text(c + "\n")
+    assert f'$BrancheHub = "{c}"' in client.get("/agent/installer.ps1").get_data(as_text=True)
+    assert f'BRANCHE_HUB="{c}"' in client.get("/agent/installer.sh").get_data(as_text=True)
+    jeton = brancher(client, adm, site)
+    assert bat(client, jeton).get_json()["branche_hub"] == c
+    (tmp_path / "commit-du-code").write_text("pas-un-commit\n")
+    assert bat(client, jeton).get_json()["branche_hub"] == "main"
+
+
 def test_deja_a_jour_efface_la_maj_proposee(client, adm, site):
     """Deux sites dans un même dépôt : l'un a déjà avancé le code, l'autre répond « déjà à jour ».
     La mise à jour annoncée ne doit plus être proposée, et une nouvelle recherche part tout de suite."""

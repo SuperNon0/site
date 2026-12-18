@@ -41,6 +41,11 @@ b="$(git -C .. rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
 if [[ "$b" =~ ^[A-Za-z0-9/._-]+$ ]] && [ "$b" != HEAD ]; then
   mkdir -p data/hub && printf '%s\n' "$b" > data/hub/branche-du-code
 fi
+# Et le commit exact : l'empreinte se lit sur CE commit, pour qu'une branche qui avance sur GitHub avant la
+# mise à jour du hub ne fasse pas refuser l'agent qu'il sert encore.
+c="$(git -C .. rev-parse HEAD 2>/dev/null || true)"
+mkdir -p data/hub
+if [[ "$c" =~ ^[0-9a-f]{40}$ ]]; then printf '%s\n' "$c" > data/hub/commit-du-code; else rm -f data/hub/commit-du-code; fi
 
 etape "Construction du hub"
 docker compose build --quiet hub

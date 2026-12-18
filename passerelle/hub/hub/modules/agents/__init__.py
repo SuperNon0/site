@@ -148,12 +148,24 @@ def branche_suivie() -> str:
     return b if RE_BRANCHE.match(b) else "main"
 
 
+RE_COMMIT = re.compile(r"^[0-9a-f]{40}$")
+
+
 def branche_hub() -> str:
-    """La branche d'où vient le code du hub (donc le programme de l'agent qu'il sert). C'est là que
-    l'installeur et les agents lisent SHA256SUMS ; la branche d'un SITE (son propre dépôt) n'a rien à y voir.
-    Notée par maj/apres-git.sh à chaque mise à jour ; sinon, la branche suivie."""
+    """Où lire SHA256SUMS sur GitHub : le COMMIT exact du code du hub (donc du programme de l'agent qu'il sert),
+    sinon sa branche. La branche d'un SITE (son propre dépôt) n'a rien à y voir.
+    Le commit compte : si « main » avance sur GitHub avant que le hub soit mis à jour, la branche donnerait
+    l'empreinte du NOUVEL agent alors que le hub sert encore l'ancien (« Agent refusé », 17/12/2026).
+    Notés par maj/apres-git.sh à chaque mise à jour ; sinon, la branche suivie."""
+    d = Path(cfg().DATA_DIR)
     try:
-        b = (Path(cfg().DATA_DIR) / "branche-du-code").read_text(encoding="utf-8").strip()
+        c = (d / "commit-du-code").read_text(encoding="utf-8").strip()
+    except OSError:
+        c = ""
+    if RE_COMMIT.match(c):
+        return c
+    try:
+        b = (d / "branche-du-code").read_text(encoding="utf-8").strip()
     except OSError:
         b = ""
     return b if RE_BRANCHE.match(b) else branche_suivie()
