@@ -41,6 +41,7 @@
       <input type="hidden" name="acces" value="seul">
       <div class="ac-personnes" data-si-acces="personnes" hidden><p class="muted petit">Chargement…</p></div>
     </div>
+    {{ choix_logo(logo) }}
   </section>
 
   <section class="carte hub-bloc" data-si-genre="site">
@@ -62,10 +63,10 @@
       <input type="hidden" name="code" value="neuf">
     </div>
     {{ champ("depot", "Dépôt GitHub (facultatif)", "", placeholder="SuperNon0/Recettes", aide="Écrit dans le prompt pour que Claude sache sur quel dépôt il travaille.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-    {{ choix_logo(logo) }}
     <details class="ns-plus">
       <summary>Plus de réglages <button type="button" class="q" data-t="Plus de réglages" data-d="Tout est déjà rempli à partir du sous-domaine. Change-les seulement si le site s'installe autrement." aria-label="Aide">?</button></summary>
     {{ champ("description", "Description (facultatif)", "", placeholder="Ex. : Gestionnaire de recettes", attrs='maxlength="120" autocomplete="off"') }}
+    {{ champ("categorie", "Rubrique (facultatif)", "", placeholder="Ex. : Perso", aide="Range le site avec d'autres sur l'accueil.", attrs='maxlength="40" autocomplete="off"') }}
       <input type="hidden" name="icone" value="{{ icones[0] }}">
     <div class="hub-deux">
       {{ champ("dossier", "Dossier dans le LXC", "", placeholder="/opt/recettes", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}

@@ -82,7 +82,7 @@ Hub.pret(() => {
       corps.depot = f.depot_pc.value;
       corps.logo = JSON.parse(f.logo.value || "{}");
     } else {
-      ["nom", "description", "sous_domaine", "cible", "icone", "langage", "code", "depot",
+      ["nom", "description", "categorie", "sous_domaine", "cible", "icone", "langage", "code", "depot",
         "dossier", "service", "utilisateur", "branche", "instance"].forEach((n) => { corps[n] = f[n].value; });
       corps.logo = JSON.parse(f.logo.value || "{}");
       corps.personnes = f.acces.value === "personnes"

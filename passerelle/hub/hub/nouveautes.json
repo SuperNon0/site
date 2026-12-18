@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.24.1",
+    "date": "2026-12-18",
+    "titre": "Nouveau site : le logo et la rubrique",
+    "resume": "Le choix du logo est dans le premier bloc de « Nouveau site », et la rubrique se règle dès la création.",
+    "ajouts": [],
+    "corrections": [
+      "« Nouveau site » : le logo passe dans le bloc « Le site », la rubrique est dans « Plus de réglages »"
+    ]
+  },
+  {
     "version": "1.24.0",
     "date": "2026-12-18",
     "titre": "Tes icônes de Multi-outils comme logos",
