@@ -65,7 +65,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   symbole (ou une lettre) dans la fiche du site ou dans « Nouveau site », et le hub fabrique toutes les images ; les
   sites les reçoivent seuls par `site.json` (kits 1.2.0). Logo du hub : trois réglages. Multi-outils : quatre carrés
   dont un clair ; Ciné : clap de cinéma. (17-18/12, module `logos`, hub 1.23.0)
-  Les icônes faites dans l'**atelier d'icônes de Multi-outils** sont aussi proposées : le logiciel les envoie au
+  Les icônes rangées dans le dossier **« Hub » de l'atelier d'icônes de Multi-outils** sont aussi proposées : le logiciel les envoie au
   hub (seulement leur forme, PUT `/api/site/v1/logos`), le hub remet le fond de l'accent et la couleur foncée. Prompt
   `prompts/multioutils-icones-vers-le-hub.md`. (18/12, hub 1.24.0)
 

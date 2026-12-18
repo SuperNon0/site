@@ -19,7 +19,7 @@ symbole (ou une lettre) et le hub fabrique toutes les images.
   les images une fois, les garde dans son dossier de données et les sert à `/icone-192.png`, `/icone-512.png`,
   `/icone-maskable.png`, `/apple-touch-icon.png` et `/favicon.ico`. Sans agent ou hub injoignable : les icônes
   du site (`static/icones/`).
-- **Icônes de Multi-outils** (« Mes icônes ») : le logiciel PC envoie TOUTE sa liste avec le jeton de son
+- **Icônes de Multi-outils** (« Mes icônes ») : le logiciel PC envoie les icônes de son dossier « Hub » (toute la liste) avec le jeton de son
   `site.json` : `PUT /api/site/v1/logos` `{"icones": [{"id", "nom", "png": base64}]}` (PNG blanc sur transparent,
   500 au plus, 300 Ko chacun ; seul un agent de genre « logiciel » est accepté). Gardées dans `logos_perso`,
   silhouettes ouvertes à `/marque/perso-<id>.png`, choisies comme symbole `perso:<id>` ; le hub les peint en encre
