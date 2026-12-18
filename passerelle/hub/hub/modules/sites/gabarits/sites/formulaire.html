@@ -1,9 +1,10 @@
 {% extends "_base.html" %}
 {% from "_macros.html" import ic, champ %}
-{% block titre %}{{ "Modifier" if site_id else "Ajouter" }} un site · {{ cfg.NOM_SITE }}{% endblock %}
+{% from "_logo.html" import choix_logo with context %}
+{% block titre %}{{ "Modifier le site" if site_id else "Nouveau site" }} · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <a class="btn sm gh hub-retour" href="/admin/sites">{{ ic("chevl", "s18") }}Sites</a>
-<div class="page-h"><h1 class="page-t">{{ "Modifier « " ~ site.nom ~ " »" if site_id else "Ajouter un site" }}</h1></div>
+<div class="page-h"><h1 class="page-t">{{ "Modifier « " ~ site.nom ~ " »" if site_id else "Nouveau site" }} <button type="button" class="q" data-t="{{ 'Modifier un site' if site_id else 'Nouveau site' }}" data-d="La même page pour créer un site et pour le modifier : tous les réglages sont là dès la création. Avec un agent, tu reçois à la fin la commande pour le LXC, le passerelle.json et un prompt à coller dans le projet Claude du site." aria-label="Aide">?</button></h1></div>
 
 <form class="hub-form anim" id="form-site" data-site-id="{{ site_id or '' }}" novalidate>
   <section class="carte hub-bloc">
@@ -39,15 +40,8 @@
 
   <section class="carte hub-bloc">
     <div class="lbl-mono">Sur la page d'accueil</div>
-    <div class="hub-champ">
-      <span class="lbl" id="lbl-icone">Icône</span>
-      <div class="hub-icones" role="radiogroup" aria-labelledby="lbl-icone">
-        {% for nom in icones %}
-        <button type="button" role="radio" class="hub-icone{{ ' on' if nom == site.icone }}" data-icone="{{ nom }}" aria-label="{{ nom }}" aria-checked="{{ 'true' if nom == site.icone else 'false' }}">{{ ic(nom) }}</button>
-        {% endfor %}
-      </div>
-      <input type="hidden" name="icone" value="{{ site.icone }}">
-    </div>
+    {{ choix_logo(logo) }}
+    <input type="hidden" name="icone" value="{{ site.icone }}">
     <div class="hub-deux">
       {{ champ("categorie", "Rubrique (facultatif)", site.categorie, placeholder="Ex. : Perso", attrs='list="liste-categories" maxlength="40" autocomplete="off"') }}
       {{ champ("ordre", "Ordre", site.ordre, type="number", aide="Les plus petits d'abord.", attrs='inputmode="numeric"') }}
@@ -58,7 +52,20 @@
   <section class="carte hub-bloc" data-pour="protege seul">
     <div class="lbl-mono">Accès</div>
     <input type="hidden" name="acces" value="{{ site.acces if site_id else 'admins' }}"><input type="hidden" name="groupes" value="{{ site.groupes if site_id else '' }}">
-    <div class="reg-l"><div class="tx"><b>Qui peut l'ouvrir <button type="button" class="q" data-t="Qui peut l'ouvrir" data-d="« Moi seul » ou « Moi et ces personnes » : ça se règle dans la fiche du site (onglet Accès) ou dans Personnes." aria-label="Aide">?</button></b><span>{% if not site_id or site.acces == "admins" %}Moi seul{% else %}Moi et d'autres personnes{% endif %}</span></div>{% if site_id %}<a class="btn sm" href="/panel/sites/{{ site_id }}#acces">Changer</a>{% endif %}</div>
+    {% if site_id %}
+    <div class="reg-l"><div class="tx"><b>Qui peut l'ouvrir <button type="button" class="q" data-t="Qui peut l'ouvrir" data-d="« Moi seul » ou « Moi et ces personnes » : ça se règle dans la fiche du site (onglet Accès) ou dans Personnes." aria-label="Aide">?</button></b><span>{% if site.acces == "admins" %}Moi seul{% else %}Moi et d'autres personnes{% endif %}</span></div><a class="btn sm" href="/panel/sites/{{ site_id }}#acces">Changer</a></div>
+    {% else %}
+    <div class="hub-champ" data-champ="personnes">
+      <span class="lbl">Qui peut l'ouvrir <button type="button" class="q" data-t="Qui peut l'ouvrir" data-d="« Moi seul » : seuls les administrateurs (toi) l'ouvrent. « Moi et ces personnes » : coche les personnes avec qui tu le partages. Ça se change ensuite dans Personnes ou dans la fiche du site." aria-label="Aide">?</button></span>
+      <div class="seg" role="radiogroup" aria-label="Qui peut l'ouvrir" data-choix="qui">
+        <button type="button" role="radio" data-v="seul" class="on">Moi seul</button>
+        <button type="button" role="radio" data-v="personnes">Moi et ces personnes</button>
+      </div>
+      <input type="hidden" name="qui" value="seul">
+      <div class="ac-personnes" data-si-qui="personnes" hidden><p class="muted petit">Chargement…</p></div>
+      <p class="hub-err" hidden></p>
+    </div>
+    {% endif %}
     <div class="hub-champ" data-champ="chemins_publics">
       <label class="lbl" for="f-chemins_publics">Chemins ouverts sans connexion <button type="button" class="q" aria-label="Explication" data-t="Chemins ouverts sans connexion" data-d="Pour les appels de machines (Home Assistant, Claude, Proxmox…) qui ne peuvent pas se connecter. Exemple : /api/notify ouvre /api/notify et tout ce qui est dessous. Laisse vide si le site n'en a pas besoin. Un chemin par ligne : il ouvre aussi tout ce qui est dessous, sauf s'il finit par « $ ». Par défaut, les mêmes pour tous les sites : /api/notify, le MCP avec sa connexion Claude (/api/mcp, son inscription, son jeton et ses deux fiches /.well-known), et /mcp, l'ancienne adresse MCP des sites pas encore mis à niveau. Toujours ouverts en plus, sans rien écrire : le manifeste et les icônes (/manifest.webmanifest, /apple-touch-icon.png, /favicon.ico, /icones/…), pour que le raccourci sur l'écran d'accueil prenne l'icône du site.">?</button></label>
       <textarea class="input mono" id="f-chemins_publics" name="chemins_publics" rows="6" placeholder="/api/notify&#10;/api/mcp$" spellcheck="false">{{ site.ouverts }}</textarea>
@@ -72,11 +79,80 @@
     </div>
   </section>
 
+  {% if not site_id %}
+  <section class="carte hub-bloc" data-pour="protege">
+    <div class="lbl-mono">Le code</div>
+    <div class="hub-champ" data-champ="langage">
+      <span class="lbl">Langage</span>
+      <div class="seg" role="radiogroup" aria-label="Langage" data-choix="langage">
+        {% for cle, lg in langages.items() %}<button type="button" role="radio" data-v="{{ cle }}" class="{{ 'on' if loop.first }}">{{ lg.titre }}</button>{% endfor %}
+      </div>
+      <input type="hidden" name="langage" value="{{ langages|first }}">
+      <p class="hub-err" hidden></p>
+    </div>
+    <div class="hub-champ">
+      <span class="lbl">Le code du site <button type="button" class="q" data-t="Le code du site" data-d="Change seulement le début du prompt : créer le site, ou mettre à niveau celui qui existe." aria-label="Aide">?</button></span>
+      <div class="seg" role="radiogroup" aria-label="Le code du site" data-choix="code">
+        <button type="button" role="radio" data-v="neuf" class="on">Site neuf</button>
+        <button type="button" role="radio" data-v="existant">Il existe déjà</button>
+      </div>
+      <input type="hidden" name="code" value="neuf">
+    </div>
+    {{ champ("depot", "Dépôt GitHub (facultatif)", "", placeholder="SuperNon0/Recettes", aide="Écrit dans le prompt pour que Claude sache sur quel dépôt il travaille.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    <div class="hub-deux">
+      {{ champ("dossier", "Dossier dans le LXC", "", placeholder="/opt/recettes", aide="Rempli tout seul à partir du sous-domaine.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+      {{ champ("service", "Service systemd", "", placeholder="recettes", aide="Rempli tout seul à partir du sous-domaine.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    </div>
+    <div class="hub-deux">
+      {{ champ("utilisateur", "Utilisateur Linux du site", "", placeholder="recettes", aide="Rempli tout seul à partir du sous-domaine.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+      {{ champ("branche", "Branche (vide = celle du panel)", "", placeholder=branche, attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    </div>
+    {{ champ("instance", "Nom du second agent (facultatif)", "", placeholder="essai-node", aide="Seulement si ce LXC a déjà l'agent d'un autre site. Laisse vide sinon.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+  </section>
+  {% else %}
+  <section class="carte hub-bloc" data-pour="protege">
+    <div class="lbl-mono">Le code</div>
+    <div class="reg-l"><div class="tx"><b>Agent, mises à jour et clé <button type="button" class="q" data-t="Agent, mises à jour et clé" data-d="Le dossier, la branche, la clé de l'agent et les mises à jour se gèrent dans la fiche du site." aria-label="Aide">?</button></b></div><a class="btn sm" href="/panel/sites/{{ site_id }}">Ouvrir la fiche</a></div>
+  </section>
+  {% endif %}
+
   <div class="hub-actions">
     {% if site_id %}<button type="button" class="btn dn" id="supprimer-site" data-nom="{{ site.nom }}">{{ ic("trash", "s18") }}Supprimer</button>{% endif %}
     <span class="esp"></span>
     <a class="btn gh" href="/admin/sites">Annuler</a>
-    <button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button>
+    <button type="submit" class="btn pri">{{ ic("check", "s18") }}{{ "Enregistrer" if site_id else "Créer le site" }}</button>
   </div>
 </form>
+
+{% if not site_id %}<div id="ns-resultat" hidden>
+  <div class="carte hub-bloc">
+    <div class="lbl-mono">C'est prêt</div>
+    <p data-ns="message"></p>
+    <ol class="hub-etapes">
+      <li><b>Le code.</b> Colle le prompt dans le projet Claude du site. Il ajoute le kit, le <span class="mono-p">passerelle.json</span> et ouvre une pull request. Fusionne-la quand elle te va.</li>
+      <li><b>Le LXC.</b> Colle la commande en root dans le LXC du site (Proxmox → le conteneur → Console). Elle n'est montrée qu'une fois : en cas de perte, fiche du site → Clé → Régénérer.</li>
+      <li><b>Vérifier.</b> Quand l'agent est « Connecté », ouvre la fiche du site → Vérification.</li>
+    </ol>
+  </div>
+  <h2 class="sec-t pn-h2">Prompt pour Claude</h2>
+  <div class="carte hub-bloc pn-commande">
+    <pre class="idees-texte" data-ns="prompt"></pre>
+    <div class="bts"><button type="button" class="btn pri" data-ns-copier="prompt">{{ ic("copy", "s16") }}Copier le prompt</button></div>
+  </div>
+  <h2 class="sec-t pn-h2">Commande de l'agent</h2>
+  <div class="carte hub-bloc pn-commande">
+    <code data-ns="commande"></code>
+    <div class="bts"><button type="button" class="btn pri" data-ns-copier="commande">{{ ic("copy", "s16") }}Copier la commande</button></div>
+  </div>
+  <h2 class="sec-t pn-h2">passerelle.json</h2>
+  <div class="carte hub-bloc pn-commande">
+    <pre class="idees-texte ns-code" data-ns="passerelle_json"></pre>
+    <div class="bts"><button type="button" class="btn" data-ns-copier="passerelle_json">{{ ic("copy", "s16") }}Copier</button></div>
+  </div>
+  <div class="hub-actions">
+    <span class="esp"></span>
+    <a class="btn" data-ns="fiche" href="/panel">{{ ic("layers", "s18") }}Ouvrir la fiche du site</a>
+  </div>
+</div>
+{% endif %}
 {% endblock %}

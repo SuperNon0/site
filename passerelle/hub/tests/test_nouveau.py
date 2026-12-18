@@ -138,3 +138,24 @@ def test_multioutils_dans_parametres(client, adm, ak):
     assert d.status_code == 200, d.get_json()
     assert client.get("/panel/logiciel", headers=adm).status_code == 302       # un seul logiciel
     assert "Ouvrir sa fiche" in client.get("/parametres", headers=adm).get_data(as_text=True)
+
+
+def test_meme_page_que_modifier(app, client, adm, ak):
+    """Noë, 18/12/2026 : « Nouveau site » et « Modifier » = la même page, avec tous les réglages dès la création."""
+    r = client.get("/admin/sites/nouveau?type=lien", headers=adm)
+    assert r.status_code == 302 and r.headers["Location"].endswith("/panel/nouveau?type=lien")
+    html = client.get("/panel/nouveau", headers=adm).get_data(as_text=True)
+    for morceau in ('id="form-site"', 'name="chemins_publics"', 'name="seulement_proteges"', 'name="ordre"',
+                    'name="categorie"', 'name="langage"', 'name="logo"', 'data-type="lien"', 'id="ns-resultat"'):
+        assert morceau in html, morceau
+    r = client.post("/api/panel/nouveau", headers={**adm, **X}, json={
+        **FORM, "categorie": "Perso", "ordre": "3", "chemins_publics": "/api/notify", "description": "Essai"})
+    assert r.status_code == 200, r.get_json()
+    sid = r.get_json()["id"]
+    with app.app_context():
+        from hub.db import get_db
+        l = get_db().execute("SELECT * FROM sites WHERE id=?", (sid,)).fetchone()
+        assert (l["categorie"], l["ordre"], l["description"]) == ("Perso", 3, "Essai")
+        assert l["chemins_publics"].strip() == "/api/notify"
+    page = client.get(f"/admin/sites/{sid}", headers=adm).get_data(as_text=True)
+    assert 'id="form-site"' in page and 'name="chemins_publics"' in page and 'id="ns-resultat"' not in page

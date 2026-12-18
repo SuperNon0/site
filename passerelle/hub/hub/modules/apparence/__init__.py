@@ -105,5 +105,9 @@ def lire():
 @bp.put("/api/apparence")
 @connecte
 def enregistrer():
-    err = enregistrer_pour(visiteur().email, request.get_json(silent=True) or {})
+    v = visiteur()
+    err = enregistrer_pour(v.email, request.get_json(silent=True) or {})
+    if not err and v.admin:
+        from ..logos import noter_admin
+        noter_admin(v.email)        # son accent colore les icônes des applis installées
     return json_err(err, 422) if err else jsonify({"ok": True})

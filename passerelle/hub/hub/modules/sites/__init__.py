@@ -7,13 +7,14 @@ import time
 
 import requests
 import urllib3
-from flask import abort, jsonify, render_template, request
+from flask import abort, jsonify, redirect, render_template, request
 
 from ...authentik import AuthentikErreur
 from ...db import get_db, journaliser
 from ...identite import admin
 from ...outils import ak, cfg, json_err, qui
 from ...sites import ICONES, Site, Synchro, est_ip_privee, lire_formulaire, normaliser_cible, site_visible
+from ...logos import normaliser as normaliser_logo
 from .. import Contrat, Nav, blueprint
 from ..statut import surveillance
 
@@ -35,6 +36,7 @@ CREATE TABLE IF NOT EXISTS sites (
     chemins_publics TEXT NOT NULL DEFAULT '',  -- un chemin par ligne, ouverts sans connexion
     type            TEXT NOT NULL DEFAULT 'protege',   -- protege (Authentik) | lien (simple lien)
     sans_agent      INTEGER NOT NULL DEFAULT 0,        -- 1 : protégé, jamais d'agent (le panel ne le gère pas)
+    logo            TEXT NOT NULL DEFAULT '',          -- logo dessiné par le hub (JSON, module logos)
     ordre           INTEGER NOT NULL DEFAULT 0,
     ak_provider     INTEGER,
     ak_app_slug     TEXT,
@@ -49,6 +51,8 @@ def migrer(db) -> None:
         db.execute("ALTER TABLE sites ADD COLUMN groupes TEXT NOT NULL DEFAULT ''")
     if "sans_agent" not in colonnes:   # 17/12/2026 : « Protégé, sans agent » (jamais géré par le panel)
         db.execute("ALTER TABLE sites ADD COLUMN sans_agent INTEGER NOT NULL DEFAULT 0")
+    if "logo" not in colonnes:         # 18/12/2026 : logo dessiné par le hub (module logos)
+        db.execute("ALTER TABLE sites ADD COLUMN logo TEXT NOT NULL DEFAULT ''")
 
 
 def _raccourcis(v) -> list[dict]:
@@ -99,18 +103,20 @@ def liste():
 @bp.get("/admin/sites/nouveau")
 @admin
 def nouveau():
-    return render_template("sites/formulaire.html", site=Site(), site_id=None, icones=ICONES, sans_agent=True,
-                           categories=_categories(), page="sites")
+    """Une seule page pour créer un site, quel que soit son type (Noë, 18/12/2026) : /panel/nouveau."""
+    return redirect("/panel/nouveau" + (f"?{request.query_string.decode()}" if request.query_string else ""))
 
 
 @bp.get("/admin/sites/<int:site_id>")
 @admin
 def modifier(site_id):
+    from ..logos import logo_site
     ligne = get_db().execute("SELECT * FROM sites WHERE id=?", (site_id,)).fetchone()
     if not ligne:
         abort(404)
     return render_template("sites/formulaire.html", site=Site.depuis_ligne(ligne), site_id=site_id, icones=ICONES,
-                           sans_agent=bool(ligne["sans_agent"]), categories=_categories(), page="sites")
+                           sans_agent=bool(ligne["sans_agent"]), categories=_categories(), page="sites",
+                           logo=logo_site(ligne))
 
 
 # ------------------------------------------------------------------ API (admins)
@@ -127,7 +133,17 @@ def api_modifier(site_id):
 
 
 def _enregistrer(site_id: int | None):
-    corps, code = enregistrer(request.get_json(silent=True) or {}, site_id)
+    d = request.get_json(silent=True) or {}
+    corps, code = enregistrer(d, site_id)
+    # À la création (page « Nouveau site ») : « Moi et ces personnes » → mêmes droits que la page Personnes.
+    if code == 200 and site_id is None and d.get("type") != "lien" and isinstance(d.get("personnes"), list):
+        pks = [int(x) for x in d["personnes"][:10] if str(x).isdigit()]
+        if pks:
+            from ..acces import appliquer
+            try:
+                appliquer(corps["id"], pks)
+            except Exception as exc:  # noqa: BLE001 — le site est créé ; l'accès se règle ensuite dans Personnes
+                journaliser(qui(), f"site {corps['id']} : personnes pas ajoutées ({exc})")
     return jsonify(corps), code
 
 
@@ -153,6 +169,9 @@ def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
             s.erreurs["sous_domaine"] = "Un autre site utilise déjà ce sous-domaine."
     if s.erreurs:
         return err("Il manque quelque chose dans le formulaire.", 422, erreurs=s.erreurs)
+    if isinstance(form.get("logo"), dict) and form["logo"].get("symbole") not in (None, "", "lettre"):
+        from ... import logos
+        s.icone = logos.icone_menu(form["logo"])     # l'icône du menu suit le symbole du logo
     if s.type == "lien":
         # Un simple lien n'a pas de sous-domaine propre : on garde une clé unique.
         s.sous_domaine = (ancien["sous_domaine"] if ancien and ancien["type"] == "lien"
@@ -199,6 +218,9 @@ def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
                          "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", valeurs)
         site_id = cur.lastrowid
         journaliser(qui(), f"a ajouté le site {s.nom}")
+    if "logo" in form or not ancien:                  # logo dessiné par le hub (module logos)
+        from ..logos import enregistrer_site
+        enregistrer_site(site_id, form.get("logo"), s.nom)
     db.commit()
     message = f"« {s.nom} » est enregistré."
     if s.type == "protege":

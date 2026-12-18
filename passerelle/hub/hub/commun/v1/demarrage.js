@@ -88,7 +88,11 @@
       marqueJson = marqueJson || fetch(`/commun/${VERSION_COMMUNE}/marque.json`, { credentials: "same-origin" }).then((r) => r.json());
       const m = await marqueJson;
       zones.forEach((z) => {
-        z.innerHTML = `<span class="marque" aria-hidden="true">${E.esc(m.lettre)}</span><span class="wm">${E.esc(m.mots[0])}${m.mots[1] ? `<b>${E.esc(m.mots[1])}</b>` : ""}</span>`;
+        // Le logo dessiné par le hub (SVG aux couleurs d'Encre : il suit l'accent), sinon la lettre.
+        const pastille = /^<svg class="logo"[^]*<\/svg>$/.test(m.logo || "")
+          ? `<span class="marque logo-m" aria-hidden="true">${m.logo}</span>`
+          : `<span class="marque" aria-hidden="true">${E.esc(m.lettre)}</span>`;
+        z.innerHTML = `${pastille}<span class="wm">${E.esc(m.mots[0])}${m.mots[1] ? `<b>${E.esc(m.mots[1])}</b>` : ""}</span>`;
         z.setAttribute("aria-label", `${m.nom} : mes sites`);
       });
     } catch (e) { marqueJson = null; /* le logo reste vide, le lanceur marche quand même */ }

@@ -104,6 +104,8 @@ body.tel {
 }
 .t-app:active .t-pic { transform: scale(.9); filter: brightness(.85); }
 .t-pic svg.i { width: 50%; height: 50%; color: #fff; stroke-width: 1.8; }
+.t-pic.t-logo { background: none; box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
+.t-pic.t-logo svg.logo { position: absolute; inset: 0; width: 100%; height: 100%; }
 .t-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .t-pic[data-t="lavande"] { background: linear-gradient(150deg, #c4b9ff, #7c69e8); }
 .t-pic[data-t="rose"] { background: linear-gradient(150deg, #f8b4d3, #d6588f); }

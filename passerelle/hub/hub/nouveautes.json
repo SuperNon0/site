@@ -1,5 +1,52 @@
 [
   {
+    "version": "1.25.0",
+    "date": "2026-12-18",
+    "titre": "Nouveau site et Modifier : la même page",
+    "resume": "Créer un site se fait sur la même page que le modifier, avec tous les réglages dès le départ.",
+    "ajouts": [
+      "« Nouveau site » a tous les réglages de « Modifier » : type, logo, rubrique, ordre, chemins ouverts, protéger seulement certains chemins, qui peut l'ouvrir",
+      "Pour un site avec agent, le bloc « Le code » s'ajoute, et à la fin la commande, le passerelle.json et le prompt",
+      "Les trois façons d'ajouter (avec agent, protégé sans agent, simple lien) passent par cette même page"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.24.1",
+    "date": "2026-12-18",
+    "titre": "Nouveau site : le logo et la rubrique",
+    "resume": "Le choix du logo est dans le premier bloc de « Nouveau site », et la rubrique se règle dès la création.",
+    "ajouts": [],
+    "corrections": [
+      "« Nouveau site » : le logo passe dans le bloc « Le site », la rubrique est dans « Plus de réglages »"
+    ]
+  },
+  {
+    "version": "1.24.0",
+    "date": "2026-12-18",
+    "titre": "Tes icônes de Multi-outils comme logos",
+    "resume": "Les icônes faites dans l'atelier de Multi-outils arrivent sur le hub et se choisissent comme logo, au même style que les autres.",
+    "ajouts": [
+      "« Mes icônes (Multi-outils) » dans le choix du logo : le hub garde leur forme et met lui-même le fond de l'accent",
+      "Le lanceur Multi-outils montre les logos dessinés par le hub"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.23.0",
+    "date": "2026-12-18",
+    "titre": "Des logos au même style pour tous les sites",
+    "resume": "Le hub dessine lui-même le logo de chaque site : le fond prend ta couleur d'accent, un petit symbole est posé dessus.",
+    "ajouts": [
+      "Un logo par site, choisi dans sa fiche ou dans « Nouveau site » : 16 symboles (réglages, quatre carrés, cinéma…) ou une lettre",
+      "Le fond du logo suit ta couleur d'accent ; une seule touche claire dans le symbole (on peut l'enlever)",
+      "Le logo du hub se choisit dans Paramètres → Logo du hub (par défaut : trois réglages)",
+      "Les logos sur l'accueil, la liste des sites, l'appli « Mes sites » et la barre de chaque site",
+      "Chaque site reçoit seul ses icônes d'appli (téléphone, Android, onglet) : kits 1.2.0"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.22.0",
     "date": "2026-12-17",
     "titre": "Le hub relu et simplifié",

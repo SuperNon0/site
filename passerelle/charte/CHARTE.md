@@ -88,7 +88,9 @@ Modèle : `modeles/appli/templates/parametres.html`, `reglages.py`, `static/comm
 Manifeste complet, icônes 192, 512 et 512 « maskable », `apple-touch-icon` 180 px sans
 transparence, favicon, service worker minimal (réseau d'abord). Tous ouverts sans connexion
 (le hub les laisse passer). Section « Ajouter à l'écran d'accueil » pas à pas dans Paramètres.
-Logo et icônes dessinés à partir du nom du site.
+Logo et icônes **dessinés par le hub**, tous au même style (fond de la couleur d'accent, petit symbole, une
+touche claire ; module `logos` du hub) : le kit les prend sur le hub (`site.json` → `icone`) et les sert lui-même.
+Les icônes de `static/icones/` du site ne servent que sans agent. Un site ne dessine jamais son propre logo.
 
 Modèle : `modeles/appli/routes.py` (manifeste, icônes), `marque.py`, `static/sw.js`.
 

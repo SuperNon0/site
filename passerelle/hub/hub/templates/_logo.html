@@ -1,0 +1,33 @@
+{#- Choix du logo d'un site (fiche du site, assistant « Nouveau site », logo du hub). Le JS : modules/logos/static/logos.js.
+    logo : dict normalisé (symbole, touche, lettre). Le champ caché « logo » porte le choix en JSON. -#}
+{%- macro choix_logo(logo, titre="Logo", aide="") -%}
+<div class="hub-champ hub-logo" data-logo-choix>
+  <span class="lbl" id="lbl-logo">{{ titre }} <button type="button" class="q" aria-label="Explication" data-t="{{ titre }}" data-d="{{ aide or "Le hub dessine lui-même le logo et toutes les icônes du site (téléphone, onglet, barre). Le fond prend ta couleur d'accent : si tu la changes, les logos suivent. Choisis un symbole, ou une simple lettre." }}">?</button></span>
+  <div class="hub-logo-g">
+    <div class="hub-logo-apercu" data-logo-apercu>{{ logo_svg(logo) | safe }}</div>
+    <div class="hub-logo-d">
+      {% set choix = logos_choix() %}
+      <div class="hub-logo-symboles" role="radiogroup" aria-labelledby="lbl-logo">
+        {% for s in choix if not s.perso %}
+        <button type="button" role="radio" class="hub-logo-s{{ ' on' if s.id == logo.symbole }}" data-symbole="{{ s.id }}" data-icone="{{ s.icone }}" aria-label="{{ s.nom }}" title="{{ s.nom }}" aria-checked="{{ 'true' if s.id == logo.symbole else 'false' }}">{{ logo_svg({"symbole": s.id, "touche": logo.touche, "lettre": logo.lettre}) | safe }}</button>
+        {% endfor %}
+      </div>
+      {% set perso = choix | selectattr("perso") | list %}
+      {% if perso %}
+      <span class="lbl hub-logo-lbl">Mes icônes (Multi-outils) <button type="button" class="q" aria-label="Explication" data-t="Mes icônes" data-d="Les icônes que tu as faites dans l'atelier d'icônes de Multi-outils. Le logiciel les envoie au hub ; le hub garde seulement leur forme et la pose sur le fond de l'accent, comme les autres logos.">?</button></span>
+      <div class="hub-logo-symboles" role="radiogroup" aria-label="Mes icônes">
+        {% for s in perso %}
+        <button type="button" role="radio" class="hub-logo-s{{ ' on' if s.id == logo.symbole }}" data-symbole="{{ s.id }}" data-icone="{{ s.icone }}" aria-label="{{ s.nom }}" title="{{ s.nom }}" aria-checked="{{ 'true' if s.id == logo.symbole else 'false' }}">{{ logo_svg({"symbole": s.id, "touche": logo.touche, "lettre": logo.lettre}) | safe }}</button>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="hub-logo-options">
+        <label class="hub-logo-opt"><input type="checkbox" class="sw" data-logo-touche{{ ' checked' if logo.touche }}>Touche claire <button type="button" class="q" aria-label="Explication" data-t="Touche claire" data-d="Une seule petite partie du symbole en clair (le carré de Multi-outils, le bouton du panel). Sans elle, tout le symbole est foncé.">?</button></label>
+        <label class="hub-logo-opt">Lettre <input class="hub-logo-lettre" type="text" maxlength="2" value="{{ logo.lettre }}" data-logo-lettre aria-label="Lettre du logo" autocomplete="off"></label>
+      </div>
+    </div>
+  </div>
+  <input type="hidden" name="logo" value='{{ logo | tojson | forceescape }}'>
+  <script type="application/json" data-logo-formes>{{ choix | tojson }}</script>
+</div>
+{%- endmacro -%}

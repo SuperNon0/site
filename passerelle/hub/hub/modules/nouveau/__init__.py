@@ -1,6 +1,7 @@
 """Assistant « Nouveau site » (panel 2.1) : en une page, tout ce qu'il faut pour qu'un site rejoigne le panel.
 
-1. Le site : nom, sous-domaine, IP:port, qui peut l'ouvrir (« Moi seul » ou « Moi et ces personnes ») → le site
+La page est la même que « Modifier » (sites/formulaire.html, 18/12/2026), avec tous les réglages du site.
+1. Le site : nom, sous-domaine, IP:port, logo, rubrique, chemins ouverts, qui peut l'ouvrir (« Moi seul » ou « Moi et ces personnes ») → le site
    est créé dans Authentik (même code que « Ajouter un site », modules/sites).
 2. Le code : langage (Python ou Node), site neuf ou existant, dossier dans le LXC, service, port.
 Les modules (Claude, BotPanel, une personne ou plusieurs…) ne se choisissent plus ici (Noë, 17/12/2026) : le prompt
@@ -24,6 +25,7 @@ from ...identite import admin, visiteur
 from ...outils import cfg, json_err, qui
 from ...sites import CHEMINS_PUBLICS_DEFAUT, ICONES, RE_SOUS_DOMAINE, normaliser_cible
 from .. import Contrat, Section, blueprint
+from ...logos import normaliser as normaliser_logo
 from ..agents import (RE_BRANCHE, RE_DOSSIER, RE_DOSSIER_WINDOWS, RE_INSTANCE, branche_suivie, brancher, commande_installation,
                       commande_installation_windows)
 from ..panel import A_LA_CARTE, BASE, MODULES_SITE
@@ -365,6 +367,8 @@ def creer_logiciel(d: dict):
                      "VALUES (?, ?, '', '', ?, 'admins', 'logiciel', 'Logiciel PC')",
                      (p["nom"], f"logiciel-{int(time.time() * 1000)}", p["icone"]))
     site_id = cur.lastrowid
+    from ..logos import enregistrer_site
+    enregistrer_site(site_id, d.get("logo"), p["nom"])
     db.commit()
     jeton = brancher(site_id, p["dossier"], pour=getattr(visiteur(), "email", ""))
     journaliser(qui(), f"{p['nom']} : logiciel PC ajouté avec l'assistant (agent branché)")
@@ -381,9 +385,13 @@ def creer_logiciel(d: dict):
 @bp.get("/panel/nouveau")
 @admin
 def page():
-    c = cfg()
-    return render_template("nouveau/page.html", page="nouveau", domaine=c.DOMAINE, icones=ICONES,
-                           langages=LANGAGES, branche=branche_suivie(), logiciel=False)
+    """« Nouveau site » = la même page que « Modifier » (sites/formulaire.html), avec tous les réglages, plus le bloc
+    « Le code » pour un site avec agent (Noë, 18/12/2026 : il préfère tout régler dès la création)."""
+    from ...sites import Site
+    from ..sites import _categories
+    return render_template("sites/formulaire.html", site=Site(), site_id=None, icones=ICONES, sans_agent=False,
+                           categories=_categories(), page="sites", langages=LANGAGES, branche=branche_suivie(),
+                           logo=normaliser_logo(None, ""))
 
 
 @bp.get("/panel/logiciel")
@@ -395,7 +403,8 @@ def page_logiciel():
     if deja:
         return redirect(f"/panel/sites/{deja['id']}")
     return render_template("nouveau/page.html", page="nouveau", domaine=cfg().DOMAINE, icones=["wrench"] + [i for i in ICONES if i != "wrench"],
-                           langages=LANGAGES, branche=branche_suivie(), logiciel=True)
+                           langages=LANGAGES, branche=branche_suivie(), logiciel=True,
+                           logo=normaliser_logo({"symbole": "carres"}, "M"))
 
 
 def _section_logiciel() -> dict:
@@ -422,9 +431,10 @@ def api_creer():
     from ..sites import enregistrer
     # « Moi seul » d'abord (les admins) ; les personnes cochées sont ajoutées juste après (page Personnes, même code).
     corps, code = enregistrer({**{k: d.get(k) for k in ("nom", "description", "sous_domaine", "cible", "icone",
-                                                        "categorie")},
+                                                        "categorie", "ordre", "logo", "seulement_proteges",
+                                                        "chemins_proteges")},
                                "acces": "admins", "groupes": "",
-                               "chemins_publics": CHEMINS_PUBLICS_DEFAUT,
+                               "chemins_publics": d["chemins_publics"] if "chemins_publics" in d else CHEMINS_PUBLICS_DEFAUT,
                                "type": "protege"})
     if code != 200:
         return jsonify(corps), code

@@ -60,6 +60,20 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appli native (ni Mac ni compte Apple payant). Pour ça, le hub, Authentik et les sites acceptent d'être
   affichés dans un cadre, **seulement depuis le domaine** (règle posée par l'aiguillage). (15/12, module
   `telephone`)
+- **Logos des sites : tous au même style, dessinés par le hub.** Fond = la couleur d'accent (il suit quand elle
+  change), petit symbole foncé posé dessus, une seule touche claire. On ne demande jamais de logo : on choisit un
+  symbole (ou une lettre) dans la fiche du site ou dans « Nouveau site », et le hub fabrique toutes les images ; les
+  sites les reçoivent seuls par `site.json` (kits 1.2.0). Logo du hub : trois réglages. Multi-outils : quatre carrés
+  dont un clair ; Ciné : clap de cinéma. (17-18/12, module `logos`, hub 1.23.0)
+  Les icônes rangées dans le dossier **« Hub » de l'atelier d'icônes de Multi-outils** sont aussi proposées : le logiciel les envoie au
+  hub (seulement leur forme, PUT `/api/site/v1/logos`), le hub remet le fond de l'accent et la couleur foncée. Prompt
+  `prompts/multioutils-icones-vers-le-hub.md`. (18/12, hub 1.24.0)
+- **18/12/2026 — « Nouveau site » et « Modifier » = la même page** (annule « Nouveau site allégé » du 17/12) : Noë
+  préfère tout régler dès la création. Une seule page (`sites/formulaire.html`) : type, nom, description, adresse,
+  IP:port, logo, rubrique, ordre, qui peut l'ouvrir, chemins ouverts, protéger seulement certains chemins ; à la
+  création d'un site avec agent, en plus le bloc « Le code » (langage, neuf ou existant, dépôt, dossier, service,
+  utilisateur, branche) et, à la fin, commande + passerelle.json + prompt. `/admin/sites/nouveau` renvoie à
+  `/panel/nouveau`. Si aucun logo n'est choisi : la première lettre du nom sur le fond de l'accent.
 
 ## Versions
 
@@ -187,8 +201,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
     Passer « sans agent » ou « lien » débranche l'agent proprement.
   - **Un seul logiciel PC** : « Logiciel PC » retiré de Nouveau site, remplacé par « Connecter Multi-outils » dans
     Paramètres → Administration. Le lien « Appli téléphone » quitte la barre du PC : Paramètres → Mon compte.
-  - **Nouveau site allégé** : nom, adresse, IP:port, langage, neuf ou existant, qui peut l'ouvrir ; le reste replié
-    dans « Plus de réglages ».
+  - ~~**Nouveau site allégé**~~ : annulé le 18/12/2026, voir « Logos » plus haut (« Nouveau site » = « Modifier »).
   - **Barres de défilement** jolies (fines, couleur d'accent) dans Encre, donc sur tous les sites ; jamais une zone
     qui défile dans une page qui défile (journaux et détails s'allongent avec la page).
   - « Clé commune » dans Accès : un site passe à sa propre clé dès que son kit parle au hub avec le jeton de
