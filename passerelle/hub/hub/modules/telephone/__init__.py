@@ -14,11 +14,11 @@ from flask import Response, current_app, jsonify, redirect, render_template, req
 from ...db import get_db
 from ...identite import connecte, visiteur
 from ...outils import cfg, json_err
+from ... import marque
 from ...sites import site_visible
 from .. import Contrat, Section, blueprint
 from . import icones
-from ... import logos
-from ..logos import logo_hub, logo_site
+from ..logos import empreinte_site, logo_hub, logo_site, svg_logo
 
 bp = blueprint("telephone", __name__)
 
@@ -66,8 +66,8 @@ def _sites(v, details: bool = False) -> list[dict]:
     except Exception:  # noqa: BLE001 — l'écran s'affiche toujours
         sante = {}
     sites = [{"id": "hub", "nom": c.NOM_SITE or "Passerelle", "url": f"{c.HUB_URL}/", "icone": "home",
-              "image": "/apple-touch-icon.png", "cadre": True, "teinte": "lavande", "panne": False,
-              "logo": logos.svg(logo_hub())}]
+              "image": f"/marque/icone-192.png?v={marque.empreinte(c.NOM_SITE)}", "cadre": True, "teinte": "lavande", "panne": False,
+              "logo": svg_logo(logo_hub())}]
     rangs = {"hub": 0}
     for s in lignes:
         if not site_visible(s, v):
@@ -78,12 +78,13 @@ def _sites(v, details: bool = False) -> list[dict]:
         # Un site du domaine s'ouvre dans l'appli (même connexion) ; un simple lien ailleurs s'ouvre à part.
         hote = url.split("//", 1)[-1].split("/", 1)[0].split(":", 1)[0].lower()
         du_domaine = hote == c.DOMAINE or hote.endswith("." + c.DOMAINE)
-        image = f"https://{hote}/apple-touch-icon.png" if du_domaine and s["type"] == "protege" else ""
+        # Le logo dessiné par le hub (module logos) : aussi l'image du lanceur Multi-outils.
+        image = f"/marque/site-{s['id']}-192.png?v={empreinte_site(s)}" if s["type"] == "protege" else ""
         etat = sante.get(s["id"])
         sites.append({"id": str(s["id"]), "nom": s["nom"], "url": url, "icone": s["icone"] or "compass",
                       "image": image, "cadre": du_domaine, "teinte": TEINTES[s["id"] % len(TEINTES)],
                       "panne": bool(etat and etat["etat"] == "panne") and v.admin,
-                      "logo": logos.svg(logo_site(s)) if s["type"] != "lien" else ""})
+                      "logo": svg_logo(logo_site(s)) if s["type"] != "lien" else ""})
         rangs[str(s["id"])] = len(rangs)
     if details:
         _details(sites, rangs, sante)

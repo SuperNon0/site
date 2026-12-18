@@ -291,3 +291,4 @@ svg.logo { display: block; width: 100%; height: 100%; }
 .hub-logo-lettre { width: 54px; height: 40px; border-radius: var(--r-md); border: 1px solid var(--line2); background: var(--creux); color: var(--text); font: italic 400 calc(20px * var(--tt)) var(--f-title); text-align: center; }
 .li-ic.logo-ic { background: none; border: none; padding: 0; overflow: visible; }
 .li-ic.logo-ic svg.logo { width: 100%; height: 100%; }
+.hub-logo-lbl { margin-top: 4px; }

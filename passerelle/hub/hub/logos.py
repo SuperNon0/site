@@ -15,8 +15,10 @@ des aiguilles, 0 = à droite, épaisseur « l »). Couleur « c » : e = encre, 
 from __future__ import annotations
 
 import hashlib
+import io
 import math
 import os
+import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -167,6 +169,15 @@ SYMBOLES: dict[str, tuple[str, str, list[dict]]] = {
 ORDRE = list(SYMBOLES)
 DEFAUT = {"symbole": "lettre", "touche": True, "lettre": ""}
 
+# Icônes faites dans l'atelier de Multi-outils (« perso:<id> ») : le logiciel envoie au hub la silhouette de chaque
+# icône (PNG blanc sur transparent), que le hub pose en encre sur le fond de l'accent, comme les autres symboles.
+RE_PERSO = re.compile(r"perso:[a-z0-9_-]{1,40}")
+CADRE_PERSO = (20, 20, 60)   # x, y, côté de la silhouette sur la grille de 100
+
+
+def est_perso(symbole: str | None) -> bool:
+    return bool(symbole and RE_PERSO.fullmatch(symbole))
+
 
 # ------------------------------------------------------------------ le choix d'un site
 def lettre_de(nom: str) -> str:
@@ -176,7 +187,7 @@ def lettre_de(nom: str) -> str:
 def normaliser(d: dict | None, nom: str = "") -> dict:
     """Le logo d'un site, propre : symbole connu, touche oui/non, une lettre (la première du nom par défaut)."""
     d = d if isinstance(d, dict) else {}
-    symbole = d.get("symbole") if d.get("symbole") in SYMBOLES else DEFAUT["symbole"]
+    symbole = d.get("symbole") if d.get("symbole") in SYMBOLES or est_perso(d.get("symbole")) else DEFAUT["symbole"]
     lettre = str(d.get("lettre") or "").strip()[:2] or lettre_de(nom)
     touche = d.get("touche")
     touche = True if touche is None else touche not in (False, 0, "0", "non", "false", "")
@@ -185,12 +196,15 @@ def normaliser(d: dict | None, nom: str = "") -> dict:
 
 def icone_menu(logo: dict) -> str:
     """L'icône du menu (sprite d'Encre) la plus proche du symbole choisi."""
+    if est_perso(logo.get("symbole")):
+        return "sparkle"
     return SYMBOLES.get(logo.get("symbole"), SYMBOLES["lettre"])[1]
 
 
-def empreinte(logo: dict, accent: str) -> str:
+def empreinte(logo: dict, accent: str, masque: str = "") -> str:
+    """masque : l'empreinte de la silhouette d'une icône perso (elle peut changer dans Multi-outils)."""
     l = normaliser(logo)
-    brut = f"{DESSIN}|{l['symbole']}|{int(l['touche'])}|{l['lettre']}|{accent}"
+    brut = f"{DESSIN}|{l['symbole']}|{int(l['touche'])}|{l['lettre']}|{accent}|{masque}"
     return hashlib.sha1(brut.encode()).hexdigest()[:10]
 
 
@@ -210,16 +224,22 @@ def _arc_svg(cx, cy, r, a1, a2) -> str:
     return f"M{x1:.2f} {y1:.2f}A{r} {r} 0 {grand} 1 {x2:.2f} {y2:.2f}"
 
 
-def formes_svg(logo: dict, fond: str, encre: str) -> str:
+def formes_svg(logo: dict, fond: str, encre: str, masque_url: str = "") -> str:
     l = normaliser(logo)
     coul = {"e": encre, "t": TOUCHE if l["touche"] else encre, "f": fond}
-    if l["symbole"] == "lettre":
+    if est_perso(l["symbole"]) and masque_url:
+        x, y, c = CADRE_PERSO
+        mid = "m-" + hashlib.sha1(masque_url.encode()).hexdigest()[:10]
+        return (f'<mask id="{mid}" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
+                f'<image href="{_esc(masque_url)}" x="{x}" y="{y}" width="{c}" height="{c}" preserveAspectRatio="xMidYMid meet"/>'
+                f'</mask><rect x="{x}" y="{y}" width="{c}" height="{c}" fill="{encre}" mask="url(#{mid})"/>')
+    if l["symbole"] == "lettre" or est_perso(l["symbole"]):   # icône perso disparue : la lettre
         taille = 58 if len(l["lettre"]) == 1 else 42
         return (f'<text x="50" y="51" font-family="DM Serif Display, Georgia, serif" font-style="italic" '
                 f'font-size="{taille}" fill="{encre}" text-anchor="middle" dominant-baseline="central">'
                 f'{_esc(l["lettre"])}</text>')
     out = []
-    for f in SYMBOLES[l["symbole"]][2]:
+    for f in SYMBOLES.get(l["symbole"], SYMBOLES["lettre"])[2]:
         c, p = coul[f["c"]], f["p"]
         if f["f"] == "trait":
             out.append(f'<line x1="{p[0]}" y1="{p[1]}" x2="{p[2]}" y2="{p[3]}" stroke="{c}" '
@@ -238,15 +258,17 @@ def formes_svg(logo: dict, fond: str, encre: str) -> str:
     return "".join(out)
 
 
-def svg(logo: dict, taille: int | None = None, accent: str | None = None, classe: str = "logo") -> str:
-    """Le logo en SVG. Sans accent : couleurs d'Encre en variables CSS (suit l'accent de la page)."""
+def svg(logo: dict, taille: int | None = None, accent: str | None = None, classe: str = "logo",
+        masque_url: str = "") -> str:
+    """Le logo en SVG. Sans accent : couleurs d'Encre en variables CSS (suit l'accent de la page).
+    masque_url : adresse de la silhouette d'une icône perso (Multi-outils)."""
     if accent:
         fond, encre = ACCENTS[accent_ok(accent)]
     else:
         fond, encre = "var(--acc-d, #a99bff)", "var(--ink-d, #120d2e)"
     dim = f' width="{taille}" height="{taille}"' if taille else ""
     return (f'<svg class="{classe}" viewBox="0 0 100 100"{dim} aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'
-            f'<rect width="100" height="100" rx="23" fill="{fond}"/>{formes_svg(logo, fond, encre)}</svg>')
+            f'<rect width="100" height="100" rx="23" fill="{fond}"/>{formes_svg(logo, fond, encre, masque_url)}</svg>')
 
 
 # ------------------------------------------------------------------ PNG (Pillow)
@@ -255,7 +277,7 @@ def _rgb(h: str) -> tuple[int, int, int]:
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 
-def png(logo: dict, accent: str, taille: int, plein: bool) -> Image.Image:
+def png(logo: dict, accent: str, taille: int, plein: bool, masque: bytes | None = None) -> Image.Image:
     """plein = carré sans coins arrondis ni transparence (maskable et iPhone : le téléphone découpe lui-même),
     avec le symbole un peu plus petit (marge de sécurité de l'icône « maskable »)."""
     l = normaliser(logo)
@@ -280,14 +302,21 @@ def png(logo: dict, accent: str, taille: int, plein: bool) -> Image.Image:
     def rond(cx, cy, r, c):
         d.ellipse((X(cx) - r * u, X(cy) - r * u, X(cx) + r * u, X(cy) + r * u), fill=c)
 
-    if l["symbole"] == "lettre":
+    if est_perso(l["symbole"]) and masque:
+        x, y, c = CADRE_PERSO
+        m = Image.open(io.BytesIO(masque)).convert("RGBA").getchannel("A")
+        cote = round(c * u)
+        m.thumbnail((cote, cote), Image.LANCZOS)
+        plaque = Image.new("RGBA", m.size, (*encre, 255))
+        im.paste(plaque, (round(X(x) + (cote - m.width) / 2), round(X(y) + (cote - m.height) / 2)), m)
+    elif l["symbole"] == "lettre" or est_perso(l["symbole"]):
         taille_l = 58 if len(l["lettre"]) == 1 else 42
         try:
             police = ImageFont.truetype(str(POLICE), int(taille_l * u))
         except OSError:
             police = ImageFont.load_default()
         d.text((X(50), X(51)), l["lettre"], font=police, fill=encre, anchor="mm")
-    for f in SYMBOLES[l["symbole"]][2]:
+    for f in SYMBOLES.get(l["symbole"], SYMBOLES["lettre"])[2]:
         c, p = coul[f["c"]], f["p"]
         if f["f"] == "trait":
             w = f["l"] * u
@@ -318,18 +347,32 @@ def png(logo: dict, accent: str, taille: int, plein: bool) -> Image.Image:
     return im.convert("RGB") if plein else im
 
 
-def fichier(dossier: Path, logo: dict, accent: str, nom: str) -> Path:
+def fichier(dossier: Path, logo: dict, accent: str, nom: str, masque: bytes | None = None) -> Path:
     """Le PNG demandé (192, 512, maskable, 180), dessiné une fois puis gardé (DATA_DIR/marque/logos/…)."""
     if nom not in FICHIERS:
         raise KeyError(nom)
     accent = accent_ok(accent)
-    p = Path(dossier) / empreinte(logo, accent) / f"{nom}.png"
+    p = Path(dossier) / empreinte(logo, accent, hashlib.sha1(masque).hexdigest()[:10] if masque else "") / f"{nom}.png"
     if p.exists():
         return p
     p.parent.mkdir(parents=True, exist_ok=True)
     # maskable et 180 (iPhone) : carré plein, sans transparence (règle PWA).
-    im = png(logo, accent, FICHIERS[nom], plein=nom in ("maskable", "180"))
+    im = png(logo, accent, FICHIERS[nom], plein=nom in ("maskable", "180"), masque=masque)
     tmp = p.with_suffix(f".{os.getpid()}.tmp")
     im.save(tmp, "PNG")
     os.replace(tmp, p)   # plusieurs processus gunicorn : écriture atomique
     return p
+
+
+def valider_silhouette(b: bytes) -> bytes:
+    """Une silhouette envoyée par Multi-outils : un vrai PNG, pas trop grand. Rend le PNG remis à 256 px au plus."""
+    if len(b) > 300_000 or not b.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("ce n'est pas une image PNG (300 Ko au plus)")
+    im = Image.open(io.BytesIO(b))
+    if im.width > 2048 or im.height > 2048:
+        raise ValueError("image trop grande")
+    im = im.convert("RGBA")
+    im.thumbnail((256, 256), Image.LANCZOS)
+    sortie = io.BytesIO()
+    im.save(sortie, "PNG")
+    return sortie.getvalue()

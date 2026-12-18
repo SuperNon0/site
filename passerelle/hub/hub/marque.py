@@ -37,9 +37,21 @@ def _logo_et_accent() -> tuple[dict, str]:
         return logos.normaliser(LOGO_HUB_DEFAUT), "lavande"
 
 
+def _masque() -> bytes | None:
+    """La silhouette du logo du hub, si c'est une icône de Multi-outils."""
+    try:
+        from .modules.logos import _perso, logo_hub
+        p = _perso(logo_hub())
+        return bytes(p["png"]) if p else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def empreinte(nom: str) -> str:
     logo, accent = _logo_et_accent()
-    return hashlib.sha1(f"v6|{nom}|{logos.empreinte(logo, accent)}".encode()).hexdigest()[:10]
+    m = _masque()
+    e = logos.empreinte(logo, accent, hashlib.sha1(m).hexdigest()[:10] if m else "")
+    return hashlib.sha1(f"v6|{nom}|{e}".encode()).hexdigest()[:10]
 
 
 def lettre(nom: str) -> str:
@@ -64,7 +76,7 @@ def _icone(nom: str, taille: int, plein: bool) -> Image.Image:
     """Le logo du hub, dessiné comme ceux des sites (logos.py, 18/12/2026).
     plein = carré sans coins arrondis (icône « maskable » : le téléphone découpe lui-même)."""
     logo, accent = _logo_et_accent()
-    return logos.png(logo, accent, taille, plein).convert("RGBA")
+    return logos.png(logo, accent, taille, plein, _masque()).convert("RGBA")
 
 
 def _icone_lettre(nom: str, taille: int, plein: bool) -> Image.Image:

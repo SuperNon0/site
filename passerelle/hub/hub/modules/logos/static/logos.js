@@ -17,7 +17,12 @@
   function dessiner(symboles, logo) {
     const coul = { e: ENCRE, t: logo.touche ? TOUCHE : ENCRE, f: FOND };
     let corps = "";
-    if (logo.symbole === "lettre") {
+    const perso = symboles.find((x) => x.id === logo.symbole && x.masque);
+    if (perso) {
+      // Icône de Multi-outils : sa silhouette, peinte en encre (même dessin que logos.py).
+      const id = "m-" + perso.id.replace(/[^a-z0-9_-]/g, "");
+      corps = `<mask id="${id}" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><image href="${esc(perso.masque)}" x="20" y="20" width="60" height="60" preserveAspectRatio="xMidYMid meet"/></mask><rect x="20" y="20" width="60" height="60" fill="${ENCRE}" mask="url(#${id})"/>`;
+    } else if (logo.symbole === "lettre" || logo.symbole.startsWith("perso:")) {
       const t = (logo.lettre || "").length > 1 ? 42 : 58;
       corps = `<text x="50" y="51" font-family="DM Serif Display, Georgia, serif" font-style="italic" font-size="${t}" fill="${ENCRE}" text-anchor="middle" dominant-baseline="central">${esc(logo.lettre || "")}</text>`;
     } else {

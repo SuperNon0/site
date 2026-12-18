@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.24.0",
+    "date": "2026-12-18",
+    "titre": "Tes icônes de Multi-outils comme logos",
+    "resume": "Les icônes faites dans l'atelier de Multi-outils arrivent sur le hub et se choisissent comme logo, au même style que les autres.",
+    "ajouts": [
+      "« Mes icônes (Multi-outils) » dans le choix du logo : le hub garde leur forme et met lui-même le fond de l'accent",
+      "Le lanceur Multi-outils montre les logos dessinés par le hub"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.23.0",
     "date": "2026-12-18",
     "titre": "Des logos au même style pour tous les sites",

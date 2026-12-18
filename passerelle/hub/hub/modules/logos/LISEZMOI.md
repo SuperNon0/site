@@ -19,6 +19,12 @@ symbole (ou une lettre) et le hub fabrique toutes les images.
   les images une fois, les garde dans son dossier de données et les sert à `/icone-192.png`, `/icone-512.png`,
   `/icone-maskable.png`, `/apple-touch-icon.png` et `/favicon.ico`. Sans agent ou hub injoignable : les icônes
   du site (`static/icones/`).
+- **Icônes de Multi-outils** (« Mes icônes ») : le logiciel PC envoie TOUTE sa liste avec le jeton de son
+  `site.json` : `PUT /api/site/v1/logos` `{"icones": [{"id", "nom", "png": base64}]}` (PNG blanc sur transparent,
+  500 au plus, 300 Ko chacun ; seul un agent de genre « logiciel » est accepté). Gardées dans `logos_perso`,
+  silhouettes ouvertes à `/marque/perso-<id>.png`, choisies comme symbole `perso:<id>` ; le hub les peint en encre
+  dans un carré de 60 au centre. Icône disparue : la lettre. Prompt : `prompts/multioutils-icones-vers-le-hub.md`.
+- Le lanceur Multi-outils (`/api/lanceur/sites`) et l'appli « Mes sites » prennent les images du hub.
 - La barre des sites montre le logo du hub (`marque.json` → `logo`, dans l'interface commune).
 
 Limite : une fois un site ajouté à l'écran d'accueil d'un iPhone, Apple garde l'icône de ce moment-là. Pour la

@@ -33,8 +33,9 @@ def test_seulement_les_sites_avec_agent(app, client, adm):
     hub, c = d["sites"]
     assert hub["id"] == 0 and hub["etat"] == "ok" and hub["version"] and hub["logo"].startswith("https://")
     assert c == {"id": cine, "nom": "Ciné", "adresse": "https://cine.super-nono.cc/",
-                 "logo": "https://cine.super-nono.cc/apple-touch-icon.png", "couleur": c["couleur"], "icone": "compass",
+                 "logo": c["logo"], "couleur": c["couleur"], "icone": "compass",
                  "ordre": 1, "etat": "ok", "version": "29.2.0", "nouvelle_version": "29.3.0"}
+    assert c["logo"].startswith(f"https://super-nono.cc/marque/site-{cine}-192.png?v=")   # logo dessiné par le hub
     assert "vert" not in c["couleur"]
 
 
