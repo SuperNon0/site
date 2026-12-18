@@ -1,0 +1,8 @@
+{% from "_macros.html" import ic %}
+<div class="pwa">
+  <figure class="pwa-ic"><img src="/telephone/icone-192.png" width="64" height="64" alt=""><figcaption>Mes sites</figcaption></figure>
+  <div class="pwa-tx">
+    <a class="btn pri" href="/telephone/">{{ ic("grid", "s18") }}Ouvrir l'appli</a>
+    <button type="button" class="btn" data-copier="{{ cfg.HUB_URL }}/telephone/">{{ ic("copy", "s18") }}Copier le lien</button>
+  </div>
+</div>

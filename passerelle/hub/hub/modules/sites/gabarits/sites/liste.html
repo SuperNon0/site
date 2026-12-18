@@ -15,7 +15,7 @@
 <div class="liste-r anim">
   {% for s in sites %}
   <div class="li hub-li-site" data-site="{{ s.id }}" data-nom="{{ s.nom }}">
-    <span class="li-ic acc">{{ ic(s.icone) }}</span>
+    <span class="li-ic logo-ic">{{ logo_svg(logo_de(s)) | safe }}</span>
     <a class="tx hub-li-lien" href="/admin/sites/{{ s.id }}">{{ s.nom }}
       <small>{% if s.type == "lien" %}Lien · {{ s.lien.split('//')[-1] }}{% else %}{{ s.sous_domaine }}.{{ domaine }} → {{ s.cible.split('//')[-1] }}{% endif %}</small>
     </a>

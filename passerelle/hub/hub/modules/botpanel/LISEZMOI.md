@@ -27,4 +27,4 @@ Les notifications et les actions BotPanel que chaque site déclare avec son kit.
   (`BOTPANEL_WEBHOOK_SECRET`, comme Accepter / Refuser), trouve le site, puis appelle
   `POST /api/commun/botpanel/action/<action>` sur son adresse locale avec le jeton du site. La réponse
   `{message}` s'affiche dans Discord, l'action est notée dans le Journal du hub et dans les événements du site.
-- Interrupteur : onglet Modules de la fiche (à la carte, comme Claude). Coupé : rien ne part, aucune action.
+- Pas d'interrupteur dans le panel (17/12/2026) : un site a BotPanel s'il l'annonce (choix fait à sa création, `docs/modules-nouveau-site.md`).

@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import secrets
+import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -68,6 +69,8 @@ def migrer(db) -> None:
         db.execute("ALTER TABLE agents ADD COLUMN instance TEXT NOT NULL DEFAULT ''")
     if "pour" not in colonnes:         # base créée avant le logiciel PC (lanceur MultiOutils)
         db.execute("ALTER TABLE agents ADD COLUMN pour TEXT NOT NULL DEFAULT ''")
+    if "kit_lit" not in colonnes:      # 17/12/2026 : le kit du site a lu site.json (il a appelé le hub avec son jeton)
+        db.execute("ALTER TABLE agents ADD COLUMN kit_lit INTEGER NOT NULL DEFAULT 0")
 RE_ID_SAUVEGARDE = re.compile(r"^\d{8}-\d{6}-[a-z][a-z-]{0,19}$")
 
 SCHEMA = """
@@ -85,6 +88,7 @@ CREATE TABLE IF NOT EXISTS agents (
     branche         TEXT NOT NULL DEFAULT '',      -- '' = la branche suivie du hub
     instance        TEXT NOT NULL DEFAULT '',      -- '' = l'agent seul du LXC ; sinon 2e agent (ex. essai-node)
     pour            TEXT NOT NULL DEFAULT '',      -- logiciel PC : la personne dont il prend l'apparence
+    kit_lit         INTEGER NOT NULL DEFAULT 0,    -- 1 : le kit du site a appelé le hub avec le jeton de site.json
     version         TEXT NOT NULL DEFAULT '',      -- version de l'agent
     etat            TEXT NOT NULL DEFAULT '{}',    -- dernier état envoyé par l'agent
     etat_le         TEXT NOT NULL DEFAULT '',
@@ -168,10 +172,10 @@ def branche_hub() -> str:
 
 
 def sauvegardes_gardees() -> int:
-    try:
-        return max(1, min(100, int(reglage("PANEL_SAUVEGARDES_GARDEES", "10"))))
-    except ValueError:
-        return 10
+    """Une seule : la copie que l'agent fait juste avant chaque mise à jour, pour revenir tout seul si le site ne
+    redémarre pas. Plus de sauvegardes à la main (Noë, 17/12/2026 : Proxmox Backup Server garde tout, GitHub
+    garde le code) : elles remplissaient les disques, celui de la Passerelle surtout."""
+    return 1
 
 
 def dossier_agent() -> Path:
@@ -202,7 +206,8 @@ def site_info(site_id: int) -> dict | None:
     if not s:
         return None
     return {"id": s["id"], "nom": s["nom"], "sous_domaine": s["sous_domaine"], "cible": s["cible"],
-            "lien": s["lien"], "icone": s["icone"], "cle_site": s["sous_domaine"], "genre": GENRES.get(s["type"], "site")}
+            "lien": s["lien"], "icone": s["icone"], "cle_site": s["sous_domaine"], "genre": GENRES.get(s["type"], "site"),
+            "sans_agent": bool(s["sans_agent"])}
 
 
 # Le genre d'un projet du panel : un site (LXC, adresse web) ou un logiciel (programme sur un PC, lanceur MultiOutils).
@@ -230,6 +235,12 @@ def agent_du_jeton():
     a = get_db().execute("SELECT * FROM agents WHERE jeton_sha = ? AND jeton != ''", (_sha(jeton),)).fetchone()
     if not a or not hmac.compare_digest(a["jeton"].encode(), jeton.encode()):
         return None
+    if request.path.startswith("/api/site/v1/") and not a["kit_lit"]:
+        # Le KIT du site (pas l'agent) parle au hub avec le jeton de site.json : il sait donc lire ce fichier, et
+        # peut passer à sa propre clé d'en-tête (la veille s'en charge). Plus de « clé commune » sans raison.
+        db = get_db()
+        db.execute("UPDATE agents SET kit_lit = 1 WHERE site_id = ?", (a["site_id"],))
+        db.commit()
     return a
 
 
@@ -439,6 +450,8 @@ def ordonner(site_id: int, action: str, params: dict | None = None, par: str = "
     if a is None or a["revoque"]:
         raise ValueError("Ce site n'a pas d'agent branché.")
     params = dict(params or {})
+    if action in ("sauvegarder", "restaurer") and par != "agent":
+        raise ValueError("Les sauvegardes du panel sont retirées : Proxmox Backup Server s'en charge.")
     if action in ("restaurer", "supprimer_sauvegarde") and not RE_ID_SAUVEGARDE.match(str(params.get("id", ""))):
         raise ValueError("Sauvegarde inconnue.")
     if action == "sauvegarder":
@@ -516,7 +529,8 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
         if isinstance(resultat, dict) and isinstance(resultat.get("sauvegardes"), list):
             db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?",
                        (json.dumps(resultat["sauvegardes"])[:64_000], sid))
-        journaliser(o["qui"] or "panel", f"{nom} : sauvegarde {resultat.get('supprimee', '') if isinstance(resultat, dict) else ''} supprimée")
+        if o["qui"] != "panel":      # le ménage automatique ne remplit pas le Journal
+            journaliser(o["qui"] or "panel", f"{nom} : sauvegarde {resultat.get('supprimee', '') if isinstance(resultat, dict) else ''} supprimée")
     elif action == "sauvegarder":
         if isinstance(resultat, dict) and isinstance(resultat.get("sauvegardes"), list):
             db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?",
@@ -551,21 +565,40 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
 
 # ------------------------------------------------------------------ veille (tâche de fond)
 _DEMARRE = time.monotonic()
+_DERNIER_PASSAGE = [0.0]     # monotonic du dernier passage de la veille (le hub bloqué = les agents ne sont pas en cause)
 
 
 def veiller(_app=None) -> None:
     """Toutes les 5 s : agents muets, ordres bloqués, passage aux clés par site, recherche de MAJ."""
+    global _DEMARRE
     db = get_db()
-    if time.monotonic() - _DEMARRE < DEMARRAGE_S:
+    maintenant_m = time.monotonic()
+    if _DERNIER_PASSAGE[0] and maintenant_m - _DERNIER_PASSAGE[0] > MUET_S / 2:
+        # La veille elle-même n'a pas tourné pendant plus de 30 s : c'est le hub qui était bloqué (base occupée,
+        # machine surchargée). On laisse aux agents le temps de revenir, comme après un démarrage (17/12/2026).
+        _DEMARRE = maintenant_m
+    _DERNIER_PASSAGE[0] = maintenant_m
+    if maintenant_m - _DEMARRE < DEMARRAGE_S:
         return
     limite = (datetime.now(timezone.utc) - timedelta(seconds=MUET_S)).strftime("%Y-%m-%d %H:%M:%S")
-    for a in db.execute("SELECT * FROM agents WHERE connecte = 1 AND vu_le < ?", (limite,)).fetchall():
+    muets = db.execute("SELECT * FROM agents WHERE connecte = 1 AND vu_le < ?", (limite,)).fetchall()
+    sites_muets = [a for a in muets if not est_logiciel(a["site_id"])]
+    connectes = db.execute("SELECT COUNT(*) FROM agents WHERE connecte = 1 AND revoque = 0").fetchone()[0]
+    # Tous les agents (au moins 3) se taisent au même moment : ce n'est pas chaque site qui tombe, c'est le hub
+    # (ou son réseau) qui ne les entend plus. Une ligne au Journal, pas une rafale d'alertes (17/12/2026).
+    tous_ensemble = len(sites_muets) >= 3 and len(muets) >= connectes
+    if tous_ensemble:
+        journaliser("panel", f"{len(sites_muets)} agents se sont tus en même temps : le hub ne les entendait plus "
+                             "(pas d'alerte, ils reviennent seuls)")
+    for a in muets:
         db.execute("UPDATE agents SET connecte = 0 WHERE site_id = ?", (a["site_id"],))
         db.commit()
         nom = (site_info(a["site_id"]) or {"nom": "?"})["nom"]
         if est_logiciel(a["site_id"]):
             # Un PC s'éteint tous les jours : éteint n'est pas en panne, aucune alerte.
             journaliser("panel", f"{nom} : éteint")
+            continue
+        if tous_ensemble:
             continue
         journaliser("panel", f"{nom} : agent déconnecté")
         if not en_maintenance(a["site_id"]):
@@ -585,8 +618,8 @@ def veiller(_app=None) -> None:
     db.commit()
     for a in db.execute("SELECT * FROM agents WHERE connecte = 1 AND revoque = 0").fetchall():
         etat = _json(a["etat"], {})
-        if not a["cle_active"] and a["site_id"] != PASSERELLE and "identite" in (etat.get("modules") or []) \
-                and etat.get("genre") != "logiciel":
+        if not a["cle_active"] and a["site_id"] != PASSERELLE and etat.get("genre") != "logiciel" \
+                and ("identite" in (etat.get("modules") or []) or a["kit_lit"]):
             try:
                 activer_cle(a["site_id"])
             except (AuthentikErreur, ValueError) as exc:
@@ -597,6 +630,30 @@ def veiller(_app=None) -> None:
             db.commit()
             ordonner(a["site_id"], "chercher_maj", par="panel")
         _surveiller_disque(a)
+        _menage_sauvegardes(a, etat)
+
+
+def _menage_sauvegardes(a, etat: dict) -> None:
+    """Les anciennes sauvegardes (avant le 17/12/2026, jusqu'à 10 par site) sont effacées : on ne garde que la plus
+    récente, celle d'avant la dernière mise à jour. Une suppression à la fois, sans jamais déranger une action."""
+    if etat.get("genre") == "logiciel":
+        return
+    db = get_db()
+    if db.execute("SELECT 1 FROM ordres WHERE site_id = ? AND etat IN ('attente', 'envoye', 'en_cours') "
+                  "AND action IN ('lister_sauvegardes', 'supprimer_sauvegarde', 'sauvegarder', 'restaurer', "
+                  "'mettre_a_jour', 'revenir')", (a["site_id"],)).fetchone():
+        return
+    liste = _json(a["sauvegardes"], [])
+    try:
+        annoncees = int(etat.get("sauvegardes") or 0)
+    except (TypeError, ValueError):
+        annoncees = 0
+    if len(liste) > 1:
+        sid = str((liste[-1] or {}).get("id") or "")
+        if RE_ID_SAUVEGARDE.match(sid):
+            ordonner(a["site_id"], "supprimer_sauvegarde", {"id": sid}, par="panel")
+    elif annoncees > max(1, len(liste)):
+        ordonner(a["site_id"], "lister_sauvegardes", par="panel")
 
 
 def _surveiller_disque(a) -> None:
@@ -627,10 +684,21 @@ def chercher_si_ancien(site_ids: list[int] | None = None, secondes: int = 60) ->
     if site_ids is not None:
         sql += f" AND site_id IN ({','.join('?' * len(site_ids))})" if site_ids else " AND 0"
         args += list(site_ids)
-    for a in db.execute(sql, args).fetchall():
-        db.execute("UPDATE agents SET maj_cherchee_le = datetime('now') WHERE site_id = ?", (a["site_id"],))
+    a_chercher = [a["site_id"] for a in db.execute(sql, args).fetchall()]
+    if not a_chercher:
+        return
+    # Une page qui s'ouvre ne doit jamais attendre la base (clic sur « Sites » qui traînait, 17/12/2026) : si une
+    # écriture est en cours, on attend au plus 1 s puis on laisse faire la tâche des 5 minutes.
+    db.execute("PRAGMA busy_timeout = 1000")
+    try:
+        for sid in a_chercher:
+            db.execute("UPDATE agents SET maj_cherchee_le = datetime('now') WHERE site_id = ?", (sid,))
+            db.execute("INSERT INTO ordres (site_id, action, params, qui) VALUES (?, 'chercher_maj', '{}', 'panel')", (sid,))
         db.commit()
-        ordonner(a["site_id"], "chercher_maj", par="panel")
+    except sqlite3.OperationalError:
+        db.rollback()
+    finally:
+        db.execute("PRAGMA busy_timeout = 15000")
 
 
 def a_mettre_a_jour() -> list[str]:

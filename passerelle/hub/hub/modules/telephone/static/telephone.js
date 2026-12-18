@@ -58,6 +58,8 @@
 
   /* ---------------------------------------------------------------- dessin */
   function pic(s, classe = "") {
+    // Logo dessiné par le hub (même style pour tous les sites, fond de l'accent) : il remplace tout le reste.
+    if (s.logo) return `<span class="t-pic t-logo${classe ? " " + classe : ""}">${s.logo}</span>`;
     const img = s.image ? `<img src="${esc(s.image)}" alt="" loading="eager" onerror="this.remove()">` : "";
     return `<span class="t-pic${classe ? " " + classe : ""}" data-t="${esc(s.teinte)}">${ic(s.icone)}${img}</span>`;
   }
@@ -136,7 +138,7 @@
         // Chaque page chargée : on dit au site qu'il est dans l'appli. S'il répond (interface commune), il met
         // Accueil et les options dans SA barre ; sinon (page de connexion, site sans interface), bouton rond.
         o.barre = undefined;      // en attente de la réponse
-        try { cadre.contentWindow.postMessage({ passerelle: "telephone", v: 1 }, new URL(s.url).origin); } catch (e) { /* rien */ }
+        try { cadre.contentWindow.postMessage({ passerelle: "telephone", v: 1, ...marges() }, new URL(s.url).origin); } catch (e) { /* rien */ }
         clearTimeout(o.attente);
         o.attente = setTimeout(() => { if (o.barre !== true) o.barre = false; majBulle(); }, 1500);
       });
@@ -217,6 +219,17 @@
   }
 
   /* ---------------------------------------------------------------- le bouton rond */
+  /* La place de la barre d'état (en haut) et du bas de l'écran, en pixels : le site en a besoin, car dans un cadre
+     l'iPhone ne la lui donne pas toujours. */
+  function marges() {
+    const t = document.createElement("div");
+    t.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)";
+    document.body.append(t);
+    const c = getComputedStyle(t);
+    const m = { haut: Math.round(parseFloat(c.paddingTop) || 0), bas: Math.round(parseFloat(c.paddingBottom) || 0) };
+    t.remove();
+    return m;
+  }
   /* Il ne sert plus que pour un site qui n'a pas pris l'appli dans sa barre (pas de « telephone-ok »). */
   function majBulle() {
     const o = actif !== null ? ouverts.get(actif) : null;

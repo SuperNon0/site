@@ -60,6 +60,20 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appli native (ni Mac ni compte Apple payant). Pour ça, le hub, Authentik et les sites acceptent d'être
   affichés dans un cadre, **seulement depuis le domaine** (règle posée par l'aiguillage). (15/12, module
   `telephone`)
+- **Logos des sites : tous au même style, dessinés par le hub.** Fond = la couleur d'accent (il suit quand elle
+  change), petit symbole foncé posé dessus, une seule touche claire. On ne demande jamais de logo : on choisit un
+  symbole (ou une lettre) dans la fiche du site ou dans « Nouveau site », et le hub fabrique toutes les images ; les
+  sites les reçoivent seuls par `site.json` (kits 1.2.0). Logo du hub : trois réglages. Multi-outils : quatre carrés
+  dont un clair ; Ciné : clap de cinéma. (17-18/12, module `logos`, hub 1.23.0)
+  Les icônes rangées dans le dossier **« Hub » de l'atelier d'icônes de Multi-outils** sont aussi proposées : le logiciel les envoie au
+  hub (seulement leur forme, PUT `/api/site/v1/logos`), le hub remet le fond de l'accent et la couleur foncée. Prompt
+  `prompts/multioutils-icones-vers-le-hub.md`. (18/12, hub 1.24.0)
+- **18/12/2026 — « Nouveau site » et « Modifier » = la même page** (annule « Nouveau site allégé » du 17/12) : Noë
+  préfère tout régler dès la création. Une seule page (`sites/formulaire.html`) : type, nom, description, adresse,
+  IP:port, logo, rubrique, ordre, qui peut l'ouvrir, chemins ouverts, protéger seulement certains chemins ; à la
+  création d'un site avec agent, en plus le bloc « Le code » (langage, neuf ou existant, dépôt, dossier, service,
+  utilisateur, branche) et, à la fin, commande + passerelle.json + prompt. `/admin/sites/nouveau` renvoie à
+  `/panel/nouveau`. Si aucun logo n'est choisi : la première lettre du nom sur le fond de l'accent.
 
 ## Versions
 
@@ -96,7 +110,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **17/12 : l'empreinte de l'agent se lit sur le commit exact du hub**, plus sur sa branche. Sinon, dès qu'une
   nouvelle version de l'agent arrive sur `main`, le hub pas encore mis à jour sert l'ancien programme et
   l'installeur le refuse (« Agent refusé », vu sur le PC pour MultiOutils). `maj/apres-git.sh` note
-  `data/hub/commit-du-code`. Hub 1.21.3.
+  `data/hub/commit-du-code`. Hub 1.25.1.
 
 ## Notifications (BotPanel)
 
@@ -174,3 +188,28 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appel réseau avec une écriture en cours (commit avant). « Déconnecté » après 1 min sans nouvelles. Le disque de la
   Passerelle était à 6 % : alerte BotPanel « Disque presque plein » (< 10 %, une par jour, à créer par Noë dans
   BotPanel : `disque_presque_plein`), et ménage des anciennes images Docker à chaque mise à jour de la Passerelle.
+- **17/12/2026, Noë : grande relecture du hub (hub 1.22.0).**
+  - **Personnes** : chaque site est « Moi seul » (par défaut) ou « Moi et ces personnes » (cases à cocher, parmi les
+    personnes déjà inscrites, 10 au plus). Plus de groupes ni de rôles dans le hub : Noë est admin, les autres sont de
+    simples utilisateurs ; un autre admin se règle dans Authentik. Le hub tient un groupe Authentik `acces-<site>`
+    tout seul. Page « Personnes » : une carte par personne et ses sites ; « Membres » renvoie à cette page.
+  - **Sauvegardes retirées** du panel (Sauvegarder, Tout sauvegarder, onglet, Restaurer) : Proxmox Backup Server et
+    GitHub s'en chargent. Le hub efface les anciennes sauvegardes des agents pour libérer la place (une seule
+    gardée, celle d'avant une mise à jour) ; « Revenir » reste.
+  - **Vérification** : faite seule par le hub une fois par jour ; seuls les problèmes se voient (pastille « N
+    problème(s) » sur la carte, liste « À corriger » sur la fiche). Plus de page Vérification.
+  - **Plus d'onglet Modules** : les choix (un ou plusieurs comptes, Claude, BotPanel, pages, réglages, données) sont
+    des questions posées par Claude à la création du site ; guide `docs/modules-nouveau-site.md`. Un site annonce ses
+    modules dans `passerelle.json` ; le panel n'a plus d'interrupteur.
+  - **Type d'un site modifiable** sans le recréer : Avec un agent / Protégé, sans agent / Simple lien (Modifier).
+    Passer « sans agent » ou « lien » débranche l'agent proprement.
+  - **Un seul logiciel PC** : « Logiciel PC » retiré de Nouveau site, remplacé par « Connecter Multi-outils » dans
+    Paramètres → Administration. Le lien « Appli téléphone » quitte la barre du PC : Paramètres → Mon compte.
+  - ~~**Nouveau site allégé**~~ : annulé le 18/12/2026, voir « Logos » plus haut (« Nouveau site » = « Modifier »).
+  - **Barres de défilement** jolies (fines, couleur d'accent) dans Encre, donc sur tous les sites ; jamais une zone
+    qui défile dans une page qui défile (journaux et détails s'allongent avec la page).
+  - « Clé commune » dans Accès : un site passe à sa propre clé dès que son kit parle au hub avec le jeton de
+    `site.json` (plus besoin du module Identité).
+  - Corrigés : bande noire en bas d'un site ouvert dans l'appli téléphone (correctif 1.20.1 jamais fusionné, repris),
+    rafraîchissement du panel sans clignotement (seules les cartes changées sont redessinées), « Retour » revient à la
+    page d'avant, les onglets n'empilent plus l'historique, alertes en rafale quand le hub lui-même a calé.

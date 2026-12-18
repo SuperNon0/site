@@ -46,23 +46,9 @@ def test_le_site_envoie_par_le_hub(client, adm, site, bp):  # noqa: F811
     assert client.post("/api/site/v1/botpanel/notifier", json={"slug": "essai_x"}).status_code == 401
 
 
-def test_coupe_et_trop(app, client, adm, site, bp):  # noqa: F811
+def test_trop(app, client, adm, site, bp):  # noqa: F811
     envois, _ = bp
     jeton = brancher(client, adm, site)
-    with app.app_context():
-        from hub.db import get_db
-        get_db().execute("INSERT INTO site_modules (site_id, module, actif, options) VALUES (?, 'botpanel', 0, '{}')", (site,))
-        get_db().commit()
-        from hub.modules import agents
-        agents.get_db().execute("UPDATE agents SET etat = ? WHERE site_id = ?",
-                                (json.dumps({"modules": ["botpanel"]}), site))
-        agents.get_db().commit()
-    r = client.post("/api/site/v1/botpanel/notifier", json={"slug": "essai_a", "vars": {}}, headers=site_h(jeton))
-    assert r.status_code == 409 and not envois
-    with app.app_context():
-        from hub.db import get_db
-        get_db().execute("UPDATE site_modules SET actif = 1 WHERE site_id = ?", (site,))
-        get_db().commit()
     codes = [client.post("/api/site/v1/botpanel/notifier", json={"slug": "essai_a", "vars": {}},
                          headers=site_h(jeton)).status_code for _ in range(31)]
     assert codes[:30] == [200] * 30 and codes[30] == 429
@@ -110,7 +96,7 @@ def test_notifications_du_hub(client, adm, bp, monkeypatch):
     monkeypatch.setattr(N, "slugs_existants", lambda frais=False: (["hub_demande"], ""))
     d = client.get("/api/notifications/fiches", headers=adm).get_json()
     slugs = [f["slug"] for f in d["notifications"]]
-    assert slugs[0] == "hub_demande" and "site_en_panne" in slugs and len(slugs) == 9
+    assert slugs[0] == "hub_demande" and "site_en_panne" in slugs and len(slugs) == 8 and "sauvegarde_ratee" not in slugs
     demande = d["notifications"][0]
     assert {v["nom"] for v in demande["variables"]} >= {"nom_complet", "email", "id"}
     assert [b["donnees"].get("action") for b in demande["boutons"] if b.get("type") != "lien"] == ["accepter", "refuser"]

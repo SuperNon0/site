@@ -3,7 +3,7 @@ gèrent dans Authentik (le hub ne garde aucune liste de personnes)."""
 
 from __future__ import annotations
 
-from flask import jsonify, render_template, request
+from flask import jsonify, redirect, request
 
 from ...authentik import AuthentikErreur
 from ...db import journaliser
@@ -19,7 +19,6 @@ CONTRAT = Contrat(
     nav=[Nav("Utilisateurs et groupes", lambda: cfg().lien_admin_authentik, "shield", "", admin=True, ordre=10, zone="outils", externe=True,
              sous="Authentik : utilisateurs, groupes, applications")],
     raccourcis=lambda v: [
-        {"titre": "Membres", "sous": "Comptes et blocages", "icone": "users", "href": "/admin/membres"},
         {"titre": "Authentik", "sous": "Utilisateurs, groupes", "icone": "shield", "href": cfg().lien_admin_authentik},
     ] if v.admin else [],
 )
@@ -28,21 +27,8 @@ CONTRAT = Contrat(
 @bp.get("/admin/membres")
 @admin
 def liste():
-    erreur, membres = "", []
-    try:
-        users = ak().liste("/core/users/", type="internal", include_groups="true", ordering="name")
-        for u in users:
-            if u["username"] == "akadmin":
-                continue
-            noms = [g["name"] for g in u.get("groups_obj") or []]
-            membres.append({
-                "pk": u["pk"], "nom": u.get("name") or u["username"], "email": u.get("email") or u["username"],
-                "actif": u["is_active"], "admin": cfg().GROUPE_ADMINS in noms or u.get("is_superuser"),
-                "derniere": (u.get("last_login") or "")[:10],
-            })
-    except AuthentikErreur as exc:
-        erreur = str(exc)
-    return render_template("membres/liste.html", membres=membres, erreur_ak=erreur, page="membres", rubrique="acces")
+    """Ancienne page « Comptes » : tout est maintenant sur la page Personnes (17/12/2026)."""
+    return redirect("/panel/acces", 302)
 
 
 @bp.post("/api/membres/<int:pk>/actif")

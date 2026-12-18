@@ -1,11 +1,17 @@
-"""Accès (panel 2.7) : qui peut ouvrir quel site, et qui est dans quel groupe, sur une seule page.
+"""Personnes (panel 2.7, refait le 17/12/2026 à la demande de Noë) : qui peut ouvrir quel site, sans groupes ni rôles.
 
-Tout est écrit dans Authentik (le hub ne garde aucune liste de personnes) :
-- l'accès d'un site = les règles de groupe de son application (sites.Synchro._regles) ;
-- les membres d'un groupe = POST /core/groups/<uuid>/add_user/ et remove_user/ ;
-- un nouveau groupe = POST /core/groups/.
-Le groupe des admins ne se change jamais d'ici (comme le blocage des admins dans Membres) : il se
-gère dans Authentik. Authentik refuse de toute façon d'ajouter quelqu'un à un groupe « superuser ».
+Les sites de Noë sont presque tous pour lui seul ; parfois il en partage un avec quelques personnes (10 au plus).
+Donc, pour chaque site, un seul choix :
+- « Moi seul » : seuls les administrateurs l'ouvrent (acces = admins). Noë est admin ; il peut en nommer d'autres
+  dans Authentik, ils entrent partout ;
+- « Moi et ces personnes » : les personnes cochées l'ouvrent aussi.
+
+Pour Authentik, « ces personnes » sont les membres d'un groupe propre au site, que le hub crée et remplit tout seul
+(nom « acces-<sous-domaine> », gardé dans sites.groupes). Noë ne voit jamais ce groupe : il coche des prénoms.
+Un ancien réglage (« tout le monde », groupes choisis à la main) reste tel quel jusqu'au premier changement, qui le
+remplace par la liste des personnes qui l'ouvraient.
+
+Tout est écrit dans Authentik (le hub ne garde aucune liste de personnes).
 """
 
 from __future__ import annotations
@@ -24,22 +30,34 @@ from .. import Contrat, Nav, blueprint
 bp = blueprint("acces", __name__)
 
 CONTRAT = Contrat(
-    id="acces", titre="Accès", js=True,
-    description="Qui peut ouvrir chaque site, et qui est dans chaque groupe (écrit dans Authentik).",
+    id="acces", titre="Personnes", js=True,
+    description="Qui peut ouvrir chaque site : moi seul, ou moi et quelques personnes (écrit dans Authentik).",
     nav=[Nav("Personnes", "/panel/acces", "users", "acces", admin=True, ordre=40,
-             sous="Accès aux sites, comptes")],
-    raccourcis=lambda v: [{"titre": "Accès", "sous": "Qui ouvre quel site", "icone": "key", "href": "/panel/acces",
-                           "mots": "acces groupes droits personnes famille"}] if v.admin else [],
+             sous="Qui ouvre quel site")],
+    raccourcis=lambda v: [{"titre": "Personnes", "sous": "Qui ouvre quel site", "icone": "users", "href": "/panel/acces",
+                           "mots": "acces droits personnes partager famille amis"}] if v.admin else [],
 )
 
-NOM_GROUPE = re.compile(r"^[\w][\w .'-]{0,59}$")
+PREFIXE = "acces-"
+MAX_PERSONNES = 10
+
+
+def nom_groupe(sous_domaine: str) -> str:
+    return PREFIXE + re.sub(r"[^a-z0-9-]", "-", (sous_domaine or "site").lower())[:50]
+
+
+def _mode(s, groupes: list[str]) -> str:
+    if s["acces"] == "admins":
+        return "seul"
+    if len(groupes) == 1 and groupes[0].startswith(PREFIXE):
+        return "personnes"
+    return "ancien"
 
 
 def _lire() -> dict:
-    """Sites, groupes et personnes, tels qu'Authentik les voit."""
+    """Sites et personnes, tels qu'Authentik les voit."""
     c, client = cfg(), ak()
     users = client.liste("/core/users/", type="internal", include_groups="true", ordering="name")
-    groupes = client.liste("/core/groups/", ordering="name", include_users="false")
     personnes = []
     for u in users:
         if u["username"] == "akadmin":
@@ -47,32 +65,73 @@ def _lire() -> dict:
         noms = [g["name"] for g in u.get("groups_obj") or []]
         personnes.append({"pk": u["pk"], "nom": u.get("name") or u["username"], "email": u.get("email") or "",
                           "actif": u["is_active"], "admin": c.GROUPE_ADMINS in noms or bool(u.get("is_superuser")),
-                          "groupes": noms})
-    gs = []
-    for g in groupes:
-        membres = [p for p in personnes if g["name"] in p["groupes"]]
-        gs.append({"pk": g["pk"], "nom": g["name"], "admins": g["name"] == c.GROUPE_ADMINS or bool(g.get("is_superuser")),
-                   "membres": membres})
+                          "groupes": noms, "sites": []})
     sites = []
     for s in get_db().execute("SELECT * FROM sites WHERE type = 'protege' ORDER BY ordre, nom").fetchall():
         voulus = liste_groupes(s["groupes"])
         ouvrent = [p for p in personnes if p["actif"] and (
             p["admin"] or (s["acces"] != "admins" and (not voulus or any(g in p["groupes"] for g in voulus))))]
-        sites.append({"id": s["id"], "nom": s["nom"], "acces": s["acces"], "groupes": voulus,
-                      "mode": "admins" if s["acces"] == "admins" else ("groupes" if voulus else "tous"),
-                      "ouvrent": ouvrent})
-    return {"sites": sites, "groupes": gs, "personnes": personnes}
+        invites = [p for p in ouvrent if not p["admin"]]
+        site = {"id": s["id"], "nom": s["nom"], "icone": s["icone"], "mode": _mode(s, voulus), "groupes": voulus,
+                "ouvrent": ouvrent, "invites": [p["pk"] for p in invites],
+                # Ancien « tout le monde » : n'importe quel compte, même futur, l'ouvre.
+                "tout_le_monde": s["acces"] != "admins" and not voulus}
+        sites.append(site)
+        for p in invites:
+            p["sites"].append({"id": s["id"], "nom": s["nom"]})
+    personnes.sort(key=lambda p: (not p["admin"], p["nom"].lower()))
+    return {"sites": sites, "personnes": personnes}
+
+
+def _site(site_id: int):
+    return get_db().execute("SELECT * FROM sites WHERE id = ? AND type = 'protege'", (site_id,)).fetchone()
+
+
+def appliquer(site_id: int, pks: list[int], client=None) -> str:
+    """Pose l'accès d'un site : personne de cochée = « Moi seul » ; sinon « Moi et ces personnes ». Rend une phrase."""
+    from ..sites import synchro
+    client = client or ak()
+    ligne = _site(site_id)
+    if not ligne:
+        raise LookupError("Ce site n'existe plus.")
+    pks = sorted({int(p) for p in pks})
+    if len(pks) > MAX_PERSONNES:
+        raise ValueError(f"{MAX_PERSONNES} personnes au plus par site.")
+    voulus = liste_groupes(ligne["groupes"])
+    nom = voulus[0] if len(voulus) == 1 and voulus[0].startswith(PREFIXE) else nom_groupe(ligne["sous_domaine"])
+    g = client.groupe(nom)
+    if pks and g is None:
+        g = client.post("/core/groups/", {"name": nom})
+    if g is not None:
+        # Le groupe du site contient exactement les personnes cochées.
+        dedans = {u["pk"] for u in client.liste("/core/users/", type="internal", include_groups="true")
+                  if any(x.get("name") == nom for x in u.get("groups_obj") or [])}
+        for pk in set(pks) - dedans:
+            client.post(f"/core/groups/{g['pk']}/add_user/", {"pk": pk})
+        for pk in dedans - set(pks):
+            client.post(f"/core/groups/{g['pk']}/remove_user/", {"pk": pk})
+    s = Site.depuis_ligne(ligne)
+    s.acces, s.groupes = ("membres", nom) if pks else ("admins", "")
+    prov, slug = synchro().modifier(ligne["ak_provider"], ligne["ak_app_slug"], s)
+    db = get_db()
+    db.execute("UPDATE sites SET acces = ?, groupes = ?, ak_provider = ?, ak_app_slug = ? WHERE id = ?",
+               (s.acces, s.groupes, prov, slug, site_id))
+    db.commit()
+    texte = f"moi et {len(pks)} personne{'s' if len(pks) > 1 else ''}" if pks else "moi seul"
+    journaliser(qui(), f"accès de {ligne['nom']} : {texte}")
+    return f"« {ligne['nom']} » : {texte}. Authentik l'applique dans la minute."
 
 
 @bp.get("/panel/acces")
 @admin
 def page():
-    erreur, d = "", {"sites": [], "groupes": [], "personnes": []}
+    erreur, d = "", {"sites": [], "personnes": []}
     try:
         d = _lire()
     except AuthentikErreur as exc:
         erreur = str(exc)
-    return render_template("acces/page.html", **d, erreur_ak=erreur, groupe_admins=cfg().GROUPE_ADMINS, page="acces", rubrique="acces")
+    return render_template("acces/page.html", **d, erreur_ak=erreur, page="acces", rubrique="acces",
+                           lien_authentik=cfg().lien_admin_authentik)
 
 
 @bp.get("/api/panel/acces")
@@ -84,87 +143,62 @@ def api_lire():
         return json_err(str(exc), 502)
 
 
+def _entiers(valeurs) -> list[int] | None:
+    try:
+        return [int(x) for x in valeurs or []]
+    except (TypeError, ValueError):
+        return None
+
+
 @bp.put("/api/panel/acces/sites/<int:site_id>")
 @admin
 def api_site(site_id):
-    """Change qui peut ouvrir un site : {mode: tous | admins | groupes, groupes: [...]}."""
-    from ..sites import synchro
+    """Qui ouvre un site : {personnes: [pk, …]} (liste vide = « Moi seul »)."""
     d = request.get_json(silent=True) or {}
-    mode = d.get("mode")
-    if mode not in ("tous", "admins", "groupes"):
-        return json_err("Choisis : tout le monde, les admins seulement, ou certains groupes.", 422)
-    groupes = liste_groupes(", ".join(str(g) for g in d.get("groupes") or [])) if mode == "groupes" else []
-    groupes = [g for g in groupes if g != cfg().GROUPE_ADMINS]     # les admins entrent toujours
-    if mode == "groupes" and not groupes:
-        return json_err("Coche au moins un groupe (les admins entrent toujours).", 422)
-    if len(groupes) > 10 or any(len(g) > 60 or "|" in g for g in groupes):
-        return json_err("Jusqu'à 10 groupes.", 422)
-    db = get_db()
-    ligne = db.execute("SELECT * FROM sites WHERE id = ? AND type = 'protege'", (site_id,)).fetchone()
-    if not ligne:
-        return json_err("Ce site n'existe plus.", 404)
-    s = Site.depuis_ligne(ligne)
-    s.acces, s.groupes = ("admins" if mode == "admins" else "membres"), ", ".join(groupes)
+    pks = _entiers(d.get("personnes"))
+    if pks is None:
+        return json_err("Liste de personnes invalide.", 422)
     try:
-        prov, slug = synchro().modifier(ligne["ak_provider"], ligne["ak_app_slug"], s)
+        message = appliquer(site_id, pks)
+    except LookupError as exc:
+        return json_err(str(exc), 404)
+    except ValueError as exc:
+        return json_err(str(exc), 422)
     except AuthentikErreur as exc:
         return json_err(str(exc), 502)
-    db.execute("UPDATE sites SET acces = ?, groupes = ?, ak_provider = ?, ak_app_slug = ? WHERE id = ?",
-               (s.acces, s.groupes, prov, slug, site_id))
-    db.commit()
-    texte = {"tous": "toute personne connectée", "admins": "les admins seulement",
-             "groupes": f"{s.groupes} (et les admins)"}[mode]
-    journaliser(qui(), f"accès de {ligne['nom']} : {texte}")
     from ..comptes import rafraichir_sans_erreur
     rafraichir_sans_erreur()
-    return jsonify({"ok": True, "message": f"« {ligne['nom']} » : {texte}. Authentik l'applique dans la minute."})
+    return jsonify({"ok": True, "message": message})
 
 
-def _groupe(pk: str) -> dict:
-    if not re.fullmatch(r"[0-9a-fA-F-]{8,40}", pk or ""):
-        raise AuthentikErreur("Groupe inconnu.", 404)
-    return ak().get(f"/core/groups/{pk}/", include_users="false")
-
-
-@bp.post("/api/panel/acces/groupes")
+@bp.put("/api/panel/acces/personnes/<int:pk>")
 @admin
-def api_creer_groupe():
-    nom = str((request.get_json(silent=True) or {}).get("nom") or "").strip()
-    if not NOM_GROUPE.match(nom) or "|" in nom:
-        return json_err("Un nom court : lettres, chiffres, espaces (60 caractères au plus).", 422)
+def api_personne(pk):
+    """Les sites qu'une personne peut ouvrir : {sites: [id, …]}. Les autres sites ne changent pas pour les autres."""
+    d = request.get_json(silent=True) or {}
+    voulus = _entiers(d.get("sites"))
+    if voulus is None:
+        return json_err("Liste de sites invalide.", 422)
     try:
+        lu = _lire()
+        p = next((x for x in lu["personnes"] if x["pk"] == pk), None)
+        if p is None:
+            return json_err("Personne inconnue.", 404)
+        if p["admin"]:
+            return json_err("Un administrateur ouvre déjà tous les sites (cela se règle dans Authentik).", 400)
         client = ak()
-        if client.groupe(nom):
-            return json_err(f"Le groupe « {nom} » existe déjà.", 409)
-        g = client.post("/core/groups/", {"name": nom})
+        changes = 0
+        for s in lu["sites"]:
+            avant = set(s["invites"])
+            apres = (avant | {pk}) if s["id"] in voulus else (avant - {pk})
+            if apres != avant:
+                appliquer(s["id"], sorted(apres), client)
+                changes += 1
+    except ValueError as exc:
+        return json_err(str(exc), 422)
     except AuthentikErreur as exc:
         return json_err(str(exc), 502)
-    journaliser(qui(), f"a créé le groupe {nom}")
-    return jsonify({"ok": True, "pk": g["pk"], "message": f"Groupe « {nom} » créé dans Authentik."})
-
-
-@bp.post("/api/panel/acces/groupes/<pk>/membres")
-@admin
-def api_membre(pk):
-    """Ajoute ({personne, dans: true}) ou retire ({personne, dans: false}) quelqu'un d'un groupe."""
-    d = request.get_json(silent=True) or {}
-    try:
-        personne = int(d.get("personne"))
-    except (TypeError, ValueError):
-        return json_err("Choisis une personne.", 422)
-    dans = bool(d.get("dans"))
-    try:
-        client = ak()
-        g = _groupe(pk)
-        if g["name"] == cfg().GROUPE_ADMINS or g.get("is_superuser"):
-            return json_err("Les administrateurs se gèrent dans Authentik.", 400)
-        u = client.get(f"/core/users/{personne}/")
-        client.post(f"/core/groups/{g['pk']}/{'add_user' if dans else 'remove_user'}/", {"pk": personne})
-    except AuthentikErreur as exc:
-        return json_err(str(exc), exc.statut if exc.statut in (400, 404) else 502)
-    nom = u.get("name") or u["username"]
-    journaliser(qui(), f"{'a ajouté' if dans else 'a retiré'} {nom} {'au' if dans else 'du'} groupe {g['name']}")
     from ..comptes import rafraichir_sans_erreur
     rafraichir_sans_erreur()
-    return jsonify({"ok": True, "message": f"{nom} {'est maintenant dans' if dans else 'ne fait plus partie de'} "
-                                           f"« {g['name']} ». Prend effet à sa prochaine page ouverte."})
+    return jsonify({"ok": True, "message": f"{p['nom']} : {len(voulus)} site{'s' if len(voulus) > 1 else ''}."
+                    if changes else "Rien n'a changé."})

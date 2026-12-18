@@ -119,6 +119,14 @@
 /* -------------------------------------------------------------------- base */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; }
+/* Barres de défilement (17/12/2026, Noë) : fines, couleur d'accent, fond invisible. Sur le hub et sur tous les sites
+   (cette feuille est servie par /commun/v1/). Règle : jamais une zone qui défile dans une page qui défile ; la page
+   seule défile (sauf les fenêtres posées par-dessus : feuilles, palette, fenêtre de mise à jour). */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 55%, transparent) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 50%, transparent); background-clip: padding-box; border: 3px solid transparent; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--accent); }
 body {
   margin: 0; min-height: 100vh; min-height: 100dvh;
   background: var(--bg); color: var(--text);
@@ -169,6 +177,9 @@ svg.i.s24 { width: 24px; height: 24px; }
 /* Pastille du site (1.4) : la première lettre du nom sur la couleur d'accent, comme l'icône d'appli. */
 .marque { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: var(--ink); display: grid; place-items: center; font: italic 400 22px/1 var(--f-title); flex: none; padding-bottom: 3px; }
 .marque.grand { width: 44px; height: 44px; border-radius: 12px; font-size: calc(32px * var(--tt)); }
+/* Logo dessiné par le hub (fond de l'accent + symbole, 18/12/2026) : le SVG remplit la pastille. */
+.marque.logo-m { background: none; padding: 0; }
+.marque.logo-m svg { display: block; width: 100%; height: 100%; }
 
 /* ----------------------------------------------------------------- boutons */
 .btn {
@@ -343,7 +354,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
   .app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); }
   .side {
     display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto;
-    background: var(--surface); border-right: 1px solid var(--line); padding: 18px 14px 14px; scrollbar-width: thin;
+    background: var(--surface); border-right: 1px solid var(--line); padding: 18px 14px 14px; scrollbar-width: none;
   }
   .top, .tabbar { display: none !important; }
   .pages { padding: 22px 34px 40px; }
@@ -590,7 +601,7 @@ body.overlay-ouvert .toasts, body.mode-sel .toasts { bottom: calc(96px + env(saf
 
 /* ------------------------------------------ réglages en liste (Paramètres) */
 .reglages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-@media (min-width: 1000px) { .reglages { grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 26px; } .reg-liste { position: sticky; top: 22px; max-height: calc(100vh - 44px); overflow-y: auto; scrollbar-width: thin; padding-right: 2px; } }
+@media (min-width: 1000px) { .reglages { grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 26px; } .reg-liste { position: sticky; top: 22px; max-height: calc(100vh - 44px); overflow-y: auto; scrollbar-width: none; padding-right: 2px; } }
 .reglages .reg-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
 .reg-g { font: 600 calc(11px * var(--tt))/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 6px 8px; }
 .liste-r { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
@@ -749,3 +760,5 @@ button.li:hover, a.li:hover { background: color-mix(in srgb, var(--pop) 70%, tra
 .role-super { color: var(--accent); border-color: var(--acc-line); background: var(--acc-dim); }
 .role-bloque { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: var(--danger-dim); }
 .role-membre { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: var(--ok-dim); }
+/* Zones qui défilent sans barre visible (onglets, menu de côté, liste des réglages) : 17/12/2026. */
+.side::-webkit-scrollbar, .reg-liste::-webkit-scrollbar, .hub-onglets::-webkit-scrollbar { display: none; }

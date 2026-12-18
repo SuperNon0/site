@@ -43,6 +43,11 @@ réglages que s'ils sont plus récents que ceux du téléphone), `PUT /api/telep
 - L'aiguillage (`aiguillage/passerelle.conf.template`) retire le `X-Frame-Options` d'Authentik et des sites, et
   ajoute la même règle : seul le domaine peut les mettre dans un cadre. Une règle plus stricte d'un site reste
   valable (les deux s'additionnent).
+- Un site qui met lui-même `frame-ancestors 'self'` (réglage par défaut de helmet, ex. MultiOutils) : l'aiguillage
+  retire cette seule règle (une carte `map` sur sa politique), celle du domaine la remplace ; `'none'` reste.
+- **Plein écran** (1.20.1) : le cadre prend tout l'écran ; l'appli envoie au site la hauteur de la barre d'état et du
+  bas (`telephone` → `haut`, `bas`), et `rendu.css` (`html.dans-telephone`) laisse cette place (la plus grande des
+  deux valeurs : `env()` du cadre ou celle de l'appli).
 - Ouvert sans connexion (`SKIP_HUB`) : `/telephone/manifest.webmanifest`, `/telephone/sw.js`, `/telephone/icone-*.png`.
 
 ## Bande noire en bas (iPhone, appli installée)

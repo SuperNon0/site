@@ -36,9 +36,8 @@ def ak(monkeypatch):
 
 
 FORM = {"nom": "Essai 2", "sous_domaine": "essai-2", "cible": "192.168.0.52:8102", "icone": "sparkle",
-        "acces": "membres", "langage": "node", "code": "neuf", "depot": "https://github.com/SuperNon0/Essai2.git",
-        "dossier": "", "service": "", "utilisateur": "", "branche": "", "sauvegarde": "donnees/\nmedias/",
-        "instance": "", "mode": "seul", "modules": ["apparence", "mcp"]}
+        "langage": "node", "code": "neuf", "depot": "https://github.com/SuperNon0/Essai2.git",
+        "dossier": "", "service": "", "utilisateur": "", "branche": "", "instance": "", "personnes": []}
 
 
 def test_page(client, adm, membre):
@@ -60,8 +59,8 @@ def test_creer_puis_supprimer(app, client, adm, ak):
     assert pj["nom"] == "Essai 2" and pj["langage"] == "node"
     assert pj["service"] == {"type": "systemd", "nom": "essai-2"} and pj["utilisateur"] == "essai-2"
     assert pj["sante"] == "http://127.0.0.1:8102/sante"
-    assert pj["sauvegarde"]["chemins"] == ["donnees/", "medias/"]
-    # La base est toujours là (même non cochée), plus les modules à la carte choisis.
+    assert pj["sauvegarde"]["chemins"] == ["donnees/"]       # copiées juste avant chaque mise à jour
+    # Tous les modules sont annoncés : Claude les code (ou non) avec les réponses de Noë (17/12/2026).
     for m in ("parametres", "apparence", "identite", "ecran_accueil", "donnees", "statut", "maj", "version",
               "journal", "aide", "maintenance", "mcp"):
         assert m in pj["modules"]
@@ -70,6 +69,7 @@ def test_creer_puis_supprimer(app, client, adm, ak):
     p = d["prompt"]
     assert "SuperNon0/Essai2" in p and "https://essai-2.super-nono.cc" in p
     assert "/kit/node/passerelle-kit.ts" in p and "Moi seul" in p and "site **neuf**" in p
+    assert "pose ces questions à Noë" in p and "modules-nouveau-site.md" in p
     assert "kit.terminer()" in p and d["passerelle_json"] in p
 
     with app.app_context():
@@ -77,8 +77,8 @@ def test_creer_puis_supprimer(app, client, adm, ak):
         db = get_db()
         a = db.execute("SELECT * FROM agents WHERE site_id = ?", (sid,)).fetchone()
         assert a and a["dossier"] == "/opt/essai-2" and a["jeton"] in d["commande"]
-        m = db.execute("SELECT options FROM site_modules WHERE site_id = ? AND module = 'identite'", (sid,)).fetchone()
-        assert json.loads(m["options"]) == {"mode": "seul"}
+        assert db.execute("SELECT acces FROM sites WHERE id = ?", (sid,)).fetchone()[0] == "admins"   # « Moi seul »
+        assert db.execute("SELECT COUNT(*) FROM site_modules WHERE site_id = ?", (sid,)).fetchone()[0] == 0
         db.execute("INSERT INTO maintenance (site_id, message) VALUES (?, 'essai')", (sid,))
         db.commit()
 
@@ -123,3 +123,39 @@ def test_python_existant(client, adm, ak):
     assert ".venv/bin/pip" in d["passerelle_json"]
     pj = json.loads(d["passerelle_json"])
     assert "mcp" in pj["modules"] and "donnees" in pj["modules"]      # rien de coché : tout est là, à la carte coupé
+
+
+def test_multioutils_dans_parametres(client, adm, ak):
+    """Plus de « Logiciel PC » dans Nouveau site : « Connecter Multi-outils » dans Paramètres (17/12/2026)."""
+    page = client.get("/panel/nouveau", headers=adm).get_data(as_text=True)
+    assert "Logiciel PC" not in page and "3 · Les modules" not in page
+    assert "Connecter Multi-outils" in client.get("/parametres", headers=adm).get_data(as_text=True)
+    r = client.get("/panel/logiciel", headers=adm)
+    assert r.status_code == 200 and 'value="logiciel"' in r.get_data(as_text=True)
+    d = client.post("/api/panel/nouveau", json={"genre": "logiciel", "nom": "Multi-outils", "icone": "wrench",
+                                               "dossier_pc": r"%LOCALAPPDATA%\Programs\MultiOutils\resources",
+                                               "nouveautes": "src/common/changelog.json"}, headers={**adm, **X})
+    assert d.status_code == 200, d.get_json()
+    assert client.get("/panel/logiciel", headers=adm).status_code == 302       # un seul logiciel
+    assert "Ouvrir sa fiche" in client.get("/parametres", headers=adm).get_data(as_text=True)
+
+
+def test_meme_page_que_modifier(app, client, adm, ak):
+    """Noë, 18/12/2026 : « Nouveau site » et « Modifier » = la même page, avec tous les réglages dès la création."""
+    r = client.get("/admin/sites/nouveau?type=lien", headers=adm)
+    assert r.status_code == 302 and r.headers["Location"].endswith("/panel/nouveau?type=lien")
+    html = client.get("/panel/nouveau", headers=adm).get_data(as_text=True)
+    for morceau in ('id="form-site"', 'name="chemins_publics"', 'name="seulement_proteges"', 'name="ordre"',
+                    'name="categorie"', 'name="langage"', 'name="logo"', 'data-type="lien"', 'id="ns-resultat"'):
+        assert morceau in html, morceau
+    r = client.post("/api/panel/nouveau", headers={**adm, **X}, json={
+        **FORM, "categorie": "Perso", "ordre": "3", "chemins_publics": "/api/notify", "description": "Essai"})
+    assert r.status_code == 200, r.get_json()
+    sid = r.get_json()["id"]
+    with app.app_context():
+        from hub.db import get_db
+        l = get_db().execute("SELECT * FROM sites WHERE id=?", (sid,)).fetchone()
+        assert (l["categorie"], l["ordre"], l["description"]) == ("Perso", 3, "Essai")
+        assert l["chemins_publics"].strip() == "/api/notify"
+    page = client.get(f"/admin/sites/{sid}", headers=adm).get_data(as_text=True)
+    assert 'id="form-site"' in page and 'name="chemins_publics"' in page and 'id="ns-resultat"' not in page

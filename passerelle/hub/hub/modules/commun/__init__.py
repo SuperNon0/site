@@ -49,8 +49,9 @@ class Version:
 def _marque_json() -> bytes:
     c = cfg()
     m1, m2 = marque.mots(c.NOM_SITE)
+    from ..logos import logo_hub, svg_logo
     return json.dumps({"nom": c.NOM_SITE, "lettre": marque.lettre(c.NOM_SITE), "mots": [m1, m2],
-                       "hub": c.HUB_URL}, ensure_ascii=False).encode()
+                       "logo": svg_logo(logo_hub()), "hub": c.HUB_URL}, ensure_ascii=False).encode()
 
 
 def _v1() -> Version:
