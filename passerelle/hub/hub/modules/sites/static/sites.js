@@ -73,7 +73,7 @@
       const corps = {
         type: f.type.value, nom: f.nom.value, description: f.description.value,
         sous_domaine: f.sous_domaine.value, cible: f.cible.value, lien: f.lien.value,
-        icone: f.icone.value, categorie: f.categorie.value, ordre: f.ordre.value,
+        icone: f.icone.value, logo: JSON.parse(f.logo.value || "{}"), categorie: f.categorie.value, ordre: f.ordre.value,
         acces: f.acces.value, groupes: f.groupes.value, chemins_publics: f.chemins_publics.value,
         seulement_proteges: f.seulement_proteges.checked, chemins_proteges: f.chemins_proteges.value,
       };

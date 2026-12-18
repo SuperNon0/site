@@ -60,6 +60,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appli native (ni Mac ni compte Apple payant). Pour ça, le hub, Authentik et les sites acceptent d'être
   affichés dans un cadre, **seulement depuis le domaine** (règle posée par l'aiguillage). (15/12, module
   `telephone`)
+- **Logos des sites : tous au même style, dessinés par le hub.** Fond = la couleur d'accent (il suit quand elle
+  change), petit symbole foncé posé dessus, une seule touche claire. On ne demande jamais de logo : on choisit un
+  symbole (ou une lettre) dans la fiche du site ou dans « Nouveau site », et le hub fabrique toutes les images ; les
+  sites les reçoivent seuls par `site.json` (kits 1.2.0). Logo du hub : trois réglages. Multi-outils : quatre carrés
+  dont un clair ; Ciné : clap de cinéma. (17-18/12, module `logos`, hub 1.23.0)
 
 ## Versions
 

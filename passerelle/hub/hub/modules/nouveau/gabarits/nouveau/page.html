@@ -1,5 +1,6 @@
 {% extends "_base.html" %}
 {% from "_macros.html" import ic, champ %}
+{% from "_logo.html" import choix_logo with context %}
 {% block titre %}{{ "Connecter Multi-outils" if logiciel else "Nouveau site" }} · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 {% if logiciel %}<a class="btn sm gh hub-retour" href="/parametres#multioutils">{{ ic("chevl", "s18") }}Paramètres</a>
@@ -61,18 +62,11 @@
       <input type="hidden" name="code" value="neuf">
     </div>
     {{ champ("depot", "Dépôt GitHub (facultatif)", "", placeholder="SuperNon0/Recettes", aide="Écrit dans le prompt pour que Claude sache sur quel dépôt il travaille.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    {{ choix_logo(logo) }}
     <details class="ns-plus">
       <summary>Plus de réglages <button type="button" class="q" data-t="Plus de réglages" data-d="Tout est déjà rempli à partir du sous-domaine. Change-les seulement si le site s'installe autrement." aria-label="Aide">?</button></summary>
     {{ champ("description", "Description (facultatif)", "", placeholder="Ex. : Gestionnaire de recettes", attrs='maxlength="120" autocomplete="off"') }}
-      <div class="hub-champ">
-      <span class="lbl" id="lbl-icone">Icône</span>
-      <div class="hub-icones" role="radiogroup" aria-labelledby="lbl-icone">
-        {% for nom in icones %}
-        <button type="button" role="radio" class="hub-icone{{ ' on' if loop.first }}" data-icone="{{ nom }}" aria-label="{{ nom }}" aria-checked="{{ 'true' if loop.first else 'false' }}">{{ ic(nom) }}</button>
-        {% endfor %}
-      </div>
       <input type="hidden" name="icone" value="{{ icones[0] }}">
-    </div>
     <div class="hub-deux">
       {{ champ("dossier", "Dossier dans le LXC", "", placeholder="/opt/recettes", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
       {{ champ("service", "Service systemd", "", placeholder="recettes", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}

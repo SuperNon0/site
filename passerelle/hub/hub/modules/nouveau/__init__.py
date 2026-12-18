@@ -24,6 +24,7 @@ from ...identite import admin, visiteur
 from ...outils import cfg, json_err, qui
 from ...sites import CHEMINS_PUBLICS_DEFAUT, ICONES, RE_SOUS_DOMAINE, normaliser_cible
 from .. import Contrat, Section, blueprint
+from ...logos import normaliser as normaliser_logo
 from ..agents import (RE_BRANCHE, RE_DOSSIER, RE_DOSSIER_WINDOWS, RE_INSTANCE, branche_suivie, brancher, commande_installation,
                       commande_installation_windows)
 from ..panel import A_LA_CARTE, BASE, MODULES_SITE
@@ -365,6 +366,8 @@ def creer_logiciel(d: dict):
                      "VALUES (?, ?, '', '', ?, 'admins', 'logiciel', 'Logiciel PC')",
                      (p["nom"], f"logiciel-{int(time.time() * 1000)}", p["icone"]))
     site_id = cur.lastrowid
+    from ..logos import enregistrer_site
+    enregistrer_site(site_id, d.get("logo"), p["nom"])
     db.commit()
     jeton = brancher(site_id, p["dossier"], pour=getattr(visiteur(), "email", ""))
     journaliser(qui(), f"{p['nom']} : logiciel PC ajouté avec l'assistant (agent branché)")
@@ -383,7 +386,8 @@ def creer_logiciel(d: dict):
 def page():
     c = cfg()
     return render_template("nouveau/page.html", page="nouveau", domaine=c.DOMAINE, icones=ICONES,
-                           langages=LANGAGES, branche=branche_suivie(), logiciel=False)
+                           langages=LANGAGES, branche=branche_suivie(), logiciel=False,
+                           logo=normaliser_logo(None, ""))
 
 
 @bp.get("/panel/logiciel")
@@ -395,7 +399,8 @@ def page_logiciel():
     if deja:
         return redirect(f"/panel/sites/{deja['id']}")
     return render_template("nouveau/page.html", page="nouveau", domaine=cfg().DOMAINE, icones=["wrench"] + [i for i in ICONES if i != "wrench"],
-                           langages=LANGAGES, branche=branche_suivie(), logiciel=True)
+                           langages=LANGAGES, branche=branche_suivie(), logiciel=True,
+                           logo=normaliser_logo({"symbole": "carres"}, "M"))
 
 
 def _section_logiciel() -> dict:
@@ -422,7 +427,7 @@ def api_creer():
     from ..sites import enregistrer
     # « Moi seul » d'abord (les admins) ; les personnes cochées sont ajoutées juste après (page Personnes, même code).
     corps, code = enregistrer({**{k: d.get(k) for k in ("nom", "description", "sous_domaine", "cible", "icone",
-                                                        "categorie")},
+                                                        "categorie", "logo")},
                                "acces": "admins", "groupes": "",
                                "chemins_publics": CHEMINS_PUBLICS_DEFAUT,
                                "type": "protege"})

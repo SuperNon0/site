@@ -17,6 +17,8 @@ from ...outils import cfg, json_err
 from ...sites import site_visible
 from .. import Contrat, Section, blueprint
 from . import icones
+from ... import logos
+from ..logos import logo_hub, logo_site
 
 bp = blueprint("telephone", __name__)
 
@@ -64,7 +66,8 @@ def _sites(v, details: bool = False) -> list[dict]:
     except Exception:  # noqa: BLE001 — l'écran s'affiche toujours
         sante = {}
     sites = [{"id": "hub", "nom": c.NOM_SITE or "Passerelle", "url": f"{c.HUB_URL}/", "icone": "home",
-              "image": "/apple-touch-icon.png", "cadre": True, "teinte": "lavande", "panne": False}]
+              "image": "/apple-touch-icon.png", "cadre": True, "teinte": "lavande", "panne": False,
+              "logo": logos.svg(logo_hub())}]
     rangs = {"hub": 0}
     for s in lignes:
         if not site_visible(s, v):
@@ -79,7 +82,8 @@ def _sites(v, details: bool = False) -> list[dict]:
         etat = sante.get(s["id"])
         sites.append({"id": str(s["id"]), "nom": s["nom"], "url": url, "icone": s["icone"] or "compass",
                       "image": image, "cadre": du_domaine, "teinte": TEINTES[s["id"] % len(TEINTES)],
-                      "panne": bool(etat and etat["etat"] == "panne") and v.admin})
+                      "panne": bool(etat and etat["etat"] == "panne") and v.admin,
+                      "logo": logos.svg(logo_site(s)) if s["type"] != "lien" else ""})
         rangs[str(s["id"])] = len(rangs)
     if details:
         _details(sites, rangs, sante)

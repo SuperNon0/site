@@ -90,6 +90,7 @@
     {"nom": "mise à jour : l'état vient de la Passerelle", "requete": {"chemin": "/api/commun/maj", "qui": "admin"}, "attendu": {"statut": 502, "json": {"ok": false}}},
     {"nom": "mise à jour : action inconnue", "requete": {"methode": "POST", "chemin": "/api/commun/maj/effacer", "qui": "admin", "corps": {}, "x_site": true}, "attendu": {"statut": 404}},
     {"nom": "mise à jour : lancer passe par la Passerelle", "requete": {"methode": "POST", "chemin": "/api/commun/maj/mettre_a_jour", "qui": "admin", "corps": {}, "x_site": true}, "attendu": {"statut": 502, "json": {"ok": false}}},
-    {"nom": "mise à jour : lancer réservé aux admins", "requete": {"methode": "POST", "chemin": "/api/commun/maj/mettre_a_jour", "qui": "membre", "corps": {}, "x_site": true}, "attendu": {"statut": 403}}
+    {"nom": "mise à jour : lancer réservé aux admins", "requete": {"methode": "POST", "chemin": "/api/commun/maj/mettre_a_jour", "qui": "membre", "corps": {}, "x_site": true}, "attendu": {"statut": 403}},
+    {"nom": "logo du hub injoignable : le site garde ses icônes (D2)", "site_json": {"hub": "http://127.0.0.1:9", "icone": {"empreinte": "0123456789", "fichiers": {"icone-192.png": "http://127.0.0.1:9/marque/site-1-192.png?v=0123456789"}}}, "requete": {"chemin": "/icone-192.png", "qui": "aucun"}, "attendu": {"statut": 200, "entetes": {"Content-Type": "image/png"}}}
   ]
 }

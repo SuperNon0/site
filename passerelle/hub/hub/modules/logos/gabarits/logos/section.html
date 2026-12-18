@@ -1,0 +1,6 @@
+{% from "_macros.html" import ic %}
+{% from "_logo.html" import choix_logo with context %}
+<div data-logo-hub>
+  {{ choix_logo(logo_hub(), "Symbole", "Le logo du hub : dans le menu, sur l'écran d'accueil du téléphone et sur la page de connexion. Les sites le montrent aussi dans leur barre. Le fond prend ta couleur d'accent.") }}
+  <div class="hub-actions"><button type="button" class="btn pri" data-logo-hub-enregistrer>{{ ic("check", "s18") }}Enregistrer</button></div>
+</div>

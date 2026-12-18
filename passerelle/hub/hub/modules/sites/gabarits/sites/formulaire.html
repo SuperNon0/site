@@ -1,5 +1,6 @@
 {% extends "_base.html" %}
 {% from "_macros.html" import ic, champ %}
+{% from "_logo.html" import choix_logo with context %}
 {% block titre %}{{ "Modifier" if site_id else "Ajouter" }} un site · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
 <a class="btn sm gh hub-retour" href="/admin/sites">{{ ic("chevl", "s18") }}Sites</a>
@@ -39,15 +40,8 @@
 
   <section class="carte hub-bloc">
     <div class="lbl-mono">Sur la page d'accueil</div>
-    <div class="hub-champ">
-      <span class="lbl" id="lbl-icone">Icône</span>
-      <div class="hub-icones" role="radiogroup" aria-labelledby="lbl-icone">
-        {% for nom in icones %}
-        <button type="button" role="radio" class="hub-icone{{ ' on' if nom == site.icone }}" data-icone="{{ nom }}" aria-label="{{ nom }}" aria-checked="{{ 'true' if nom == site.icone else 'false' }}">{{ ic(nom) }}</button>
-        {% endfor %}
-      </div>
-      <input type="hidden" name="icone" value="{{ site.icone }}">
-    </div>
+    {{ choix_logo(logo) }}
+    <input type="hidden" name="icone" value="{{ site.icone }}">
     <div class="hub-deux">
       {{ champ("categorie", "Rubrique (facultatif)", site.categorie, placeholder="Ex. : Perso", attrs='list="liste-categories" maxlength="40" autocomplete="off"') }}
       {{ champ("ordre", "Ordre", site.ordre, type="number", aide="Les plus petits d'abord.", attrs='inputmode="numeric"') }}

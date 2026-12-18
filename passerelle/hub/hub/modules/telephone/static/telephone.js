@@ -58,6 +58,8 @@
 
   /* ---------------------------------------------------------------- dessin */
   function pic(s, classe = "") {
+    // Logo dessiné par le hub (même style pour tous les sites, fond de l'accent) : il remplace tout le reste.
+    if (s.logo) return `<span class="t-pic t-logo${classe ? " " + classe : ""}">${s.logo}</span>`;
     const img = s.image ? `<img src="${esc(s.image)}" alt="" loading="eager" onerror="this.remove()">` : "";
     return `<span class="t-pic${classe ? " " + classe : ""}" data-t="${esc(s.teinte)}">${ic(s.icone)}${img}</span>`;
   }

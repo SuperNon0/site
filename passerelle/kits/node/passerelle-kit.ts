@@ -32,7 +32,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as pa from "./passerelle-auth.ts";
 
-export const VERSION_KIT = "1.1.1";   // 1.1.1 = site ouvert même sans agent
+export const VERSION_KIT = "1.2.0";   // 1.2.0 = logo dessiné par le hub
 export const VERSIONS_COMMUNES = ["v1"];
 const TYPES = ["texte", "nombre", "interrupteur", "liste"];
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
@@ -1021,6 +1021,47 @@ export class Kit {
   static SECOURS_FRAIS = 6 * 3600;
   static SECOURS_REESSAI = 60;
   private secoursEssai: Record<string, number> = {};
+
+  // ---------------------------------------------------------------- logo dessiné par le hub (module logos)
+  // site.json « icone » : {empreinte, fichiers: {"icone-192.png": "https://hub/marque/site-3-192.png?v=…"}}. Le kit
+  // prend chaque image une fois sur le hub (ouverte sans connexion), la garde dans PASSERELLE_DONNEES/icones-hub/<empreinte>/
+  // et la sert lui-même. Hub injoignable : les icônes du site. Même comportement que le kit Python.
+  static ICONES_HUB = ["icone-192.png", "icone-512.png", "icone-maskable.png", "apple-touch-icon.png"];
+  private iconesEssai: Record<string, number> = {};
+
+  async iconeDuHub(nom: string): Promise<string | null> {
+    const sj = this.siteJson() ?? {};
+    const ic = sj.icone;
+    if (!Kit.ICONES_HUB.includes(nom) || !ic || typeof ic !== "object") return null;
+    const e = String(ic.empreinte ?? "");
+    const url = ic.fichiers && typeof ic.fichiers === "object" ? String(ic.fichiers[nom] ?? "") : "";
+    const hub = String(sj.hub ?? "").replace(/\/+$/, "");
+    if (!/^[0-9a-f]{10}$/.test(e) || !hub || !url.startsWith(hub + "/marque/")) return null;
+    const racine = join(this.dossier, "icones-hub");
+    const p = join(racine, e, nom);
+    if (existsSync(p)) return p;
+    const cle = `${e}/${nom}`;
+    if (Date.now() / 1000 - (this.iconesEssai[cle] ?? 0) < 60) return null;   // dernier essai raté il y a moins d'une minute
+    this.iconesEssai[cle] = Date.now() / 1000;
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": "passerelle-kit" }, signal: AbortSignal.timeout(5000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const b = Buffer.from(await r.arrayBuffer());
+      if (b.length > 1 << 20 || !b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+        throw new Error("ce n'est pas une image PNG");
+      }
+      mkdirSync(dirname(p), { recursive: true });
+      const tmp = `${p}.${process.pid}.tmp`;
+      writeFileSync(tmp, b);
+      renameSync(tmp, p);
+      // Les anciens logos (autre couleur, autre symbole) ne servent plus.
+      for (const vieux of readdirSync(racine)) if (vieux !== e) rmSync(join(racine, vieux), { recursive: true, force: true });
+      return p;
+    } catch (ex: any) {
+      this.noterErreur(`Logo du hub : ${ex?.message ?? ex}`, "", "/" + nom);
+      return null;
+    }
+  }
   private secoursEnCours: Record<string, Promise<void> | undefined> = {};
 
   /** Le dossier d'où servir /commun/<version>/ : la copie de l'agent, sinon celle de secours (null : aucune). */
@@ -1330,10 +1371,16 @@ export class Kit {
           { src: "/icone-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
           { src: "/icone-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] }));
     });
+    // Le logo dessiné par le hub (site.json « icone »), sinon les icônes du site lui-même.
+    const icone = async (res: any, nom: string) => {
+      const p = await kit.iconeDuHub(nom);
+      if (p) return envoyer(res, dirname(p), nom, "public, max-age=3600");
+      envoyer(res, resolve(kit.dossierIcones), nom, "public, max-age=86400");
+    };
     for (const nom of ["icone-192.png", "icone-512.png", "icone-maskable.png", "apple-touch-icon.png"]) {
-      app.get(`/${nom}`, (_req: any, res: any) => envoyer(res, resolve(kit.dossierIcones), nom, "public, max-age=86400"));
+      app.get(`/${nom}`, (_req: any, res: any, next: any) => icone(res, nom).catch(next));
     }
-    app.get("/favicon.ico", (_req: any, res: any) => envoyer(res, resolve(kit.dossierIcones), "icone-192.png", "public, max-age=86400"));
+    app.get("/favicon.ico", (_req: any, res: any, next: any) => icone(res, "icone-192.png").catch(next));
     app.get("/sw.js", async (_req: any, res: any) => {
       const dossier = await kit.dossierInterface("v1");
       if (!dossier) return res.status(503).type("text/plain").send("Interface commune introuvable : ni l'agent, ni le hub ne l'ont donnée.");

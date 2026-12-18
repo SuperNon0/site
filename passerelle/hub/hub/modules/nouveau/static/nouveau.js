@@ -31,11 +31,6 @@ Hub.pret(() => {
     }));
   });
 
-  $$(".hub-icone", form).forEach((b) => b.addEventListener("click", () => {
-    $$(".hub-icone", form).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
-    f.icone.value = b.dataset.icone;
-  }));
-
   // Le sous-domaine suit le nom ; dossier, service et utilisateur suivent le sous-domaine (tant qu'on n'y touche pas).
   const touche = new Set();
   ["sous_domaine", "dossier", "service", "utilisateur"].forEach((n) => f[n].addEventListener("input", () => touche.add(n)));
@@ -85,9 +80,11 @@ Hub.pret(() => {
     if (f.genre.value === "logiciel") {
       ["genre", "nom", "icone", "dossier_pc", "nouveautes"].forEach((n) => { corps[n] = f[n].value; });
       corps.depot = f.depot_pc.value;
+      corps.logo = JSON.parse(f.logo.value || "{}");
     } else {
       ["nom", "description", "sous_domaine", "cible", "icone", "langage", "code", "depot",
         "dossier", "service", "utilisateur", "branche", "instance"].forEach((n) => { corps[n] = f[n].value; });
+      corps.logo = JSON.parse(f.logo.value || "{}");
       corps.personnes = f.acces.value === "personnes"
         ? $$(".ac-personnes input[type=checkbox]", form).filter((x) => x.checked).map((x) => Number(x.value)) : [];
     }

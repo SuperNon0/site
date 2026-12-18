@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.23.0",
+    "date": "2026-12-18",
+    "titre": "Des logos au même style pour tous les sites",
+    "resume": "Le hub dessine lui-même le logo de chaque site : le fond prend ta couleur d'accent, un petit symbole est posé dessus.",
+    "ajouts": [
+      "Un logo par site, choisi dans sa fiche ou dans « Nouveau site » : 16 symboles (réglages, quatre carrés, cinéma…) ou une lettre",
+      "Le fond du logo suit ta couleur d'accent ; une seule touche claire dans le symbole (on peut l'enlever)",
+      "Le logo du hub se choisit dans Paramètres → Logo du hub (par défaut : trois réglages)",
+      "Les logos sur l'accueil, la liste des sites, l'appli « Mes sites » et la barre de chaque site",
+      "Chaque site reçoit seul ses icônes d'appli (téléphone, Android, onglet) : kits 1.2.0"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.22.0",
     "date": "2026-12-17",
     "titre": "Le hub relu et simplifié",

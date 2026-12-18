@@ -41,7 +41,14 @@ def manifeste():
 
 @bp.get("/marque/<fichier>.png")
 def image_marque(fichier):
-    """Logo et icônes dessinés avec le nom du hub (marque.py). Ouverts sans connexion."""
+    """Logo et icônes dessinés par le hub (marque.py ; site-<id>-<taille> : logos des sites). Ouverts sans connexion."""
+    if fichier.startswith("site-"):
+        from ..logos import image_site
+        r = image_site(fichier)
+        if r is None:
+            abort(404)
+        r.headers["Access-Control-Allow-Origin"] = "*"
+        return r
     try:
         p = marque.chemin(cfg(), fichier)
     except KeyError:

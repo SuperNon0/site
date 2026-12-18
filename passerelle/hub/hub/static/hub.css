@@ -276,3 +276,18 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 
 /* Dans l'appli « Mes sites » (/telephone/) : pas de lien vers l'appli elle-même. */
 [data-dans-appli] a[href="/telephone/"] { display: none !important; }
+
+/* ---------------------------------------------------------------- logos (module logos) */
+svg.logo { display: block; width: 100%; height: 100%; }
+.hub-logo-g { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.hub-logo-apercu { width: 96px; height: 96px; flex: none; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .35)); }
+.hub-logo-d { flex: 1; min-width: 240px; display: grid; gap: 12px; }
+.hub-logo-symboles { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
+.hub-logo-s { aspect-ratio: 1; padding: 5px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); transition: border-color .15s, box-shadow .15s; }
+.hub-logo-s:hover { border-color: var(--line2); }
+.hub-logo-s.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.hub-logo-options { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; }
+.hub-logo-opt { display: inline-flex; align-items: center; gap: 10px; color: var(--soft); font-size: calc(14px * var(--tt)); }
+.hub-logo-lettre { width: 54px; height: 40px; border-radius: var(--r-md); border: 1px solid var(--line2); background: var(--creux); color: var(--text); font: italic 400 calc(20px * var(--tt)) var(--f-title); text-align: center; }
+.li-ic.logo-ic { background: none; border: none; padding: 0; overflow: visible; }
+.li-ic.logo-ic svg.logo { width: 100%; height: 100%; }
