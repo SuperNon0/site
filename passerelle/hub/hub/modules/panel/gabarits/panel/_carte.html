@@ -37,7 +37,7 @@
 <article class="carte pn-carte{{ ' panne' if s.en_ligne is false }}{{ ' maint' if s.maintenance.actif }}" data-site="{{ s.id }}" data-nom="{{ s.nom }}"
   data-agent="{{ s.agent }}" data-genre="{{ s.genre }}" data-maint="{{ 1 if s.maintenance.actif else 0 }}" data-precedente="{{ 1 if s.precedente else 0 }}">
   <div class="pn-tete">
-    <span class="li-ic acc">{{ ic(s.icone) }}</span>
+    {% if s.logo %}<span class="li-ic logo-ic">{{ logo_svg(s.logo) | safe }}</span>{% else %}<span class="li-ic acc">{{ ic(s.icone) }}</span>{% endif %}
     <a class="pn-nom" href="/panel/sites/{{ s.id }}">{{ s.nom }}<small>{% if s.id == 0 %}La passerelle (ce hub){% elif s.genre == "logiciel" %}Logiciel sur le PC{% else %}{{ s.sous_domaine }}.{{ domaine }}{% endif %}</small></a>
     {% if s.agent in ("connecte", "deconnecte") and s.genre != "logiciel" %}<button type="button" class="ib" data-pn-menu aria-label="Plus d'actions pour {{ s.nom }}">{{ ic("dots", "s18") }}</button>{% endif %}
   </div>

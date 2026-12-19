@@ -97,3 +97,14 @@ def test_icones_de_multioutils(client, adm, app):
     im = Image.open(io.BytesIO(r.data)).convert("RGB")
     assert im.getpixel((256, 256)) == logos._rgb(logos.ACCENTS["lavande"][1])   # encre au milieu
     assert im.getpixel((60, 256)) == logos._rgb(logos.ACCENTS["lavande"][0])    # fond de l'accent
+
+
+def test_panel_montre_les_logos(client, adm):
+    """Noë, 19/12/2026 : les cartes du panel et la page Mises à jour montrent les logos, plus les icônes au trait."""
+    for page in ("/panel", "/panel/mises-a-jour", "/panel/nouveautes"):
+        r = client.get(page, headers=adm)
+        if r.status_code == 404:
+            continue
+        assert r.status_code == 200, page
+        if page == "/panel":
+            assert 'li-ic logo-ic' in r.get_data(as_text=True)

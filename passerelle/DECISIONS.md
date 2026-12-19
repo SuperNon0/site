@@ -74,6 +74,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   création d'un site avec agent, en plus le bloc « Le code » (langage, neuf ou existant, dépôt, dossier, service,
   utilisateur, branche) et, à la fin, commande + passerelle.json + prompt. `/admin/sites/nouveau` renvoie à
   `/panel/nouveau`. Si aucun logo n'est choisi : la première lettre du nom sur le fond de l'accent.
+- **19/12/2026** : le logo d'un site se voit partout où le site apparaît (cartes du panel, Mises à jour, Quoi de neuf).
+  Enregistrer un site doit être rapide : le hub ne parle à Authentik que si ce qu'Authentik connaît change (nom,
+  adresse, IP:port, chemins, accès ; description et rubrique = l'application seule). Logo, icône, ordre : tout de suite.
 
 ## Versions
 

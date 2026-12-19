@@ -22,7 +22,7 @@
       {% for n in liste %}
       <article class="nv-e{{ ' nv-neuf' if n.nouveau }}">
         <div class="nv-meta">
-          <span class="li-ic acc">{{ ic(n.icone) }}</span>
+          {% if n.logo %}<span class="li-ic logo-ic">{{ logo_svg(n.logo) | safe }}</span>{% else %}<span class="li-ic acc">{{ ic(n.icone) }}</span>{% endif %}
           <span class="nv-site"><b>{{ n.site }}</b>{% if n.version %}<span class="nv-v">{{ n.version }}</span>{% endif %}</span>
         </div>
         <div class="nv-corps">

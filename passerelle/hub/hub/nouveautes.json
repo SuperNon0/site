@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.25.2",
+    "date": "2026-12-19",
+    "titre": "Logos sur le panel, enregistrement rapide",
+    "resume": "Le panel montre les nouveaux logos, et changer le logo d'un site s'enregistre tout de suite.",
+    "ajouts": [],
+    "corrections": [
+      "Les cartes du panel, la page Mises à jour et Quoi de neuf montrent les logos des sites (plus les anciennes icônes au trait)",
+      "Changer le logo, l'icône ou l'ordre d'un site s'enregistre tout de suite : Authentik n'est appelé que si l'adresse, les chemins ou l'accès changent"
+    ]
+  },
+  {
     "version": "1.25.1",
     "date": "2026-12-18",
     "titre": "Installer l'agent juste après une nouveauté",

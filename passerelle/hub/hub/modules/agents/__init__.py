@@ -198,16 +198,17 @@ def version_agent_servie() -> str:
 
 def site_info(site_id: int) -> dict | None:
     """Nom, sous-domaine et adresse d'un site (0 = la passerelle)."""
+    from ..logos import logo_hub, logo_site    # le logo dessiné par le hub (cartes et fiches du panel)
     if site_id == PASSERELLE:
         c = cfg()
         return {"id": 0, "nom": c.NOM_SITE, "sous_domaine": "", "cible": "", "lien": c.HUB_URL,
-                "icone": "shield", "cle_site": "passerelle"}
+                "icone": "shield", "cle_site": "passerelle", "logo": logo_hub()}
     s = get_db().execute("SELECT * FROM sites WHERE id = ? AND type IN ('protege', 'logiciel')", (site_id,)).fetchone()
     if not s:
         return None
     return {"id": s["id"], "nom": s["nom"], "sous_domaine": s["sous_domaine"], "cible": s["cible"],
             "lien": s["lien"], "icone": s["icone"], "cle_site": s["sous_domaine"], "genre": GENRES.get(s["type"], "site"),
-            "sans_agent": bool(s["sans_agent"])}
+            "sans_agent": bool(s["sans_agent"]), "logo": logo_site(s)}
 
 
 # Le genre d'un projet du panel : un site (LXC, adresse web) ou un logiciel (programme sur un PC, lanceur MultiOutils).

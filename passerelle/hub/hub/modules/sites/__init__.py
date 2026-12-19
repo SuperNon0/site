@@ -147,6 +147,12 @@ def _enregistrer(site_id: int | None):
     return jsonify(corps), code
 
 
+# Ce qu'Authentik connaît d'un site (sites.Synchro) : le reste (logo, icône, ordre) ne vit que dans le hub.
+CHAMPS_FOURNISSEUR = ("nom", "sous_domaine", "cible", "chemins_publics")
+CHAMPS_APPLI = ("description", "categorie")
+CHAMPS_ACCES = ("acces", "groupes")
+
+
 def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
     """Crée ou modifie un site (base du hub + Authentik). Rend (réponse JSON, code HTTP).
     Sert au formulaire « Ajouter un site » et à l'assistant « Nouveau site » du panel."""
@@ -178,12 +184,22 @@ def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
                           else f"lien-{int(time.time() * 1000)}")
 
     prov, slug = (ancien["ak_provider"], ancien["ak_app_slug"]) if ancien else (None, None)
+    # Authentik est lent (chaque changement du fournisseur reconfigure l'avant-poste) : on ne lui parle que si ce
+    # qu'il connaît change. Logo, icône et ordre restent dans le hub : enregistrés tout de suite (Noë, 19/12/2026).
+    pareil = lambda champs: all(str(ancien[k] or "") == str(getattr(s, k) or "") for k in champs)  # noqa: E731
+    deja_la = bool(ancien and ancien["type"] == "protege" and s.type == "protege" and prov and slug)
+    rien_pour_ak = deja_la and pareil(CHAMPS_FOURNISSEUR + CHAMPS_APPLI + CHAMPS_ACCES)
+    seulement_appli = deja_la and not rien_pour_ak and pareil(CHAMPS_FOURNISSEUR + CHAMPS_ACCES)
     try:
         sy = synchro()
         if ancien and s.type == "protege" and ancien["sous_domaine"] != s.sous_domaine:
             from ..agents import renommer_cle      # clé propre au site (panel) : suit le sous-domaine
             renommer_cle(site_id, ancien["sous_domaine"], s.sous_domaine)
-        if s.type == "protege":
+        if rien_pour_ak:
+            pass
+        elif seulement_appli:
+            sy.modifier_appli(prov, slug, s)       # description ou rubrique : l'application seule, pas l'avant-poste
+        elif s.type == "protege":
             prov, slug = sy.modifier(prov, slug, s) if (prov or slug) else sy.creer(s)
         elif prov or slug:
             sy.supprimer(prov, slug)

@@ -159,3 +159,22 @@ def test_meme_page_que_modifier(app, client, adm, ak):
         assert l["chemins_publics"].strip() == "/api/notify"
     page = client.get(f"/admin/sites/{sid}", headers=adm).get_data(as_text=True)
     assert 'id="form-site"' in page and 'name="chemins_publics"' in page and 'id="ns-resultat"' not in page
+
+
+def test_logo_seul_ne_touche_pas_authentik(app, client, adm, ak, monkeypatch):
+    """Noë, 19/12/2026 : changer le logo s'enregistre tout de suite (Authentik n'est appelé que si besoin)."""
+    sid = client.post("/api/panel/nouveau", json=FORM, headers={**adm, **X}).get_json()["id"]
+    appels = []
+    monkeypatch.setattr(ak, "modifier", lambda *a: appels.append("modifier") or (41, "site-essai-2"), raising=False)
+    monkeypatch.setattr(ak, "modifier_appli", lambda *a: appels.append("appli"), raising=False)
+    base = {"type": "protege", "nom": "Essai 2", "sous_domaine": "essai-2", "cible": "192.168.0.52:8102",
+            "description": "", "categorie": "", "acces": "admins", "groupes": "", "ordre": "0",
+            "chemins_publics": "/api/notify\n/api/mcp$\n/api/mcp/oauth/inscription\n/api/mcp/oauth/jeton\n"
+                               "/.well-known/oauth-protected-resource\n/.well-known/oauth-authorization-server\n/mcp"}
+    r = client.put(f"/api/sites/{sid}", json={**base, "logo": {"symbole": "cine"}, "ordre": "4"}, headers={**adm, **X})
+    assert r.status_code == 200, r.get_json()
+    assert appels == []
+    client.put(f"/api/sites/{sid}", json={**base, "categorie": "Perso"}, headers={**adm, **X})
+    assert appels == ["appli"]
+    client.put(f"/api/sites/{sid}", json={**base, "categorie": "Perso", "cible": "192.168.0.53:8102"}, headers={**adm, **X})
+    assert appels == ["appli", "modifier"]

@@ -110,10 +110,13 @@ def page():
         sql += " WHERE site_id = ?"
         args.append(site)
     lignes = db.execute(sql + " ORDER BY date DESC, arrivee DESC LIMIT 200", args).fetchall()
-    infos = {s["id"]: s for s in db.execute("SELECT id, nom, icone FROM sites")}
+    infos = {s["id"]: s for s in db.execute("SELECT id, nom, icone, logo FROM sites")}
+    from ..logos import logo_hub, logo_site
+    logos = {0: logo_hub(), **{i: logo_site(s) for i, s in infos.items()}}
     noms = {0: cfg().NOM_SITE, **{i: s["nom"] for i, s in infos.items()}}
     entrees = [{**json.loads(l["contenu"]), "site_id": l["site_id"], "site": noms.get(l["site_id"], "?"),
                 "icone": "shield" if l["site_id"] == 0 else ((infos.get(l["site_id"]) or {"icone": ""})["icone"] or "compass"),
+                "logo": logos.get(l["site_id"]),
                 "nouveau": bool(derniere) and l["arrivee"] > derniere} for l in lignes]
     # Le plus récent en haut : par jour, puis par version (1.10 après 1.9).
     entrees.sort(key=lambda e: (str(e.get("date") or ""), _num_version(e.get("version"))), reverse=True)
