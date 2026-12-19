@@ -60,6 +60,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appli native (ni Mac ni compte Apple payant). Pour ça, le hub, Authentik et les sites acceptent d'être
   affichés dans un cadre, **seulement depuis le domaine** (règle posée par l'aiguillage). (15/12, module
   `telephone`)
+- **19/12, Noë : l'appli « Mes sites » doit être rapide d'une page à l'autre.** Sur le hub, l'interface commune
+  (`/commun/v1/…?v=`) et les polices sont gardées en cache au lieu d'être revérifiées à chaque page (Hub 1.25.2).
+  Une icône s'ouvre au « click », pas au lâcher du doigt : sinon le click de l'iPhone retombait dans le site ouvert
+  (icône à gauche du dock → onglet « Mes sites » du panel → l'appli se refermait).
 - **Logos des sites : tous au même style, dessinés par le hub.** Fond = la couleur d'accent (il suit quand elle
   change), petit symbole foncé posé dessus, une seule touche claire. On ne demande jamais de logo : on choisit un
   symbole (ou une lettre) dans la fiche du site ou dans « Nouveau site », et le hub fabrique toutes les images ; les
@@ -111,6 +115,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   nouvelle version de l'agent arrive sur `main`, le hub pas encore mis à jour sert l'ancien programme et
   l'installeur le refuse (« Agent refusé », vu sur le PC pour MultiOutils). `maj/apres-git.sh` note
   `data/hub/commit-du-code`. Hub 1.25.1.
+- **19/12, Noë : la fenêtre d'avancement d'une mise à jour revient quand on ferme puis relance l'appli** (iPhone).
+  Les suivis sont gardés sur l'appareil (localStorage, 30 min au plus), plus seulement le temps de l'onglet. Hub 1.25.2.
 
 ## Notifications (BotPanel)
 

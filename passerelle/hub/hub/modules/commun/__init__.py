@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
-from flask import Response, abort, jsonify, request
+from flask import Response, abort, current_app, jsonify, request
 
 from ...db import get_db, journaliser
 from ...identite import Visiteur, admin, connecte, visiteur
@@ -182,7 +182,14 @@ def servir(version, chemin):
     rep = Response(contenus[chemin], mimetype=None,
                    content_type=TYPES.get(ext) or mimetypes.guess_type(chemin)[0] or "application/octet-stream")
     rep.headers["ETag"] = f'"{etiquette}"'
-    rep.headers["Cache-Control"] = "no-cache"
+    # Les pages du hub demandent « ?v=<empreinte du hub> » (l'empreinte compte commun/) : le fichier ne change
+    # jamais pour cette adresse, donc cache long. Sans ça, chaque page revérifiait integre.js, rendu.css et
+    # rendu.js à travers Authentik : très lent d'une page à l'autre dans l'appli « Mes sites » (Noë, 19/12/2026).
+    # Sans « ?v= » (les sites, l'agent) : toujours revérifier.
+    if request.args.get("v") == current_app.config.get("VERSION"):
+        rep.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    else:
+        rep.headers["Cache-Control"] = "no-cache"
     if ext == ".woff2":
         rep.headers["Access-Control-Allow-Origin"] = "*"
     return rep
