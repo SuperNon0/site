@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.26.0",
+    "date": "2026-12-19",
+    "titre": "Appli « Mes sites » : la languette, et des sites qui s'ouvrent plus vite",
+    "resume": "Pour les sites sans la barre commune, une languette au bord de l'écran remplace le bouton rond ; les sites s'affichent plus tôt et leur haut n'est plus caché.",
+    "ajouts": [
+      "La languette : collée au bord de l'écran, on la glisse où on veut ; un appui sort Page précédente, Mes sites et ⋮ (Recharger, Ouvrir dans le navigateur, Fermer)"
+    ],
+    "corrections": [
+      "« Mes sites » et Page précédente ne manquent plus une fois sur deux dans la barre des sites (aussi après un lien vers un autre site)",
+      "L'écran de lancement s'en va dès que le site est affiché (2,5 s au plus), sans attendre la dernière image",
+      "Le haut d'un site sans la barre commune (PDF, Proxmox) n'est plus caché sous la barre d'état"
+    ]
+  },
+  {
     "version": "1.25.3",
     "date": "2026-12-19",
     "titre": "Logos sur le panel, enregistrement rapide",

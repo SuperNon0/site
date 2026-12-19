@@ -16,9 +16,15 @@ sa propre icône (neuf petites tuiles, `icones.py`), pour ne pas la confondre av
 - **Pas de bouton par-dessus les sites** (Noë, 16/12/2026) : à chaque page chargée, l'appli envoie
   `{passerelle: "telephone"}` ; le site (interface commune) met **« Mes sites »** dans sa barre du bas et, dans
   « Plus », Page précédente, Recharger, Ouvrir dans le navigateur, Fermer ce site. Il répond `telephone-ok`.
-- Sans réponse en 1,5 s (page de connexion, site sans interface commune), le bouton rond revient : il ramène à l'accueil ; on peut le glisser sur un bord ;
-  un appui long : page précédente (message `{passerelle: "retour"}` au site ; l'interface commune `rendu.js`
-  recule d'une page), recharger, ouvrir dans le navigateur, fermer le site.
+- Le site dit aussi lui-même `affiche` (tout de suite) puis `pret` : l'écran de lancement s'en va sans attendre
+  « load » (2,5 s au plus), et l'appli renvoie `telephone` à l'adresse qui a parlé (même après un lien vers un
+  autre site du domaine). Sinon « Mes sites » et Page précédente manquaient une fois sur deux (19/12/2026).
+- Sans réponse en 1,5 s (page de connexion, site sans interface commune) : **la languette** (Noë, 19/12/2026),
+  collée au bord de l'écran, qu'on glisse en haut, en bas ou de l'autre côté. Un appui sort un petit menu :
+  Page précédente, Mes sites, ⋮ (Recharger, Ouvrir dans le navigateur, Fermer). Page précédente : le hub recule
+  lui-même, un site commun reçoit `{passerelle: "retour"}`, un autre recule par l'historique de l'appli.
+  Le cadre d'un tel site commence sous la barre d'état (classe `marge`, liste gardée dans `tel-sans-commun`) :
+  sinon son haut était caché dessous.
 - Appui long sur une icône (ou Réglages → Déplacer) : les icônes tremblent, on les glisse (grille et dock), le
   « – » masque un site.
 - Un simple lien hors du domaine s'ouvre à part (il refuserait le cadre).

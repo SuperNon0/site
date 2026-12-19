@@ -67,7 +67,14 @@
 </main>
 
 <div class="t-ecrans ferme" id="ecrans"></div>
-<button type="button" class="t-bulle" id="bulle" aria-label="Revenir à l'écran d'accueil" hidden><i></i></button>
+<div class="t-bulle" id="bulle" hidden>
+  <button type="button" class="t-lang" id="languette" aria-label="Menu de l'appli" aria-expanded="false"><i></i></button>
+  <div class="t-lang-menu" id="languette-menu" role="menu" hidden>
+    <button type="button" role="menuitem" data-lang="precedente" aria-label="Page précédente"><svg class="i s22" aria-hidden="true"><use href="#i-chevl"/></svg></button>
+    <button type="button" role="menuitem" data-lang="accueil" aria-label="Mes sites"><svg class="i s22" aria-hidden="true"><use href="#i-home"/></svg></button>
+    <button type="button" role="menuitem" data-lang="menu" aria-label="Plus d'options"><svg class="i s22 t-vertical" aria-hidden="true"><use href="#i-dots"/></svg></button>
+  </div>
+</div>
 
 <script type="application/json" id="aide-installer">{{ {"t": "Ajouter à l'écran d'accueil", "d": "iPhone ou iPad (Safari) : touche Partager (le carré avec une flèche), puis « Sur l'écran d'accueil », puis « Ajouter ». Android (Chrome) : menu ⋮ puis « Installer l'application », ou le bouton Installer. Ordinateur (Chrome ou Edge) : l'icône d'installation à droite de la barre d'adresse. Ensuite, ouvre « Mes sites » depuis son icône : tu te connectes une fois, et tous tes sites s'ouvrent dedans."}|tojson }}</script>
 </body>

@@ -902,7 +902,7 @@ ${blocs}
      ses menus à l'hôte, qui les dessine dans SA barre : une seule barre. Sans hôte, rien ne change.
      Messages : objets { passerelle: "<type>", ... } (contrat complet : modules/commun/LISEZMOI.md).
        hôte → site : integre, aller, retour, chercher
-       site → hôte : pret, menus, titre, touche   (chacun porte v: 1)
+       site → hôte : affiche, pret, menus, titre, touche   (chacun porte v: 1)
      Transport : logiciel = window.passerelleHote.envoyer(message) / MessageEvent sur window ;
                  cadre = parent.postMessage(message, origine de l'hôte), accepté seulement du domaine.
      Les menus sont LUS dans la barre que le site dessine déjà (.side, .tabbar, feuille « Plus ») : aucun site
@@ -1094,6 +1094,9 @@ ${blocs}
     /* ---- au chargement : « pret », puis les menus ; ensuite à chaque changement de page */
     function demarrer() {
       if (!logiciel() && !enCadre) return;
+      // Tout de suite (sans attendre le contrat ni « load ») : l'appli « Mes sites » retire son écran de lancement
+      // et redit au site qu'il est dans l'appli (« telephone »). Un hôte qui ne le connaît pas l'ignore.
+      if (!logiciel()) envoyer({ passerelle: "affiche" });
       let fait = false;
       const pret = (k) => {
         if (fait) return;

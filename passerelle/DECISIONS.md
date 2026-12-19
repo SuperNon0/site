@@ -64,6 +64,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   (`/commun/v1/…?v=`) et les polices sont gardées en cache au lieu d'être revérifiées à chaque page (Hub 1.25.2).
   Une icône s'ouvre au « click », pas au lâcher du doigt : sinon le click de l'iPhone retombait dans le site ouvert
   (icône à gauche du dock → onglet « Mes sites » du panel → l'appli se refermait).
+- **19/12, Noë : la languette remplace le bouton rond** de l'appli « Mes sites » (sites sans la barre commune) :
+  collée au bord, déplaçable le long des deux côtés ; un appui sort Page précédente, Mes sites, ⋮. Le cadre d'un
+  tel site commence sous la barre d'état. Hub 1.26.0.
 - **Logos des sites : tous au même style, dessinés par le hub.** Fond = la couleur d'accent (il suit quand elle
   change), petit symbole foncé posé dessus, une seule touche claire. On ne demande jamais de logo : on choisit un
   symbole (ou une lettre) dans la fiche du site ou dans « Nouveau site », et le hub fabrique toutes les images ; les
