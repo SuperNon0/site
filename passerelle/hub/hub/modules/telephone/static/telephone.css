@@ -168,7 +168,7 @@ body.tel {
 .t-lancement .t-pic { --t-s: 92px; box-shadow: var(--shadow); }
 .t-lancement.fini { opacity: 0; pointer-events: none; }
 
-/* La languette (Noë, 19/12/2026) : collée au bord de l'écran, on la glisse le long d'un côté ou de l'autre. Un appui
+/* La languette (Noë, 19/12/2026) : un peu transparente (sans flou : le seul flou reste la barre du bas), collée au bord de l'écran, on la glisse le long d'un côté ou de l'autre. Un appui
    sort un petit menu : Page précédente, Mes sites, Plus (⋮). Seulement pour un site qui n'a pas la barre commune
    (les autres ont « Mes sites » et les options dans leur barre). Pleine, sans flou. */
 .t-bulle {
@@ -180,7 +180,7 @@ body.tel {
 .t-bulle.glisse { transition: none; }
 .t-lang {
   width: 22px; height: 76px; padding: 0; display: grid; place-items: center; touch-action: none;
-  background: rgba(22, 24, 32, .82); border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+  background: rgba(22, 24, 32, .5); border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
   border-radius: 0 14px 14px 0; border-left: 0; opacity: .85; transition: opacity .2s, width .2s var(--ease);
 }
 .t-bulle.d .t-lang { border-radius: 14px 0 0 14px; border-left: 1px solid rgba(255, 255, 255, .16); border-right: 0; }
@@ -188,7 +188,7 @@ body.tel {
 .t-lang:active, .t-bulle.glisse .t-lang, .t-lang[aria-expanded="true"] { opacity: 1; width: 26px; }
 .t-lang-menu {
   display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 18px;
-  background: rgba(22, 24, 32, .92); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 12px 30px rgba(0, 0, 0, .36);
+  background: rgba(22, 24, 32, .72); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 12px 30px rgba(0, 0, 0, .36);
   transform-origin: left center; animation: t-lang-sort .18s var(--ease);
 }
 .t-bulle.d .t-lang-menu { transform-origin: right center; }
