@@ -74,12 +74,13 @@ suivantes, retiré de l'adresse).
 | hôte → site | `{passerelle: "aller", adresse: "/bibliotheque"}` | ouvre cette page **du même site** (chemin qui commence par `/`, jamais `//`, `\`, `javascript:` ni adresse complète) |
 | hôte → site | `{passerelle: "retour"}` | page précédente |
 | hôte → site | `{passerelle: "chercher", texte: "dune"}` | ouvre la recherche du site sur ce texte (du texte, jamais du HTML ; 200 signes au plus) |
+| site → hôte | `{passerelle: "affiche"}` | tout de suite au chargement de la page (avant le contrat et « load ») : l'appli « Mes sites » retire son écran de lancement et renvoie « telephone » à l'adresse qui a parlé |
 | site → hôte | `{passerelle: "pret", site: {nom, version}}` | le site est chargé (le hub tout de suite, un site après son contrat, 2 s au plus) |
 | site → hôte | `{passerelle: "menus", menus: [{nom, icone, adresse, groupe?}], actif, parametres}` | au chargement et à chaque changement de page (seulement s'ils ont changé) |
 | site → hôte | `{passerelle: "titre", titre: "Bibliothèque"}` | le titre de la page (`.page-t`, sinon `<title>`) |
 | site → hôte | `{passerelle: "touche", touche: "ctrl+k" \| "ctrl+,"}` | en mode intégré, ces raccourcis vont à l'hôte : une seule recherche, un seul Paramètres |
 | hôte → site | `{passerelle: "telephone"}` | appli « Mes sites » (16/12/2026) : le site **garde** sa barre et y ajoute l'onglet « Mes sites » et, dans « Plus », Page précédente, Recharger, Ouvrir dans le navigateur, Fermer ce site (`C.telephone` dans `rendu.js`) |
-| site → hôte | `{passerelle: "telephone-ok"}` | réponse : sans elle (page de connexion, site sans interface commune), l'appli remet son bouton rond |
+| site → hôte | `{passerelle: "telephone-ok"}` | réponse : sans elle (page de connexion, site sans interface commune), l'appli remet sa languette (bord de l'écran : Page précédente, Mes sites, Plus) |
 | site → hôte | `{passerelle: "accueil" \| "recharger" \| "navigateur" \| "fermer"}` | les boutons ajoutés à la barre ; l'appli ne croit que ses propres cadres |
 
 **Les menus sont lus** dans la barre que le site dessine déjà avec les classes d'Encre : liens `.side-it` du menu

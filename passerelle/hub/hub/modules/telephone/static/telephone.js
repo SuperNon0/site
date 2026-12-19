@@ -8,7 +8,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const h = document.documentElement;
   const MAX_OUVERTS = 6;          // au-delà, le site le plus ancien est refermé (mémoire du téléphone)
-  const CLE_SITES = "tel-sites", CLE_REG = "tel-reglages";
+  const CLE_SITES = "tel-sites", CLE_REG = "tel-reglages", CLE_SANS = "tel-sans-commun";
 
   const FONDS = [
     ["nuit", "Nuit"], ["aurore", "Aurore"], ["crepuscule", "Crépuscule"], ["ocean", "Océan"],
@@ -132,17 +132,21 @@
       const lancement = document.createElement("div");
       lancement.className = "t-lancement";
       lancement.innerHTML = pic(s);
-      o = { cadre, lancement, vu: Date.now() };
+      o = { id, cadre, lancement, vu: Date.now() };
+      if (sansCommun(id)) cadre.classList.add("marge");
       cadre.addEventListener("load", () => {
         lancement.classList.add("fini");
         // Chaque page chargée : on dit au site qu'il est dans l'appli. S'il répond (interface commune), il met
-        // Accueil et les options dans SA barre ; sinon (page de connexion, site sans interface), bouton rond.
-        o.barre = undefined;      // en attente de la réponse
-        try { cadre.contentWindow.postMessage({ passerelle: "telephone", v: 1, ...marges() }, new URL(s.url).origin); } catch (e) { /* rien */ }
-        clearTimeout(o.attente);
-        o.attente = setTimeout(() => { if (o.barre !== true) o.barre = false; majBulle(); }, 1500);
+        // « Mes sites » et les options dans SA barre ; sinon (page de connexion, site sans interface), bouton rond.
+        // L'adresse du cadre peut avoir changé (un lien vers un autre site) : on prend la vraie si on peut la lire,
+        // et le site se signale de toute façon lui-même (« affiche », « pret »), voir ecouterSites.
+        o.pages = (o.pages || 0) + 1;
+        let origine = new URL(s.url).origin;
+        try { origine = cadre.contentWindow.location.origin; } catch (e) { /* autre site : on garde celle du site */ }
+        annoncer(o, origine);
       });
-      setTimeout(() => lancement.classList.add("fini"), 8000);
+      // Au plus 2,5 s : mieux vaut voir le site se dessiner qu'attendre la dernière image (« load »).
+      setTimeout(() => lancement.classList.add("fini"), 2500);
       $("#ecrans").append(cadre, lancement);
       ouverts.set(id, o);
       refermerLesVieux();
@@ -183,6 +187,7 @@
     $("#accueil").classList.remove("recule");
     $("#fond").classList.remove("repos");
     $("#bulle").hidden = true;
+    menuLanguette(false);
     fin();
     marquerOuverts();
   }
@@ -212,7 +217,13 @@
      tous les sites) recule d'une page. */
   function precedente(id) {
     const o = ouverts.get(id);
-    if (o) o.cadre.contentWindow.postMessage({ passerelle: "retour" }, new URL(parId(id).url).origin);
+    if (!o) return;
+    // Même adresse que l'appli (le hub) : on recule directement.
+    try { o.cadre.contentWindow.history.back(); return; } catch (e) { /* autre site */ }
+    if (o.barre === true) { o.cadre.contentWindow.postMessage({ passerelle: "retour" }, o.origine || new URL(parId(id).url).origin); return; }
+    // Site sans l'interface commune (celui qui a la languette) : on ne peut pas lui parler, mais l'historique de
+    // l'appli contient les pages de ses cadres. Seulement s'il a déjà changé de page.
+    if ((o.pages || 0) > 1) { o.pages -= 2; history.back(); }
   }
   function marquerOuverts() {
     document.querySelectorAll(".t-app").forEach((a) => a.classList.toggle("ouvert", ouverts.has(a.dataset.id)));
@@ -230,6 +241,36 @@
     t.remove();
     return m;
   }
+  /* « Tu es dans l'appli » : le site ajoute alors « Mes sites » et les options à sa barre, et répond « telephone-ok ». */
+  function annoncer(o, origine) {
+    o.origine = origine;
+    if (o.barre !== true) o.barre = undefined;      // en attente de la réponse
+    try { o.cadre.contentWindow.postMessage({ passerelle: "telephone", v: 1, ...marges() }, origine); } catch (e) { /* rien */ }
+    clearTimeout(o.attente);
+    o.attente = setTimeout(() => {
+      if (o.barre !== true) { o.barre = false; sansCommun(o.id, true); }
+      majBulle();
+    }, 1500);
+  }
+  /* Les sites sans l'interface commune (gardés sur l'appareil) : leur cadre laisse la place de la barre d'état dès
+     l'ouverture suivante, sans attendre de savoir. */
+  function sansCommun(id, oui) {
+    let l = [];
+    try { l = JSON.parse(localStorage.getItem(CLE_SANS) || "[]"); } catch (e) { /* rien */ }
+    if (oui === undefined) return l.includes(id);
+    l = l.filter((x) => x !== id);
+    if (oui) l.push(id);
+    try { localStorage.setItem(CLE_SANS, JSON.stringify(l)); } catch (e) { /* rien */ }
+    const o = ouverts.get(id);
+    if (o) o.cadre.classList.toggle("marge", oui);
+  }
+  /* Une adresse du domaine (le hub ou un de ses sites) : la seule à qui on répond. */
+  const duDomaine = (origine) => {
+    try {
+      const u = new URL(origine), ici = location.hostname;
+      return u.origin === location.origin || (u.protocol === "https:" && (u.hostname === ici || u.hostname.endsWith("." + ici)));
+    } catch (e) { return false; }
+  };
   /* Il ne sert plus que pour un site qui n'a pas pris l'appli dans sa barre (pas de « telephone-ok »). */
   function majBulle() {
     const o = actif !== null ? ouverts.get(actif) : null;
@@ -246,7 +287,15 @@
       if (id === null) return;
       const o = ouverts.get(id), s = parId(id);
       switch (m.passerelle) {
-        case "telephone-ok": o.barre = true; clearTimeout(o.attente); if (id === actif) majBulle(); break;
+        case "affiche":
+        case "pret":
+          // Le site est affiché (bien avant « load », qui attend la moindre image) : l'écran de lancement s'en
+          // va tout de suite, et on lui redit qu'il est dans l'appli (sinon « Mes sites » et la flèche retour
+          // manquaient une fois sur deux : message parti trop tôt, ou vers l'adresse d'un autre site).
+          o.lancement.classList.add("fini");
+          if (duDomaine(e.origin)) annoncer(o, e.origin);
+          break;
+        case "telephone-ok": o.barre = true; clearTimeout(o.attente); if (sansCommun(id)) sansCommun(id, false); if (id === actif) majBulle(); break;
         case "accueil": if (id === actif) accueil(); break;
         case "recharger": recharger(id); break;
         case "navigateur": {
@@ -264,56 +313,75 @@
       }
     });
   }
+  /* La languette collée au bord (Noë, 19/12/2026) : on la glisse vers le haut, le bas, ou de l'autre côté ;
+     un appui ouvre son petit menu (Page précédente, Mes sites, Plus). */
   function placerBulle() {
     const b = $("#bulle"), p = reg.bulle || DEFAUT.bulle;
-    const H = innerHeight;
-    const y = Math.max(60, Math.min(H - 110, p.y * H));
-    poser(p.cote === "g" ? 10 : innerWidth - 66, y);
+    const H = innerHeight, h = $("#languette").offsetHeight || 76;
+    const y = Math.max(50, Math.min(H - h - 40, p.y * H));
+    b.classList.toggle("d", p.cote !== "g");
+    const w = b.offsetWidth || 22;
+    poser(p.cote === "g" ? 0 : innerWidth - w, y);
   }
-  /* Position par « transform » (pas top/left) : l'iPhone ne laisse plus de traces du bouton derrière lui. */
+  /* Position par « transform » (pas top/left) : l'iPhone ne laisse plus de traces derrière elle. */
   function poser(x, y) {
     const b = $("#bulle");
     b.style.setProperty("--bx", `${Math.round(x)}px`);
     b.style.setProperty("--by", `${Math.round(y)}px`);
   }
+  function menuLanguette(ouvrir) {
+    const m = $("#languette-menu"), l = $("#languette");
+    m.hidden = !ouvrir;
+    l.setAttribute("aria-expanded", ouvrir ? "true" : "false");
+    placerBulle();      // la largeur a changé : à droite, le menu doit rester dans l'écran
+  }
   function brancherBulle() {
-    const b = $("#bulle");
-    let x0 = 0, y0 = 0, bouge = false, appui = null, long = false;
-    b.addEventListener("pointerdown", (e) => {
-      b.setPointerCapture(e.pointerId);
-      x0 = e.clientX; y0 = e.clientY; bouge = false; long = false;
-      appui = setTimeout(() => { long = true; menuSite(); }, 520);
+    const l = $("#languette");
+    let x0 = 0, y0 = 0, bouge = false;
+    l.addEventListener("pointerdown", (e) => {
+      l.setPointerCapture(e.pointerId);
+      x0 = e.clientX; y0 = e.clientY; bouge = false;
     });
-    b.addEventListener("pointermove", (e) => {
-      if (!b.hasPointerCapture(e.pointerId)) return;
+    l.addEventListener("pointermove", (e) => {
+      if (!l.hasPointerCapture(e.pointerId)) return;
       if (!bouge && Math.hypot(e.clientX - x0, e.clientY - y0) < 8) return;
-      bouge = true; clearTimeout(appui);
-      b.classList.add("glisse");
-      poser(e.clientX - 28, e.clientY - 28);
+      if (!bouge) menuLanguette(false);
+      bouge = true;
+      $("#bulle").classList.add("glisse");
+      $("#bulle").classList.toggle("d", e.clientX > innerWidth / 2);
+      poser(Math.max(0, Math.min(innerWidth - 26, e.clientX - 13)), e.clientY - 38);
     });
     const lacher = (e) => {
-      clearTimeout(appui);
-      b.classList.remove("glisse");
-      if (bouge) {
-        reg.bulle = { cote: e.clientX < innerWidth / 2 ? "g" : "d", y: (e.clientY - 28) / innerHeight };
-        placerBulle(); sauver();
-      }
+      $("#bulle").classList.remove("glisse");
+      if (!bouge) return;
+      reg.bulle = { cote: e.clientX < innerWidth / 2 ? "g" : "d", y: (e.clientY - 38) / innerHeight };
+      placerBulle(); sauver();
     };
-    b.addEventListener("pointerup", lacher);
-    // Retour à l'accueil au « click » (pas au lâcher) : sinon le click de l'iPhone tombe sur l'icône d'en dessous.
-    b.addEventListener("click", () => { if (!bouge && !long) accueil(); });
-    b.addEventListener("pointercancel", () => { clearTimeout(appui); b.classList.remove("glisse"); placerBulle(); });
+    l.addEventListener("pointerup", lacher);
+    l.addEventListener("pointercancel", () => { $("#bulle").classList.remove("glisse"); placerBulle(); });
+    // Ouvrir ou fermer au « click » (pas au lâcher), comme les icônes.
+    l.addEventListener("click", () => { if (!bouge) menuLanguette($("#languette-menu").hidden); });
+    $("#languette-menu").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-lang]");
+      if (!b || actif === null) return;
+      const k = b.dataset.lang;
+      if (k === "menu") { menuSite(b); return; }
+      menuLanguette(false);
+      if (k === "precedente") precedente(actif);
+      else accueil();
+    });
+    // Toucher ailleurs referme le menu (le site est dans un cadre : on le sait quand l'appli perd la main).
+    document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#bulle")) menuLanguette(false); });
+    addEventListener("blur", () => menuLanguette(false));
   }
-  function menuSite() {
+  function menuSite(depuis) {
     const s = parId(actif);
     if (!s || !E().menu) return;
-    E().menu($("#bulle"), [
-      { icone: "chevl", texte: "Page précédente", action: () => precedente(s.id) },
-      { icone: "grid", texte: "Écran d'accueil", action: accueil },
-      { icone: "refresh", texte: `Recharger ${s.nom}`, action: () => recharger(s.id) },
-      { icone: "external", texte: "Ouvrir dans le navigateur", action: () => window.open(s.url, "_blank", "noopener") },
+    E().menu(depuis || $("#languette"), [
+      { icone: "refresh", texte: `Recharger ${s.nom}`, action: () => { menuLanguette(false); recharger(s.id); } },
+      { icone: "external", texte: "Ouvrir dans le navigateur", action: () => { menuLanguette(false); window.open(s.url, "_blank", "noopener"); } },
       null,
-      { icone: "x", texte: `Fermer ${s.nom}`, danger: true, action: () => fermer(s.id) },
+      { icone: "x", texte: `Fermer ${s.nom}`, danger: true, action: () => { menuLanguette(false); fermer(s.id); } },
     ], { titre: s.nom });
   }
 

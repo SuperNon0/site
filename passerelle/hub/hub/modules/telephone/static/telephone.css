@@ -161,22 +161,48 @@ body.tel {
   width: 100%; height: 100%; border: 0; background: var(--bg); visibility: hidden;
 }
 .t-cadre.vu { visibility: visible; }
+/* Un site SANS l'interface commune ne sait pas laisser la place de la barre d'état : son haut était caché dessous
+   (Noë, 19/12/2026, PDF). Pour lui seul, le cadre commence sous la barre d'état. */
+.t-cadre.marge { top: env(safe-area-inset-top, 0px); height: calc(100% - env(safe-area-inset-top, 0px)); }
 .t-lancement { position: absolute; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 2; transition: opacity .25s; }
 .t-lancement .t-pic { --t-s: 92px; box-shadow: var(--shadow); }
 .t-lancement.fini { opacity: 0; pointer-events: none; }
 
-/* Le bouton rond qui ramène à l'écran d'accueil (on peut le glisser sur un bord). Plein, sans flou. */
+/* La languette (Noë, 19/12/2026) : même couleur que la barre du bas, un peu transparente (sans flou : le seul flou
+   reste la barre du bas), collée au bord de l'écran, on la glisse le long d'un côté ou de l'autre. Un appui
+   sort un petit menu : Page précédente, Mes sites, Plus (⋮). Seulement pour un site qui n'a pas la barre commune
+   (les autres ont « Mes sites » et les options dans leur barre). Pleine, sans flou. */
 .t-bulle {
-  position: fixed; top: 0; left: 0; z-index: 40; width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; padding: 0;
-  transform: translate3d(var(--bx, 0px), var(--by, 0px), 0); will-change: transform;
-  background: rgba(22, 24, 32, .72); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 10px 28px rgba(0, 0, 0, .32);
-  opacity: .78; touch-action: none; transition: transform .3s var(--ease), opacity .2s;
+  position: fixed; top: 0; left: 0; z-index: 40; display: flex; align-items: center; gap: 8px;
+  transform: translate3d(var(--bx, 0px), var(--by, 0px), 0); will-change: transform; transition: transform .3s var(--ease);
 }
-.t-bulle i { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .22); box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .28); position: relative; }
-.t-bulle i::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: rgba(255, 255, 255, .92); }
-.t-bulle:active { opacity: 1; }
 .t-bulle[hidden] { display: none; }
-.t-bulle.glisse { transition: none; opacity: 1; }
+.t-bulle.d { flex-direction: row-reverse; }
+.t-bulle.glisse { transition: none; }
+.t-lang {
+  width: 22px; height: 76px; padding: 0; display: grid; place-items: center; touch-action: none;
+  background: color-mix(in srgb, var(--pop) 76%, transparent); border: 1px solid var(--line2); box-shadow: var(--sh-tab);
+  border-radius: 0 14px 14px 0; border-left: 0; opacity: .9; transition: opacity .2s, width .2s var(--ease);
+}
+.t-bulle.d .t-lang { border-radius: 14px 0 0 14px; border-left: 1px solid var(--line2); border-right: 0; }
+.t-lang i { width: 4px; height: 30px; border-radius: 2px; background: var(--muted); }
+.t-lang:active, .t-bulle.glisse .t-lang, .t-lang[aria-expanded="true"] { opacity: 1; width: 26px; }
+.t-lang-menu {
+  display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 18px;
+  background: color-mix(in srgb, var(--pop) 76%, transparent); border: 1px solid var(--line2); box-shadow: var(--sh-tab);
+  transform-origin: left center; animation: t-lang-sort .18s var(--ease);
+}
+.t-bulle.d .t-lang-menu { transform-origin: right center; }
+.t-lang-menu[hidden] { display: none; }
+.t-lang-menu button {
+  width: 52px; height: 48px; padding: 0; border: 0; border-radius: 13px; background: transparent; color: var(--text);
+  display: grid; place-items: center;
+}
+.t-lang-menu button + button { box-shadow: -1px 0 0 var(--line2); }
+.t-lang-menu .t-vertical { transform: rotate(90deg); }
+.t-lang-menu button:active { background: color-mix(in srgb, var(--text) 10%, transparent); }
+@keyframes t-lang-sort { from { opacity: 0; transform: scaleX(.6); } }
+[data-mouvement="reduit"] .t-lang-menu { animation: none; }
 
 /* Entrée des icônes à l'ouverture de l'appli (comme au déverrouillage de l'iPhone). */
 .entree .t-app, .entree .t-widget { animation: t-arrive .55s cubic-bezier(.2, .9, .25, 1.15) backwards; animation-delay: calc(var(--i, 0) * 28ms); }
