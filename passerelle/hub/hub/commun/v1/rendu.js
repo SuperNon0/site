@@ -597,8 +597,9 @@ ${blocs}
      réduit en pastille en bas à gauche (barre de progression ; un clic la rouvre). Plusieurs mises à jour
      en même temps : les pastilles s'empilent (trois visibles, puis « +N »). url rend l'état commun de mise
      à jour (le même partout : /api/maj du hub, /api/panel/sites/<id>/maj, /api/commun/maj d'un site).
-     Les suivis sont gardés le temps de l'onglet : les pastilles reviennent après un changement de page ou
-     un rechargement (Commun.tache.reprendre()). Quand tout est fini sans erreur, la page se recharge. */
+     Les suivis sont gardés sur l'appareil (localStorage, 30 min au plus) : les pastilles reviennent après un
+     changement de page, un rechargement, ou l'appli fermée puis relancée (iPhone : sessionStorage est vidé quand
+     on ferme l'appli ; Noë, 19/12/2026) (Commun.tache.reprendre()). Quand tout est fini sans erreur, la page se recharge. */
   C.tache = (() => {
     const CLE = "cm-taches", FIN = "cm-tache-fin", PETIT = "cm-tache-petit", VISIBLES = 3;
     const ETAPES_MAJ = ["Sauvegarde des données", "Préparation", "Téléchargement du nouveau code", "Installation et redémarrage", "Terminé"];
@@ -609,7 +610,7 @@ ${blocs}
     let pile = null;
 
     const garder = () => {
-      try { sessionStorage.setItem(CLE, JSON.stringify(taches.map((t) => ({ titre: t.titre, url: t.url, depuis: t.depuis, vu: t.vu, vue: t.vue && t.vue.fini ? t.vue : null })))); } catch (e) {}
+      try { localStorage.setItem(CLE, JSON.stringify(taches.map((t) => ({ titre: t.titre, url: t.url, depuis: t.depuis, vu: t.vu, vue: t.vue && t.vue.fini ? t.vue : null })))); } catch (e) {}
     };
     const petitVoulu = () => { try { return localStorage.getItem(PETIT) === "1"; } catch (e) { return false; } };
     const retenirPetit = (v) => { try { localStorage.setItem(PETIT, v ? "1" : "0"); } catch (e) {} };
@@ -746,7 +747,7 @@ ${blocs}
       if (!ok.length || taches.some((t) => t.vue && t.vue.ton === "err")) return;
       try {
         sessionStorage.setItem(FIN, ok.length > 1 ? `${ok.length} mises à jour terminées.` : `${ok[0].titre} : terminé.`);
-        sessionStorage.removeItem(CLE);
+        localStorage.removeItem(CLE);
       } catch (e) {}
       setTimeout(() => location.reload(), 1500);
     }
@@ -796,7 +797,11 @@ ${blocs}
         try {
           const fin = sessionStorage.getItem(FIN);
           if (fin) { sessionStorage.removeItem(FIN); E().toast(fin); }
-          const liste = JSON.parse(sessionStorage.getItem(CLE) || "[]");
+          // Ancienne place (avant 1.25.2) : reprise une fois, puis tout est dans localStorage.
+          const ancien = sessionStorage.getItem(CLE);
+          if (ancien && !localStorage.getItem(CLE)) localStorage.setItem(CLE, ancien);
+          sessionStorage.removeItem(CLE);
+          const liste = JSON.parse(localStorage.getItem(CLE) || "[]");
           (Array.isArray(liste) ? liste : []).forEach((d) => {
             if (!d || !d.url || Date.now() - (d.depuis || 0) > 30 * 60000) return;
             const t = ajouter({ ...d, petit: true });
@@ -804,7 +809,7 @@ ${blocs}
           });
           garder();
           dessiner();
-        } catch (e) { try { sessionStorage.removeItem(CLE); } catch (x) {} }
+        } catch (e) { try { localStorage.removeItem(CLE); } catch (x) {} }
       },
       get active() { return taches.some(enCours); },
       suit(url) { return taches.some((t) => t.url === url && enCours(t)); },

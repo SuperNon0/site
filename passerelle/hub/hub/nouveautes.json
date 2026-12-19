@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.25.2",
+    "date": "2026-12-19",
+    "titre": "Appli « Mes sites » : panel, mises à jour et vitesse",
+    "resume": "Le panel s'ouvre de nouveau depuis le dock, la mise à jour en cours revient après avoir relancé l'appli, et les pages du hub s'enchaînent plus vite.",
+    "ajouts": [],
+    "corrections": [
+      "Le panel ne se referme plus tout seul quand on le touche dans le dock : le toucher de l'iPhone retombait sur l'onglet « Mes sites » du panel, juste dessous",
+      "La fenêtre d'avancement d'une mise à jour revient quand on ferme puis relance l'appli",
+      "Passer d'une page à l'autre du hub est plus rapide : l'interface commune et les polices restent en mémoire au lieu d'être redemandées à chaque page"
+    ]
+  },
+  {
     "version": "1.25.1",
     "date": "2026-12-18",
     "titre": "Installer l'agent juste après une nouveauté",
