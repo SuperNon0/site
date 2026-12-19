@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.25.4",
+    "date": "2026-12-19",
+    "titre": "Flèche retour dans l'appli « Mes sites »",
+    "resume": "Un site ouvert dans l'appli du téléphone a de nouveau une flèche retour, en haut à gauche, sur le hub comme sur tous les sites.",
+    "ajouts": [],
+    "corrections": [
+      "Flèche « Page précédente » toujours visible en haut à gauche d'un site ouvert dans l'appli « Mes sites » (elle n'était plus que dans « Plus ») ; posée par le hub, donc sur tous les sites"
+    ]
+  },
+  {
     "version": "1.25.3",
     "date": "2026-12-19",
     "titre": "Logos sur le panel, enregistrement rapide",

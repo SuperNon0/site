@@ -64,6 +64,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   (`/commun/v1/…?v=`) et les polices sont gardées en cache au lieu d'être revérifiées à chaque page (Hub 1.25.2).
   Une icône s'ouvre au « click », pas au lâcher du doigt : sinon le click de l'iPhone retombait dans le site ouvert
   (icône à gauche du dock → onglet « Mes sites » du panel → l'appli se refermait).
+- **19/12, Noë : une flèche retour visible dans la barre** d'un site ouvert dans l'appli « Mes sites » (en haut à
+  gauche, posée par le hub pour tous les sites ; « Page précédente » reste aussi dans « Plus »). Hub 1.25.4.
 - **Logos des sites : tous au même style, dessinés par le hub.** Fond = la couleur d'accent (il suit quand elle
   change), petit symbole foncé posé dessus, une seule touche claire. On ne demande jamais de logo : on choisit un
   symbole (ou une lettre) dans la fiche du site ou dans « Nouveau site », et le hub fabrique toutes les images ; les

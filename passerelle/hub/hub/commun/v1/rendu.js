@@ -1146,6 +1146,18 @@ ${blocs}
     ];
     function poser() {
       if (!allume) return;
+      // Une flèche « Page précédente » toujours visible en haut à gauche (Noë, 19/12/2026) : l'appli n'a pas de
+      // retour à elle. Aussi dans « Plus ».
+      document.querySelectorAll(".top").forEach((t) => {
+        if (t.querySelector("[data-commun-tel]")) return;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ib cm-tel-retour";
+        b.dataset.communTel = "precedente";
+        b.setAttribute("aria-label", "Page précédente");
+        b.innerHTML = ic("chevl", "s18");
+        t.prepend(b);
+      });
       document.querySelectorAll(".tabbar").forEach((t) => {
         if (t.querySelector("[data-commun-tel]")) return;
         const a = document.createElement("button");
