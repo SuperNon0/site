@@ -147,6 +147,10 @@ def create_app(config: Config | None = None) -> Flask:
             # (sinon Cloudflare et le navigateur gardent une vieille version).
             if request.args.get("v") == app.config["VERSION"]:
                 resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            elif request.path.endswith(".woff2"):
+                # Les polices (appelées par polices.css sans « ?v= ») ne changent jamais : une semaine, sans
+                # revérifier à chaque page (plus rapide dans l'appli « Mes sites »).
+                resp.headers["Cache-Control"] = "public, max-age=604800"
             else:
                 resp.headers["Cache-Control"] = "no-cache"
         if request.path.startswith("/api/") or request.path.startswith("/admin") or request.path == "/":

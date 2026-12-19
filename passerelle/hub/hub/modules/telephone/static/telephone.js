@@ -297,9 +297,11 @@
       if (bouge) {
         reg.bulle = { cote: e.clientX < innerWidth / 2 ? "g" : "d", y: (e.clientY - 28) / innerHeight };
         placerBulle(); sauver();
-      } else if (!long) accueil();
+      }
     };
     b.addEventListener("pointerup", lacher);
+    // Retour à l'accueil au « click » (pas au lâcher) : sinon le click de l'iPhone tombe sur l'icône d'en dessous.
+    b.addEventListener("click", () => { if (!bouge && !long) accueil(); });
     b.addEventListener("pointercancel", () => { clearTimeout(appui); b.classList.remove("glisse"); placerBulle(); });
   }
   function menuSite() {
@@ -406,12 +408,18 @@
         if (e.target.closest("[data-masquer]")) masquer(etait.a.dataset.id);
         return;
       }
-      if (!long && !aBouge && etait.a.contains(e.target)) ouvrir(etait.a.dataset.id, etait.a.querySelector(".t-pic"));
+      // On n'ouvre PAS ici : au « click » (plus bas). Sur l'iPhone, le « click » arrive juste après le
+      // lâcher ; si le site était déjà ouvert sous le doigt, ce click tombait dedans (ex. icône à gauche du dock
+      // → onglet « Mes sites » du site, même endroit → l'appli se refermait tout de suite).
     };
     zone.addEventListener("pointerup", lacher);
     zone.addEventListener("pointercancel", lacher);
-    // Toucher le fond en mode « déplacer » : on a fini.
-    zone.addEventListener("click", (e) => { if (edition && (e.target === $("#grille") || e.target === zone)) sortirEdition(); });
+    zone.addEventListener("click", (e) => {
+      // Toucher le fond en mode « déplacer » : on a fini.
+      if (edition) { if (e.target === $("#grille") || e.target === zone) sortirEdition(); return; }
+      const a = e.target.closest(".t-app");
+      if (a && !long && !aBouge) ouvrir(a.dataset.id, a.querySelector(".t-pic"));
+    });
   }
 
   function masquer(id) {
