@@ -7,7 +7,8 @@
     "ajouts": [],
     "corrections": [
       "Les cartes du panel, la page Mises à jour et Quoi de neuf montrent les logos des sites (plus les anciennes icônes au trait)",
-      "Changer le logo, l'icône ou l'ordre d'un site s'enregistre tout de suite : Authentik n'est appelé que si l'adresse, les chemins ou l'accès changent"
+      "Changer le logo, l'icône ou l'ordre d'un site s'enregistre tout de suite : Authentik n'est appelé que si l'adresse, les chemins ou l'accès changent",
+      "Le logo de la Passerelle se change plus facilement : bouton « Logo » sur sa fiche, et « Changer le logo » dans le menu ⋯ de chaque carte du panel"
     ]
   },
   {

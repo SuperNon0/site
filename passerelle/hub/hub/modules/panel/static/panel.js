@@ -247,6 +247,8 @@
       const pas = site.querySelector("[data-pn-ordre]") || site.dataset.agent !== "connecte";
       const el = [
         { icone: "layers", texte: "Ouvrir la fiche", action: () => { location.href = `/panel/sites/${site.dataset.site}`; } },
+        { icone: "palette", texte: "Changer le logo",
+          action: () => { location.href = site.dataset.site === "0" ? "/parametres#logo" : `/admin/sites/${site.dataset.site}`; } },
       ];
       if (!pas) {
         el.push({ icone: "rotate", texte: "Redémarrer", action: () => ordonner(site, "redemarrer") });

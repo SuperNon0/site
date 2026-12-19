@@ -6,6 +6,7 @@
   <a class="ib" href="/panel" data-retour aria-label="Retour">{{ ic("chevl", "s18") }}</a>
   <h1 class="page-t">{{ s.nom }}</h1>
   <span class="esp"></span>
+  {% if s.id == 0 %}<a class="btn sm" href="/parametres#logo">{{ ic("palette", "s16") }}Logo</a>{% endif %}
   {% if s.id != 0 and s.genre != "logiciel" %}<a class="btn sm" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Modifier</a>{% endif %}
   {% if s.lien %}<a class="btn sm" href="{{ s.lien }}" target="_blank" rel="noopener">{{ ic("external", "s16") }}Ouvrir</a>{% endif %}
 </div>
