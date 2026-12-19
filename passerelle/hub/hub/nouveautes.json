@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.25.3",
+    "date": "2026-12-19",
+    "titre": "Logos sur le panel, enregistrement rapide",
+    "resume": "Le panel montre les nouveaux logos, et changer le logo d'un site s'enregistre tout de suite.",
+    "ajouts": [],
+    "corrections": [
+      "Les cartes du panel, la page Mises à jour et Quoi de neuf montrent les logos des sites (plus les anciennes icônes au trait)",
+      "Changer le logo, l'icône ou l'ordre d'un site s'enregistre tout de suite : Authentik n'est appelé que si l'adresse, les chemins ou l'accès changent",
+      "Le logo de la Passerelle se change plus facilement : bouton « Logo » sur sa fiche, et « Changer le logo » dans le menu ⋯ de chaque carte du panel"
+    ]
+  },
+  {
     "version": "1.25.2",
     "date": "2026-12-19",
     "titre": "Appli « Mes sites » : panel, mises à jour et vitesse",

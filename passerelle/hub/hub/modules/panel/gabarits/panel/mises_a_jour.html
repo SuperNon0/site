@@ -11,7 +11,7 @@
 <div class="liste-r pn-majs">
   {% for s in lignes %}
   <div class="li" data-site="{{ s.id }}" data-nom="{{ s.nom }}" data-agent="{{ s.agent }}" data-genre="{{ s.genre }}">
-    <span class="li-ic{{ ' acc' if s.maj.nombre }}">{{ ic(s.icone or "compass") }}</span>
+    {% if s.logo %}<span class="li-ic logo-ic">{{ logo_svg(s.logo) | safe }}</span>{% else %}<span class="li-ic{{ ' acc' if s.maj.nombre }}">{{ ic(s.icone or "compass") }}</span>{% endif %}
     <a class="tx" href="/panel/sites/{{ s.id }}">{{ s.nom }}<small>{% if s.id == 0 %}Le hub{% elif s.genre == "logiciel" %}Logiciel sur le PC{% if s.agent == "deconnecte" %} · éteint{% endif %}{% else %}Site{% endif %} · version {{ s.version or "?" }}</small></a>
     {% if s.ordre %}<span class="statut">{{ s.ordre.libelle }}…</span>
     {% elif s.maj.nombre %}<span class="badge">{{ ic("sparkle", "s16") }}{{ s.maj.version or (s.maj.nombre ~ " changement" ~ ("s" if s.maj.nombre > 1 else "")) }}</span>

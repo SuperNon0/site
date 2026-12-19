@@ -472,6 +472,15 @@ class Synchro:
         self.ak.avant_poste_ajouter(ancien_provider)
         return ancien_provider, nouveau_slug
 
+    def modifier_appli(self, provider_pk: int, app_slug: str, s: Site) -> None:
+        """Seulement la fiche de l'application (description, rubrique) : rapide, l'avant-poste n'est pas touché."""
+        try:
+            self.ak.patch(f"/core/applications/{app_slug}/", self._app_donnees(s, provider_pk))
+        except AuthentikErreur as exc:
+            if exc.statut != 404:
+                raise
+            self.modifier(provider_pk, app_slug, s)
+
     def supprimer(self, provider_pk: int | None, app_slug: str | None) -> None:
         self._supprimer_tout(provider_pk, app_slug)
 
