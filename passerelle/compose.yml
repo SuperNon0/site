@@ -12,7 +12,17 @@
 #
 # Démarrer / mettre à jour :  ./installer.sh   puis   ./mettre-a-jour.sh
 
+# Journaux Docker : au plus 3 fichiers de 10 Mo par conteneur (30 Mo), les plus vieux s'effacent seuls.
+# Sans ça, un conteneur d'Authentik a écrit 3,5 Go de journal et rempli le disque (erreur 502, 21/12/2026).
+x-journal: &journal
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 x-authentik: &authentik
+  <<: *journal
   image: ${AUTHENTIK_IMAGE:-ghcr.io/goauthentik/server}:${AUTHENTIK_TAG:-2026.8.7}
   restart: unless-stopped
   depends_on:
@@ -40,10 +50,14 @@ x-authentik: &authentik
     AUTHENTIK_EMAIL__USE_SSL: ${SMTP_SSL:-false}
     AUTHENTIK_EMAIL__FROM: ${SMTP_FROM:-}
     AUTHENTIK_EMAIL__TIMEOUT: "15"
+    # Authentik garde chaque tâche finie dans sa base (30 jours par défaut) : 3 jours suffisent.
+    # La base avait grossi jusqu'à 3,8 Go (21/12/2026). Le ménage de la semaine (maj/nettoyer-base.sh) fait le reste.
+    AUTHENTIK_WORKER__TASK_EXPIRATION: days=3
   shm_size: 512mb
 
 services:
   postgresql:
+    <<: *journal
     image: docker.io/library/postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -79,6 +93,7 @@ services:
       - ./authentik/templates:/templates
 
   hub:
+    <<: *journal
     build:
       context: ./hub
       additional_contexts:
@@ -99,6 +114,7 @@ services:
     # Pas de « ports: » ici, exprès : seul Authentik parle au hub.
 
   aiguillage:
+    <<: *journal
     image: docker.io/library/nginx:${NGINX_TAG:-1.29-alpine}
     restart: unless-stopped
     depends_on:
@@ -115,6 +131,7 @@ services:
           - server
 
   cloudflared:
+    <<: *journal
     image: docker.io/cloudflare/cloudflared:${CLOUDFLARED_TAG:-2026.11.1}
     restart: unless-stopped
     command: tunnel --no-autoupdate run

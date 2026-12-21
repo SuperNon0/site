@@ -6,6 +6,7 @@ même chemin qu'en production (pas le mode HUB_DEV)."""
 from __future__ import annotations
 
 import os
+from collections import namedtuple
 import sys
 from pathlib import Path
 
@@ -33,7 +34,12 @@ def app(tmp_path, monkeypatch):
     from hub.modules import agents
     monkeypatch.setattr(agents, "_DEMARRE", agents._DEMARRE - 3600)   # hub « démarré depuis longtemps »
     monkeypatch.setattr(agents, "_DERNIER_PASSAGE", [0.0])
+    # Le disque de la machine qui lance les tests ne doit pas déclencher l'alerte « disque presque plein ».
+    monkeypatch.setattr(agents.shutil, "disk_usage", lambda _d: _Disque(100, 10, 90))
     return a
+
+
+_Disque = namedtuple("_Disque", "total used free")   # comme le résultat de shutil.disk_usage
 
 
 @pytest.fixture()

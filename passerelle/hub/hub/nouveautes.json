@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.26.1",
+    "date": "2026-12-21",
+    "titre": "Le disque de la Passerelle ne se remplit plus",
+    "resume": "La Passerelle était tombée (erreur 502) parce que son disque était plein. Les journaux et la base d'Authentik ne grossissent plus sans fin, et le hub prévient avant.",
+    "ajouts": [
+      "Alerte « Disque presque plein » dès que le disque est rempli à plus de 80 % (avant : 90 %), aussi pour la Passerelle elle-même, même sans agent",
+      "Ménage de la base d'Authentik chaque dimanche à 4 h (vieilles tâches et vieux événements)"
+    ],
+    "corrections": [
+      "Les journaux de chaque conteneur sont limités à 30 Mo (un seul avait atteint 3,5 Go)",
+      "Authentik garde ses événements 30 jours au lieu d'un an, et ses tâches finies 3 jours au lieu de 30"
+    ]
+  },
+  {
     "version": "1.26.0",
     "date": "2026-12-19",
     "titre": "Appli « Mes sites » : la languette, et des sites qui s'ouvrent plus vite",
