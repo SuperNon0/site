@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
@@ -35,7 +36,8 @@ log = logging.getLogger(__name__)
 PASSERELLE = 0          # le numéro de « site » de la passerelle elle-même (le hub a son agent)
 MUET_S = 60             # agent sans nouvelles depuis 1 min → « Déconnecté ». 20 s était trop court : un seul battement
                         # raté (l'agent attend alors 10 s de plus) suffisait à tout mettre « Déconnecté » (17/12/2026).
-DISQUE_BAS_PCT = 10     # moins de 10 % de disque libre → alerte « disque presque plein » (une par jour au plus)
+DISQUE_BAS_PCT = 20     # moins de 20 % de disque libre (rempli à plus de 80 %) → alerte « disque presque plein » (une par jour
+                        # au plus). 10 % avant le 21/12/2026 : trop tard, la Passerelle est tombée (erreur 502, disque plein).
 DEMARRAGE_S = 45        # juste après le démarrage du hub, les agents reviennent : pas de fausse alerte
 ORDRE_MAX_MIN = 20      # ordre envoyé sans nouvelles depuis 20 min → échec
 ATTENTE_MAX_MIN = 10    # ordre jamais pris (agent absent) → annulé après 10 min
@@ -632,6 +634,7 @@ def veiller(_app=None) -> None:
             ordonner(a["site_id"], "chercher_maj", par="panel")
         _surveiller_disque(a)
         _menage_sauvegardes(a, etat)
+    _surveiller_disque_du_hub()
 
 
 def _menage_sauvegardes(a, etat: dict) -> None:
@@ -661,17 +664,34 @@ def _surveiller_disque(a) -> None:
     """Disque presque plein : une alerte BotPanel, au plus une par jour et par site. Un disque plein casse tout
     sans bruit (base du hub, sauvegardes) : on prévient avant (17/12/2026, la Passerelle était à 6 %)."""
     etat = _json(a["etat"], {})
+    if etat.get("genre") == "logiciel":
+        return
     try:
         libre = float(etat.get("disque_libre_pct"))
     except (TypeError, ValueError):
         return
-    if libre >= DISQUE_BAS_PCT or etat.get("genre") == "logiciel":
+    _alerte_disque(a["site_id"], libre)
+
+
+def _surveiller_disque_du_hub() -> None:
+    """Le disque de la Passerelle, lu par le hub lui-même (son dossier de données est sur le disque du LXC) :
+    l'alerte part même si l'agent de la Passerelle n'est pas branché (21/12/2026, disque plein → erreur 502)."""
+    try:
+        u = shutil.disk_usage(cfg().DATA_DIR)
+    except OSError:
+        return
+    if u.total:
+        _alerte_disque(PASSERELLE, 100 * u.free / u.total)
+
+
+def _alerte_disque(site_id: int, libre: float) -> None:
+    if libre >= DISQUE_BAS_PCT:
         return
     db = get_db()
     if db.execute("SELECT 1 FROM alertes WHERE type = 'disque_presque_plein' AND site_id = ? "
-                  "AND quand > datetime('now', '-1 day')", (a["site_id"],)).fetchone():
+                  "AND quand > datetime('now', '-1 day')", (site_id,)).fetchone():
         return
-    _alerter("disque_presque_plein", a["site_id"], f"Il ne reste que {libre:.0f} % de place sur le disque.",
+    _alerter("disque_presque_plein", site_id, f"Il ne reste que {libre:.0f} % de place sur le disque.",
              libre=f"{libre:.0f} %")
 
 

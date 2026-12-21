@@ -123,6 +123,13 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   `data/hub/commit-du-code`. Hub 1.25.1.
 - **19/12, Noë : la fenêtre d'avancement d'une mise à jour revient quand on ferme puis relance l'appli** (iPhone).
   Les suivis sont gardés sur l'appareil (localStorage, 30 min au plus), plus seulement le temps de l'onglet. Hub 1.25.2.
+- **21/12 : le disque de la Passerelle ne doit plus se remplir** (erreur 502, disque plein à 93 % ; Noë l'a passé
+  à 26 Go). Coupables : le journal Docker d'un conteneur (3,5 Go) et la base d'Authentik (3,8 Go), pas les
+  sauvegardes. Règles : journaux de chaque conteneur limités à 3 × 10 Mo (`compose.yml`, `x-journal`) ; Authentik
+  garde ses événements 30 jours (`configurer.py`) et ses tâches finies 3 jours (`AUTHENTIK_WORKER__TASK_EXPIRATION`) ;
+  ménage de la base chaque dimanche à 4 h (`maj/nettoyer-base.sh --leger`, service `passerelle-menage`) ; à la main,
+  `maj/nettoyer-base.sh` rend aussi la place au disque (VACUUM FULL). Alerte BotPanel « Disque presque plein » dès
+  80 % de remplissage, pour chaque site et pour la Passerelle lue par le hub lui-même. Hub 1.26.1.
 
 ## Notifications (BotPanel)
 

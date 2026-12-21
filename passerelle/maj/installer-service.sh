@@ -43,9 +43,29 @@ OnUnitActiveSec=5min
 [Install]
 WantedBy=timers.target
 UNIT
+# Ménage de la base d'Authentik chaque semaine (maj/nettoyer-base.sh --leger) : elle avait grossi jusqu'à 3,8 Go
+# et rempli le disque (21/12/2026).
+chmod +x maj/nettoyer-base.sh
+cat >/etc/systemd/system/passerelle-menage.service <<UNIT
+[Unit]
+Description=Passerelle : ménage de la base d'Authentik (vieilles tâches et vieux événements)
+[Service]
+Type=oneshot
+ExecStart=$DIR/maj/nettoyer-base.sh --leger
+TimeoutStartSec=30min
+UNIT
+cat >/etc/systemd/system/passerelle-menage.timer <<UNIT
+[Unit]
+Description=Passerelle : ménage de la base d'Authentik chaque dimanche à 4 h
+[Timer]
+OnCalendar=Sun 04:00
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
 systemctl daemon-reload
 systemctl reset-failed passerelle-maj.path passerelle-maj.service >/dev/null 2>&1 || true   # un ancien blocage ne gêne plus
-systemctl enable --now passerelle-maj.path passerelle-maj-verif.timer >/dev/null 2>&1
+systemctl enable --now passerelle-maj.path passerelle-maj-verif.timer passerelle-menage.timer >/dev/null 2>&1
 echo "service" > data/hub/maj/service
 chmod 644 data/hub/maj/service
 systemctl start --no-block passerelle-maj-verif.service >/dev/null 2>&1 || true

@@ -56,7 +56,7 @@
   <dl class="pn-infos">
     <div><dt>Version</dt><dd>{{ s.version or "?" }}{% if s.date %}<small>{{ s.date|date_fr }}</small>{% endif %}</dd></div>
     <div><dt>Réponse</dt><dd>{% if s.ms is not none %}{{ s.ms }} ms{% elif s.id == 0 %}—{% else %}?{% endif %}</dd></div>
-    <div><dt>Disque libre</dt><dd{% if s.disque is not none and s.disque < 10 %} class="err"{% endif %}>{% if s.disque is not none %}{{ s.disque|round|int }} %{% else %}?{% endif %}</dd></div>
+    <div><dt>Disque libre</dt><dd{% if s.disque is not none and s.disque < 20 %} class="err"{% endif %}>{% if s.disque is not none %}{{ s.disque|round|int }} %{% else %}?{% endif %}</dd></div>
   </dl>
   {% if s.maj.nombre %}<p class="pn-maj">{{ ic("sparkle", "s16") }}{{ s.maj.nombre }} changement{{ 's' if s.maj.nombre > 1 }} sur GitHub{% if s.maj.version %} · version {{ s.maj.version }}{% endif %}</p>{% endif %}
   {% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}…</p>{% endif %}

@@ -72,7 +72,7 @@ def fiches() -> list[dict]:
         f("site_erreurs_en_boucle", "Erreurs en boucle", "Quand un site note beaucoup d'erreurs en peu de temps.", {**V_SITE, "nombre": "Nombre d'erreurs", **V_BOUTONS},
           "⚠️ **{var:site}** : des erreurs en boucle", [lien("Voir les erreurs", f"{hub}/panel/erreurs"), fiche],
           champs=[("Erreurs", "{var:nombre}"), ("Où les voir", "Journal → Erreurs du site")]),
-        f("disque_presque_plein", "Disque presque plein", "Quand il reste moins de 10 % de place sur le disque d'un site (une fois par jour au plus).",
+        f("disque_presque_plein", "Disque presque plein", "Quand il reste moins de 20 % de place (disque rempli à plus de 80 %) sur le disque d'un site (une fois par jour au plus).",
           {**V_SITE, "libre": "Place libre (en %)", **V_BOUTONS},
           "💾 **{var:site}** : le disque est presque plein", [fiche],
           champs=[("Place libre", "{var:libre}")]),

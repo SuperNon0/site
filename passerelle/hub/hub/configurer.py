@@ -313,6 +313,10 @@ class Configurateur:
         reglages["base_url"] = self.cfg.AUTH_URL  # sinon bandeau « The base URL has not been configured »
         reglages["default_user_change_email"] = False
         reglages["default_user_change_username"] = False
+        # Les événements (connexions, changements…) gardés 30 jours au lieu d'un an : la base d'Authentik avait
+        # grossi jusqu'à 3,8 Go et rempli le disque (21/12/2026). Ne touche que les nouveaux événements ;
+        # les anciens partent avec maj/nettoyer-base.sh.
+        reglages["event_retention"] = "days=30"
         self.ak.put("/admin/settings/", reglages)
         ok("nom, logo, style Encre et lien « Demander un accès » sous le formulaire")
 

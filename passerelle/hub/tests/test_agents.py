@@ -412,6 +412,29 @@ def test_disque_presque_plein_une_alerte_par_jour(app, client, adm, site, monkey
         assert "6 %" in lignes[0]["message"]
 
 
+def test_disque_de_la_passerelle_lu_par_le_hub(app, monkeypatch):
+    """21/12/2026 : disque de la Passerelle plein (erreur 502) sans alerte. Le hub lit son propre disque et prévient
+    dès qu'il est rempli à plus de 80 %, même sans agent branché ; une alerte par jour au plus."""
+    from hub.db import get_db
+    from hub.modules import agents
+    monkeypatch.setattr(agents.shutil, "disk_usage", lambda _d: type("D", (), {"total": 100, "used": 85, "free": 15})())
+    with app.app_context():
+        agents.veiller()
+        agents.veiller()
+        lignes = [dict(r) for r in get_db().execute("SELECT type, site_id, message FROM alertes")]
+        assert [(r["type"], r["site_id"]) for r in lignes] == [("disque_presque_plein", 0)]
+        assert "15 %" in lignes[0]["message"]
+
+
+def test_disque_a_moitie_plein_pas_d_alerte(app, monkeypatch):
+    from hub.db import get_db
+    from hub.modules import agents
+    monkeypatch.setattr(agents.shutil, "disk_usage", lambda _d: type("D", (), {"total": 100, "used": 50, "free": 50})())
+    with app.app_context():
+        agents.veiller()
+        assert get_db().execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0
+
+
 def test_changer_le_type_debranche_l_agent(client, adm, faux_authentik, sans_authentik):
     """17/12/2026 : on change le type d'un site sans le recréer ; « Protégé, sans agent » débranche l'agent."""
     from hub.db import get_db
