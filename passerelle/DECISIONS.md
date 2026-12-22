@@ -142,6 +142,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **22/12 : ce qui s'installe dans le LXC passe par `maj/apres-git.sh`**, pas seulement par `mettre-a-jour.sh` : une mise
   à jour lancée depuis le hub passe par l'agent, qui ne lance que `apres-git.sh`. Sinon un nouveau service (le ménage
   du dimanche de la 1.26.1) n'arrive jamais.
+- **22/12, Noë : le logiciel Multi-outils se met à jour depuis ses propres Paramètres**, sans passer par la Passerelle
+  (« je voudrais directement aller dans paramètres, mise à jour et mettre à jour directement à partir de là »). La page
+  marche avec ou sans agent, et quand la Passerelle est arrêtée : la nouvelle version vient de GitHub. Remplace le M7 du
+  cahier du lanceur, qui renvoyait vers la page du hub. Le bouton du hub reste, en plus. Logiciel 0.24.1.
 
 ## Notifications (BotPanel)
 

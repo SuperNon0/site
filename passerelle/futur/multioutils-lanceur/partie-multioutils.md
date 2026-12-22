@@ -129,8 +129,10 @@ Noë · Paramètres · Aide · Se déconnecter   ← bas de barre identique aux 
   section « MultiOutils »**, à la même place que celle où chaque site range ses réglages à lui.
 - Nouvelle partie dans cette section : **Mes sites** : cases pour choisir les sites affichés, glisser pour les
   ranger.
-- **Mise à jour, Quoi de neuf, Journal d'erreurs** : ce sont les **pages regroupées du hub** (logiciel + tous les
-  sites), ouvertes dans la fenêtre ; pas de deuxième version dans le logiciel.
+- **Mise à jour** : la page du logiciel, **dans le logiciel** (depuis GitHub), avec ou sans agent, même quand la
+  Passerelle est arrêtée (Noë, 22/12). Un bouton en bas ouvre les mises à jour des sites dans le hub.
+- **Quoi de neuf, Journal d'erreurs** : ce sont les **pages regroupées du hub** (logiciel + tous les sites),
+  ouvertes dans la fenêtre ; pas de deuxième version dans le logiciel.
 
 ## M8. Recherche et raccourcis
 
