@@ -43,7 +43,18 @@ def fiches() -> list[dict]:
                                                       "donnees": {"site": "{var:site_id}"}}
     ouvrir, fiche = lien("Ouvrir le site", "{var:lien}"), lien("Voir dans le panel", "{var:fiche}")
     V_BOUTONS = {"site_id": "Numéro du site (pour les boutons)", "lien": "Adresse du site", "fiche": "Sa fiche dans le panel"}
+    V_PASSERELLE = {"site": "Nom de la Passerelle", "message": "Ce qui se passe, en une phrase", "depuis": "Depuis quand",
+                    "lien": "Adresse de la Passerelle"}
     return [
+        # Ces deux-là, c'est BotPanel qui les envoie : en panne, la Passerelle ne peut pas prévenir elle-même.
+        f("passerelle_en_panne", "La Passerelle est tombée", "Quand la Passerelle ne répond plus depuis 5 minutes. Envoyée par BotPanel lui-même, qui la surveille de l'extérieur.",
+          {**V_PASSERELLE, "probleme": "Ce que BotPanel a vu"},
+          "🚨 **{var:site}** ne répond plus : aucun site ne s'ouvre", [lien("Ouvrir la Passerelle", "{var:lien}")],
+          champs=[("Problème", "{var:probleme}", False), ("Depuis", "{var:depuis}")]),
+        f("passerelle_retablie", "La Passerelle est revenue", "Quand la Passerelle répond de nouveau. Envoyée par BotPanel lui-même.",
+          {**V_PASSERELLE, "depuis": "Début de la panne", "duree": "Combien de temps elle a duré"},
+          "✅ **{var:site}** répond de nouveau", [lien("Ouvrir la Passerelle", "{var:lien}")],
+          champs=[("En panne pendant", "{var:duree}"), ("Depuis", "{var:depuis}")]),
         f(c.BOTPANEL_SLUG_DEMANDE, "Nouvelle demande d'accès", "Quand quelqu'un demande à entrer, avec Accepter et Refuser.",
           {"nom_complet": "Prénom et nom", "email": "Son adresse e-mail", "message": "Le mot laissé dans la demande",
            "lien": "La page des demandes", "id": "Numéro de la demande", "site": "Nom de la Passerelle"},
@@ -63,10 +74,10 @@ def fiches() -> list[dict]:
         f("site_maj_reussie", "Mise à jour faite", "Quand le panel a mis un site à jour.", {**V_SITE, "version": "La nouvelle version", **V_BOUTONS},
           "⬆️ **{var:site}** est à jour", [ouvrir, ordre("Revenir à la version d'avant", "revenir", "danger")],
           champs=[("Version", "{var:version}")]),
-        f("site_maj_annulee", "Mise à jour ratée", "Quand une mise à jour rate et que le site revient à la version d'avant.", {**V_SITE, **V_BOUTONS},
+        f("site_maj_annulee", "Mise à jour ratée", "Quand une mise à jour rate et que le site revient à la version d'avant.", {**V_SITE, "adresse": "Adresse locale du site", **V_BOUTONS},
           "↩️ **{var:site}** : la mise à jour a raté, retour à la version d'avant.", [ordre("Réessayer", "mettre_a_jour"), fiche],
           champs=[("Ce qui s'est passé", "{var:message}", False)]),
-        f("agent_deconnecte", "Agent sans nouvelles", "Quand l'agent d'un site ne répond plus au panel.", {**V_SITE, "depuis": "Dernières nouvelles", "duree": "Depuis combien de temps", **V_BOUTONS},
+        f("agent_deconnecte", "Agent sans nouvelles", "Quand l'agent d'un site ne parle plus au panel depuis 10 minutes.", {**V_SITE, "depuis": "Dernières nouvelles", "duree": "Depuis combien de temps", **V_BOUTONS},
           "⚠️ **{var:site}** : l'agent ne donne plus de nouvelles", [fiche],
           champs=[("Dernières nouvelles", "{var:depuis}")]),
         f("site_erreurs_en_boucle", "Erreurs en boucle", "Quand un site note beaucoup d'erreurs en peu de temps.", {**V_SITE, "nombre": "Nombre d'erreurs", **V_BOUTONS},
