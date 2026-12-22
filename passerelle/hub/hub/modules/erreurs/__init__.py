@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from flask import jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from ...db import get_db
+from ...db import attente_courte, get_db
 from ...identite import admin
 from ...outils import json_err, tache_unique
 from .. import Contrat, blueprint
@@ -122,17 +122,12 @@ def recevoir(site_id: int, liste: list) -> int:
 def relever(_app=None) -> None:
     """Toutes les minutes : les erreurs de chaque site branché et connecté."""
     from ..agents import PASSERELLE
-    from ..commun import appeler_site
-    db = get_db()
-    for a in db.execute("SELECT site_id FROM agents WHERE connecte = 1 AND revoque = 0").fetchall():
-        if a["site_id"] == PASSERELLE:
-            continue
-        try:
-            code, d = appeler_site(a["site_id"], "GET", "/api/commun/erreurs", delai=5)
-        except RuntimeError:
-            continue
-        if code == 200 and isinstance(d.get("erreurs"), list):
-            recevoir(a["site_id"], d["erreurs"])
+    from ..commun import demander_a_tous
+    ids = [a["site_id"] for a in get_db().execute("SELECT site_id FROM agents WHERE connecte = 1 AND revoque = 0")
+           if a["site_id"] != PASSERELLE]
+    for site_id, d in demander_a_tous(ids, "/api/commun/erreurs"):
+        if isinstance(d.get("erreurs"), list):
+            recevoir(site_id, d["erreurs"])
 
 
 def _nom_sites() -> dict[int, str]:
@@ -163,10 +158,12 @@ def erreur_du_hub(e):
     if isinstance(e, HTTPException):
         return e
     log.exception("Erreur du hub")
+    detail = traceback.format_exc()
     try:
-        noter(0, f"{type(e).__name__} : {e}", traceback.format_exc(), request.path,
-              "")
-        get_db().commit()
+        get_db().rollback()     # ce que la demande avait commencé à écrire n'est pas gardé à moitié
+        with attente_courte(1) as db:       # si l'erreur est « base occupée », ne pas attendre 15 s de plus
+            noter(0, f"{type(e).__name__} : {e}", detail, request.path, "")
+            db.commit()
     except Exception:  # noqa: BLE001 — noter ne doit jamais aggraver
         pass
     if request.path.startswith("/api/"):

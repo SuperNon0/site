@@ -150,6 +150,8 @@ form[data-form-reglages] .hub-champ + .hub-champ { margin-top: 14px; }
 .pn-infos dt { font-size: calc(11.5px * var(--tt)); color: var(--muted); }
 .pn-infos dd { margin: 1px 0 0; font-size: calc(14px * var(--tt)); overflow-wrap: anywhere; }
 .pn-infos dd small { display: block; font-size: calc(11.5px * var(--tt)); color: var(--soft); }
+.pn-releve { margin: 0; font-size: calc(11.5px * var(--tt)); color: var(--soft); }
+.pn-releve.vieux { color: var(--danger); }
 .pn-infos dd.err { color: var(--danger); }
 .pn-vide { margin: 0; color: var(--soft); font-size: calc(13.5px * var(--tt)); }
 .pn-maj { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: calc(13.5px * var(--tt)); }
@@ -303,3 +305,8 @@ svg.logo { display: block; width: 100%; height: 100%; }
 .rp-bts { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp-postes { margin-top: 0; }
 .rp-postes .liste-r { margin-top: 10px; }
+
+/* Changer de page sans recharger (naviguer.js) : un trait fin en haut, seulement si la page tarde. */
+main.pages:focus { outline: 0; }
+.hub-charge body::before { content: ""; position: fixed; z-index: 200; top: 0; left: 0; height: 2px; width: 40%; background: var(--accent); animation: hub-charge 1.1s ease-in-out infinite; }
+@keyframes hub-charge { from { transform: translateX(-100%); } to { transform: translateX(250%); } }

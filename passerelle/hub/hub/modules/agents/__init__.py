@@ -24,7 +24,7 @@ from pathlib import Path
 from flask import Blueprint, Response, abort, jsonify, render_template, request, send_file
 
 from ...authentik import AuthentikErreur
-from ...db import get_db, journaliser
+from ...db import attente_courte, get_db, journaliser
 from ...identite import admin
 from ...outils import ak, cfg, duree, json_err, lire_json, maintenant, qui, reglage, tache_unique
 from ...sites import assurer_mapping_cle, mappings_proxy, retirer_mapping_cle
@@ -36,6 +36,7 @@ log = logging.getLogger(__name__)
 PASSERELLE = 0          # le numéro de « site » de la passerelle elle-même (le hub a son agent)
 MUET_S = 60             # agent sans nouvelles depuis 1 min → « Déconnecté ». 20 s était trop court : un seul battement
                         # raté (l'agent attend alors 10 s de plus) suffisait à tout mettre « Déconnecté » (17/12/2026).
+VU_S = 15               # « vu à » n'est réécrit que toutes les 15 s (un battement arrive toutes les 5 s)
 ALERTE_MUET_MIN = 10    # … mais l'alerte Discord attend 10 min de silence : chaque matin, la sauvegarde Proxmox ralentit tout
                         # et jusqu'à 9 agents se taisaient 1 ou 2 min, donc autant de fausses alertes (22/12/2026).
 DISQUE_BAS_PCT = 20     # moins de 20 % de disque libre (rempli à plus de 80 %) → alerte « disque presque plein » (une par jour
@@ -736,17 +737,16 @@ def chercher_si_ancien(site_ids: list[int] | None = None, secondes: int = 60) ->
     if not a_chercher:
         return
     # Une page qui s'ouvre ne doit jamais attendre la base (clic sur « Sites » qui traînait, 17/12/2026) : si une
-    # écriture est en cours, on attend au plus 1 s puis on laisse faire la tâche des 5 minutes.
-    db.execute("PRAGMA busy_timeout = 1000")
-    try:
-        for sid in a_chercher:
-            db.execute("UPDATE agents SET maj_cherchee_le = datetime('now') WHERE site_id = ?", (sid,))
-            db.execute("INSERT INTO ordres (site_id, action, params, qui) VALUES (?, 'chercher_maj', '{}', 'panel')", (sid,))
-        db.commit()
-    except sqlite3.OperationalError:
-        db.rollback()
-    finally:
-        db.execute("PRAGMA busy_timeout = 15000")
+    # écriture est en cours, on attend à peine, puis on laisse faire la tâche des 5 minutes.
+    # (0,2 s depuis le 22/12/2026 : attendre plus se voyait.)
+    with attente_courte(0.2):
+        try:
+            for sid in a_chercher:
+                db.execute("UPDATE agents SET maj_cherchee_le = datetime('now') WHERE site_id = ?", (sid,))
+                db.execute("INSERT INTO ordres (site_id, action, params, qui) VALUES (?, 'chercher_maj', '{}', 'panel')", (sid,))
+            db.commit()
+        except sqlite3.OperationalError:
+            db.rollback()
 
 
 def a_mettre_a_jour() -> list[str]:
@@ -817,12 +817,32 @@ def battement():
         # Révoqué : on ne remet plus que la coupure (site.json sans clé), puis plus rien.
         return jsonify({"ordres": [], "config": config_site(sid)["empreinte"]})
     corps = request.get_json(silent=True) or {}
-    etat = corps.get("etat")
-    db.execute("UPDATE agents SET vu_le = datetime('now'), connecte = 1, version = ? WHERE site_id = ?",
-               (str(corps.get("agent") or "")[:20], sid))
-    if isinstance(etat, dict):
-        db.execute("UPDATE agents SET etat = ?, etat_le = datetime('now') WHERE site_id = ?",
-                   (json.dumps(etat, ensure_ascii=False)[:64_000], sid))
+    try:
+        with attente_courte(3):
+            ordres = _recevoir_battement(a, corps)
+    except sqlite3.OperationalError as exc:
+        # Base occupée : l'agent garde ses résultats et revient dans 5 s. On ne retient pas un fil du hub 15 s.
+        db.rollback()
+        log.warning("Battement du site %s remis au suivant : %s", sid, exc)
+        return json_err("Le hub est occupé, réessaie.", 503)
+    return jsonify({"ordres": ordres, "config": config_site(sid)["empreinte"],
+                    "agent_voulu": version_agent_servie(), "branche": a["branche"] or branche_suivie(),
+                    "branche_hub": branche_hub(),
+                    "garder": sauvegardes_gardees()})
+
+
+def _recevoir_battement(a, corps: dict) -> list[dict]:
+    """Range ce que dit l'agent et rend ses ordres. Rien de neuf = rien d'écrit : un battement toutes les 5 s par
+    agent, c'était plus de 100 000 écritures par jour, qui se gênaient entre elles (22/12/2026)."""
+    db, sid = get_db(), a["site_id"]
+    version = str(corps.get("agent") or "")[:20]
+    recent = (datetime.now(timezone.utc) - timedelta(seconds=VU_S)).strftime("%Y-%m-%d %H:%M:%S")
+    if not a["connecte"] or a["version"] != version or a["vu_le"] < recent:
+        db.execute("UPDATE agents SET vu_le = datetime('now'), connecte = 1, version = ? WHERE site_id = ?", (version, sid))
+    if isinstance(corps.get("etat"), dict):
+        etat = json.dumps(corps["etat"], ensure_ascii=False)[:64_000]
+        if etat != a["etat"]:
+            db.execute("UPDATE agents SET etat = ?, etat_le = datetime('now') WHERE site_id = ?", (etat, sid))
     if not a["connecte"] and a["vu_le"]:
         journaliser("panel", f"{(site_info(sid) or {'nom': '?'})['nom']} : "
                              f"{'allumé' if est_logiciel(sid) else 'agent reconnecté'}")
@@ -833,10 +853,7 @@ def battement():
         _recevoir_du_logiciel(sid, corps)
     ordres = _a_envoyer(sid)
     db.commit()
-    return jsonify({"ordres": ordres, "config": config_site(sid)["empreinte"],
-                    "agent_voulu": version_agent_servie(), "branche": a["branche"] or branche_suivie(),
-                    "branche_hub": branche_hub(),
-                    "garder": sauvegardes_gardees()})
+    return ordres
 
 
 def _recevoir_du_logiciel(sid: int, corps: dict) -> None:

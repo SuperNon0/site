@@ -13,7 +13,7 @@
       const changer = async (valeur) => {
         if (!valeur && !(await Encre.confirmer(`${nom} ne pourra plus entrer sur aucun site, tout de suite. Tu pourras le débloquer plus tard.`,
           { ok: "Bloquer", danger: true, titre: "Bloquer ce membre ?" }))) return;
-        try { const r = await api("POST", `/api/membres/${li.dataset.pk}/actif`, { actif: valeur }); apres(r.message); location.reload(); }
+        try { const r = await api("POST", `/api/membres/${li.dataset.pk}/actif`, { actif: valeur }); apres(r.message); Hub.recharger(); }
         catch (err) { Encre.toastErr(err); }
       };
       Encre.menu(b, [actif

@@ -129,8 +129,10 @@ def create_app(config: Config | None = None) -> Flask:
     modules.charger(app)
     with app.app_context():
         db.init_db()
+        db.garder_ouverte(app)
     modules.demarrer_taches(app)   # ex. surveillance des sites (une seule fois malgré gunicorn)
     app.add_template_filter(date_fr, "date_fr")
+    app.add_template_filter(heure_fr, "heure_fr")
     app.add_template_filter(minutes_fr, "minutes_fr")
 
     @app.get("/api/hub/version")
@@ -161,6 +163,10 @@ def create_app(config: Config | None = None) -> Flask:
                 resp.headers["Cache-Control"] = "no-cache"
         if request.path.startswith("/api/") or request.path.startswith("/admin") or request.path == "/":
             resp.headers["Cache-Control"] = "no-store"
+        if resp.mimetype == "text/html":
+            # Aucune page n'est gardée (navigateur, Cloudflare) : chaque affichage repasse par le contrôle des droits,
+            # et personne ne voit une page gardée pour quelqu'un d'autre.
+            resp.headers.setdefault("Cache-Control", "no-store")
         return resp
 
     return app

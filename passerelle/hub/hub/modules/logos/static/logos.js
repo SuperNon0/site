@@ -88,8 +88,7 @@
     zone.logo = () => ({ ...logo });
   }
 
-  const go = () => document.querySelectorAll("[data-logo-choix]").forEach(brancher);
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+  Hub.pret(() => document.querySelectorAll("[data-logo-choix]").forEach(brancher));
   window.HubLogos = { dessiner };
 })();
 

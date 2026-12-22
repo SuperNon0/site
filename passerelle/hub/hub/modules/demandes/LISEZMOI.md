@@ -9,5 +9,7 @@ Inscription sur approbation (personne n'entre sans l'accord d'un admin) :
 4. Accepter = invitation Authentik envoyée par e-mail (Brevo) ; la personne choisit son mot de passe.
 5. `GET /demande/suivi/<jeton>` : la personne suit sa demande.
 
+Une demande acceptée passe en « inscrite » quand le compte existe : vérifié chaque minute en arrière-plan, jamais en ouvrant la page.
+
 Admins : page `/admin/demandes`, `POST /api/demandes/<id>/<accepter|refuser|renvoyer|oublier>`.
 Table `demandes`. `en_attente()` donne la pastille du menu. Code métier : `logique.py`. Propre au hub.

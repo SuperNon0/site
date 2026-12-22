@@ -1050,6 +1050,7 @@ ${blocs}
       const fermer = E() && E().Couches ? E().Couches.fermerTout() : Promise.resolve();
       fermer.then(() => {
         if (u.pathname === location.pathname && u.search === location.search && u.hash) location.hash = u.hash.slice(1);
+        else if (E() && E().naviguer) E().naviguer(u.pathname + u.search + u.hash);
         else location.assign(u.pathname + u.search + u.hash);
       });
     }

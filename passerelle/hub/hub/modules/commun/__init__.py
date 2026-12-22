@@ -23,7 +23,7 @@ from flask import Response, abort, current_app, jsonify, request
 
 from ...db import get_db, journaliser
 from ...identite import Visiteur, admin, connecte, visiteur
-from ...outils import cfg, json_err, qui
+from ...outils import cfg, en_parallele, json_err, qui
 from ...sites import site_visible
 from ... import marque
 from .. import Contrat, blueprint
@@ -403,6 +403,19 @@ def appeler_site(site_id: int, methode: str, chemin: str, corps=None, delai: flo
             raise RuntimeError("Ce site n'a pas encore le kit de l'étape 3 (pas de Paramètres communs).") from None
         raise RuntimeError(f"Réponse illisible du site ({r.status_code}).") from None
     return r.status_code, d
+
+
+def demander_a_tous(site_ids: list[int], chemin: str, delai: float = 5):
+    """GET chemin chez plusieurs sites en même temps : rend (site_id, json) à mesure des réponses. Un site qui ne
+    répond pas (ou mal) est sauté et ne retarde pas les autres."""
+    def un(site_id):
+        try:
+            return appeler_site(site_id, "GET", chemin, delai=delai)
+        except RuntimeError:
+            return 0, {}
+    for site_id, (code, d) in en_parallele(site_ids, un, delai * 2, (0, {})):
+        if code == 200 and isinstance(d, dict):
+            yield site_id, d
 
 
 # Ce que le hub lit dans une section déclarée par un site. « html » et « charger » (réservés aux sections

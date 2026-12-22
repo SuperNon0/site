@@ -241,7 +241,7 @@ def rafraichir_inscrites() -> None:
     # Le réseau d'abord, l'écriture ensuite : jamais la base tenue ouverte pendant qu'Authentik répond.
     faites = []
     try:
-        client = ak(4)       # appelé en ouvrant la page : ne pas la bloquer si Authentik est lent
+        client = ak()        # en arrière-plan, chaque minute
         for d in acceptees:
             if client.premier("/core/users/", email=d["email"]):
                 _supprimer_invitation(d["invitation"])

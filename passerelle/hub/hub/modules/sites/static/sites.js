@@ -105,7 +105,7 @@
           if (!id && personnes.length) corps.personnes = personnes;
           const r = await api(id ? "PUT" : "POST", id ? `/api/sites/${id}` : "/api/sites", corps);
           apres(r.message);
-          location.href = "/admin/sites";
+          Hub.aller("/admin/sites");
         } catch (err) {
           Hub.erreurs(form, err.data?.erreurs);
           Encre.toastErr(err);
@@ -122,9 +122,9 @@
     if (!ok) return;
     try {
       const r = await api("DELETE", `/api/sites/${id}`);
-      if (versListe) { apres(r.message); location.href = "/admin/sites"; return; }
+      if (versListe) { apres(r.message); Hub.aller("/admin/sites"); return; }
       apres(r.message);
-      location.reload();
+      Hub.recharger();
     } catch (err) { Encre.toastErr(err); }
   }
 
@@ -135,7 +135,7 @@
       const id = li.dataset.site, nom = li.dataset.nom;
       const lien = $(".hub-li-lien", li)?.getAttribute("href");
       Encre.menu(b, [
-        { icone: "edit", texte: "Modifier", action: () => { location.href = lien; } },
+        { icone: "edit", texte: "Modifier", action: () => { Hub.aller(lien); } },
         { icone: "refresh", texte: "Remettre dans Authentik", action: () => reparer(id) },
         null,
         { icone: "trash", texte: "Supprimer", danger: true, action: () => supprimerSite(id, nom, false) },
@@ -146,7 +146,7 @@
 
   async function reparer(id, bouton) {
     const faire = async () => {
-      try { const r = await api("POST", `/api/sites/${id}/reparer`); apres(r.message); location.reload(); }
+      try { const r = await api("POST", `/api/sites/${id}/reparer`); apres(r.message); Hub.recharger(); }
       catch (err) { Encre.toastErr(err); }
     };
     if (bouton) Encre.occupe(bouton, faire); else await faire();
@@ -157,9 +157,9 @@
     const b = $("[data-sites-ajouter]");
     if (!b) return;
     b.addEventListener("click", () => Encre.menu(b, [
-      { texte: "Nouveau site, géré par le panel", icone: "layers", action: () => { location.href = "/panel/nouveau"; } },
-      { texte: "Site protégé, sans le panel", icone: "shield", action: () => { location.href = "/panel/nouveau?type=seul"; } },
-      { texte: "Simple lien sur l'accueil", icone: "external", action: () => { location.href = "/panel/nouveau?type=lien"; } },
+      { texte: "Nouveau site, géré par le panel", icone: "layers", action: () => { Hub.aller("/panel/nouveau"); } },
+      { texte: "Site protégé, sans le panel", icone: "shield", action: () => { Hub.aller("/panel/nouveau?type=seul"); } },
+      { texte: "Simple lien sur l'accueil", icone: "external", action: () => { Hub.aller("/panel/nouveau?type=lien"); } },
     ], { titre: "Ajouter" }));
   }
 
