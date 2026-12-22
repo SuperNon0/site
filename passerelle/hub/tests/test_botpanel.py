@@ -177,3 +177,10 @@ def test_demande_d_acces_gardee_si_botpanel_est_coupe(app, client):
         assert (a["type"], a["envoyee"]) == ("demande_acces", 0)
         v = json.loads(a["variables"])
         assert v["message"] == "Bonjour" and v["nom_complet"] == "A B" and v["id"]
+
+
+def test_chaque_fiche_du_hub_a_son_rangement(client, adm):
+    """« Copier pour BotPanel » : chaque message du hub dit son forum, son post et sa couleur (jamais de vert)."""
+    d = client.get("/api/notifications/fiches", headers=adm).get_json()
+    for n in d["notifications"]:
+        assert n["salon_id"].isdigit() and n["post"] and n["couleur"] in ("#ef4444", "#e8c547", "#63b3ed"), n["slug"]

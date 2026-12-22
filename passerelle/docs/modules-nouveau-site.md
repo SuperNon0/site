@@ -63,7 +63,7 @@ Pas de Claude du tout : retire `"mcp"` de la liste `modules` de `passerelle.json
 ### 3. « Veux-tu être prévenu sur Discord ? De quoi, et avec quels boutons ? »
 
 Défaut : **non**. Les notifications passent par le hub, qui parle à BotPanel : le site n'a ni clé ni adresse
-BotPanel. Noë crée lui-même chaque notification dans BotPanel à partir de l'« Exemple » montré dans Paramètres →
+BotPanel. Noë crée lui-même chaque notification dans BotPanel avec « Copier pour BotPanel » (ou l'« Exemple ») montré dans Paramètres →
 BotPanel du site.
 
 ```python

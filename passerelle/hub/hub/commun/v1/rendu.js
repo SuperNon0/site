@@ -229,20 +229,19 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
      src = { lire(), agir(quoi, corps) }. */
   const STYLES_BOUTON = { primary: "Principal (bleu)", secondary: "Secondaire (gris)", danger: "Danger (rouge)" };
   const typeBouton = (b) => (b.type === "lien" ? "Lien" : "Webhook");
-  function texteFiche(n) {
-    const l = [`Nom : ${n.titre}`, `Slug : ${n.slug}`, `Message :`, n.message, ""];
-    if ((n.variables || []).length) l.push("Variables :", ...n.variables.map((v) => `  {var:${v.nom}} : ${v.texte}`), "");
-    (n.champs || []).forEach((c) => l.push(`Champ « ${c.nom} » : ${c.valeur}${c.en_ligne === false ? " (pleine largeur)" : " (en ligne)"}`));
-    if ((n.champs || []).length) l.push("");
-    l.push(`Pied de page : ${n.pied || "Passerelle"} (avec l'heure)`, "");
-    (n.boutons || []).forEach((b) => {
-      l.push(`Bouton « ${b.libelle} » : ${typeBouton(b)}, style ${STYLES_BOUTON[b.style || "primary"] || b.style}`, `  Adresse : ${b.url}`);
-      if (typeBouton(b) === "Webhook") l.push(`  Données JSON : ${JSON.stringify(b.donnees || {})}`);
-    });
-    return l.join("\n").trim();
+  /* « Copier pour BotPanel » : la notification entière au format botpanel-notification/1, à coller dans BotPanel →
+     Notifications → « Coller une config » (docs/CONFIG-NOTIFICATION.md de BotPanel, 2.2.0). Un site ne dit pas dans
+     quel salon : Noë le choisit dans BotPanel. Le hub, lui, connaît ses forums (salon_id, post). */
+  function configBotpanel(n) {
+    const c = { format: "botpanel-notification/1", slug: n.slug, title: n.titre, message: n.message, color: n.couleur || "#63b3ed" };
+    if (n.salon_id) Object.assign(c, { channel_id: n.salon_id, destination: "forum", thread_name: n.post || n.titre });
+    Object.assign(c, { footer: n.pied || "Passerelle", show_timestamp: true, list_group: n.groupe || n.pied || "Passerelle" });
+    if ((n.champs || []).length) c.fields = n.champs.map((x) => ({ name: x.nom, value: x.valeur, inline: x.en_ligne !== false }));
+    if ((n.boutons || []).length) c.buttons = n.boutons.map((b) => (typeBouton(b) === "Lien" ? { label: b.libelle, action: "link", url: b.url }
+      : { label: b.libelle, action: "webhook", style: b.style || "primary", url: b.url, ha_data: b.donnees || {} }));
+    return JSON.stringify(c, null, 2);
   }
-  /* « Exemple » : une fenêtre avec la notification comme dans Discord, puis les mêmes champs que
-     « Copier la fiche », chacun avec son bouton Copier. Le hub ne crée jamais la notification (Noë la crée). */
+  /* « Exemple » : une fenêtre avec la notification comme dans Discord, puis chaque champ avec son bouton Copier. Le hub ne crée jamais la notification (Noë la crée). */
   const EXEMPLES = { site: "Ciné", nom_complet: "Léa Martin", email: "lea@exemple.fr", message: "Le site ne répond plus.",
     probleme: "Le site est injoignable (éteint, ou pare-feu).", depuis: "aujourd'hui à 15 h 41", duree: "24 min",
     site_id: "3", fiche: "https://super-nono.cc/panel/sites/3", adresse: "http://192.168.0.42:8080",
@@ -285,10 +284,10 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
     ${boutons.length ? `<div class="cm-dc-boutons">${boutons.map((b) => `<span class="${typeBouton(b) === "Lien" ? "secondary" : esc(b.style || "primary")}">${esc(b.libelle)}${typeBouton(b) === "Lien" ? ic("external", "s16") : ""}</span>`).join("")}</div>` : ""}
   </div></div>
 ${blocs}
-<div class="cm-actions"><button type="button" class="btn" data-ex-tout>${ic("copy", "s16")}Copier toute la fiche</button></div>`;
+<div class="cm-actions"><button type="button" class="btn" data-ex-tout>${ic("copy", "s16")}Copier pour BotPanel</button></div>`;
     const f = E().feuille({ titre: esc(n.titre), html, large: true, classe: "cm-exemple" });
     E().$$("[data-ex]", f.el).forEach((b) => b.addEventListener("click", () => E().copier(champs[+b.dataset.ex][1], b)));
-    f.el.querySelector("[data-ex-tout]").addEventListener("click", (e) => E().copier(texteFiche(n), e.currentTarget));
+    f.el.querySelector("[data-ex-tout]").addEventListener("click", (e) => E().copier(configBotpanel(n), e.currentTarget));
   }
   C.botpanel = async function (el, src) {
     el.innerHTML = `<div class="liste-r"><div class="li"><span class="sk" style="height: 34px; width: 100%"></span></div></div>`;
@@ -307,7 +306,7 @@ ${blocs}
       B[`${id}-a${i}`] = { t: a.titre, d: "Un bouton ou une commande BotPanel lance cette action sur le site. La Passerelle vérifie d'abord que l'appel vient bien de BotPanel.",
         k: "Webhook à mettre dans BotPanel", pre: `Adresse :\n${a.url}\n\nDonnées JSON :\n${JSON.stringify(a.modele || {})}` };
     });
-    B[`${id}-aide`] = { t: "Messages envoyés", d: "Les messages que ce site t'envoie sur Discord, par BotPanel. « Prête » : elle existe déjà dans BotPanel. « À créer » : crée-la toi-même dans BotPanel ; ⋯ → « Exemple » montre à quoi elle ressemble et tout ce qu'il faut y recopier." };
+    B[`${id}-aide`] = { t: "Messages envoyés", d: "Les messages que ce site t'envoie sur Discord, par BotPanel. « Prête » : elle existe déjà dans BotPanel. « À créer » : touche ⋯ → « Copier pour BotPanel », puis dans BotPanel : Notifications → « Coller une config », et Enregistrer. « Exemple » montre à quoi elle ressemble." };
     B[`${id}-actions`] = { t: "Ce que Discord peut faire ici", d: "Les boutons et commandes de BotPanel qui agissent sur ce site. Touche ⋯ pour copier l'adresse à mettre dans BotPanel, ou pour essayer." };
     const etat = (slug) => existe === null ? "" : existe.has(slug) ? "Prête dans BotPanel" : "À créer dans BotPanel";
     const ligne = (icone, titre, sous, q, cle, attention) => `<div class="li"><span class="li-ic acc">${ic(icone)}</span>
@@ -332,9 +331,9 @@ ${blocs}
       if (type === "n") {
         const n = notifs[i];
         E().menu(b, [
+          { texte: "Copier pour BotPanel", icone: "copy", action: () => E().copier(configBotpanel(n), b) },
           { texte: "Exemple", icone: "eye", action: () => exempleBotpanel(n) },
           { texte: "Envoyer un essai", icone: "bell", action: () => agir("essai", { slug: n.slug }) },
-          { texte: "Copier la fiche", icone: "copy", action: () => E().copier(texteFiche(n), b) },
         ].filter(Boolean), { titre: n.titre });
       } else {
         const a = actions[i];
