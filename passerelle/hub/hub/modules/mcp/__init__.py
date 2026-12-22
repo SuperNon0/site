@@ -210,7 +210,7 @@ def _reparer(mesure: str, choix, confirm: str) -> str:
         faits = R.lancer(mesure, choix, f"Claude ({email})")
     except R.Refuse as e:
         raise ErreurOutil(f"{e} Rien n'a été touché.") from None
-    return ("Ménage lancé : " + ", ".join(R.ACTIONS[c][0][0].lower() + ACTIONS[c][0][1:] for c in faits)
+    return ("Ménage lancé : " + ", ".join(R.ACTIONS[c][0][0].lower() + R.ACTIONS[c][0][1:] for c in faits)
             + ". Redemande l'action disque dans une minute pour le résultat.")
 
 
