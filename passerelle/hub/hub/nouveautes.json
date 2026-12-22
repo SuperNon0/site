@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.33.3",
+    "date": "2026-12-22",
+    "titre": "Plus de faux problèmes sur les cartes des sites",
+    "resume": "Les cartes n'affichent plus que les vrais problèmes, et seulement pour les sites branchés au panel.",
+    "corrections": [
+      "Une panne ou un redémarrage du hub ne laisse plus de faux problèmes : un nouveau problème est revu 10 minutes plus tard avant de s'afficher",
+      "Un problème corrigé disparaît dans l'heure, plus le lendemain",
+      "Les sites sans agent (PDF, Proxmox, PalWorld…) n'ont plus de « problème »",
+      "L'icône iPhone de Bot Panel n'est plus signalée à tort : le hub suit la page d'accueil jusqu'au bout",
+      "Une adresse qui n'existe pas sur un site n'est plus prise pour une page ouverte à tous"
+    ]
+  },
+  {
     "version": "1.33.2",
     "date": "2026-12-22",
     "titre": "Une mise à jour lente ne casse plus le hub",
