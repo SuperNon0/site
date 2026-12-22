@@ -1,7 +1,7 @@
 /* Page Erreurs (module erreurs) : marquer comme vu, relever tout de suite. */
 Hub.pret(() => {
   if (document.body.dataset.page !== "erreurs") return;
-  document.addEventListener("click", async (e) => {
+  Hub.ecouter(document, "click", async (e) => {
     const vu = e.target.closest("[data-err-vu]");
     const tout = e.target.closest("[data-err-tout]");
     const rel = e.target.closest("[data-err-relever]");
@@ -13,10 +13,10 @@ Hub.pret(() => {
         Encre.toast("Marquée comme vue");
       } else if (tout) {
         await Hub.api("POST", "/api/panel/erreurs/vu", { tout: true, ...(tout.dataset.site ? { site: Number(tout.dataset.site) } : {}) });
-        Hub.apres("Tout est marqué comme vu"); location.reload();
+        Hub.apres("Tout est marqué comme vu"); Hub.recharger();
       } else if (rel) {
         await Hub.api("POST", "/api/panel/erreurs/relever");
-        location.reload();
+        Hub.recharger();
       }
     } catch (x) { Encre.toastErr(x); }
   });

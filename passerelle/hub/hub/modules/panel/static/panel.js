@@ -112,7 +112,7 @@
     enCours = true;
     try {
       const { html } = await api("GET", zone.dataset.pnRafraichir);
-      if (html !== zone.dataset.dernier && !Encre.Couches.ouvertes) {
+      if (zone.isConnected && html !== zone.dataset.dernier && !Encre.Couches.ouvertes) {
         Hub.morph(zone, html);      // seulement ce qui a changé : rien ne clignote (2e écran)
         zone.dataset.dernier = html;
       }
@@ -136,7 +136,7 @@
         if (on) a.scrollIntoView({ block: "nearest", inline: "nearest" });
       });
     };
-    addEventListener("hashchange", montrer);
+    Hub.ecouter(window, "hashchange", montrer);
     montrer();
   }
 
@@ -164,7 +164,7 @@
         <p>À coller <b>en root dans le LXC du site</b>. Montrée une seule fois. <button type="button" class="q" data-t="Coller la commande" data-d="Dans Proxmox, ouvre le conteneur du site → Console, colle la commande et appuie sur Entrée. L'agent est vérifié sur GitHub, s'installe comme service, et apparaît « Connecté » ici en quelques secondes." aria-label="Aide">?</button></p>
         <code data-cmd></code>
         <div class="bts"><button type="button" class="btn pri" data-copier>Copier</button></div>
-      </div>`, surFermer: () => location.reload() });
+      </div>`, surFermer: () => Hub.recharger() });
     f.el.querySelector("[data-cmd]").textContent = commande;
     f.el.querySelector("[data-copier]").addEventListener("click", (e) => Encre.copier(commande, e.currentTarget));
   }
@@ -200,9 +200,9 @@
       const site = siteDe(m);
       const pas = site.querySelector("[data-pn-ordre]") || site.dataset.agent !== "connecte";
       const el = [
-        { icone: "layers", texte: "Ouvrir la fiche", action: () => { location.href = `/panel/sites/${site.dataset.site}`; } },
+        { icone: "layers", texte: "Ouvrir la fiche", action: () => { Hub.aller(`/panel/sites/${site.dataset.site}`); } },
         { icone: "palette", texte: "Changer le logo",
-          action: () => { location.href = site.dataset.site === "0" ? "/parametres#logo" : `/admin/sites/${site.dataset.site}`; } },
+          action: () => { Hub.aller(site.dataset.site === "0" ? "/parametres#logo" : `/admin/sites/${site.dataset.site}`); } },
       ];
       if (!pas) {
         el.push({ icone: "rotate", texte: "Redémarrer", action: () => ordonner(site, "redemarrer") });
@@ -225,7 +225,7 @@
         try {
           const res = await api("POST", `/api/panel/sites/${site.dataset.site}/agent/${c.dataset.pnCle}`);
           if (res.commande) montrerCommande(res.commande, res.genre === "logiciel" ? "Nouvelle ligne" : "Nouvelle commande", res.genre);
-          else { Hub.apres(res.message); location.reload(); }
+          else { Hub.apres(res.message); Hub.recharger(); }
         } catch (err) { Encre.toastErr(err); }
       });
     }
@@ -264,10 +264,12 @@
   });
 
   Hub.pret(() => {
+    parametresCharges = false;
+    enCours = false;
     onglets();
     if ($("[data-pn-rafraichir]")) {
-      setInterval(rafraichir, 5000);
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) rafraichir(); });
+      Hub.chaque(5000, rafraichir);
+      Hub.ecouter(document, "visibilitychange", () => { if (!document.hidden) rafraichir(); });
     }
   });
 })();

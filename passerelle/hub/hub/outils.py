@@ -80,6 +80,39 @@ def tache_unique(app, nom: str, intervalle_s: float, fonction) -> None:
     threading.Thread(target=boucle, name=nom, daemon=True).start()
 
 
+def en_parallele(elements: list, fonction, delai_s: float, sinon=None):
+    """fonction(élément) pour tous en même temps ; rend (élément, résultat) dès que chacun est prêt.
+    Celui qui n'a pas fini après delai_s (ou qui plante) rend `sinon` : un site muet ne bloque jamais les autres.
+    La fonction ne doit rien écrire dans la base : c'est à celui qui reçoit les résultats de le faire."""
+    import logging
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError as Trop, as_completed
+    if not elements:
+        return
+    app = current_app._get_current_object()
+
+    def travail(e):
+        with app.app_context():
+            return fonction(e)
+    fils = ThreadPoolExecutor(max_workers=min(32, len(elements)), thread_name_prefix="sites")
+    try:
+        attendus = {fils.submit(travail, e): e for e in elements}
+        try:
+            for f in as_completed(list(attendus), timeout=delai_s):
+                e = attendus.pop(f)
+                try:
+                    r = f.result()
+                except Exception:  # noqa: BLE001
+                    logging.getLogger(__name__).exception("Appel d'un site")
+                    r = sinon
+                yield e, r
+        except Trop:
+            pass
+        for e in list(attendus.values()):
+            yield e, sinon
+    finally:
+        fils.shutdown(wait=False, cancel_futures=True)
+
+
 def reglage(cle: str, defaut: str = "") -> str:
     """Un réglage du panel gardé dans la table « reglages » (Paramètres), sinon la valeur par défaut."""
     from .db import get_db

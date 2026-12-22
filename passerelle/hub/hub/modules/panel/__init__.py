@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 import secrets
 
-from flask import abort, jsonify, render_template, request
+from flask import abort, current_app, jsonify, render_template, request
 
 from ...db import get_db, journaliser
 from ...identite import admin
@@ -77,13 +77,14 @@ def resume(site_id: int) -> dict | None:
     m = etat_maintenance(site_id)
     r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "sauvegardes": [],
          "en_ligne": None, "detail": "", "ms": None, "depuis": "", "ordre": None, "version": "", "date": "",
-         "disque": None, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
+         "disque": None, "releve": "", "releve_vieux": False, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
     if site_id != PASSERELLE:
         from ..verification import problemes_du_site
         r["problemes"] = len((problemes_du_site(site_id) or {}).get("problemes") or [])
     if sa:
         r["en_ligne"] = {"ok": True, "panne": False}.get(sa["etat"])
         r["detail"], r["ms"], r["depuis"] = sa["detail"], sa["ms"], sa["depuis"]
+        r["releve"] = sa["releve_le"]
     if a is not None and not info.get("sans_agent"):
         e = lire_json(a["etat"], {})
         r["agent"] = ("revoque" if a["revoque"] else "connecte" if a["connecte"]
@@ -100,6 +101,10 @@ def resume(site_id: int) -> dict | None:
         r["dossier"] = a["dossier"]
         r["cle_active"] = bool(a["cle_active"])
         r["vu_le"] = a["vu_le"]
+        if r["agent"] == "deconnecte":      # version, disque… datent du dernier battement : le dire
+            r["releve"], r["releve_vieux"] = a["vu_le"], True
+        elif not r["releve"]:
+            r["releve"] = a["vu_le"]
         o = get_db().execute("SELECT * FROM ordres WHERE site_id = ? AND etat IN ('attente', 'envoye', 'en_cours') "
                              "AND qui != 'panel' ORDER BY id LIMIT 1", (site_id,)).fetchone()
         if o:
@@ -151,6 +156,7 @@ CONTRAT = Contrat(
 def tableau():
     from ..agents import chercher_si_ancien
     chercher_si_ancien()
+    surveillance.rafraichir(current_app._get_current_object())      # en arrière-plan : la page montre le dernier relevé
     cartes = [r for r in (resume(i) for i in ids_sites()) if r]
     return render_template("panel/tableau.html", cartes=cartes, page="panel", rubrique="panel")
 
@@ -170,6 +176,7 @@ def mises_a_jour():
 @bp.get("/api/panel/cartes")
 @admin
 def api_cartes():
+    surveillance.rafraichir(current_app._get_current_object())
     cartes = [r for r in (resume(i) for i in ids_sites()) if r]
     return jsonify({"ok": True, "html": render_template("panel/_cartes.html", cartes=cartes)})
 
