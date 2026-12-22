@@ -17,6 +17,9 @@ def _s(nom: str, defaut: str = "") -> str:
     return os.environ.get(nom, defaut).strip()
 
 
+SLUG_CLE_AJOUT = "hub-cle-d-acces-ajout"
+
+
 class Config:
     def __init__(self) -> None:
         # Domaine principal : le hub est sur https://DOMAINE, Authentik sur https://auth.DOMAINE
@@ -91,3 +94,8 @@ class Config:
     @property
     def lien_mon_compte(self) -> str:
         return f"{self.AUTH_URL}/if/user/"
+
+    @property
+    def lien_cle_d_acces(self) -> str:
+        """Enregistrer Face ID ou Windows Hello (flux créé par configurer.py)."""
+        return f"{self.AUTH_URL}/if/flow/{SLUG_CLE_AJOUT}/"

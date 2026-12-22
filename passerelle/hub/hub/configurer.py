@@ -33,7 +33,7 @@ from pathlib import Path
 
 from .authentik import Authentik, AuthentikErreur
 from . import reglages_hub
-from .config import Config
+from .config import SLUG_CLE_AJOUT, Config
 from .marque import empreinte, mots
 from .sites import (MAPPING_SECRET, SKIP_HUB, assurer_mapping_cle, expression_entete, mappings_proxy,
                     skip_site, sous_domaine_du_provider)
@@ -83,6 +83,11 @@ JETON_ID = "hub-api"
 SLUG_INVITATION = "hub-invitation"
 SLUG_RECUPERATION = "hub-recuperation"
 SLUG_GOOGLE_INCONNU = "hub-google-sans-compte"
+
+# Ce qu'on peut taper pour se connecter. À renvoyer à CHAQUE changement de l'étape d'identification : sans ce
+# champ, Authentik croit qu'il est vide et refuse tout le changement (la clé d'accès n'a jamais été activée du
+# 7 au 22/12/2026 à cause de ça).
+CHAMPS_CONNEXION = ["email", "username"]
 
 
 
@@ -273,7 +278,7 @@ class Configurateur:
         ident = self.ak.premier("/stages/identification/", name="default-authentication-identification")
         mdp = self.ak.premier("/stages/password/", name="default-authentication-password")
         self.ak.patch(f"/stages/identification/{ident['pk']}/", {
-            "user_fields": ["email", "username"], "password_stage": mdp["pk"],
+            "user_fields": CHAMPS_CONNEXION, "password_stage": mdp["pk"],
             "case_insensitive_matching": True, "show_matched_user": True,
             "sources": sources, "show_source_labels": True,
             "enrollment_flow": None, "recovery_flow": self.flux_recuperation_pk,
@@ -440,17 +445,20 @@ class Configurateur:
         Sur iPhone, chaque appli de l'écran d'accueil a ses propres cookies : il faut s'y
         connecter une fois par appli. Les clés d'accès, elles, sont dans le trousseau iCloud,
         communes à toutes les applis : la connexion se fait alors d'un seul Face ID.
-        À ajouter une fois dans « Mon compte » d'Authentik (Appareils MFA → WebAuthn)."""
+        À ajouter une fois par appareil : Paramètres → Mon compte → « Ajouter Face ID ou Windows Hello »
+        (flux SLUG_CLE_AJOUT). La clé suffit pour entrer, donc le visage, le doigt ou le code de
+        l'appareil est toujours exigé (« required »), à l'ajout comme à la connexion."""
         try:
             # La clé doit rester sur l'appareil pour être proposée d'elle-même (« discoverable »).
             creation = self.ak.premier("/stages/authenticator/webauthn/",
                                        name="default-authenticator-webauthn-setup")
             if creation:
                 self.ak.patch(f"/stages/authenticator/webauthn/{creation['pk']}/", {
-                    "resident_key_requirement": "required", "user_verification": "preferred"})
+                    "resident_key_requirement": "required", "user_verification": "required"})
+                self.flux_cle_ajout(creation["pk"])
             val = self.assurer("/stages/authenticator/validate/", {"name": "hub-cle-d-acces"}, {
                 "name": "hub-cle-d-acces", "device_classes": ["webauthn"],
-                "not_configured_action": "skip", "webauthn_user_verification": "preferred"})
+                "not_configured_action": "skip", "webauthn_user_verification": "required"})
             # Connexion directe, sans mot de passe : un bouton sous « Se connecter » ouvre un petit
             # flux qui demande seulement la clé d'accès (Face ID) puis connecte. La suggestion
             # au-dessus du clavier (webauthn_stage) reste, mais iOS ne l'affiche pas toujours.
@@ -464,7 +472,7 @@ class Configurateur:
             self.lier(flux["pk"], seule["pk"], 10)
             self.lier(flux["pk"], login["pk"], 100)
             self.ak.patch(f"/stages/identification/{ident_pk}/", {
-                "webauthn_stage": val["pk"], "passwordless_flow": flux["pk"]})
+                "user_fields": CHAMPS_CONNEXION, "webauthn_stage": val["pk"], "passwordless_flow": flux["pk"]})
             # La clé d'accès est une porte d'entrée à part, pas une 2e étape après le mot de passe :
             # le contrôle « MFA » du flux par mot de passe ne la demande plus (Noë, 9/12/2026).
             # Trois façons d'entrer, chacune seule : mot de passe, Google, clé d'accès.
@@ -474,9 +482,19 @@ class Configurateur:
                 classes = [c for c in mfa["device_classes"] if c != "webauthn"] or ["totp"]
                 self.ak.patch(f"/stages/authenticator/validate/{mfa['pk']}/", {
                     "device_classes": classes, "not_configured_action": "skip"})
-            ok("clé d'accès : bouton « Se connecter avec une clé d'accès », et plus demandée après le mot de passe")
+            ok("clé d'accès : bouton « Face ID ou Windows Hello », et plus demandée après le mot de passe")
         except AuthentikErreur as exc:
             print(f"  ! clé d'accès pas activée : {exc}")
+
+    def flux_cle_ajout(self, creation_pk: str) -> None:
+        """Page « Ajouter une clé d'accès », ouverte par le hub, puis retour dans Paramètres → Mon compte."""
+        f = self.flux(SLUG_CLE_AJOUT, "Ajouter une clé d'accès", "Ajouter une clé d'accès",
+                      "stage_configuration", authentication="require_authenticated")
+        retour = self.assurer("/stages/redirect/", {"name": "hub-vers-mon-compte"}, {
+            "name": "hub-vers-mon-compte", "mode": "static", "keep_context": False,
+            "target_static": f"{self.cfg.HUB_URL}/parametres#compte"})
+        self.lier(f["pk"], creation_pk, 10)
+        self.lier(f["pk"], retour["pk"], 20)
 
     def duree_connexion(self) -> None:
         """Même durée de connexion partout, quelle que soit la porte d'entrée.

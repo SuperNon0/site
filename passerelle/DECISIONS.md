@@ -169,6 +169,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 - Authentik gère les personnes, les groupes et les droits ; les sites ne gardent aucune liste d'admins à eux.
   Trois façons d'entrer, chacune seule : mot de passe, Google, clé d'accès. (4/12, 9/12)
+- **Face ID (téléphone) ou Windows Hello (PC) suffit pour se connecter**, sans e-mail ni mot de passe. Chaque appareil
+  s'ajoute une fois dans Paramètres → Mon compte ; le visage, le doigt ou le code est toujours exigé. (22/12)
 - Un site « Plusieurs personnes » donne à chacune **ses** données (ex. Ciné : chaque personne a sa
   bibliothèque). (10/12)
 - Claude (MCP) : un connecteur par site, un seul lien `/api/mcp`, outils communs courts (crédits). (6/12, 8/12)
