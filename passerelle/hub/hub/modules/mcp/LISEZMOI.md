@@ -13,6 +13,8 @@ Un connecteur Claude pour le panel lui-même : `https://<domaine>/api/mcp`, avec
 | `chercher_maj` | demande à l'agent de regarder GitHub |
 | `sauvegarder`, `redemarrer`, `mettre_a_jour`, `revenir` | `confirm="OUI"` obligatoire ; passe par l'agent comme un clic dans le panel |
 | `maj_agent` | `confirm="OUI"` ; l'agent du site se remplace par celui que sert le hub |
+| `disque` | la place sur le disque de la Passerelle et ce qui peut partir, avec un numéro de `mesure` ; ne change rien ; dit aussi où en est le dernier ménage |
+| `reparer` | le bouton Réparer (module `reparer`) : `mesure` + `choix` (les `id` montrés par `disque`) + `confirm="OUI"` ; sans la mesure du moment, refusé : on montre toujours avant de faire |
 
 Le hub lui-même : `site="0"` ou `"passerelle"` (son agent, site 0 ; en tête de `liste` quand il est branché).
 `mettre_a_jour` sur le hub = Paramètres → Mise à jour. Après une mise à jour du hub, chaque agent voit qu'une

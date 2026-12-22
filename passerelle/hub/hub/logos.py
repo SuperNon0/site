@@ -164,6 +164,12 @@ SYMBOLES: dict[str, tuple[str, str, list[dict]]] = {
         {"f": "poly", "p": [52, 35, 79, 30, 79, 71, 52, 77], "c": "e"},
         {"f": "poly", "p": [60, 33.5, 69, 31.8, 69, 48, 64.5, 44, 60, 48], "c": "t"},
     ]),
+    "console": ("Console", "hash", [
+        {"f": "carre", "p": [21, 27, 58, 46], "r": 8, "c": "e"},
+        {"f": "trait", "p": [33, 41, 43, 50], "l": 5.5, "c": "t"},
+        {"f": "trait", "p": [43, 50, 33, 59], "l": 5.5, "c": "t"},
+        {"f": "trait", "p": [51, 60, 65, 60], "l": 5.5, "c": "f"},
+    ]),
     "lettre": ("Une lettre", "hash", []),
 }
 ORDRE = list(SYMBOLES)

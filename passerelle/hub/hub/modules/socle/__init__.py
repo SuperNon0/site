@@ -62,9 +62,11 @@ def _pastilles(v) -> dict:
 def garde_api():
     """Les appels qui modifient quelque chose viennent du hub lui-même (pas d'un autre site)."""
     # /api/botpanel/ (signé HMAC), /api/agent/ et /api/site/ (jeton du site) viennent de machines, pas du hub.
+    # /api/consoles/installer (code à usage unique) et /evenement (jeton) : le service des consoles.
     # /api/mcp : Claude (jeton OAuth signé) ; le formulaire « Autoriser » porte un billet signé lié à la personne.
     if request.path.startswith("/api/") and not request.path.startswith(("/api/botpanel/", "/api/agent/", "/api/site/",
                                                                          "/api/mcp")) \
+            and request.path not in ("/api/consoles/installer", "/api/consoles/evenement") \
             and request.method not in ("GET", "HEAD", "OPTIONS"):
         if request.headers.get("X-Hub") != "1":
             abort(403)

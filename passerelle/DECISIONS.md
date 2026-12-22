@@ -137,6 +137,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   données du hub ; jamais pendant une mise à jour ; arrêt au premier problème. Une nouvelle action s'essaie en vrai avant
   d'entrer dans la liste. Détails : `hub/hub/modules/reparer/LISEZMOI.md`. Pas de résumé hebdomadaire sur Discord
   (refusé le même jour). Hub 1.28.0.
+  **Même jour, Noë : Claude peut aussi lancer « Réparer »** (connecteur du hub, outil `sites`) : action `disque` pour
+  montrer, puis `reparer` avec le numéro de cette mesure, les lignes choisies et `confirm="OUI"` après son accord. Hub 1.29.0.
 - **22/12 : ce qui s'installe dans le LXC passe par `maj/apres-git.sh`**, pas seulement par `mettre-a-jour.sh` : une mise
   à jour lancée depuis le hub passe par l'agent, qui ne lance que `apres-git.sh`. Sinon un nouveau service (le ménage
   du dimanche de la 1.26.1) n'arrive jamais.
@@ -173,6 +175,17 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Claude peut **mettre à jour le hub lui-même et les sites** par le connecteur du hub (outil `sites`, hub =
   numéro 0), et forcer la mise à jour d'un agent (`maj_agent`). Toujours après l'accord de Noë (`confirm="OUI"`).
   Les agents se mettent à jour seuls après le hub. (15/12)
+
+## Consoles
+
+- **22/12/2026, Noë** : il ne veut plus passer par Proxmox pour ouvrir la console d'une machine. Une page
+  « Consoles » liste ses conteneurs ; il en touche un et sa console s'ouvre, **de partout** (hub, téléphone,
+  Multi-outils), avec sa **clé d'accès redemandée à chaque ouverture** (Face ID, Windows Hello). Hub 1.30.0,
+  `consoles/LISEZMOI.md`.
+- Le service est **à part du hub** : son propre conteneur, son propre compte Proxmox limité, ses propres clés d'accès.
+  C'est la seule page de Noë **sans agent ni interface commune** : sinon, du code venu du hub tournerait dans la
+  console. Elle reprend quand même Encre et l'apparence partagée. Pas de console de Proxmox lui-même.
+- À n'installer qu'**après la correction** des failles de la relecture du 22/12 (un site piraté pouvait agir dans le hub).
 
 ## Façon de travailler
 

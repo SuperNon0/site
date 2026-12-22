@@ -57,9 +57,10 @@
           if (a.actions.length) {
             h += `<div class="lbl-mono">Peut partir sans risque</div><div class="liste-r">` + a.actions.map((x) => `<label class="li rp-l"><span class="tx">${esc(x.titre)} ${q(x.titre, x.aide + (x.bloque ? " Pas encore possible : il faut d'abord libérer de la place avec les autres lignes." : ""))}<small>${x.bloque ? "Pas assez de place pour l'instant" : gain(x)}</small></span>
               <input type="checkbox" class="sw" value="${x.id}" aria-label="${esc(x.titre)}"${x.bloque ? " disabled" : coupes.has(x.id) ? "" : " checked"}></label>`).join("") + `</div>`;
-          } else {
+          } else if (!a.pas_mesure.length) {
             h += `<div class="bandeau-c rp-ok">${ic("check", "s18")}<span>Rien à nettoyer.</span></div>`;
           }
+          if (a.pas_mesure.length) h += `<div class="bandeau-c">${ic("alert", "s18")}<span>Pas pu regarder : ${esc(a.pas_mesure.join(", "))}.</span></div>`;
           h += `<div class="ligne rp-bts">${a.actions.some((x) => !x.bloque) ? `<button type="button" class="btn pri" data-rp-lancer>${ic("wrench", "s18")}Réparer</button>` : ""}
             <button type="button" class="btn" data-rp-regarder>${ic("refresh", "s18")}Regarder à nouveau</button></div>
             <details class="pn-commits rp-postes"><summary>Ce qui prend de la place</summary><div class="liste-r">${a.postes.map((p) => `<div class="li"><span class="tx">${esc(p.titre)}</span><span class="v">${taille(p.taille)}</span></div>`).join("")}</div></details>`;
