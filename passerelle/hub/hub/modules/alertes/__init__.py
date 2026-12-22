@@ -4,17 +4,27 @@ envoyée ou non). Une alerte ratée (BotPanel injoignable) est renvoyée plus ta
 from __future__ import annotations
 
 import json
+import logging
+import os
 import re
+import threading
+from datetime import datetime
 
-from flask import render_template, request
+from flask import current_app, render_template, request
 
-from ...botpanel import notifier
+from ...botpanel import notifier, slugs_existants
 from ...db import get_db
 from ...identite import admin
 from ...outils import cfg, tache_unique
-from .. import Contrat, Nav, blueprint
+from .. import Contrat, blueprint
 
 bp = blueprint("alertes", __name__)
+log = logging.getLogger(__name__)
+
+# Pourquoi une alerte n'est pas partie (colonne « raison », affichée telle quelle).
+A_CREER = "À créer dans BotPanel"
+INJOIGNABLE = "BotPanel n'a pas répondu"
+PERIMEE = "Plus d'actualité"
 
 # type → phrase affichée. Le nom de la notification BotPanel est le type lui-même
 # (sauf panne / rétabli, réglables dans le .env pour les anciennes installations).
@@ -25,10 +35,12 @@ TYPES = {
     "site_maj_reussie": "Mise à jour réussie",
     "agent_deconnecte": "Agent déconnecté",
     "site_erreurs_en_boucle": "Erreurs en boucle",
-    "sauvegarde_ratee": "Sauvegarde ratée",
     "disque_presque_plein": "Disque presque plein",
     "console_ouverte": "Console ouverte",
+    "demande_acces": "Demande d'accès",
+    "passerelle_en_panne": "Passerelle en panne",
 }
+ANCIENS = {"sauvegarde_ratee": "Sauvegarde ratée"}     # n'existe plus (17/12/2026), encore dans l'historique 90 jours
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS alertes (
@@ -41,10 +53,16 @@ CREATE TABLE IF NOT EXISTS alertes (
     variables TEXT NOT NULL DEFAULT '{}',
     envoyee   INTEGER NOT NULL DEFAULT 0,
     essais    INTEGER NOT NULL DEFAULT 1,
-    envoyee_le TEXT
+    envoyee_le TEXT,
+    raison    TEXT NOT NULL DEFAULT ''          -- pas partie : pourquoi
 );
 CREATE INDEX IF NOT EXISTS alertes_quand ON alertes (quand);
 """
+
+
+def migrer(db) -> None:
+    if "raison" not in {r[1] for r in db.execute("PRAGMA table_info(alertes)")}:
+        db.execute("ALTER TABLE alertes ADD COLUMN raison TEXT NOT NULL DEFAULT ''")
 
 
 RE_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}")
@@ -52,7 +70,8 @@ RE_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}")
 
 def slug(type_: str) -> str:
     c = cfg()
-    return {"site_en_panne": c.BOTPANEL_SLUG_PANNE, "site_retabli": c.BOTPANEL_SLUG_RETABLI}.get(type_, type_)
+    return {"site_en_panne": c.BOTPANEL_SLUG_PANNE, "site_retabli": c.BOTPANEL_SLUG_RETABLI,
+            "demande_acces": c.BOTPANEL_SLUG_DEMANDE}.get(type_, type_)
 
 
 def alerter(type_: str, site_id: int | None, site: str, message: str, **variables) -> bool:
@@ -74,6 +93,7 @@ def alerter(type_: str, site_id: int | None, site: str, message: str, **variable
             hub = cfg().HUB_URL.rstrip("/")
             variables.setdefault("site_id", str(site_id))
             variables.setdefault("lien", info.get("lien") or hub)
+            variables.setdefault("adresse", info.get("cible") or "")
             variables.setdefault("fiche", f"{hub}/panel/sites/{site_id}")
         except Exception:  # noqa: BLE001
             pass
@@ -85,33 +105,69 @@ def alerter(type_: str, site_id: int | None, site: str, message: str, **variable
                      (site_id, site, type_, message, json.dumps(variables, ensure_ascii=False)))
     db.execute("DELETE FROM alertes WHERE quand < datetime('now', '-90 days')")
     db.commit()
-    ok = False
+    if os.environ.get("HUB_TACHES", "1") == "0":      # tests : tout de suite, sans fil à part
+        return _envoyer(cur.lastrowid)
+    # Dans un fil à part : une page ou le battement d'un agent n'attend jamais BotPanel (jusqu'à 8 s).
+    app, ident = current_app._get_current_object(), cur.lastrowid
+
+    def fil():
+        try:
+            with app.app_context():
+                _envoyer(ident)
+        except Exception:  # noqa: BLE001 : l'alerte est gardée, elle sera renvoyée
+            log.exception("Alerte %s", type_)
+    threading.Thread(target=fil, name="alerte", daemon=True).start()
+    return True
+
+
+def _envoyer(ident: int, essai: int = 0) -> bool:
+    """Envoie une alerte gardée et note le résultat (« raison » : pourquoi elle n'est pas partie)."""
+    db = get_db()
+    a = db.execute("SELECT * FROM alertes WHERE id = ?", (ident,)).fetchone()
+    nom, ok, raison = slug(a["type"]), False, ""
     try:
-        ok = notifier(slug(type_), **variables)
+        existants, _ = slugs_existants()
+        if existants is not None and nom not in existants:
+            existants, _ = slugs_existants(frais=True)       # Noë vient peut-être de la créer
+        if existants is not None and nom not in existants:
+            raison = A_CREER      # inutile d'appeler : BotPanel ne la connaît pas
+        else:
+            ok = notifier(nom, **json.loads(a["variables"] or "{}"))
     except Exception:  # noqa: BLE001
-        ok = False
-    if ok:
-        db.execute("UPDATE alertes SET envoyee = 1, envoyee_le = datetime('now') WHERE id = ?", (cur.lastrowid,))
-        db.commit()
+        log.exception("Alerte %s", nom)
+    db.execute("UPDATE alertes SET essais = essais + ?, envoyee = ?, raison = ?, "
+               "envoyee_le = CASE WHEN ? THEN datetime('now') ELSE envoyee_le END WHERE id = ?",
+               (essai, int(ok), "" if ok else raison or INJOIGNABLE, int(ok), ident))
+    db.commit()     # à chaque alerte : la base n'est pas tenue pendant l'appel suivant à BotPanel
     return ok
 
 
 def renvoyer(_app=None) -> int:
-    """Renvoie les alertes ratées des dernières 24 h (au plus 20 essais chacune)."""
+    """Renvoie les alertes ratées des dernières 24 h. Une panne déjà finie n'est plus renvoyée : « De nouveau en
+    ligne » dit déjà combien de temps elle a duré."""
     db = get_db()
-    n = 0
-    for a in db.execute("SELECT * FROM alertes WHERE envoyee = 0 AND essais < 20 "
-                        "AND quand > datetime('now', '-1 day') ORDER BY id").fetchall():
-        try:
-            ok = notifier(slug(a["type"]), **json.loads(a["variables"] or "{}"))
-        except Exception:  # noqa: BLE001
-            ok = False
-        db.execute("UPDATE alertes SET essais = essais + 1, envoyee = ?, "
-                   "envoyee_le = CASE WHEN ? THEN datetime('now') ELSE envoyee_le END WHERE id = ?",
-                   (int(ok), int(ok), a["id"]))
-        db.commit()     # à chaque alerte : la base n'est pas tenue pendant l'appel suivant à BotPanel
-        n += ok
-    return n
+    db.execute("UPDATE alertes SET raison = ? WHERE envoyee = 0 AND type = 'site_en_panne' AND EXISTS "
+               "(SELECT 1 FROM alertes r WHERE r.type = 'site_retabli' AND r.site_id = alertes.site_id AND r.id > alertes.id)",
+               (PERIMEE,))
+    db.commit()
+    # Moins d'une minute : le premier envoi est peut-être encore en cours (jamais deux fois la même alerte).
+    return sum(_envoyer(a["id"], essai=1) for a in db.execute(
+        "SELECT id FROM alertes WHERE envoyee = 0 AND raison != ? AND quand > datetime('now', '-1 day') "
+        "AND quand < datetime('now', '-1 minute') ORDER BY id", (PERIMEE,)).fetchall())
+
+
+def panne_passerelle(debut: datetime, fin: datetime) -> bool:
+    """La Passerelle est tombée, BotPanel l'a vu et a prévenu lui-même : on range la panne avec les autres alertes.
+    Rend False si elle y est déjà (BotPanel peut répéter son message)."""
+    from ... import duree_fr
+    db, quand = get_db(), debut.strftime("%Y-%m-%d %H:%M:%S")
+    if db.execute("SELECT 1 FROM alertes WHERE type = 'passerelle_en_panne' AND quand = ?", (quand,)).fetchone():
+        return False
+    db.execute("INSERT INTO alertes (quand, site_id, site, type, message, envoyee, envoyee_le) VALUES (?, 0, ?, "
+               "'passerelle_en_panne', ?, 1, datetime('now'))",
+               (quand, cfg().NOM_SITE, f"Injoignable pendant {duree_fr(debut.isoformat(), fin)} (vu par BotPanel)."))
+    db.commit()
+    return True
 
 
 CONTRAT = Contrat(
@@ -119,7 +175,7 @@ CONTRAT = Contrat(
     description="L'historique des notifications BotPanel du panel, et le renvoi des ratées.",
     raccourcis=lambda v: [{"titre": "Alertes", "sous": "Historique des notifications", "icone": "bell",
                            "href": "/panel/alertes"}] if v.admin else [],
-    schema=SCHEMA,
+    schema=SCHEMA, migrer=migrer,
     demarrer=lambda app: tache_unique(app, "alertes", 300, renvoyer),
 )
 
@@ -138,5 +194,5 @@ def page():
         args.append(type_)
     lignes = get_db().execute(sql + " ORDER BY id DESC LIMIT 300", args).fetchall()
     sites = get_db().execute("SELECT DISTINCT site_id, site FROM alertes WHERE site_id IS NOT NULL ORDER BY site").fetchall()
-    return render_template("alertes/page.html", lignes=lignes, types=TYPES, sites=sites, site=site, type_=type_,
+    return render_template("alertes/page.html", lignes=lignes, types=TYPES, noms={**ANCIENS, **TYPES}, sites=sites, site=site, type_=type_,
                            page="alertes", rubrique="journal")

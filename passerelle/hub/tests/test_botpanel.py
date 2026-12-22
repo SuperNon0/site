@@ -96,8 +96,8 @@ def test_notifications_du_hub(client, adm, bp, monkeypatch):
     monkeypatch.setattr(N, "slugs_existants", lambda frais=False: (["hub_demande"], ""))
     d = client.get("/api/notifications/fiches", headers=adm).get_json()
     slugs = [f["slug"] for f in d["notifications"]]
-    assert slugs[0] == "hub_demande" and "site_en_panne" in slugs and len(slugs) == 9 and "sauvegarde_ratee" not in slugs
-    demande = d["notifications"][0]
+    assert slugs[:3] == ["passerelle_en_panne", "passerelle_retablie", "hub_demande"] and "site_en_panne" in slugs and len(slugs) == 11 and "sauvegarde_ratee" not in slugs
+    demande = d["notifications"][2]
     assert {v["nom"] for v in demande["variables"]} >= {"nom_complet", "email", "id"}
     assert [b["donnees"].get("action") for b in demande["boutons"] if b.get("type") != "lien"] == ["accepter", "refuser"]
     assert d["existe"] == ["hub_demande"]
@@ -146,3 +146,34 @@ def test_heures_lisibles_dans_les_alertes(app, monkeypatch):
         A.alerter("site_retabli", None, "Bot Panel", "De nouveau en ligne.", depuis=il_y_a)
     v = envois[-1]
     assert "T" not in v["depuis"] and " h " in v["depuis"] and v["duree"] in ("25 min", "24 min", "26 min")
+
+
+def test_panne_de_la_passerelle_vue_par_botpanel(app, client, adm):
+    """BotPanel a prévenu pendant la panne ; au retour il la raconte au hub, qui la range avec les alertes."""
+    from datetime import datetime, timedelta, timezone
+    app.config["HUB"].BOTPANEL_WEBHOOK_SECRET = "s3"
+    fin = datetime.now(timezone.utc) - timedelta(minutes=1)
+    corps = json.dumps({"debut": (fin - timedelta(minutes=12)).isoformat(), "fin": fin.isoformat()}).encode()
+
+    def poster(corps, secret="s3"):
+        ts = str(int(time.time()))
+        sig = "sha256=" + hmac.new(secret.encode(), ts.encode() + b"." + corps, hashlib.sha256).hexdigest()
+        return client.post("/api/botpanel/passerelle", data=corps, content_type="application/json",
+                           headers={"X-BotPanel-Timestamp": ts, "X-BotPanel-Signature": sig}).status_code
+    assert poster(corps, "faux") == 401
+    assert poster(b"{}") == 400
+    assert poster(corps) == 200 and poster(corps) == 200      # répété : une seule ligne
+    page = client.get("/panel/alertes?type=passerelle_en_panne", headers=adm).get_data(as_text=True)
+    assert page.count("Injoignable pendant 12 min") == 1
+
+
+def test_demande_d_acces_gardee_si_botpanel_est_coupe(app, client):
+    """22/12/2026 : avant, une demande faite pendant une panne de BotPanel ne prévenait jamais Noë."""
+    from hub.db import get_db
+    from hub.modules.demandes import logique
+    with app.app_context():
+        logique.soumettre({"email": "a@exemple.fr", "prenom": "A", "nom": "B", "message": "Bonjour"}, "")
+        a = get_db().execute("SELECT * FROM alertes").fetchone()
+        assert (a["type"], a["envoyee"]) == ("demande_acces", 0)
+        v = json.loads(a["variables"])
+        assert v["message"] == "Bonjour" and v["nom_complet"] == "A B" and v["id"]

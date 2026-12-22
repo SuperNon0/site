@@ -179,6 +179,39 @@ def test_panne_en_maintenance_sans_alerte(app, client, adm, site):  # noqa: F811
         assert [r["type"] for r in db.execute("SELECT type FROM alertes")] == ["site_en_panne"]
 
 
+def _vieillir(app):
+    _db(app).execute("UPDATE alertes SET quand = datetime('now', '-10 minutes')")
+    _db(app).commit()
+
+
+def test_alerte_a_creer_dans_botpanel(app, client, adm, site, monkeypatch):  # noqa: F811
+    """La notification n'existe pas dans BotPanel : on le dit, sans l'appeler ; elle part dès que Noë l'a créée."""
+    from hub.modules import alertes
+    envois, existe = [], ["site_en_panne"]
+    monkeypatch.setattr(alertes, "slugs_existants", lambda frais=False: (list(existe), ""))
+    monkeypatch.setattr(alertes, "notifier", lambda slug, **v: envois.append(slug) or True)
+    with app.app_context():
+        assert alertes.alerter("disque_presque_plein", site, "Essai", "plein") is False
+        assert envois == []
+        assert "À créer dans BotPanel" in client.get("/panel/alertes", headers=adm).get_data(as_text=True)
+        existe.append("disque_presque_plein")
+        _vieillir(app)
+        assert alertes.renvoyer() == 1 and envois == ["disque_presque_plein"]
+
+
+def test_panne_finie_pas_renvoyee(app, site, monkeypatch):  # noqa: F811
+    from hub.modules import alertes
+    ok = [False]
+    monkeypatch.setattr(alertes, "notifier", lambda slug, **v: ok[0])
+    with app.app_context():
+        alertes.alerter("site_en_panne", site, "Essai", "éteint")
+        ok[0] = True
+        alertes.alerter("site_retabli", site, "Essai", "revenu")
+        _vieillir(app)
+        assert alertes.renvoyer() == 0
+        assert _db(app).execute("SELECT raison FROM alertes WHERE type = 'site_en_panne'").fetchone()[0] == alertes.PERIMEE
+
+
 def test_alerte_ratee_renvoyee(app, site, monkeypatch):  # noqa: F811
     from hub.modules import alertes
     envois = []
@@ -186,6 +219,8 @@ def test_alerte_ratee_renvoyee(app, site, monkeypatch):  # noqa: F811
     with app.app_context():
         assert alertes.alerter("site_en_panne", site, "Essai", "éteint") is False
         assert _db(app).execute("SELECT envoyee FROM alertes").fetchone()[0] == 0
+        assert alertes.renvoyer() == 0      # trop récente : le premier envoi est peut-être encore en cours
+        _vieillir(app)
         assert alertes.renvoyer() == 1
         assert _db(app).execute("SELECT envoyee FROM alertes").fetchone()[0] == 1
 

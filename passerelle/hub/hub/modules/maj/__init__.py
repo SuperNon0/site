@@ -132,6 +132,9 @@ def api_verifier():
 @bp.post("/api/maj/lancer")
 @admin
 def api_lancer():
+    from ..reparer import en_cours
+    if en_cours():
+        return json_err("Un ménage est en cours (Paramètres → Réparer) : attends qu'il soit fini.", 409)
     if _agent() is not None:
         if etat()["maj"]["etat"] in ("en_attente", "en_cours"):
             return json_err("Une mise à jour est déjà en cours.", 409)

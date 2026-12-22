@@ -12,6 +12,8 @@ Les notifications et les actions BotPanel que chaque site déclare avec son kit.
 - **Boutons des alertes du panel** (hub) : liens (`{var:lien}` = le site, `{var:fiche}` = sa fiche dans le panel) et
   webhooks signés `POST /api/botpanel/panel/<action>` avec `{"site": "{var:site_id}"}` → ordre pour l'agent, liste
   fermée `ACTIONS_PANEL` (redemarrer, mettre_a_jour, revenir, sauvegarder).
+- **Panne de la Passerelle** : BotPanel la surveille, puis `POST /api/botpanel/passerelle` (signé, `{"debut", "fin"}`)
+  la range dans l'historique des alertes.
 - **Envoyer** : `sur=` l'envoie à chaque événement ; sinon `kit.notifier(slug, **variables)`. Le kit appelle
   `POST /api/site/v1/botpanel/notifier` (jeton du site) ; le hub vérifie le préfixe, que le module est allumé,
   30 envois par minute au plus, puis appelle BotPanel `/api/notify`.
