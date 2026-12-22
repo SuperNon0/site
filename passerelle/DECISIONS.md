@@ -130,6 +130,16 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   ménage de la base chaque dimanche à 4 h (`maj/nettoyer-base.sh --leger`, service `passerelle-menage`) ; à la main,
   `maj/nettoyer-base.sh` rend aussi la place au disque (VACUUM FULL). Alerte BotPanel « Disque presque plein » dès
   80 % de remplissage, pour chaque site et pour la Passerelle lue par le hub lui-même. Hub 1.26.1.
+- **22/12, Noë : un bouton « Réparer »**, « mais il faut que ça fasse les bons trucs et que ça casse pas les choses ».
+  Paramètres → Réparer : il montre la place et ce qui peut partir, puis agit seulement après confirmation. Liste
+  fermée de quatre ménages (anciennes images, cache de fabrication, fichiers temporaires du système, vieilles traces
+  d'Authentik avec sauvegarde vérifiée avant) ; jamais les comptes, réglages, sites, volumes ni les
+  données du hub ; jamais pendant une mise à jour ; arrêt au premier problème. Une nouvelle action s'essaie en vrai avant
+  d'entrer dans la liste. Détails : `hub/hub/modules/reparer/LISEZMOI.md`. Pas de résumé hebdomadaire sur Discord
+  (refusé le même jour). Hub 1.28.0.
+- **22/12 : ce qui s'installe dans le LXC passe par `maj/apres-git.sh`**, pas seulement par `mettre-a-jour.sh` : une mise
+  à jour lancée depuis le hub passe par l'agent, qui ne lance que `apres-git.sh`. Sinon un nouveau service (le ménage
+  du dimanche de la 1.26.1) n'arrive jamais.
 
 ## Notifications (BotPanel)
 
