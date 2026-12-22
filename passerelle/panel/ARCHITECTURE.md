@@ -283,8 +283,8 @@ Groupes de Paramètres (ordre de la charte) : `compte` (Apparence, Mon compte, �
 
 ## 10. Tâches de fond (une seule fois, verrou de fichier)
 
-surveillance 60 s (mesures → disponibilité 3.2), erreurs des sites 60 s, veille des agents 5 s (muet > 20 s →
-« Déconnecté » + alerte, rien les 45 s après le démarrage du hub ; l'agent réessaie toutes les 15 s au plus),
+surveillance 60 s (mesures → disponibilité 3.2), erreurs des sites 60 s, veille des agents 5 s (muet > 1 min →
+« Déconnecté », alerte après 10 min, rien les 45 s après le démarrage du hub ; l'agent réessaie toutes les 15 s au plus),
 nouveautés 1 h, recherche de mises à jour 6 h (par les agents), fin automatique de maintenance, renvoi des alertes ratées,
 compactage des mesures (1 fois par jour : par heure après 2 jours, effacées après 30 jours).
 

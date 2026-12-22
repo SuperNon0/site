@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.27.0",
+    "date": "2026-12-22",
+    "titre": "Des alertes fiables, et une alerte si la Passerelle tombe",
+    "resume": "Fini les fausses alertes « Agent sans nouvelles » du matin, et on voit pourquoi une alerte n'est pas partie. BotPanel pourra prévenir quand la Passerelle elle-même tombe.",
+    "ajouts": [
+      "Alertes « La Passerelle est tombée » et « La Passerelle est revenue » dans Paramètres → Notifications (envoyées par BotPanel, une fois mis à jour) ; la panne est rangée dans Journal → Alertes",
+      "Journal → Alertes dit pourquoi une alerte n'est pas partie : « À créer dans BotPanel » ou « BotPanel n'a pas répondu »"
+    ],
+    "corrections": [
+      "« Agent sans nouvelles » part après 10 minutes de silence au lieu d'une, et plus du tout si le site est déjà signalé en panne",
+      "Une alerte ratée est vraiment renvoyée pendant 24 h (avant : 1 h 40), sauf une panne déjà finie",
+      "Une demande d'accès faite pendant que BotPanel est coupé n'est plus perdue",
+      "Une alerte ne fait plus attendre une page ou un agent quand BotPanel est lent",
+      "« Mise à jour ratée » donne aussi l'adresse du site",
+      "« Sauvegarde ratée », qui n'existe plus, est retirée des filtres"
+    ]
+  },
+  {
     "version": "1.26.1",
     "date": "2026-12-21",
     "titre": "Le disque de la Passerelle ne se remplit plus",
