@@ -2,11 +2,11 @@
   {
     "version": "1.33.1",
     "date": "2026-12-22",
-    "titre": "Le logo du site en haut de sa barre",
-    "resume": "Sur chaque site, le logo en haut de la barre est celui du site, plus celui de la Passerelle.",
+    "titre": "Le logo et le nom du site en haut de sa barre",
+    "resume": "Sur chaque site, le haut de la barre montre le logo et le nom du site, plus ceux de la Passerelle.",
     "ajouts": [],
     "corrections": [
-      "En haut de la barre de chaque site (BotPanel, Ciné…), le logo est celui du site, dessiné par le hub ; sur le hub, celui de la Passerelle. Rien à faire sur les sites : ça arrive avec l'interface commune"
+      "En haut de la barre de chaque site (BotPanel, Ciné…), le logo et le nom en grand sont ceux du site ; un clic ouvre toujours « Mes sites ». Sur le hub, rien ne change. Rien à faire sur les sites : ça arrive avec l'interface commune"
     ]
   },
   {

@@ -85,7 +85,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   Enregistrer un site doit être rapide : le hub ne parle à Authentik que si ce qu'Authentik connaît change (nom,
   adresse, IP:port, chemins, accès ; description et rubrique = l'application seule). Logo, icône, ordre : tout de suite.
 - **22/12/2026** : en haut de la barre commune d'un site, le logo **du site** (pas celui de la Passerelle). La page le
-  demande au hub (`/commun/v1/logo-site/<hôte>.svg`, ouvert) et le garde en mémoire ; le mot « Passerelle » reste.
+  demande au hub (`/commun/v1/logo-site/<hôte>.svg`, ouvert) et le garde en mémoire ; à côté, le nom du site en grand à la place de « Passerelle » (demande acceptée depuis BotPanel) ; un clic ouvre toujours « Mes sites ».
 
 ## Versions
 

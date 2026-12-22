@@ -1284,8 +1284,9 @@ ${blocs}
     let onglets = principal.filter((m) => m.onglet).slice(0, 4);   // 4 pages, puis « Plus » (Noë, 16/12/2026)
     if (!onglets.length) onglets = principal.slice(0, 4);
     const chercher = E().recherche && E().recherche.active;
-    const marque = '<a class="brand" href="/" data-commun-marque></a>';
-    const nom = nomSite ? `<span class="cm-site">${esc(nomSite)}</span>` : "";
+    // En haut : le logo et le nom DU SITE (Noë, 22/12/2026), posés par marque() (demarrage.js) ; le clic ouvre « Mes sites ».
+    const marque = `<a class="brand" href="/" data-commun-marque${nomSite ? ` data-nom-site="${esc(nomSite)}"` : ""}></a>`;
+    const nom = "";
 
     // Menu de gauche (ordinateur).
     const side = document.createElement("aside");

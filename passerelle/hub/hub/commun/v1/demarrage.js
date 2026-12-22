@@ -100,8 +100,11 @@
         const pastille = estLogo(svg)
           ? `<span class="marque logo-m" aria-hidden="true">${svg}</span>`
           : `<span class="marque" aria-hidden="true">${E.esc(m.lettre)}</span>`;
-        z.innerHTML = `${pastille}<span class="wm">${E.esc(m.mots[0])}${m.mots[1] ? `<b>${E.esc(m.mots[1])}</b>` : ""}</span>`;
-        z.setAttribute("aria-label", `${m.nom} : mes sites`);
+        // Sur un site : son nom à la place de « Passerelle » (donné par la barre, data-nom-site).
+        const nomSite = !surHub && z.dataset.nomSite;
+        z.innerHTML = nomSite ? `${pastille}<span class="wm cm-nom">${E.esc(nomSite)}</span>`
+          : `${pastille}<span class="wm">${E.esc(m.mots[0])}${m.mots[1] ? `<b>${E.esc(m.mots[1])}</b>` : ""}</span>`;
+        z.setAttribute("aria-label", `${nomSite || m.nom} : mes sites`);
       });
       poser(logo);
       if (!surHub && m.hub) {

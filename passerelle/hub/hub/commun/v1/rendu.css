@@ -138,11 +138,9 @@ html.integre:not([data-hote="telephone"]) .toasts { bottom: 24px; }
 html.integre:not([data-hote="telephone"]) .cm-t-pile { bottom: 20px; }
 html.integre:not([data-hote="telephone"]) .pied { padding-bottom: 26px; }
 
-/* Barre commune (charte 24, rendu.js C.barre) : le nom du site sous le logo, à gauche et en haut. */
-.cm-site { font: 600 calc(11px * var(--tt, 1))/1.2 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side .cm-site { margin: 12px 10px 4px; }
-.side > .cm-site + nav { margin-top: 10px; }
+/* Barre commune (charte 24, rendu.js C.barre) : en haut, le logo et le nom du site (demarrage.js marque()). */
+.brand .wm.cm-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.brand:has(.cm-nom) { min-width: 0; }
 .side > .ligne + nav { margin-top: 16px; }
 
 /* ------------------------------------------------------------ dans l'appli « Mes sites » (téléphone)
