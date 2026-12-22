@@ -10,6 +10,11 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."   # dossier passerelle/
 
+# Pas en même temps que « Réparer » (maj/reparer.py) : on attend qu'il ait fini (15 min au plus). Lui refuse de
+# commencer tant que ce verrou est tenu, donc jamais de ménage au milieu d'une mise à jour.
+exec 9>/run/lock/passerelle-travaux.lock
+flock -n 9 || { echo "→ Attente de la fin du ménage « Réparer »"; flock -w 900 9; }
+
 MEMO=data/panel/maj-empreintes
 mkdir -p "$MEMO"
 t0=$(date +%s)
@@ -76,4 +81,8 @@ if a_change configuration "${CONFIG[@]}"; then
 else
   etape "Configuration d'Authentik : rien n'a changé, étape sautée"
 fi
+# Les services du ménage (dimanche) et du bouton Réparer. Ici et pas dans mettre-a-jour.sh : une mise à jour lancée
+# depuis le hub passe par l'agent, qui ne lance que ce fichier.
+chmod +x maj/installer-menage.sh
+./maj/installer-menage.sh || echo "  · bouton Réparer pas installé (pas grave)"
 etape "✓ Passerelle à jour"

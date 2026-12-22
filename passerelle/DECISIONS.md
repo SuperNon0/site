@@ -130,6 +130,16 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   ménage de la base chaque dimanche à 4 h (`maj/nettoyer-base.sh --leger`, service `passerelle-menage`) ; à la main,
   `maj/nettoyer-base.sh` rend aussi la place au disque (VACUUM FULL). Alerte BotPanel « Disque presque plein » dès
   80 % de remplissage, pour chaque site et pour la Passerelle lue par le hub lui-même. Hub 1.26.1.
+- **22/12, Noë : un bouton « Réparer »**, « mais il faut que ça fasse les bons trucs et que ça casse pas les choses ».
+  Paramètres → Réparer : il montre la place et ce qui peut partir, puis agit seulement après confirmation. Liste
+  fermée de quatre ménages (anciennes images, cache de fabrication, fichiers temporaires du système, vieilles traces
+  d'Authentik avec sauvegarde vérifiée avant) ; jamais les comptes, réglages, sites, volumes ni les
+  données du hub ; jamais pendant une mise à jour ; arrêt au premier problème. Une nouvelle action s'essaie en vrai avant
+  d'entrer dans la liste. Détails : `hub/hub/modules/reparer/LISEZMOI.md`. Pas de résumé hebdomadaire sur Discord
+  (refusé le même jour). Hub 1.28.0.
+- **22/12 : ce qui s'installe dans le LXC passe par `maj/apres-git.sh`**, pas seulement par `mettre-a-jour.sh` : une mise
+  à jour lancée depuis le hub passe par l'agent, qui ne lance que `apres-git.sh`. Sinon un nouveau service (le ménage
+  du dimanche de la 1.26.1) n'arrive jamais.
 
 ## Notifications (BotPanel)
 
@@ -138,6 +148,16 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **Le hub et les sites ne créent jamais de notification dans BotPanel** : Noë les crée lui-même. Paramètres →
   Notifications (hub) et Paramètres → BotPanel (sites) montrent pour chacune « Exemple » : aperçu façon Discord,
   nom, titre, message, champs, boutons, variables à copier. (10/12)
+- **La Passerelle tombe : c'est BotPanel qui prévient** (`passerelle_en_panne`, `passerelle_retablie`), car en panne elle
+  ne peut rien envoyer. Noë veut cette alerte au même endroit que les autres : modèles dans Paramètres → Notifications,
+  panne rangée dans Journal → Alertes. BotPanel ouvre l'adresse publique chaque minute et prévient après 5 minutes.
+  Prompt : `prompts/botpanel-surveille-la-passerelle.md`. Limite : si le serveur Proxmox entier s'arrête, BotPanel
+  s'arrête aussi et personne ne prévient. (22/12)
+- **« Agent sans nouvelles » : seulement après 10 minutes de silence**, et jamais si le site est déjà signalé en panne.
+  Avant (1 minute), jusqu'à 9 fausses alertes chaque matin pendant la sauvegarde Proxmox. (22/12)
+- Une alerte pas partie dit pourquoi dans Journal → Alertes, et repart pendant 24 h. `disque_presque_plein` n'avait
+  jamais été créée dans BotPanel : aucune alerte de disque n'est arrivée avant la panne du 21/12. (22/12)
+- **Pas de résumé de la semaine** sur Discord : Noë fait les mises à jour lui-même et sait où il en est. (22/12)
 - Les notifications sont pour Noë seul (pas de choix par personne). Heures écrites à l'heure de Paris, lisibles
   (« aujourd'hui à 15 h 41 »), jamais en UTC brut. (6/12, 10/12)
 - Quand un site existant rejoint le panel, ses notifications déjà créées dans BotPanel sont **renommées et mises à
@@ -207,7 +227,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appel réseau avec une écriture en cours (commit avant). « Déconnecté » après 1 min sans nouvelles. Le disque de la
   Passerelle était à 6 % : alerte BotPanel « Disque presque plein » (< 10 %, une par jour, à créer par Noë dans
   BotPanel : `disque_presque_plein`), et ménage des anciennes images Docker à chaque mise à jour de la Passerelle.
-- **22/12/2026, Noë : corriger « toute la liste » de la relecture (hub 1.29.0, agent 1.5.1, kits 1.2.1).** Ce qui en reste
+- **22/12/2026, Noë : corriger « toute la liste » de la relecture (hub 1.31.0, agent 1.5.1, kits 1.2.1).** Ce qui en reste
   comme règle :
   - **Ce qu'un site envoie n'est jamais du code pour le hub** : son contrat est nettoyé (`commun.nettoyer_contrat`), et
     les noms d'icônes n'ont que des lettres, chiffres et tirets (`Encre.ic`).

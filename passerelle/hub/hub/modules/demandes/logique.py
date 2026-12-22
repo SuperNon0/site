@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from ...authentik import AuthentikErreur
-from ...botpanel import notifier
+from ..alertes import alerter
 from ...configurer import SLUG_INVITATION
 from ...db import get_db, journaliser
 from ...mail import MailErreur, envoyer
@@ -99,11 +99,12 @@ def soumettre(donnees: dict, ip: str) -> tuple[str, object]:
     journaliser(demande["email"], "a demandé un accès")
 
     c = cfg()
-    notifier(
-        c.BOTPANEL_SLUG_DEMANDE,
+    # Par les alertes : gardée dans le Journal et renvoyée si BotPanel ne répond pas (avant : perdue).
+    alerter(
+        "demande_acces", None, c.NOM_SITE, demande["message"] or "—",
         id=demande["id"], email=demande["email"], prenom=demande["prenom"], nom=demande["nom"],
-        nom_complet=f"{demande['prenom']} {demande['nom']}", message=demande["message"] or "—",
-        lien=f"{c.HUB_URL}/admin/demandes", site=c.NOM_SITE,
+        nom_complet=f"{demande['prenom']} {demande['nom']}", 
+        lien=f"{c.HUB_URL}/admin/demandes",
     )
     try:
         envoyer(demande["email"], f"{c.NOM_SITE} : ta demande est bien arrivée", "demande_recue",

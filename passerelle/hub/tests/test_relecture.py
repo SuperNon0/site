@@ -108,7 +108,7 @@ def test_demande_publique_repond_pareil(client, monkeypatch):
     from hub.db import get_db
     from hub.modules import demandes
     monkeypatch.setattr(demandes.D, "compte_existe", lambda e: e == "compte@exemple.fr")
-    monkeypatch.setattr(demandes.D, "notifier", lambda *a, **k: None)
+    monkeypatch.setattr(demandes.D, "alerter", lambda *a, **k: None)
     monkeypatch.setattr(demandes.D, "envoyer", lambda *a, **k: None)
     with client.application.app_context():
         jeton = demandes._serialiseur().dumps("ok")

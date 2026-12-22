@@ -21,6 +21,7 @@
 {% endif %}
 <div class="pn-bts pn-bts-fiche">
   {% if s.id == 0 %}<a class="btn{{ ' pri' if s.maj.nombre }}" href="/parametres#maj">{{ ic("download", "s18") }}Mettre à jour</a>
+  <a class="btn" href="/parametres#reparer">{{ ic("wrench", "s18") }}Réparer</a>
   {% else %}<button type="button" class="btn{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s18") }}Mettre à jour</button>{% endif %}
   <button type="button" class="btn" data-pn-action="redemarrer"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("rotate", "s18") }}Redémarrer</button>
   {% if s.id != 0 %}<button type="button" class="btn" data-pn-action="revenir"{% if s.ordre or s.agent != "connecte" or not s.precedente %} disabled title="Aucune version précédente gardée"{% endif %}>{{ ic("undo", "s18") }}Revenir à la version précédente</button>{% endif %}

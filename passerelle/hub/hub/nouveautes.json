@@ -1,6 +1,6 @@
 [
   {
-    "version": "1.29.0",
+    "version": "1.31.0",
     "date": "2026-12-22",
     "titre": "La grande relecture : plus sûr, plus propre, plus rapide",
     "resume": "Tout ce que la relecture du 22 décembre avait trouvé est corrigé : cinq problèmes graves, la sécurité, les écrans, les doublons et la vitesse.",
@@ -22,6 +22,39 @@
       "Le logo choisi s'affiche aussi sur les pages de demande d'accès",
       "Les longues pannes s'écrivent « 2 h » et plus « 120 min »",
       "Une mise à jour du hub n'efface plus les fichiers gardés par l'appli « Mes sites »"
+    ]
+  },
+  {
+    "version": "1.28.0",
+    "date": "2026-12-22",
+    "titre": "Le bouton « Réparer »",
+    "resume": "Paramètres → Réparer montre ce qui remplit le disque de la Passerelle et fait le ménage sans console, seulement avec des actions sans risque.",
+    "ajouts": [
+      "Réparer montre la place libre, ce qui la prend et ce qui peut partir ; rien ne se fait avant de confirmer",
+      "Tes comptes, réglages, sites et les données du hub ne sont jamais touchés ; après chaque étape, il vérifie que tout tourne encore et s'arrête au premier problème",
+      "Bouton « Réparer » aussi sur la fiche de la Passerelle dans le panel"
+    ],
+    "corrections": [
+      "Le ménage du dimanche s'installe aussi quand la mise à jour est lancée depuis le hub (avant : seulement depuis la console)",
+      "Le ménage de la base vérifie d'abord sa sauvegarde et la place libre, et ne touche à rien si l'une des deux ne va pas"
+    ]
+  },
+  {
+    "version": "1.27.0",
+    "date": "2026-12-22",
+    "titre": "Des alertes fiables, et une alerte si la Passerelle tombe",
+    "resume": "Fini les fausses alertes « Agent sans nouvelles » du matin, et on voit pourquoi une alerte n'est pas partie. BotPanel pourra prévenir quand la Passerelle elle-même tombe.",
+    "ajouts": [
+      "Alertes « La Passerelle est tombée » et « La Passerelle est revenue » dans Paramètres → Notifications (envoyées par BotPanel, une fois mis à jour) ; la panne est rangée dans Journal → Alertes",
+      "Journal → Alertes dit pourquoi une alerte n'est pas partie : « À créer dans BotPanel » ou « BotPanel n'a pas répondu »"
+    ],
+    "corrections": [
+      "« Agent sans nouvelles » part après 10 minutes de silence au lieu d'une, et plus du tout si le site est déjà signalé en panne",
+      "Une alerte ratée est vraiment renvoyée pendant 24 h (avant : 1 h 40), sauf une panne déjà finie",
+      "Une demande d'accès faite pendant que BotPanel est coupé n'est plus perdue",
+      "Une alerte ne fait plus attendre une page ou un agent quand BotPanel est lent",
+      "« Mise à jour ratée » donne aussi l'adresse du site",
+      "« Sauvegarde ratée », qui n'existe plus, est retirée des filtres"
     ]
   },
   {

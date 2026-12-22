@@ -19,6 +19,7 @@ import json
 import re
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 
 from flask import jsonify, request
 
@@ -181,6 +182,27 @@ def webhook_panel(action):
         return jsonify({"ok": False, "message": f"❌ {info['nom']} : {e}"})
     journaliser(par, f"{info['nom']} : {ACTIONS_PANEL[action]} demandée depuis Discord")
     return jsonify({"ok": True, "message": f"✅ {info['nom']} : {ACTIONS_PANEL[action]} lancée. Suis-la dans le panel."})
+
+
+@bp.post("/api/botpanel/passerelle")
+def webhook_passerelle():
+    """BotPanel surveille la Passerelle de l'extérieur. Une panne finie : il donne son début et sa fin
+    ({"debut", "fin"} en ISO avec fuseau) et le hub la range avec les autres alertes."""
+    corps = request.get_data(cache=True)
+    if not signature_valide(corps, request.headers.get("X-BotPanel-Timestamp", ""),
+                            request.headers.get("X-BotPanel-Signature", ""), cfg().BOTPANEL_WEBHOOK_SECRET):
+        return json_err("Signature BotPanel invalide.", 401)
+    try:
+        d = json.loads(corps or b"{}")
+        debut, fin = (datetime.fromisoformat(d[k]).astimezone(timezone.utc) for k in ("debut", "fin"))
+    except (ValueError, KeyError, TypeError):
+        return json_err("Dates illisibles.")
+    if not debut < fin <= datetime.now(timezone.utc) + timedelta(minutes=5):
+        return json_err("Dates impossibles.")
+    from ..alertes import panne_passerelle
+    if panne_passerelle(debut, fin):
+        journaliser("BotPanel", "la Passerelle ne répondait plus, elle est revenue")
+    return jsonify({"ok": True})
 
 
 @bp.post("/api/botpanel/action/<pre>/<nom>")
