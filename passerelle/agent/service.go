@@ -54,6 +54,23 @@ func redemarrer(ctx context.Context, j Journal, dossier string, p *Projet) error
 	return nil
 }
 
+// arreter : le site ne tourne pas pendant qu'on remet ses données (une base ouverte serait abîmée).
+// « redemarrer » le relance ensuite.
+func arreter(ctx context.Context, j Journal, dossier string, p *Projet) error {
+	switch p.Service.Type {
+	case "systemd":
+		j.Ecrire("Arrêt du service %s", p.Service.Nom)
+		_, err := lancer(ctx, j, "/", "", 3*time.Minute, "systemctl", "stop", p.Service.Nom)
+		return err
+	case "docker-compose":
+		j.Ecrire("Arrêt des conteneurs du site")
+		_, err := lancer(ctx, j, dossierCompose(dossier, p), "", 5*time.Minute, "docker",
+			append([]string{"compose", "stop"}, servicesSurs(p)...)...)
+		return err
+	}
+	return nil
+}
+
 func serviceActif(ctx context.Context, p *Projet) string {
 	switch p.Service.Type {
 	case "systemd":

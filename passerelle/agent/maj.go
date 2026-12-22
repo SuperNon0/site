@@ -257,7 +257,8 @@ func retour(ctx context.Context, j Journal, cfg *Config, p *Projet, commit, sauv
 		return err
 	}
 	if sauvegarde != "" {
-		if err := restaurerFichiers(j, cfg.Dossier, p, sauvegarde); err != nil {
+		if err := remettreDonnees(ctx, j, cfg.Dossier, p, sauvegarde); err != nil {
+			_ = redemarrer(ctx, j, cfg.Dossier, p)
 			return err
 		}
 	}

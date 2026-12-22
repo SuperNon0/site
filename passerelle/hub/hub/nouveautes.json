@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.33.2",
+    "date": "2026-12-22",
+    "titre": "Une mise à jour lente ne casse plus le hub",
+    "resume": "Une mise à jour trop lente avait été annulée, et le retour à l'ancienne version avait coupé le hub de ses données. C'est corrigé dans l'agent.",
+    "corrections": [
+      "Quand une mise à jour échoue, le hub et Authentik retrouvent bien leurs données (avant : page « Oups » jusqu'au redémarrage)",
+      "Le site est arrêté pendant qu'on remet ses données, puis relancé",
+      "Une installation a 60 minutes au lieu de 20, et si elle est vraiment trop longue, elle s'arrête en entier",
+      "Une mise à jour ne retélécharge plus tout ce qu'il faut pour construire l'agent",
+      "La base d'Authentik a le temps de se fermer proprement : elle n'a plus à se réparer au démarrage"
+    ]
+  },
+  {
     "version": "1.32.0",
     "date": "2026-12-22",
     "titre": "Se connecter avec Face ID ou Windows Hello seulement",

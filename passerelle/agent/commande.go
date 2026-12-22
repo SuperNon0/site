@@ -39,6 +39,8 @@ func lancer(ctx context.Context, j Journal, dossier, utilisateur string, duree t
 	var sortie bytes.Buffer
 	cmd.Stdout = &sortie
 	cmd.Stderr = &sortie
+	arreterToutLeGroupe(cmd) // trop long : la commande ET ce qu'elle a lancé s'arrêtent, rien ne continue en cachette
+	cmd.WaitDelay = 10 * time.Second
 	err := cmd.Run()
 	texte := strings.TrimSpace(sortie.String())
 	if j != nil && texte != "" {
@@ -47,7 +49,7 @@ func lancer(ctx context.Context, j Journal, dossier, utilisateur string, duree t
 		}
 		j.Ecrire("%s", texte)
 	}
-	if ctx.Err() == context.DeadlineExceeded {
+	if err != nil && ctx.Err() == context.DeadlineExceeded {
 		return texte, fmt.Errorf("%s : trop long (plus de %s)", nom, duree)
 	}
 	if err != nil {
@@ -56,9 +58,13 @@ func lancer(ctx context.Context, j Journal, dossier, utilisateur string, duree t
 	return texte, nil
 }
 
+// dureeCommande : une installation peut être longue sur une machine chargée. 20 minutes ne suffisaient pas : une
+// mise à jour de la Passerelle qui avait réussi a été annulée (22/12/2026).
+var dureeCommande = 60 * time.Minute
+
 // shell : une commande écrite dans passerelle.json (vient du dépôt du site).
 func shell(ctx context.Context, j Journal, dossier, utilisateur, commande string) error {
 	j.Ecrire("$ %s", commande)
-	_, err := lancer(ctx, j, dossier, utilisateur, 20*time.Minute, "sh", "-c", commande)
+	_, err := lancer(ctx, j, dossier, utilisateur, dureeCommande, "sh", "-c", commande)
 	return err
 }

@@ -65,6 +65,9 @@ services:
     <<: *journal
     image: docker.io/library/postgres:16-alpine
     restart: unless-stopped
+    # Le temps de fermer proprement la base. Docker coupe sinon au bout de 10 s : sur un disque chargé, la base doit
+    # ensuite se réparer au démarrage, et tous les sites attendent (22/12/2026).
+    stop_grace_period: 2m
     environment:
       POSTGRES_DB: authentik
       POSTGRES_USER: authentik

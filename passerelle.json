@@ -16,7 +16,7 @@
   "sante": "{hub}/sante",
   "sauvegarde": {
     "avant": [
-      "cd passerelle && mkdir -p data/panel && docker compose exec -T postgresql pg_dump -U authentik authentik | gzip > data/panel/authentik.sql.gz.nouveau && mv data/panel/authentik.sql.gz.nouveau data/panel/authentik.sql.gz"
+      "cd passerelle && mkdir -p data/panel && docker compose exec -T postgresql pg_dump -U authentik authentik | gzip -1 > data/panel/authentik.sql.gz.nouveau && mv data/panel/authentik.sql.gz.nouveau data/panel/authentik.sql.gz"
     ],
     "chemins": [
       "passerelle/data/hub/",

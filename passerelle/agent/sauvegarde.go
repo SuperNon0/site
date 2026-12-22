@@ -271,6 +271,14 @@ func sousUnDe(nom string, chemins []string) bool {
 	return false
 }
 
+// remettreDonnees : le site arrêté, puis ses données remises. À l'appelant de le redémarrer.
+func remettreDonnees(ctx context.Context, j Journal, dossier string, p *Projet, id string) error {
+	if err := arreter(ctx, j, dossier, p); err != nil {
+		return fmt.Errorf("le site ne s'arrête pas, ses données n'ont pas été touchées : %w", err)
+	}
+	return restaurerFichiers(j, dossier, p, id)
+}
+
 // restaurerFichiers remet les chemins de la sauvegarde à la place des actuels.
 // Extraction à côté d'abord ; l'ancien contenu n'est effacé qu'une fois tout en place.
 func restaurerFichiers(j Journal, dossier string, p *Projet, id string) error {
@@ -329,45 +337,88 @@ func restaurerFichiers(j Journal, dossier string, p *Projet, id string) error {
 	if err != nil {
 		return err
 	}
-	// Échange : actuel → .ancien, restauré → place ; en cas d'erreur, on remet l'actuel.
-	type echange struct{ place, ancien string }
+	// Échange : actuel → ancien, restauré → place ; en cas d'erreur, on remet tout l'actuel.
 	var faits []echange
-	defaire := func() {
-		for i := len(faits) - 1; i >= 0; i-- {
-			os.RemoveAll(faits[i].place)
-			if faits[i].ancien != "" {
-				os.Rename(faits[i].ancien, faits[i].place)
-			}
-		}
-	}
-	for _, c := range p.Sauvegarde.Chemins {
+	for i, c := range p.Sauvegarde.Chemins {
 		place := filepath.Join(dossier, filepath.Clean(c))
 		nouveau := filepath.Join(tmp, filepath.Clean(c))
 		if _, err := os.Lstat(nouveau); err != nil {
 			continue // pas dans cette sauvegarde : on laisse tel quel
 		}
-		ancien := ""
-		if _, err := os.Lstat(place); err == nil {
-			ancien = filepath.Join(tmp, ".ancien-"+strings.ReplaceAll(filepath.Clean(c), "/", "_"))
-			if err := os.Rename(place, ancien); err != nil {
-				defaire()
-				return err
-			}
-		}
+		ancien := filepath.Join(tmp, fmt.Sprintf(".ancien-%d", i))
 		if err := os.MkdirAll(filepath.Dir(place), 0o755); err != nil {
-			defaire()
+			defaire(faits)
 			return err
 		}
-		if err := os.Rename(nouveau, place); err != nil {
-			if ancien != "" {
-				os.Rename(ancien, place)
-			}
-			defaire()
+		if err := echanger(&faits, place, nouveau, ancien); err != nil {
+			defaire(faits)
 			return err
 		}
-		faits = append(faits, echange{place, ancien})
 	}
 	j.Ecrire("Données de la sauvegarde %s remises en place.", id)
+	return nil
+}
+
+// echange : ce qui a été mis à sa place, et où est rangé ce qui y était (« » : rien).
+type echange struct{ place, ancien string }
+
+func defaire(faits []echange) {
+	for i := len(faits) - 1; i >= 0; i-- {
+		os.RemoveAll(faits[i].place)
+		if faits[i].ancien != "" {
+			os.Rename(faits[i].ancien, faits[i].place)
+		}
+	}
+}
+
+func echanger(faits *[]echange, place, nouveau, ancien string) error {
+	a, errA := os.Lstat(place)
+	n, err := os.Lstat(nouveau)
+	if err != nil {
+		return err
+	}
+	// Un dossier garde son identité, seul son contenu change : un conteneur Docker en marche est attaché à ce
+	// dossier précis. Remplacé, il ne verrait plus aucune donnée (hub en erreur le 22/12/2026).
+	if errA == nil && a.IsDir() && n.IsDir() {
+		if err := os.MkdirAll(ancien, 0o700); err != nil {
+			return err
+		}
+		actuels, err := os.ReadDir(place)
+		if err != nil {
+			return err
+		}
+		for _, e := range actuels {
+			de, vers := filepath.Join(place, e.Name()), filepath.Join(ancien, e.Name())
+			if err := os.Rename(de, vers); err != nil {
+				return err
+			}
+			*faits = append(*faits, echange{de, vers})
+		}
+		remis, err := os.ReadDir(nouveau)
+		if err != nil {
+			return err
+		}
+		for _, e := range remis {
+			vers := filepath.Join(place, e.Name())
+			if err := os.Rename(filepath.Join(nouveau, e.Name()), vers); err != nil {
+				return err
+			}
+			*faits = append(*faits, echange{vers, ""})
+		}
+		return nil
+	}
+	if errA == nil {
+		if err := os.Rename(place, ancien); err != nil {
+			return err
+		}
+		*faits = append(*faits, echange{place, ancien})
+	}
+	if err := os.Rename(nouveau, place); err != nil {
+		return err
+	}
+	if errA != nil {
+		*faits = append(*faits, echange{place, ""})
+	}
 	return nil
 }
 

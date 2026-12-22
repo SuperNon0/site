@@ -242,6 +242,13 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appel réseau avec une écriture en cours (commit avant). « Déconnecté » après 1 min sans nouvelles. Le disque de la
   Passerelle était à 6 % : alerte BotPanel « Disque presque plein » (< 10 %, une par jour, à créer par Noë dans
   BotPanel : `disque_presque_plein`), et ménage des anciennes images Docker à chaque mise à jour de la Passerelle.
+- **22/12/2026, mise à jour ratée et hub coupé (hub 1.33.2, agent 1.5.2)** : l'installation de la 1.32.0 a dépassé
+  20 minutes sur une machine très chargée (environ 13 min de sauvegarde avant), l'agent est revenu à la 1.26.0 et la page
+  « Oups » s'est affichée. Cause de la panne : l'agent remplaçait `data/hub` par un autre dossier, alors qu'un conteneur
+  Docker reste attaché à l'ancien. Règles : **on remet le contenu d'un dossier, jamais le dossier lui-même** ; le site
+  est arrêté pendant qu'on remet ses données ; 60 minutes pour une installation, et une commande trop longue s'arrête
+  avec tout ce qu'elle a lancé. Pourquoi la machine était si chargée n'est pas encore établi (base d'Authentik très
+  grosse, sauvegarde Proxmox en même temps ?).
 - **22/12/2026, Noë : corriger « toute la liste » de la relecture (hub 1.31.0, agent 1.5.1, kits 1.2.1).** Ce qui en reste
   comme règle :
   - **Ce qu'un site envoie n'est jamais du code pour le hub** : son contrat est nettoyé (`commun.nettoyer_contrat`), et
