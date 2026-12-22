@@ -15,6 +15,7 @@ import logging
 import os
 import secrets
 import sys
+import time
 import traceback
 from pathlib import Path
 
@@ -33,15 +34,19 @@ bp = blueprint("mcp", __name__)
 VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
 ACTIONS = ["liste", "etat", "erreurs", "verifier", "chercher_maj", "redemarrer", "mettre_a_jour",
-           "revenir", "maj_agent"]
+           "revenir", "maj_agent", "disque", "reparer"]
 LOURDES = {"redemarrer", "mettre_a_jour", "revenir", "maj_agent"}
 OUTIL = {"name": "sites", "description": "Le panel de tous les sites : liste, etat, erreurs, verifier (charte), "
          "chercher_maj, redemarrer, mettre_a_jour, revenir, maj_agent. site = nom ou numéro ; "
-         "0 ou « passerelle » = le hub lui-même (les agents se mettent à jour seuls après lui). Les quatre "
-         "dernières : confirm=\"OUI\".",
+         "0 ou « passerelle » = le hub lui-même (les agents se mettent à jour seuls après lui). redemarrer, "
+         "mettre_a_jour, revenir, maj_agent : confirm=\"OUI\". disque = place sur le disque du hub et ce qui peut "
+         "partir (ne change rien). reparer = faire ce ménage : montre d'abord disque à Noë, puis mesure, choix et "
+         "confirm=\"OUI\".",
          "inputSchema": {"type": "object", "properties": {
              "action": {"type": "string", "enum": ACTIONS}, "site": {"type": "string"},
-             "confirm": {"type": "string"}}, "required": ["action"]}}
+             "confirm": {"type": "string"},
+             "mesure": {"type": "string", "description": "reparer : le numéro donné par disque"},
+             "choix": {"type": "array", "items": {"type": "string"}, "description": "reparer : les id à faire"}}, "required": ["action"]}}
 
 
 # Ce que Claude peut faire avec l'outil « sites », montré par Commun.claude (même écran que les sites).
@@ -51,6 +56,8 @@ CAPACITES = [
     {"titre": "Lire les erreurs d'un site", "genre": "lire"},
     {"titre": "Vérifier un site (charte)", "genre": "lire"},
     {"titre": "Chercher les mises à jour", "genre": "lire"},
+    {"titre": "Voir ce qui remplit le disque de la Passerelle", "genre": "lire"},
+    {"titre": "Réparer : faire le ménage du disque, après ton accord", "genre": "modifier"},
     {"titre": "Redémarrer un site, après ton accord", "genre": "modifier"},
     {"titre": "Mettre à jour un site, après ton accord", "genre": "modifier"},
     {"titre": "Revenir à la version d'avant, après ton accord", "genre": "modifier"},
@@ -143,8 +150,76 @@ def _derniere_maj(sid: int) -> dict | None:
             "message": o["message"], "fin_du_journal": "\n".join(lignes[-25:])[-3000:]}
 
 
-def outil_sites(action: str = "", site: str = "", confirm: str = "") -> object:
+ATTENTE_MESURE_S = 12      # la mesure prend 1 à 5 s ; au-delà, Claude redemande
+
+
+def _go(octets) -> str:
+    return f"{octets / 1024 ** 3:.1f} Go".replace(".", ",") if octets >= 1024 ** 3 else f"{octets / 1024 ** 2:.0f} Mo"
+
+
+def _disque() -> dict:
+    """Ce que montre Paramètres → Réparer : mesure fraîche, ce qui peut partir, et le dernier ménage. Ne change rien."""
+    from .. import reparer as R
+    e = R.etat()
+    if not e["service"]:
+        raise ErreurOutil(R.SANS_SERVICE)
+    if e["message"]:
+        raise ErreurOutil(e["message"])
+    if not e["phase"] and not (e["apercu"] and e["apercu"]["recent"]):
+        try:
+            R.regarder()
+        except R.Refuse:
+            pass                       # quelqu'un vient de le demander
+        e = R.etat()
+    fin = time.monotonic() + ATTENTE_MESURE_S
+    while e["phase"] == "mesure" and time.monotonic() < fin:
+        time.sleep(0.5)
+        e = R.etat()
+    sortie: dict = {}
+    if m := e["menage"]:
+        sortie["menage"] = {"etat": m["etat"], "message": m["message"] or "", "problemes": m["problemes"] or [],
+                            "etapes": [{"titre": x["titre"], "etat": x["etat"], "message": x.get("message", "")}
+                                       for x in m["etapes"]]}
+        if m["avant"] and m["apres"]:
+            sortie["menage"]["place_rendue"] = _go(max(0, m["apres"]["libre"] - m["avant"]["libre"]))
+    if e["phase"]:
+        sortie["en_cours"] = ("Ménage en cours" if e["phase"] == "menage" else "Mesure en cours") + " : redemande dans un moment."
+        return sortie
+    a = e["apercu"]
+    if not a or not a["disque"]:
+        raise ErreurOutil("La mesure n'a pas répondu : réessaie, ou regarde Paramètres → Réparer.")
+    if a["pas_mesure"]:
+        sortie["pas_pu_regarder"] = a["pas_mesure"]
+    return {**sortie, "mesure": a["id"], "libre": _go(a["disque"]["libre"]), "total": _go(a["disque"]["total"]),
+            "ce_qui_prend_de_la_place": {p["titre"]: _go(p["taille"]) for p in a["postes"]},
+            "peut_partir": [{"id": x["id"], "titre": x["titre"], "explication": x["aide"],
+                             "gain": ("jusqu'à " if x["au_plus"] else "environ ") + _go(x["gain"]),
+                             **({"pas_encore": "pas assez de place : faire les autres d'abord"} if x["bloque"] else {})}
+                            for x in a["actions"]]}
+
+
+def _reparer(mesure: str, choix, confirm: str) -> str:
+    from .. import reparer as R
+    if not mesure or not choix:
+        raise ErreurOutil("Montre d'abord à Noë ce qui peut partir (action disque), puis relance avec mesure, choix "
+                          "et confirm=\"OUI\".")
+    if confirm != "OUI":
+        raise ErreurOutil("Demande d'abord l'accord de Noë sur ces lignes, puis relance avec confirm=\"OUI\".")
+    email = visiteur().email if visiteur() else "?"
+    try:
+        faits = R.lancer(mesure, choix, f"Claude ({email})")
+    except R.Refuse as e:
+        raise ErreurOutil(f"{e} Rien n'a été touché.") from None
+    return ("Ménage lancé : " + ", ".join(R.ACTIONS[c][0][0].lower() + ACTIONS[c][0][1:] for c in faits)
+            + ". Redemande l'action disque dans une minute pour le résultat.")
+
+
+def outil_sites(action: str = "", site: str = "", confirm: str = "", mesure: str = "", choix=None) -> object:
     from ..agents import LIBELLES, agent, ordonner
+    if action in ("disque", "reparer"):
+        if site and _site(site)["id"] != 0:
+            raise ErreurOutil("Réparer ne marche que pour la Passerelle (le hub), pas pour les autres sites.")
+        return _disque() if action == "disque" else _reparer(mesure, choix, confirm)
     if action == "liste":
         out = []
         if agent(0) is not None:
