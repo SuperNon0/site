@@ -173,7 +173,47 @@ def test_deconnecte_puis_alerte(app, client, adm, site):
         db.commit()
         agents.veiller()
         assert db.execute("SELECT connecte FROM agents").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0     # affiché, mais pas encore d'alerte
+        db.execute("UPDATE agents SET vu_le = datetime('now', '-11 minutes')")
+        db.commit()
+        agents.veiller()
+        agents.veiller()        # une seule alerte par silence
         assert [r["type"] for r in db.execute("SELECT type FROM alertes")] == ["agent_deconnecte"]
+
+
+def _muet(db, minutes=11):
+    db.execute("UPDATE agents SET connecte = 0, vu_le = datetime('now', ?)", (f"-{minutes} minutes",))
+    db.commit()
+
+
+def test_agent_muet_pas_d_alerte_si_le_site_est_en_panne(app, client, adm, site):
+    """« Un site ne répond plus » suffit ; si le site revient sans son agent, l'alerte de l'agent part."""
+    bat(client, brancher(client, adm, site))
+    from hub.db import get_db
+    from hub.modules import agents
+    with app.app_context():
+        db = get_db()
+        _muet(db)
+        db.execute("INSERT INTO surveillance (site_id, etat) VALUES (?, 'panne')", (site,))
+        db.commit()
+        agents.veiller()
+        assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0
+        db.execute("UPDATE surveillance SET etat = 'ok'")
+        db.commit()
+        agents.veiller()
+        assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 1
+
+
+def test_agent_muet_pas_d_alerte_quand_le_hub_vient_de_demarrer(app, client, adm, site, monkeypatch):
+    """Hub arrêté 20 min : au retour, le silence des agents ne vient pas d'eux."""
+    bat(client, brancher(client, adm, site))
+    from hub.db import get_db
+    from hub.modules import agents
+    monkeypatch.setattr(agents, "_DEMARRE", agents.time.monotonic() - 120)
+    with app.app_context():
+        _muet(get_db(), 20)
+        agents.veiller()
+        assert get_db().execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0
 
 
 def test_pas_d_alerte_juste_apres_le_demarrage(app, client, adm, site, monkeypatch):
@@ -202,6 +242,14 @@ def test_tous_muets_ensemble_pas_de_rafale(app, client, adm, site):
         agents.veiller()
         assert db.execute("SELECT COUNT(*) FROM agents WHERE connecte = 1").fetchone()[0] == 0
         assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0
+        db.execute("UPDATE agents SET vu_le = datetime('now', '-11 minutes')")
+        db.commit()
+        agents.veiller()        # toujours aucun agent après 10 min : c'est encore le hub
+        assert db.execute("SELECT COUNT(*) FROM alertes").fetchone()[0] == 0
+        db.execute("UPDATE agents SET connecte = 1, vu_le = datetime('now') WHERE site_id IN (101, 102)")
+        db.commit()
+        agents.veiller()        # les autres sont revenus, pas lui : là, on prévient
+        assert [r["site_id"] for r in db.execute("SELECT site_id FROM alertes")] == [103]
 
 
 def test_hub_bloque_laisse_revenir_les_agents(app, client, adm, site, monkeypatch):

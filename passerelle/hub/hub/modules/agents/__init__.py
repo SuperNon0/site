@@ -36,6 +36,8 @@ log = logging.getLogger(__name__)
 PASSERELLE = 0          # le numéro de « site » de la passerelle elle-même (le hub a son agent)
 MUET_S = 60             # agent sans nouvelles depuis 1 min → « Déconnecté ». 20 s était trop court : un seul battement
                         # raté (l'agent attend alors 10 s de plus) suffisait à tout mettre « Déconnecté » (17/12/2026).
+ALERTE_MUET_MIN = 10    # … mais l'alerte Discord attend 10 min de silence : chaque matin, la sauvegarde Proxmox ralentit tout
+                        # et jusqu'à 9 agents se taisaient 1 ou 2 min, donc autant de fausses alertes (22/12/2026).
 DISQUE_BAS_PCT = 20     # moins de 20 % de disque libre (rempli à plus de 80 %) → alerte « disque presque plein » (une par jour
                         # au plus). 10 % avant le 21/12/2026 : trop tard, la Passerelle est tombée (erreur 502, disque plein).
 DEMARRAGE_S = 45        # juste après le démarrage du hub, les agents reviennent : pas de fausse alerte
@@ -73,6 +75,9 @@ def migrer(db) -> None:
         db.execute("ALTER TABLE agents ADD COLUMN pour TEXT NOT NULL DEFAULT ''")
     if "kit_lit" not in colonnes:      # 17/12/2026 : le kit du site a lu site.json (il a appelé le hub avec son jeton)
         db.execute("ALTER TABLE agents ADD COLUMN kit_lit INTEGER NOT NULL DEFAULT 0")
+    if "muet_alerte" not in colonnes:  # 22/12/2026 : les silences déjà en cours ont déjà eu leur alerte
+        db.execute("ALTER TABLE agents ADD COLUMN muet_alerte TEXT NOT NULL DEFAULT ''")
+        db.execute("UPDATE agents SET muet_alerte = vu_le WHERE connecte = 0")
 RE_ID_SAUVEGARDE = re.compile(r"^\d{8}-\d{6}-[a-z][a-z-]{0,19}$")
 
 SCHEMA = """
@@ -99,6 +104,7 @@ CREATE TABLE IF NOT EXISTS agents (
     sauvegardes     TEXT NOT NULL DEFAULT '[]',
     vu_le           TEXT NOT NULL DEFAULT '',      -- dernier battement
     connecte        INTEGER NOT NULL DEFAULT 0,
+    muet_alerte     TEXT NOT NULL DEFAULT '',      -- le « vu_le » du silence déjà signalé (une alerte par silence)
     cree_le         TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS agents_jeton ON agents (jeton_sha);
@@ -538,8 +544,6 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
         if isinstance(resultat, dict) and isinstance(resultat.get("sauvegardes"), list):
             db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?",
                        (json.dumps(resultat["sauvegardes"])[:64_000], sid))
-        if etat == "echec":
-            _alerter("sauvegarde_ratee", sid, message or "La sauvegarde a échoué.")
     elif action == "mettre_a_jour":
         if etat == "fini":
             # « Déjà à jour » aussi : la mise à jour annoncée n'en était pas une, on ne la propose plus.
@@ -604,9 +608,8 @@ def veiller(_app=None) -> None:
         if tous_ensemble:
             continue
         journaliser("panel", f"{nom} : agent déconnecté")
-        if not en_maintenance(a["site_id"]):
-            _alerter("agent_deconnecte", a["site_id"], f"L'agent ne donne plus de nouvelles depuis {MUET_S // 60} minute.",
-                     depuis=a["vu_le"])
+        db.commit()
+    _alerter_muets(maintenant_m)
     db.execute("UPDATE ordres SET etat = 'echec', message = 'L''agent n''a plus donné de nouvelles : ordre abandonné.', "
                "fini_le = datetime('now') WHERE etat IN ('envoye', 'en_cours') AND maj_le < datetime('now', ?)",
                (f"-{ORDRE_MAX_MIN} minutes",))
@@ -635,6 +638,29 @@ def veiller(_app=None) -> None:
         _surveiller_disque(a)
         _menage_sauvegardes(a, etat)
     _surveiller_disque_du_hub()
+
+
+def _alerter_muets(maintenant_m: float) -> None:
+    """« Agent sans nouvelles » : une alerte par silence de plus de 10 min. Pas d'alerte en maintenance, ni si le
+    site est lui-même en panne (« Un site ne répond plus » est déjà partie), ni quand plus aucun agent ne parle
+    (c'est le hub qui n'entend plus). Dès que la raison disparaît et que l'agent se tait toujours, elle part."""
+    if maintenant_m - _DEMARRE < ALERTE_MUET_MIN * 60:
+        return      # le hub vient de démarrer (ou était bloqué) : le silence peut venir de lui
+    db = get_db()
+    suivis = [a for a in db.execute("SELECT * FROM agents WHERE revoque = 0 AND vu_le != ''").fetchall()
+              if not est_logiciel(a["site_id"])]
+    if len(suivis) >= 3 and not any(a["connecte"] for a in suivis):
+        return
+    limite = (datetime.now(timezone.utc) - timedelta(minutes=ALERTE_MUET_MIN)).strftime("%Y-%m-%d %H:%M:%S")
+    for a in suivis:
+        if a["connecte"] or a["vu_le"] >= limite or a["muet_alerte"] == a["vu_le"] or en_maintenance(a["site_id"]):
+            continue
+        if db.execute("SELECT 1 FROM surveillance WHERE site_id = ? AND etat = 'panne'", (a["site_id"],)).fetchone():
+            continue
+        db.execute("UPDATE agents SET muet_alerte = vu_le WHERE site_id = ?", (a["site_id"],))
+        db.commit()
+        _alerter("agent_deconnecte", a["site_id"],
+                 f"L'agent ne donne plus de nouvelles depuis plus de {ALERTE_MUET_MIN} minutes.", depuis=a["vu_le"])
 
 
 def _menage_sauvegardes(a, etat: dict) -> None:

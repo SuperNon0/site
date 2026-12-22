@@ -148,6 +148,16 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **Le hub et les sites ne créent jamais de notification dans BotPanel** : Noë les crée lui-même. Paramètres →
   Notifications (hub) et Paramètres → BotPanel (sites) montrent pour chacune « Exemple » : aperçu façon Discord,
   nom, titre, message, champs, boutons, variables à copier. (10/12)
+- **La Passerelle tombe : c'est BotPanel qui prévient** (`passerelle_en_panne`, `passerelle_retablie`), car en panne elle
+  ne peut rien envoyer. Noë veut cette alerte au même endroit que les autres : modèles dans Paramètres → Notifications,
+  panne rangée dans Journal → Alertes. BotPanel ouvre l'adresse publique chaque minute et prévient après 5 minutes.
+  Prompt : `prompts/botpanel-surveille-la-passerelle.md`. Limite : si le serveur Proxmox entier s'arrête, BotPanel
+  s'arrête aussi et personne ne prévient. (22/12)
+- **« Agent sans nouvelles » : seulement après 10 minutes de silence**, et jamais si le site est déjà signalé en panne.
+  Avant (1 minute), jusqu'à 9 fausses alertes chaque matin pendant la sauvegarde Proxmox. (22/12)
+- Une alerte pas partie dit pourquoi dans Journal → Alertes, et repart pendant 24 h. `disque_presque_plein` n'avait
+  jamais été créée dans BotPanel : aucune alerte de disque n'est arrivée avant la panne du 21/12. (22/12)
+- **Pas de résumé de la semaine** sur Discord : Noë fait les mises à jour lui-même et sait où il en est. (22/12)
 - Les notifications sont pour Noë seul (pas de choix par personne). Heures écrites à l'heure de Paris, lisibles
   (« aujourd'hui à 15 h 41 »), jamais en UTC brut. (6/12, 10/12)
 - Quand un site existant rejoint le panel, ses notifications déjà créées dans BotPanel sont **renommées et mises à
