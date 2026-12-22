@@ -131,7 +131,7 @@ def test_multioutils_dans_parametres(client, adm, ak):
     assert "Logiciel PC" not in page and "3 · Les modules" not in page
     assert "Connecter Multi-outils" in client.get("/parametres", headers=adm).get_data(as_text=True)
     r = client.get("/panel/logiciel", headers=adm)
-    assert r.status_code == 200 and 'value="logiciel"' in r.get_data(as_text=True)
+    assert r.status_code == 200 and 'id="form-logiciel"' in r.get_data(as_text=True)
     d = client.post("/api/panel/nouveau", json={"genre": "logiciel", "nom": "Multi-outils", "icone": "wrench",
                                                "dossier_pc": r"%LOCALAPPDATA%\Programs\MultiOutils\resources",
                                                "nouveautes": "src/common/changelog.json"}, headers={**adm, **X})

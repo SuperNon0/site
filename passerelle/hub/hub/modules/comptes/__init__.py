@@ -69,6 +69,19 @@ def comptes(site_id: int) -> list[dict]:
         return []
 
 
+def groupes_connus(email: str) -> list[str] | None:
+    """Les groupes de cette personne d'après Authentik ; [] si personne ne la connaît ; None si rien n'a été lu."""
+    lignes = get_db().execute("SELECT comptes FROM site_comptes WHERE comptes != '[]'").fetchall()
+    if not lignes:
+        return None
+    email = email.strip().lower()
+    for r in lignes:
+        for c in json.loads(r["comptes"]):
+            if c["id"] == email:
+                return c["groupes"]
+    return []
+
+
 CONTRAT = Contrat(
     id="comptes", titre="Comptes du site", commun=True,
     description="La liste des personnes qui peuvent ouvrir chaque site, venue d'Authentik, envoyée au site.",

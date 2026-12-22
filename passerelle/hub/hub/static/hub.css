@@ -46,13 +46,6 @@
 a.hub-etat.pn-pb { text-decoration: none; }
 a.hub-etat.pn-pb:hover span { text-decoration: underline; }
 @media (max-width: 420px) { .hub-etat span { display: none; } }
-.hub-n { color: var(--accent) !important; font-weight: 600; }
-.ti { position: relative; }
-.hub-pastille {
-  position: absolute; top: -3px; right: -9px; min-width: 17px; height: 17px; padding: 0 4px;
-  border-radius: 99px; background: var(--accent); color: var(--ink);
-  font: 600 10px/17px var(--f-mono); font-style: normal; text-align: center;
-}
 .hub-filtres { margin: 0 0 14px; }
 .hub-demande { align-items: flex-start; flex-wrap: wrap; row-gap: 8px; }
 .hub-demande .li-ic { margin-top: 2px; }
@@ -78,6 +71,8 @@ a.hub-etat.pn-pb:hover span { text-decoration: underline; }
 .hub-bloc > [data-pour][hidden] { display: none; }
 .hub-bloc .reg-l { padding-top: 0; border-top: 0; }
 .hub-champ { min-width: 0; }
+.lbl-mono + .hub-champ { margin-top: 12px; }
+form[data-form-reglages] .hub-champ + .hub-champ { margin-top: 14px; }
 .hub-aide { font-size: calc(12.5px * var(--tt)); color: var(--muted); margin: 6px 0 0; }
 .hub-err { font-size: calc(13px * var(--tt)); color: var(--danger); margin: 6px 0 0; }
 .hub-champ.erreur .input { border-color: var(--danger); }
@@ -95,7 +90,6 @@ a.hub-etat.pn-pb:hover span { text-decoration: underline; }
 .hub-suffixe.bouton { padding-right: 5px; align-items: center; }
 .hub-champ.erreur .hub-suffixe { border-color: var(--danger); }
 
-.hub-icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
 .hub-icone { height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--soft); background: var(--surface); border: 1px solid var(--line); transition: background .15s, color .15s, border-color .15s; }
 .hub-icone:hover { color: var(--text); border-color: var(--line2); }
 .hub-icone.on { background: var(--acc-dim); color: var(--accent); border-color: var(--acc-line); }
@@ -115,9 +109,6 @@ a.hub-etat.pn-pb:hover span { text-decoration: underline; }
 .hub-pied a { color: var(--muted); }
 .login-card .bandeau-c { text-align: left; }
 
-#jeton-res { display: grid; gap: 0; }
-#jeton-res[hidden] { display: none; }
-#jeton-res .reg-l { border-top: 0; padding-bottom: 0; min-height: 0; padding-top: 14px; }
 
 /* Réglages → Mise à jour */
 .statut.warn { color: var(--warn, #c98a2b); }
@@ -150,6 +141,8 @@ a.hub-etat.pn-pb:hover span { text-decoration: underline; }
 .pn-nom { flex: 1; min-width: 0; font: 400 calc(19px * var(--t-scale))/1.15 var(--f-title); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .pn-nom small { display: block; font: 400 calc(12px * var(--tt))/1.3 var(--f-mono); color: var(--muted); margin-top: 3px; }
 .pn-etats { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.pn-etats + .bandeau-c { margin-top: 12px; }
+#pn-reglages { margin-top: 12px; }
 .pn-etats .hub-etat span { display: inline; }
 .hub-etat.pn-maint { color: var(--warn); }
 .pn-infos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 0; }
@@ -202,8 +195,6 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .err-detail { white-space: pre-wrap; word-break: break-word; font: calc(12px * var(--tt))/1.45 var(--f-mono); background: var(--creux); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 8px 0; }
 .err-bts { gap: 8px; flex-wrap: wrap; }
 /* Quoi de neuf (module nouveautes) et Idées (module idees) */
-.ns-modules { display: grid; gap: 0 18px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.ns-modules .reg-l { cursor: pointer; }
 .ns-plus { margin-top: 10px; }
 .ns-code { font-family: var(--f-mono); font-size: calc(12px * var(--tt)); line-height: 1.55; }
 .ns-plus summary { cursor: pointer; color: var(--soft); font-size: calc(14px * var(--tt)); padding: 6px 0; }
@@ -227,6 +218,13 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .nv-tag { font: 500 calc(11px * var(--tt)) var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-right: 8px; }
 .nv-neuf { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .nv-b { color: var(--accent); border-color: var(--acc-line); }
+.idees-md { margin: 0 0 12px; font-size: calc(14px * var(--tt)); overflow-wrap: anywhere; }
+.idees-md h3 { font: 600 calc(15px * var(--tt))/1.3 var(--f-body); margin: 16px 0 6px; }
+.idees-md > :first-child { margin-top: 0; }
+.idees-md p { margin: 0 0 8px; color: var(--soft); }
+.idees-md ul { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 6px; }
+.idees-md li::marker { color: var(--accent); }
+.idees-md .fait { color: var(--muted); text-decoration: line-through; }
 .idees-texte { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: calc(14px * var(--tt)); margin: 0 0 12px; }
 /* Accès (module acces) */
 /* Personnes (17/12/2026) : une carte aérée par personne, ses sites en petites pastilles. */
@@ -245,8 +243,6 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .ac-personnes { display: grid; gap: 2px; margin-top: 12px; }
 .ac-personnes .reg-l { gap: 12px; }
 /* Vérification (module verification) */
-.vf-liste .li { align-items: center; }
-.vf-ref { height: 22px; padding: 0 8px; flex: none; }
 /* Étapes numérotées (Claude (MCP), assistant Nouveau site) */
 .hub-etapes { margin: 12px 0 4px; padding-left: 22px; display: grid; gap: 6px; font-size: calc(14px * var(--tt)); color: var(--soft); }
 .hub-etapes li::marker { color: var(--accent); font-family: var(--f-mono); }
@@ -262,10 +258,10 @@ button.li { width: 100%; text-align: left; background: none; border: 0; font: in
 .pages > .page { max-width: none; }
 .pages .faq, .pages .aide-cherche { max-width: none; }
 @media (min-width: 1180px) {
-  .hub-form, #ns-resultat:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .hub-form > .hub-actions, #ns-resultat > .hub-actions { grid-column: 1 / -1; }
+  .hub-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .hub-form > .hub-actions { grid-column: 1 / -1; }
 }
-#ns-resultat:not([hidden]) { display: grid; gap: 14px; }
+#ns-resultat:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
 /* Pages sœurs (Journal, Sites, Personnes) : une rangée d'onglets sous le titre. */
 .hub-onglets { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }

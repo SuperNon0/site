@@ -36,6 +36,11 @@ x-authentik: &authentik
     AUTHENTIK_POSTGRESQL__NAME: authentik
     AUTHENTIK_POSTGRESQL__USER: authentik
     AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS:?PG_PASS manque dans .env}
+    # Le .env entier est donné aux conteneurs : ce qui ne sert pas ici est vidé (chacun ses secrets).
+    CLOUDFLARE_TUNNEL_TOKEN: ""
+    HUB_SECRET: ""
+    BOTPANEL_JETON: ""
+    BOTPANEL_WEBHOOK_SECRET: ""
     AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
     # Écoute en IPv4 (certains LXC n'ont pas d'IPv6).
     AUTHENTIK_LISTEN__HTTP: 0.0.0.0:9000
@@ -109,6 +114,12 @@ services:
       AUTHENTIK_URL_INTERNE: http://server:9000
       HUB_INTERNE: http://hub:8000
       DATA_DIR: /data
+      # Secrets du .env dont le hub n'a pas besoin : vidés. Il garde AUTHENTIK_BOOTSTRAP_TOKEN, avec lequel il
+      # reconfigure Authentik (Paramètres → Connexions, « Réappliquer »).
+      PG_PASS: ""
+      CLOUDFLARE_TUNNEL_TOKEN: ""
+      AUTHENTIK_SECRET_KEY: ""
+      AUTHENTIK_BOOTSTRAP_PASSWORD: ""
     volumes:
       - ./data/hub:/data
     # Pas de « ports: » ici, exprès : seul Authentik parle au hub.

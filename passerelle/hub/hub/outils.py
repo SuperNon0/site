@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from flask import current_app, jsonify, request
 
 from .authentik import Authentik
@@ -12,8 +13,17 @@ def cfg():
     return current_app.config["HUB"]
 
 
-def ak() -> Authentik:
-    return Authentik(cfg().AUTHENTIK_URL_INTERNE, cfg().AUTHENTIK_TOKEN)
+def ak(delai: float = 15) -> Authentik:
+    """delai : secondes d'attente au plus ; court pour une page qu'on regarde."""
+    return Authentik(cfg().AUTHENTIK_URL_INTERNE, cfg().AUTHENTIK_TOKEN, timeout=delai)
+
+
+def lire_json(texte, defaut):
+    """Un champ JSON de la base ; la valeur par défaut s'il est vide ou abîmé."""
+    try:
+        return json.loads(texte or "")
+    except ValueError:
+        return defaut
 
 
 def json_err(message: str, statut: int = 400, **extra):
@@ -73,9 +83,7 @@ def tache_unique(app, nom: str, intervalle_s: float, fonction) -> None:
 def reglage(cle: str, defaut: str = "") -> str:
     """Un réglage du panel gardé dans la table « reglages » (Paramètres), sinon la valeur par défaut."""
     from .db import get_db
-    from .reglages_hub import SCHEMA
     db = get_db()
-    db.executescript(SCHEMA)
     r = db.execute("SELECT valeur FROM reglages WHERE cle = ?", (cle,)).fetchone()
     return r["valeur"] if r else defaut
 

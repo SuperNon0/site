@@ -3,12 +3,12 @@ pages d'erreur, déconnexion). Propre au hub : les sites ont le même rôle dans
 
 from __future__ import annotations
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request
+from flask import Blueprint, Response, abort, current_app, redirect, render_template, request
 
 from ... import marque
 from ...identite import admin, visiteur
 from ...outils import cfg, json_err
-from .. import Contrat, navigation, raccourcis, scripts
+from .. import Contrat, navigation, raccourcis, script
 
 bp = Blueprint("socle", __name__)
 
@@ -23,7 +23,18 @@ def contexte():
     return {"v": v, "cfg": c, "version": current_app.config["VERSION"], "domaine": c.DOMAINE,
             "marque_v": marque.empreinte(c.NOM_SITE), "marque_lettre": marque.lettre(c.NOM_SITE),
             "marque_mots": marque.mots(c.NOM_SITE), "raccourcis": raccourcis(v) if v else [],
-            "nav": nav, "scripts_modules": scripts(), "pastilles": _pastilles(v), "numero_version": _numero()}
+            "nav": nav, "pastilles": _pastilles(v), "numero_version": _numero()}
+
+
+@bp.get("/static/modules.js")
+def modules_js():
+    """Le JS des modules, en un fichier. Son adresse porte « ?v= » (empreinte du code) : le navigateur le garde."""
+    cache = current_app.extensions.setdefault("modules_js", {})
+    if "texte" not in cache:
+        cache["texte"] = script()
+    r = Response(cache["texte"], mimetype="text/javascript")
+    r.set_etag(current_app.config["VERSION"])
+    return r.make_conditional(request)
 
 
 def _numero() -> str:

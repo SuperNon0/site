@@ -16,8 +16,16 @@ if git -C .. rev-parse >/dev/null 2>&1; then
 fi
 etape "Sauvegarde rapide de la base Authentik (data/sauvegardes/)"
 mkdir -p data/sauvegardes
-docker compose exec -T postgresql pg_dump -U authentik authentik | gzip -1 > "data/sauvegardes/authentik-$(date +%F-%H%M).sql.gz" || true
-ls -1t data/sauvegardes/*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
+# Écrite à côté puis renommée : une sauvegarde ratée n'est jamais gardée, et ne chasse jamais une bonne.
+# (pipefail : si pg_dump échoue, toute la ligne échoue.) La mise à jour continue quand même, mais on le dit.
+f="data/sauvegardes/authentik-$(date +%F-%H%M).sql.gz"
+if docker compose exec -T postgresql pg_dump -U authentik authentik | gzip -1 > "$f.en-cours" && gzip -t "$f.en-cours"; then
+  mv "$f.en-cours" "$f"
+  ls -1t data/sauvegardes/*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
+else
+  echo "  ⚠ Sauvegarde de la base ratée : les anciennes sont gardées, la mise à jour continue."
+fi
+rm -f data/sauvegardes/*.en-cours
 
 ./maj/apres-git.sh
 

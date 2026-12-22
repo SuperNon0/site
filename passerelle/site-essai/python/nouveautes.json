@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.1",
+    "date": "2026-12-22",
+    "titre": "Les explications dans un « ? »",
+    "points": [],
+    "corrections": [
+      "Les textes d'explication sont passés dans une bulle « ? »"
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-16",
     "titre": "La barre vient du hub",

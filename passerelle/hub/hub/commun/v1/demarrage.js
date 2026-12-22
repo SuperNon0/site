@@ -72,7 +72,7 @@
     },
     demarrer() {
       this.verifier();
-      setInterval(() => this.verifier(), 15000);
+      setInterval(() => this.verifier(), 60000);   // et tout de suite quand on revient sur la page
       document.addEventListener("visibilitychange", () => { if (!document.hidden) this.verifier(); });
     },
   };

@@ -403,7 +403,6 @@ def page_logiciel():
     if deja:
         return redirect(f"/panel/sites/{deja['id']}")
     return render_template("nouveau/page.html", page="nouveau", domaine=cfg().DOMAINE, icones=["wrench"] + [i for i in ICONES if i != "wrench"],
-                           langages=LANGAGES, branche=branche_suivie(), logiciel=True,
                            logo=normaliser_logo({"symbole": "carres"}, "M"))
 
 

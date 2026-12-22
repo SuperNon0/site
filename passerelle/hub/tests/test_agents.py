@@ -111,7 +111,7 @@ def test_supprimer_une_sauvegarde(client, adm, site):
     assert any(x["action"] == "supprimer_sauvegarde" and x["etat"] == "fini" for x in p["ordres"])
     from hub.modules import agents
     with client.application.app_context():
-        assert [b["id"] for b in agents._json(agents.agent(site)["sauvegardes"], [])] == [ids[1]]
+        assert [b["id"] for b in agents.lire_json(agents.agent(site)["sauvegardes"], [])] == [ids[1]]
 
 
 def test_menage_des_vieilles_sauvegardes(app, client, adm, site):

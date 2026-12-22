@@ -60,6 +60,18 @@ def date_fr(valeur: str, heure: bool = False) -> str:
     return texte
 
 
+def minutes_fr(minutes) -> str:
+    """Une durée en minutes, lisible : « 45 min », « 2 h », « 2 h 05 », « 3 j 4 h »."""
+    m = int(minutes or 0)
+    if m < 60:
+        return f"{m} min"
+    h, reste = divmod(m, 60)
+    if h < 24:
+        return f"{h} h {reste:02d}" if reste else f"{h} h"
+    j, h = divmod(h, 24)
+    return f"{j} j {h} h" if h else f"{j} j"
+
+
 def _instant(valeur):
     """Une date ISO ou SQLite (UTC si sans fuseau) → datetime à l'heure de Paris (TZ), sinon None."""
     from datetime import datetime, timezone
@@ -99,14 +111,7 @@ def duree_fr(debut, fin=None) -> str:
     s = max(0, int(((fin or datetime.now(d.tzinfo)) - d).total_seconds()))
     if s < 60:
         return "moins d'une minute"
-    m = s // 60
-    if m < 60:
-        return f"{m} min"
-    h, m = divmod(m, 60)
-    if h < 24:
-        return f"{h} h {m:02d}" if m else f"{h} h"
-    j, h = divmod(h, 24)
-    return f"{j} j {h} h" if h else f"{j} j"
+    return minutes_fr(s // 60)
 
 
 def create_app(config: Config | None = None) -> Flask:
@@ -126,6 +131,7 @@ def create_app(config: Config | None = None) -> Flask:
         db.init_db()
     modules.demarrer_taches(app)   # ex. surveillance des sites (une seule fois malgré gunicorn)
     app.add_template_filter(date_fr, "date_fr")
+    app.add_template_filter(minutes_fr, "minutes_fr")
 
     @app.get("/api/hub/version")
     def version_hub():

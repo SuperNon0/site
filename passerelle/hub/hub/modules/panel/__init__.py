@@ -5,7 +5,6 @@ maintenance. La page se met à jour toute seule (toutes les 5 s)."""
 
 from __future__ import annotations
 
-import json
 import re
 import secrets
 
@@ -13,10 +12,10 @@ from flask import abort, jsonify, render_template, request
 
 from ...db import get_db, journaliser
 from ...identite import admin
-from ...outils import ecrire_reglage, json_err, qui
+from ...outils import ecrire_reglage, json_err, lire_json, qui
 from .. import Contrat, Nav, Section, blueprint
 from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, en_maintenance, est_logiciel, ordonner,
-                      sauvegardes_gardees, site_info)
+                      site_info)
 from ..statut import surveillance
 
 bp = blueprint("panel", __name__)
@@ -60,13 +59,6 @@ ONGLETS = [("resume", "Résumé"), ("parametres", "Paramètres"), ("journal", "J
            ("proxmox", "Proxmox"), ("cle", "Clé")]
 
 
-def _json(texte, defaut):
-    try:
-        return json.loads(texte or "")
-    except ValueError:
-        return defaut
-
-
 def ids_sites() -> list[int]:
     """La passerelle d'abord, puis chaque site protégé (ceux qui ont un LXC), puis les logiciels PC."""
     return [PASSERELLE] + [r["id"] for r in get_db().execute(
@@ -80,7 +72,7 @@ def resume(site_id: int) -> dict | None:
     if info is None:
         return None
     a = agent(site_id)
-    sa = surveillance.etats(get_db()).get(site_id) if site_id != PASSERELLE else None
+    sa = surveillance.etat(get_db(), site_id) if site_id != PASSERELLE else None
     from ..maintenance import etat as etat_maintenance
     m = etat_maintenance(site_id)
     r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "sauvegardes": [],
@@ -92,8 +84,8 @@ def resume(site_id: int) -> dict | None:
     if sa:
         r["en_ligne"] = {"ok": True, "panne": False}.get(sa["etat"])
         r["detail"], r["ms"], r["depuis"] = sa["detail"], sa["ms"], sa["depuis"]
-    if a is not None:
-        e = _json(a["etat"], {})
+    if a is not None and not info.get("sans_agent"):
+        e = lire_json(a["etat"], {})
         r["agent"] = ("revoque" if a["revoque"] else "connecte" if a["connecte"]
                       else "deconnecte" if a["vu_le"] else "attente")
         r["etat_agent"] = e
@@ -101,8 +93,8 @@ def resume(site_id: int) -> dict | None:
         r["version"] = e.get("version") or (e.get("commit") or "")[:7]
         r["date"] = e.get("commit_date") or ""
         r["disque"] = e.get("disque_libre_pct")
-        r["maj"] = _json(a["maj_dispo"], {})
-        r["sauvegardes"] = _json(a["sauvegardes"], [])
+        r["maj"] = lire_json(a["maj_dispo"], {})
+        r["sauvegardes"] = lire_json(a["sauvegardes"], [])
         r["derniere"] = r["sauvegardes"][0] if r["sauvegardes"] else e.get("derniere_sauvegarde")
         r["precedente"] = bool(e.get("precedente"))
         r["dossier"] = a["dossier"]
@@ -125,10 +117,10 @@ def modules_site(site_id: int) -> dict:
     """Pour site.json : les modules que le site sait faire. Plus d'interrupteur dans le panel (Noë, 17/12/2026) :
     ce que le site annonce est allumé ; le choix se fait à la création du site (questions de l'assistant)."""
     a = agent(site_id)
-    sait = (_json(a["etat"], {}).get("modules") if a else None) or []
+    sait = (lire_json(a["etat"], {}).get("modules") if a else None) or []
     reglages = {r["module"]: r for r in get_db().execute("SELECT * FROM site_modules WHERE site_id = ?", (site_id,))}
     return {m: {"actif": True,
-                "options": _json(reglages[m]["options"], {}) if m in reglages else {}}
+                "options": lire_json(reglages[m]["options"], {}) if m in reglages else {}}
             for m in sait if isinstance(m, str) and re.fullmatch(r"[a-z_]{1,30}", m)}
 
 
@@ -191,13 +183,12 @@ def fiche(site_id):
     if r["genre"] == "logiciel":
         ordres = get_db().execute("SELECT * FROM ordres WHERE site_id = ? AND qui != 'panel' ORDER BY id DESC LIMIT 30",
                                   (site_id,)).fetchall()
-        return render_template("panel/fiche.html", s=r, dispo=None, graphe="", site=None, modules={},
-                               catalogue=MODULES_SITE, a_la_carte=A_LA_CARTE, ordres=ordres, libelles=LIBELLES,
+        return render_template("panel/fiche.html", s=r, dispo=None, graphe="", site=None,
+                               ordres=ordres, libelles=LIBELLES,
                                rubriques=ONGLETS_LOGICIEL, proxmox=None, verif=None, page="panel")
     from ..disponibilite import stats, svg
     dispo = stats(site_id)
     ligne = get_db().execute("SELECT * FROM sites WHERE id = ?", (site_id,)).fetchone() if site_id else None
-    modules = modules_site(site_id)
     ordres = get_db().execute("SELECT * FROM ordres WHERE site_id = ? AND qui != 'panel' ORDER BY id DESC LIMIT 30",
                               (site_id,)).fetchall()
     proxmox = None
@@ -209,7 +200,7 @@ def fiche(site_id):
     from ..verification import problemes_du_site
     verif = problemes_du_site(site_id)
     return render_template("panel/fiche.html", s=r, dispo=dispo, graphe=svg(dispo["barres"]), site=ligne,
-                           modules=modules, catalogue=MODULES_SITE, a_la_carte=A_LA_CARTE, ordres=ordres, libelles=LIBELLES,
+                           ordres=ordres, libelles=LIBELLES,
                            rubriques=ONGLETS, proxmox=proxmox, verif=verif, page="panel")
 
 

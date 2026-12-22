@@ -180,7 +180,7 @@ autre site du même dépôt qui avance le code ne le fasse pas passer pour « d�
   Écran d'accueil, Mes données, Mise à jour, Version et nouveautés, Journal et erreurs, Statut, Aide « ? »,
   Maintenance. Le hub refuse de les couper (422) et les envoie toujours `actif: true` ; les kits ignorent un
   `actif: false` venu pour eux ;
-- **à la carte**, allumés ou coupés site par site dans l'onglet Modules : aujourd'hui Claude (MCP), plus
+- **à la carte**, choisis avec Noë à la création du site (plus d'onglet Modules depuis le 17/12/2026) : Claude (MCP), BotPanel, plus
   « Comptes » (l'option Moi seul / Plusieurs personnes du module Identité). Les prochains se décident avec Noë.
 
 ## 6. `site.json` (écrit par l'agent, lu par le kit)
@@ -257,7 +257,7 @@ outil `sites`). Supprimer un site efface aussi toute ligne des modules qui le co
 ## 9. Modules
 
 Un module = un dossier `hub/hub/modules/<id>/` : `__init__.py` (Blueprint `bp` + `CONTRAT`), `gabarits/<id>/`,
-`static/<id>.js` (servi sous `/static/m/<id>/`), `LISEZMOI.md`. Registre : `hub/hub/modules/__init__.py`
+`static/<id>.js` (tous réunis dans `/static/modules.js`), `LISEZMOI.md`. Registre : `hub/hub/modules/__init__.py`
 (liste `MODULES`, ordre des menus). Fait à l'étape 1 : socle, statut, ecran_accueil, apparence, compte, accueil,
 sites, demandes, membres, journal, brancher, connexions, notifications, maj, version, aide, parametres.
 Fait à l'étape 2 : alertes, agents, maintenance, disponibilite, panel, proxmox. Fait à l'étape 3 : commun (interface commune, relais, fiche → site). Fait à l'étape 4 : erreurs, nouveautes, idees,

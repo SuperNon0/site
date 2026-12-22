@@ -25,7 +25,7 @@
   const ouverts = new Map();     // id -> {cadre, lancement, vu}
   let actif = null;              // id du site affiché, ou null (écran d'accueil)
 
-  const ic = (n, c = "") => `<svg class="i${c ? " " + c : ""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const ic = (n, c = "") => `<svg class="i${c ? " " + c : ""}" aria-hidden="true"><use href="#i-${String(n).replace(/[^\w-]/g, "")}"/></svg>`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const parId = (id) => sites.find((s) => s.id === id);
   const E = () => window.Encre || {};
@@ -568,8 +568,9 @@
       if (e.target.closest("#t-masques-btn")) { f.fermer().then(feuilleMasques); return; }
       if (e.target.closest("#t-installer2")) { installer(); return; }
       if (e.target.closest("#t-remettre")) {
-        E().confirmer?.({ titre: "Remettre comme au début ?", ok: "Remettre", danger: true }).then((oui) => {
-          if (oui === false) return;
+        E().confirmer("Le fond, l'ordre des icônes, le dock et les sites masqués reviennent comme à la première ouverture.",
+          { titre: "Remettre comme au début ?", ok: "Remettre", danger: true }).then((oui) => {
+          if (!oui) return;
           reg = { ...DEFAUT }; sauver(); dessiner(); f.fermer();
         });
       }

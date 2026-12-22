@@ -1,7 +1,7 @@
 /* Service worker du hub : l'appli s'installe sur l'écran d'accueil.
    Toujours le réseau d'abord, même pour les fichiers du design : le cache ne sert que hors ligne.
    (Avant, le cache passait en premier et une vieille copie de hub.js cassait les pages après une mise à jour.) */
-const VERSION = "hub-1.26.1";
+const VERSION = "hub-1.29.0";
 const STATIQUES = ["/static/encre/encre.css", "/static/encre/encre.js",
   "/static/encre/polices.css", "/static/hub.css", "/static/hub.js"];
 
@@ -9,8 +9,9 @@ self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(STATIQUES)).catch(() => {}));
   self.skipWaiting();
 });
+/* Seulement ses propres vieux caches : celui de l'appli « Mes sites » (tel-…) n'est pas à lui. */
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== VERSION).map((k) => caches.delete(k)))));
+  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k.startsWith("hub-") && k !== VERSION).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener("fetch", (e) => {

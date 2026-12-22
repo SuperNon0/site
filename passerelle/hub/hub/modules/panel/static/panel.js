@@ -6,9 +6,6 @@
     mettre_a_jour: { t: "Mettre à jour", d: "Sauvegarde d'abord, puis le nouveau code de GitHub. Si le site ne redémarre pas en 2 minutes, il revient tout seul à la version d'avant, avec ses données." },
     revenir: { t: "Revenir à la version précédente", d: "Remet le code d'avant la dernière mise à jour (une sauvegarde est faite d'abord)." },
     redemarrer: { t: "Redémarrer", d: "Le site est coupé quelques secondes." },
-    sauvegarder: null,
-    chercher_maj: null,
-    journal_service: null,
   };
 
   const siteDe = (el) => el.closest("[data-site]");
@@ -57,26 +54,7 @@
           rafraichir();
           return;
         }
-        const titres = { sauvegarder: "Sauvegarde", chercher_maj: "Recherche sur GitHub", journal_service: "Journal du service",
-          restaurer: "Restauration" };
-        suivre(r.ordre, `${(info && info.t) || titres[action] || action} · ${nom}`);
-        rafraichir();
-      } catch (e) { Encre.toastErr(e); }
-    });
-  }
-
-  /* Supprimer une sauvegarde : rapide, pas de fenêtre de suivi ; la ligne disparaît quand l'agent a fini. */
-  async function supprimerSauvegarde(site, btn) {
-    await Encre.occupe(btn, async () => {
-      try {
-        const r = await api("POST", `/api/panel/sites/${site.dataset.site}/ordres`,
-          { action: "supprimer_sauvegarde", params: { id: btn.dataset.pnSupprimer } });
-        for (let i = 0; i < 40; i++) {
-          await new Promise((ok) => setTimeout(ok, 1500));
-          const { ordre: o } = await api("GET", `/api/panel/ordres/${r.ordre}`);
-          if (o.etat === "fini") { Encre.toast("Sauvegarde supprimée."); break; }
-          if (o.etat === "echec") { Encre.toastErr(o.message || "La suppression n'a pas marché."); break; }
-        }
+        suivre(r.ordre, `${info ? info.t : "Journal du service"} · ${nom}`);
         rafraichir();
       } catch (e) { Encre.toastErr(e); }
     });
@@ -96,13 +74,12 @@
     case_.checked = false;
     const f = Encre.feuille({ titre: `Maintenance · ${Encre.esc(nom)}`, html: `
       <form class="form">
-        <label class="lbl" for="pn-m-msg">Message affiché sur le site</label>
+        <label class="lbl" for="pn-m-msg">Message affiché sur le site <button type="button" class="q" data-t="Pendant la maintenance" data-d="Un bandeau sur le site, aucune alerte de panne, et « Tout mettre à jour » le saute." aria-label="Aide">?</button></label>
         <input class="input" id="pn-m-msg" maxlength="200" placeholder="Le site est en maintenance : il revient très vite.">
         <span class="lbl">Fin automatique</span>
         <div class="seg" role="group" aria-label="Durée">
           <button type="button" data-min="30">30 min</button><button type="button" data-min="60" class="on">1 h</button>
           <button type="button" data-min="240">4 h</button><button type="button" data-min="0">Jamais</button></div>
-        <p class="muted petit">Pendant la maintenance : bandeau sur le site, aucune alerte de panne, et « Tout mettre à jour » le saute.</p>
         <div class="conf"><div class="bts"><button type="button" class="btn" data-fermer>Annuler</button>
           <button type="submit" class="btn pri">Mettre en maintenance</button></div></div>
       </form>` });
@@ -179,16 +156,14 @@
     const pc = genre === "logiciel";
     const f = Encre.feuille({ titre: Encre.esc(titre), large: true, html: pc ? `
       <div class="pn-commande">
-        <p>Sur le PC, ouvre <b>PowerShell</b> (sans être administrateur), colle cette ligne et appuie sur Entrée. Elle n'est montrée qu'une fois.</p>
+        <p>À coller dans <b>PowerShell</b>, sur le PC. Montrée une seule fois. <button type="button" class="q" data-t="Coller la ligne" data-d="Ouvre PowerShell sur le PC (sans être administrateur), colle la ligne et appuie sur Entrée. L'agent est vérifié sur GitHub, se range à côté du logiciel, et le logiciel apparaît « Allumé » ici dès qu'il tourne." aria-label="Aide">?</button></p>
         <code data-cmd></code>
         <div class="bts"><button type="button" class="btn pri" data-copier>Copier</button></div>
-        <p class="muted petit">L'agent est vérifié sur GitHub, se range à côté du logiciel et le logiciel apparaît « Allumé » ici dès qu'il tourne.</p>
       </div>` : `
       <div class="pn-commande">
-        <p>Colle cette commande <b>en root dans le LXC du site</b> (Proxmox → le conteneur → Console). Elle n'est montrée qu'une fois.</p>
+        <p>À coller <b>en root dans le LXC du site</b>. Montrée une seule fois. <button type="button" class="q" data-t="Coller la commande" data-d="Dans Proxmox, ouvre le conteneur du site → Console, colle la commande et appuie sur Entrée. L'agent est vérifié sur GitHub, s'installe comme service, et apparaît « Connecté » ici en quelques secondes." aria-label="Aide">?</button></p>
         <code data-cmd></code>
         <div class="bts"><button type="button" class="btn pri" data-copier>Copier</button></div>
-        <p class="muted petit">L'agent vérifie le programme sur GitHub, s'installe comme service et apparaît « Connecté » ici en quelques secondes.</p>
       </div>`, surFermer: () => location.reload() });
     f.el.querySelector("[data-cmd]").textContent = commande;
     f.el.querySelector("[data-copier]").addEventListener("click", (e) => Encre.copier(commande, e.currentTarget));
@@ -202,38 +177,17 @@
     const s = e.target.closest("[data-pn-suivre]");
     if (s) { suivre(s.dataset.pnSuivre, "Avancement"); return; }
 
-    const r = e.target.closest("[data-pn-restaurer]");
-    if (r && !r.disabled) {
-      const site = siteDe(r);
-      const ok = await Encre.confirmer(`Les données de ${site.dataset.nom} reviennent à celles du ${r.dataset.quand}. L'état actuel est sauvegardé d'abord ; si le site ne repart pas, il est remis tel quel.`,
-        { titre: "Restaurer cette sauvegarde ?", ok: "Restaurer", danger: true });
-      if (ok) ordonner(site, "restaurer", { id: r.dataset.pnRestaurer }, r);
-      return;
-    }
-
-    const sup = e.target.closest("[data-pn-supprimer]");
-    if (sup && !sup.disabled) {
-      const site = siteDe(sup);
-      const ok = await Encre.confirmer(`La sauvegarde du ${sup.dataset.quand} de ${site.dataset.nom} est effacée pour de bon : elle ne pourra plus être restaurée.`,
-        { titre: "Supprimer cette sauvegarde ?", ok: "Supprimer", danger: true });
-      if (ok) supprimerSauvegarde(site, sup);
-      return;
-    }
-
     const t = e.target.closest("[data-pn-tout]");
     if (t) {
-      const maj = t.dataset.pnTout === "mettre_a_jour";
-      const ok = await Encre.confirmer(maj
-        ? "Chaque site connecté se met à jour, l'un après l'autre côté agent. Ceux en maintenance sont sautés. Un site qui ne redémarre pas revient tout seul à sa version d'avant."
-        : "Chaque site connecté fait une sauvegarde maintenant.",
-        { titre: maj ? "Tout mettre à jour ?" : "Tout sauvegarder ?", ok: maj ? "Tout mettre à jour" : "Tout sauvegarder" });
+      const ok = await Encre.confirmer("Chaque site connecté se met à jour, l'un après l'autre côté agent. Ceux en maintenance sont sautés. Un site qui ne redémarre pas revient tout seul à sa version d'avant.",
+        { titre: "Tout mettre à jour ?", ok: "Tout mettre à jour" });
       if (!ok) return;
       await Encre.occupe(t, async () => {
         try {
           const res = await api("POST", "/api/panel/tout", { action: t.dataset.pnTout });
           Encre.toast(res.message, { duree: 6000 });
           // Une pastille par site mis à jour (empilées en bas à gauche).
-          if (maj && window.Commun) (res.sites || []).forEach((x) => Commun.tache.suivre({ titre: `Mise à jour · ${x.nom}`,
+          if (window.Commun) (res.sites || []).forEach((x) => Commun.tache.suivre({ titre: `Mise à jour · ${x.nom}`,
             url: x.id === 0 ? "/api/maj" : `/api/panel/sites/${x.id}/maj`, petit: true }));
           rafraichir();
         } catch (err) { Encre.toastErr(err); }
@@ -263,7 +217,7 @@
       const site = siteDe(c);
       const revoquer = c.dataset.pnCle === "revoquer";
       const ok = await Encre.confirmer(revoquer
-        ? "L'agent est refusé tout de suite et le site refuse toute connexion jusqu'à un nouveau branchement."
+        ? "L'agent est refusé tout de suite, jusqu'à un nouveau branchement. Le site reste ouvert."
         : "L'ancien jeton est refusé tout de suite : il faudra recoller la nouvelle commande dans le LXC. Les personnes déjà connectées gardent l'accès.",
         { titre: revoquer ? `Révoquer l'agent de ${site.dataset.nom} ?` : "Régénérer la clé ?", ok: revoquer ? "Révoquer" : "Régénérer", danger: revoquer });
       if (!ok) return;
@@ -276,13 +230,6 @@
       });
     }
   });
-
-  /* Après un changement de module : l'onglet Paramètres se redessine (le site a reçu son site.json). */
-  function recharger(site) {
-    if (!parametresCharges) return;
-    parametresCharges = false;
-    setTimeout(() => { if (location.hash === "#parametres") parametresDuSite(site); }, 6000);
-  }
 
   document.addEventListener("change", async (e) => {
     const mt = e.target.closest("[data-pn-maintenance]");

@@ -240,7 +240,12 @@ func mettreAJour(ctx context.Context, j Journal, cfg *Config, garder int) (*Resu
 		r.Message = "La mise à jour a échoué (" + err.Error() + ") : le site est revenu à la version d'avant, avec ses données d'avant."
 		return r, errors.New(r.Message)
 	}
-	_ = ecrireMemoire(Memoire{Precedente: r.Avant, SauvegardeAvant: r.Sauvegarde, EnPlace: r.Apres})
+	m := lireMemoire()
+	if r.Apres != r.Avant {
+		m.Precedente, m.SauvegardeAvant = r.Avant, r.Sauvegarde
+	} // seul le kit a changé : « Revenir » garde la vraie version d'avant
+	m.EnPlace = r.Apres
+	_ = ecrireMemoire(m)
 	r.Message = "Mise à jour réussie."
 	j.Ecrire("Mise à jour réussie.")
 	return r, nil

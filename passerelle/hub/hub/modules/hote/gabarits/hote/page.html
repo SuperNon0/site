@@ -12,7 +12,7 @@
   <!-- La barre de l'hôte : ce que le logiciel MultiOutils dessinera. Les menus viennent du site ouvert. -->
   <aside class="hote-barre" aria-label="Barre de l'hôte">
     <div class="hote-tete">
-      <span class="marque" aria-hidden="true">{{ marque_lettre }}</span>
+      <span class="marque logo-m" aria-hidden="true">{{ logo_svg(logo_hub()) | safe }}</span>
       <span class="hote-nom"><b id="hote-site">Hôte d'essai</b><small id="hote-titre">Choisis un site</small></span>
       <button type="button" class="q" data-t="Hôte d'essai" data-d="Cette page fait comme le logiciel MultiOutils : elle ouvre un site en « mode intégré ». Le site cache sa barre et donne ses menus, dessinés ici à gauche. Une seule barre. À droite, les messages échangés (contrat « hôte » v1). Pour les essais seulement." aria-label="Aide">?</button>
     </div>

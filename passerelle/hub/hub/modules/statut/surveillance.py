@@ -156,5 +156,9 @@ def demarrer(app) -> None:
     tache_unique(app, "surveillance", INTERVALLE_S, relever_tout)
 
 
+def etat(db: sqlite3.Connection, site_id: int) -> sqlite3.Row | None:
+    return db.execute("SELECT * FROM surveillance WHERE site_id = ?", (site_id,)).fetchone()
+
+
 def etats(db: sqlite3.Connection) -> dict[int, sqlite3.Row]:
     return {r["site_id"]: r for r in db.execute("SELECT * FROM surveillance")}

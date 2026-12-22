@@ -5,7 +5,7 @@
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const sansAccents = (t) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const sansAccents = (t) => Encre.sansAccents(t);
 
   /* Appel à l'API du hub. L'en-tête X-Hub prouve que l'appel vient du hub. */
   async function api(methode, url, corps) {
@@ -133,13 +133,56 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) verifier(); });
   }
 
+  /* ------------------------------------------------------------ morceaux partagés entre modules */
+  /* Hub.personnes(zone) : à qui partager un site (comptes Authentik, sans les admins qui entrent partout).
+     Sert à la création d'un site et à l'onglet Accès de sa fiche. choisir(d) rend les personnes déjà cochées. */
+  function personnes(zone, choisir = () => []) {
+    return api("GET", "/api/panel/acces").then((d) => {
+      const coches = new Set(choisir(d)), esc = Encre.esc;
+      const gens = (d.personnes || []).filter((p) => !p.admin && p.actif);
+      zone.innerHTML = gens.length ? gens.map((p) => `<label class="reg-l"><span class="hub-av" aria-hidden="true">${esc(p.nom.slice(0, 1).toUpperCase())}</span>
+        <span class="tx"><b>${esc(p.nom)}</b><span>${esc(p.email)}</span></span><input type="checkbox" class="sw" value="${esc(p.pk)}"${coches.has(p.pk) ? " checked" : ""}></label>`).join("")
+        : `<p class="muted petit">Personne d'autre n'a encore de compte.</p>`;
+    }).catch((x) => { zone.innerHTML = `<p class="muted petit">${Encre.esc(x.message)}</p>`; });
+  }
+  const cochees = (zone) => $$("input[type=checkbox]", zone).filter((x) => x.checked).map((x) => Number(x.value));
+
+  /* Hub.erreurs(form, erreurs) : le message sous chaque champ, et le premier champ à corriger en vue. */
+  function erreurs(form, liste = {}) {
+    $$(".hub-champ[data-champ]", form).forEach((c) => {
+      const m = liste[c.dataset.champ];
+      c.classList.toggle("erreur", !!m);
+      const p = $(".hub-err", c);
+      if (p) { p.hidden = !m; p.textContent = m || ""; }
+    });
+    const premier = Object.keys(liste)[0];
+    if (!premier) return;
+    const zone = $(`[data-champ="${premier}"]`, form);
+    if (zone && zone.closest("details")) zone.closest("details").open = true;
+    const champ = form.elements[premier];
+    if (champ && champ.focus) champ.focus();
+    else if (zone) zone.scrollIntoView({ block: "center" });
+  }
+
+  /* Hub.resultat(form, r) : après « Créer » (site ou logiciel) : le prompt, la commande et le passerelle.json. */
+  function resultat(form, r) {
+    const res = $("#ns-resultat");
+    ["message", "prompt", "commande", "passerelle_json"].forEach((k) => { $(`[data-ns="${k}"]`, res).textContent = r[k]; });
+    $("[data-ns=fiche]", res).href = `/panel/sites/${r.id}`;
+    $$("[data-ns-copier]", res).forEach((b) => { b.onclick = () => Encre.copier(r[b.dataset.nsCopier], b); });
+    form.hidden = true;
+    res.hidden = false;
+    Encre.toast(r.message);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   /* ------------------------------------------------------------ démarrage */
   /* Hub.pret(fn) : lance fn quand la page est prête (et Encre chargé). */
   const enAttente = [];
   let pret = false;
   function lancer(fn) { try { const r = fn(); if (r && r.catch) r.catch((e) => console.error(e)); } catch (e) { console.error(e); } }
   window.Hub = {
-    api, apres, filtre, morph, $, $$, sansAccents,
+    api, apres, filtre, morph, personnes, cochees, erreurs, resultat, $, $$, sansAccents,
     pret(fn) { if (pret) lancer(fn); else enAttente.push(fn); },
   };
 

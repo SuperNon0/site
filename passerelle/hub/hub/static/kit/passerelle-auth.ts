@@ -519,6 +519,8 @@ export async function guichetMcp(req: Request, nom = ""): Promise<Response | nul
   if (chemin === `${CHEMIN_MCP}/oauth/autoriser`) return m === "POST" ? autoriserPost(base, req) : autoriserGet(base, req);
   if (chemin === `${CHEMIN_MCP}/oauth/jeton` && m === "POST") return jeton(base, req);
   if (chemin === `${CHEMIN_MCP}/oauth/deconnecter` && m === "POST") {
+    // En-tête posé par nos pages : le formulaire d'un autre site ne peut pas l'envoyer.
+    if (!req.headers.get("x-site") && !req.headers.get("x-hub")) return json({ erreur: "Demande refusée : recharge la page." }, 403);
     const u = lireUtilisateur(req.headers);
     if (!u?.admin) return json({ erreur: "Réservé aux administrateurs." }, 403);
     return json({ ok: true, generation: await toutDeconnecter() });

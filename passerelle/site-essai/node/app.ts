@@ -160,14 +160,12 @@ app.get("/", (req, res) => {
     : "Mode « Moi seul » : une seule note pour le site, personne n'est lu.";
   res.type("html").set("Cache-Control", "no-store").send(base("accueil", kit.nom, `<div class="page-h"><h1 class="page-t">${esc(kit.reglage("essai_titre"))}</h1></div>${carte}
 <section class="carte essai-bloc">
-  <h2 class="sec-t">Ma note</h2>
-  <p class="intro-p">${intro}</p>
+  <h2 class="sec-t">Ma note <button type="button" class="q" data-t="Ma note" data-d="${intro}" aria-label="Aide">?</button></h2>
   <textarea class="input" id="essai-note" rows="3" maxlength="2000" placeholder="Écris quelque chose…">${esc(notes()[kit.proprietaire(req)] ?? "")}</textarea>
   <div class="essai-actions"><button type="button" class="btn pri sm" id="essai-garder">Garder la note</button></div>
 </section>
 <section class="carte essai-bloc">
-  <h2 class="sec-t">Pour les essais</h2>
-  <p class="intro-p">Une vraie erreur, notée dans le journal du site (Paramètres → Journal et erreurs), pour voir qu'elle remonte bien.</p>
+  <h2 class="sec-t">Pour les essais <button type="button" class="q" data-t="Pour les essais" data-d="Une vraie erreur, notée dans le journal du site (Paramètres → Journal et erreurs), pour voir qu'elle remonte bien." aria-label="Aide">?</button></h2>
   <div class="essai-actions"><button type="button" class="btn dn sm" id="essai-erreur">Provoquer une erreur</button></div>
 </section>`));
 });
@@ -175,8 +173,7 @@ app.get("/", (req, res) => {
 const exemple = (page: string, titre: string) => (_req: any, res: any) => {
   res.type("html").set("Cache-Control", "no-store").send(base(page, `${titre} · ${kit.nom}`, `<div class="page-h"><h1 class="page-t">${esc(titre)}</h1></div>
 <section class="carte essai-bloc">
-  <h2 class="sec-t">Une page pour essayer la barre</h2>
-  <p class="intro-p">La barre vient du hub. Le site a seulement donné ses pages.</p>
+  <h2 class="sec-t">Une page pour essayer la barre <button type="button" class="q" data-t="La barre" data-d="La barre vient du hub. Le site a seulement donné ses pages." aria-label="Aide">?</button></h2>
 </section>`));
 };
 app.get("/exemple", exemple("exemple", "Exemple"));
