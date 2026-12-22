@@ -3,7 +3,7 @@
 Un module = un dossier `modules/<id>/` avec :
   __init__.py   le code : un Blueprint `bp` (facultatif) et un `CONTRAT` (obligatoire)
   gabarits/<id>/ ses écrans (Jinja)
-  static/       son JavaScript, servi sous /static/m/<id>/
+  static/       son JavaScript (<id>.js part dans /static/modules.js avec les autres ; le reste sous /static/m/<id>/)
   LISEZMOI.md   son mode d'emploi
 
 Le CONTRAT décrit le module en une fois :
@@ -193,9 +193,16 @@ def raccourcis(v) -> list[dict]:
     return r
 
 
-def scripts() -> list[str]:
-    """Les fichiers JS des modules, dans l'ordre (chargés après hub.js)."""
-    return [f"/static/m/{c.id}/{c.id}.js" for c in tous() if c.js]
+def script() -> str:
+    """Le JS de tous les modules, dans l'ordre, en un seul fichier (/static/modules.js, chargé après hub.js) : une
+    demande par page au lieu d'une vingtaine. Une erreur au démarrage d'un module n'arrête pas les suivants."""
+    base = os.path.dirname(__file__)
+    morceaux = []
+    for c in tous():
+        if c.js:
+            with open(os.path.join(base, c.id, "static", f"{c.id}.js"), encoding="utf-8") as f:
+                morceaux.append(f"/* === {c.id} === */\ntry {{\n{f.read()}\n}} catch (e) {{ console.error(e); }}\n")
+    return "".join(morceaux)
 
 
 def dossiers_statiques() -> list[str]:

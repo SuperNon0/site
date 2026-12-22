@@ -57,7 +57,7 @@
   /* ------------------------------------------------------------ réglages déclarés (1.3) */
   /* Un réglage = { cle, type: texte|nombre|interrupteur|liste, defaut, phrase, aide, choix: [[v, libellé]] } */
   const aide = (r) => (r.aide ? ` <button type="button" class="q" data-t="${esc(r.phrase)}" data-d="${esc(r.aide)}" aria-label="Aide">?</button>` : "");
-  const idChamp = (r) => `cm-r-${r.cle}`;
+  const idChamp = (r) => `cm-r-${esc(r.cle)}`;
 
   function dessinerReglage(r, v) {
     const val = v === undefined || v === null ? r.defaut : v;
@@ -368,7 +368,8 @@ ${blocs}
     }
     (k.sections || []).forEach((s) => {
       if (s.admin && !admin) return;
-      out.push({ ...s, groupe: s.groupe || "site", declaree: true });
+      // « html » et « charger » sont réservés aux sections communes : un site ne peut pas les remplir.
+        out.push({ ...s, html: "", charger: "", groupe: s.groupe || "site", declaree: true });
     });
     if (admin) {
       if (actif(k, "donnees")) out.push({ id: "donnees", titre: "Mes données", icone: "layers", groupe: "administration", sous: "Exporter, importer", html: donnees(k, source),
@@ -454,7 +455,7 @@ ${blocs}
           // la forme commune dans le hub (le hub ne lance jamais le code d'un site), ou si elle n'a pas de dessin.
           + (!x.libre || fiche || !LIBRES[x.id] ? (x.reglages || []).map((r) => dessinerReglage(r, valeurs[r.cle])).join("") : "");
       }
-      if (x.charger) corps = `<div data-cm-charger="${x.charger}"></div>`;
+      if (x.charger) corps = `<div data-cm-charger="${esc(x.charger)}"></div>`;
       let q = "";
       if (aideSec || x.pre) {
         E().bulles[`cm-sec-${x.id}`] = { t: x.titre, d: aideSec, pre: x.pre || "", k: x.k || "" };
@@ -564,14 +565,13 @@ ${blocs}
       }
     },
     async ouvrir(source = this._source || C.sourceSite) {
-      const f = E().feuille({ titre: "Mes sites", html: `<p class="statut">Chargement…</p>`, classe: "cm-lanceur" });
+      const f = E().feuille({ titre: `Mes sites <button type="button" class="q" data-t="Mes sites" data-d="Touche un site pour y aller. Appui long, ou Ctrl+clic : l'ouvrir à part." aria-label="Aide">?</button>`, html: `<p class="statut">Chargement…</p>`, classe: "cm-lanceur" });
       const { sites, horsLigne } = await this.liste(source);
       const html = (sites.length ? `<div class="liste-r cm-sites">${sites.map((s) => {
         const ici = s.actuel || (s.lien && new URL(s.lien, location.href).host === location.host);
         return `<a class="li${ici ? " on" : ""}" href="${esc(s.lien)}"${ici ? ' aria-current="page"' : ""}><span class="li-ic${ici ? " acc" : ""}">${ic(s.icone || "compass")}</span><span class="tx">${esc(s.nom)}<small>${esc(s.description || new URL(s.lien, location.href).host)}</small></span>${ici ? '<span class="cm-ici">Ici</span>' : ic("chev", "s18 muted")}</a>`;
       }).join("")}</div>` : `<div class="vide">${ic("compass")}<b>Liste indisponible</b><span>La Passerelle ne répond pas pour l'instant.</span></div>`)
-        + (horsLigne && sites.length ? `<p class="statut">Liste gardée sur cet appareil (la Passerelle ne répond pas).</p>` : "")
-        + `<p class="statut cm-astuce">Appui long ou Ctrl+clic : ouvrir à part.</p>`;
+        + (horsLigne && sites.length ? `<p class="statut">Liste gardée sur cet appareil (la Passerelle ne répond pas).</p>` : "");
       f.corps.innerHTML = html;
       appuiLongLien(f.corps, (a) => window.open(a.href, "_blank", "noopener"));
       return f;

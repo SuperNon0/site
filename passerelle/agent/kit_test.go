@@ -129,6 +129,10 @@ func TestMiseAJourDuKitSeul(t *testing.T) {
 	if n, _ := chercherMaj(context.Background(), journalMuet{}, cfg, p); n.Nombre != 0 {
 		t.Fatalf("plus rien à proposer : %+v", n)
 	}
+	// « Revenir » garde la vraie version d'avant : un kit remplacé seul n'est pas une nouvelle version du site.
+	if m := lireMemoire(); m.Precedente == r.Apres || m.EnPlace != r.Apres {
+		t.Fatalf("mémoire après le kit seul : %+v (en place %s)", m, r.Apres)
+	}
 	// Nouveau code qui touche aussi le kit du dépôt : la fusion passe (le kit est remis avant), puis le kit revient.
 	ecrire(t, filepath.Join(travail, "src", "passerelle-kit.ts"), "// kit 1.1.0 bis")
 	publier(t, travail, "1.2", "true")

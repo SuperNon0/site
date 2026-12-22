@@ -67,7 +67,7 @@ def demande():
     donnees, erreurs = D.valider(request.form)
     # Anti-robots : champ piège invisible, et formulaire rempli en plus de 2 secondes.
     if request.form.get("site_web"):
-        return render_template("demandes/etat.html", etat="nouvelle", demande=None)
+        return render_template("demandes/etat.html", etat="recue", demande=None, email=donnees["email"])
     try:
         _, ts = _serialiseur().loads(request.form.get("jeton", ""), max_age=86400, return_timestamp=True)
         if time.time() - ts.timestamp() < 2:
@@ -79,8 +79,10 @@ def demande():
     if erreurs:
         return render_template("demandes/demande.html", donnees=donnees, erreurs=erreurs,
                                jeton=_serialiseur().dumps("ok"), depuis_google=False), 400
-    etat, d = D.soumettre(donnees, ip_client())
-    return render_template("demandes/etat.html", etat=etat, demande=d)
+    D.soumettre(donnees, ip_client())
+    # Toujours la même réponse : le formulaire est public, il ne doit pas dire qui a un compte, une demande
+    # refusée ou acceptée. La vraie réponse est dans l'e-mail et sur le lien de suivi (secret).
+    return render_template("demandes/etat.html", etat="recue", demande=None, email=donnees["email"])
 
 
 @bp.get("/demande/suivi/<jeton>")

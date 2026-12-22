@@ -26,7 +26,7 @@ from flask import Blueprint, Response, abort, jsonify, render_template, request,
 from ...authentik import AuthentikErreur
 from ...db import get_db, journaliser
 from ...identite import admin
-from ...outils import ak, cfg, duree, json_err, maintenant, qui, reglage, tache_unique
+from ...outils import ak, cfg, duree, json_err, lire_json, maintenant, qui, reglage, tache_unique
 from ...sites import assurer_mapping_cle, mappings_proxy, retirer_mapping_cle
 from .. import Contrat, tous
 
@@ -142,13 +142,6 @@ def _plus_tard(d: timedelta) -> str:
 
 def _futur(quand: str) -> bool:
     return bool(quand) and quand > maintenant()
-
-
-def _json(texte: str, defaut):
-    try:
-        return json.loads(texte or "")
-    except ValueError:
-        return defaut
 
 
 def branche_suivie() -> str:
@@ -377,14 +370,22 @@ def activer_cle(site_id: int) -> None:
     journaliser("panel", f"{info['nom']} : clé d'en-tête propre au site posée dans Authentik")
 
 
-def renommer_cle(site_id: int, ancien: str, nouveau: str) -> None:
-    """Le sous-domaine change : le mapping de la clé du site change de nom avec lui."""
+def poser_cle_du_nouveau_nom(site_id: int, nouveau: str) -> None:
+    """Le sous-domaine change : la clé du site est d'abord posée sous son nouveau nom. L'ancienne ne part qu'une
+    fois le site modifié dans Authentik : une panne en route ne laisse jamais le site sans clé."""
+    a = agent(site_id)
+    if a is not None and a["cle_active"] and not a["revoque"]:
+        assurer_mapping_cle(ak(), nouveau, a["cle"])
+
+
+def retirer_cle_de_l_ancien_nom(site_id: int, ancien: str) -> None:
     a = agent(site_id)
     if a is None or not a["cle_active"] or a["revoque"]:
         return
-    a_k = ak()
-    assurer_mapping_cle(a_k, nouveau, a["cle"])
-    retirer_mapping_cle(a_k, ancien)
+    try:
+        retirer_mapping_cle(ak(), ancien)
+    except AuthentikErreur as exc:      # le site marche déjà sous son nouveau nom : un reste sans effet
+        log.warning("Ancienne clé « %s » pas retirée : %s", ancien, exc)
 
 
 def regenerer(site_id: int) -> str:
@@ -493,7 +494,7 @@ def _a_envoyer(site_id: int) -> list[dict]:
             if lourde_en_cours:
                 continue
             lourde_en_cours = True
-        sortie.append({"id": o["id"], "action": o["action"], "params": _json(o["params"], {})})
+        sortie.append({"id": o["id"], "action": o["action"], "params": lire_json(o["params"], {})})
         db.execute("UPDATE ordres SET etat = 'envoye', maj_le = datetime('now') WHERE id = ?", (o["id"],))
     return sortie
 
@@ -623,7 +624,7 @@ def veiller(_app=None) -> None:
     db.execute("DELETE FROM agents WHERE site_id != 0 AND site_id NOT IN (SELECT id FROM sites)")
     db.commit()
     for a in db.execute("SELECT * FROM agents WHERE connecte = 1 AND revoque = 0").fetchall():
-        etat = _json(a["etat"], {})
+        etat = lire_json(a["etat"], {})
         if not a["cle_active"] and a["site_id"] != PASSERELLE and etat.get("genre") != "logiciel" \
                 and ("identite" in (etat.get("modules") or []) or a["kit_lit"]):
             try:
@@ -673,7 +674,7 @@ def _menage_sauvegardes(a, etat: dict) -> None:
                   "AND action IN ('lister_sauvegardes', 'supprimer_sauvegarde', 'sauvegarder', 'restaurer', "
                   "'mettre_a_jour', 'revenir')", (a["site_id"],)).fetchone():
         return
-    liste = _json(a["sauvegardes"], [])
+    liste = lire_json(a["sauvegardes"], [])
     try:
         annoncees = int(etat.get("sauvegardes") or 0)
     except (TypeError, ValueError):
@@ -689,7 +690,7 @@ def _menage_sauvegardes(a, etat: dict) -> None:
 def _surveiller_disque(a) -> None:
     """Disque presque plein : une alerte BotPanel, au plus une par jour et par site. Un disque plein casse tout
     sans bruit (base du hub, sauvegardes) : on prévient avant (17/12/2026, la Passerelle était à 6 %)."""
-    etat = _json(a["etat"], {})
+    etat = lire_json(a["etat"], {})
     if etat.get("genre") == "logiciel":
         return
     try:
@@ -752,7 +753,7 @@ def a_mettre_a_jour() -> list[str]:
     """Les noms des sites (Passerelle comprise) qui ont du nouveau sur GitHub : menu, accueil."""
     out = []
     for a in get_db().execute("SELECT site_id, maj_dispo FROM agents WHERE revoque = 0 ORDER BY site_id"):
-        if int(_json(a["maj_dispo"], {}).get("nombre") or 0) > 0:
+        if int(lire_json(a["maj_dispo"], {}).get("nombre") or 0) > 0:
             out.append((site_info(a["site_id"]) or {"nom": f"site {a['site_id']}"})["nom"])
     return out
 
@@ -863,6 +864,10 @@ def config():
     corps = config_site(a["site_id"])
     if a["revoque"] == 1:
         db = get_db()     # la coupure est remise : le jeton ne vaut plus rien
+        if (site_info(a["site_id"]) or {}).get("sans_agent"):
+            db.execute("DELETE FROM agents WHERE site_id = ?", (a["site_id"],))   # passé « sans agent » : plus rien à garder
+            db.commit()
+            return jsonify(corps)
         db.execute("UPDATE agents SET revoque = 2, jeton = '', jeton_sha = '' WHERE site_id = ?", (a["site_id"],))
         db.commit()
     return jsonify(corps)
@@ -1003,7 +1008,7 @@ def api_ordonner(site_id):
 
 def ordre_dict(o) -> dict:
     return {"id": o["id"], "site": o["site_id"], "action": o["action"], "libelle": LIBELLES.get(o["action"], o["action"]),
-            "etat": o["etat"], "journal": o["journal"], "message": o["message"], "resultat": _json(o["resultat"], None),
+            "etat": o["etat"], "journal": o["journal"], "message": o["message"], "resultat": lire_json(o["resultat"], None),
             "qui": o["qui"], "cree_le": o["cree_le"], "fini_le": o["fini_le"]}
 
 

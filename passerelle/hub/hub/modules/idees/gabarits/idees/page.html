@@ -14,7 +14,7 @@
     <summary><span class="li-ic">{{ ic("star") }}</span><span class="tx">{{ b.site }}<small>{% if b.texte %}{{ b.nombre }} idée{{ 's' if b.nombre > 1 }} · {% endif %}relevé le {{ b.le|date_fr(heure=true) }}</small></span>{{ ic("chev", "s18 chev") }}</summary>
     <div class="rep">
       {% if b.texte %}
-      <pre class="idees-texte">{{ b.texte }}</pre>
+      <div class="idees-md">{{ b.html }}</div>
       <div class="ligne err-bts"><button type="button" class="btn sm pri" data-copier="{{ b.claude }}">{{ ic("copy", "s16") }}Copier pour Claude</button></div>
       {% else %}
       <p class="muted">Pas de fichier d'idées pour ce site (ou il est vide). Il se nomme dans passerelle.json, champ « idees ».</p>

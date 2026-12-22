@@ -14,8 +14,7 @@ from ...db import get_db, journaliser
 from ...identite import admin
 from ...outils import ak, cfg, json_err, qui
 from ...sites import ICONES, Site, Synchro, est_ip_privee, lire_formulaire, normaliser_cible, site_visible
-from ...logos import normaliser as normaliser_logo
-from .. import Contrat, Nav, blueprint
+from .. import Contrat, blueprint
 from ..statut import surveillance
 
 bp = blueprint("sites", __name__)
@@ -190,11 +189,20 @@ def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
     deja_la = bool(ancien and ancien["type"] == "protege" and s.type == "protege" and prov and slug)
     rien_pour_ak = deja_la and pareil(CHAMPS_FOURNISSEUR + CHAMPS_APPLI + CHAMPS_ACCES)
     seulement_appli = deja_la and not rien_pour_ak and pareil(CHAMPS_FOURNISSEUR + CHAMPS_ACCES)
+    from ..agents import agent, oublier, poser_cle_du_nouveau_nom, retirer_cle_de_l_ancien_nom, revoquer
+    a = agent(site_id) if ancien else None
+    debrancher = a is not None and (sans_agent or s.type == "lien")
+    renomme = bool(ancien and s.type == "protege" and ancien["sous_domaine"] != s.sous_domaine)
     try:
         sy = synchro()
-        if ancien and s.type == "protege" and ancien["sous_domaine"] != s.sous_domaine:
-            from ..agents import renommer_cle      # clé propre au site (panel) : suit le sous-domaine
-            renommer_cle(site_id, ancien["sous_domaine"], s.sous_domaine)
+        if debrancher and s.type == "protege" and a["cle_active"] and not a["revoque"]:
+            # « Sans agent » : la clé commune est remise dans Authentik AVANT tout le reste. L'agent, lui, garde sa
+            # ligne « révoqué » jusqu'à ce qu'il soit venu chercher un site.json qui accepte cette clé (agents.config) :
+            # l'effacer tout de suite laisserait le site refuser tout le monde.
+            revoquer(site_id)
+            a = agent(site_id)
+        if renomme:
+            poser_cle_du_nouveau_nom(site_id, s.sous_domaine)    # l'ancienne reste tant que tout n'a pas réussi
         if rien_pour_ak:
             pass
         elif seulement_appli:
@@ -204,22 +212,16 @@ def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
         elif prov or slug:
             sy.supprimer(prov, slug)
             prov, slug = None, None
+        if renomme:
+            retirer_cle_de_l_ancien_nom(site_id, ancien["sous_domaine"])
     except AuthentikErreur as exc:
         return err(str(exc), 502)
 
-    # Plus d'agent (« sans agent » ou simple lien) : on le débranche proprement (clé commune remise dans Authentik
-    # avant que le site ne change), pour ne plus jamais voir « Brancher l'agent » ni d'alerte (Noë, 17/12/2026).
-    if ancien and (sans_agent or s.type == "lien"):
-        from ..agents import agent, oublier, revoquer
-        a = agent(site_id)
-        if a is not None:
-            try:
-                if a["cle_active"] and not a["revoque"]:
-                    revoquer(site_id)
-                oublier(site_id)
-            except (AuthentikErreur, ValueError) as exc:
-                return err(f"Authentik refuse de débrancher l'agent, rien n'a changé : {exc}", 502)
-            journaliser(qui(), f"{s.nom} : agent débranché (site sans agent)")
+    # Plus d'agent (« sans agent » ou simple lien) : plus jamais de « Brancher l'agent » ni d'alerte (Noë, 17/12/2026).
+    if debrancher:
+        if a["revoque"] != 1 or s.type == "lien":
+            oublier(site_id)
+        journaliser(qui(), f"{s.nom} : agent débranché (site sans agent)")
 
     valeurs = (s.nom, s.sous_domaine, s.cible, s.lien, s.description, s.icone, s.categorie, s.acces,
                s.groupes, s.chemins_publics, s.type, s.ordre, prov, slug, int(sans_agent))

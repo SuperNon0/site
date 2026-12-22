@@ -1,4 +1,4 @@
-"""Mise à jour depuis le hub (Réglages → Mise à jour).
+"""Mise à jour depuis le hub (Paramètres → Mise à jour).
 
 Le hub ne pilote pas Docker : il dépose une demande dans DATA_DIR/maj/ (data/hub/maj/ dans le LXC).
 Le service systemd « passerelle-maj » (maj/agent.sh, installé par installer.sh et mettre-a-jour.sh)

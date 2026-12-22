@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from flask import jsonify, render_template
+from markupsafe import Markup, escape
 
 from ...db import get_db
 from ...identite import admin
@@ -47,6 +48,49 @@ def demander(_app=None, par: str = "panel") -> int:
     return n
 
 
+def _en_ligne(t: str) -> str:
+    t = str(escape(t))
+    t = re.sub(r"`([^`]+)`", r'<span class="mono-p">\1</span>', t)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    return re.sub(r"\[([^\]]+)\]\([^)\s]+\)", r"\1", t)
+
+
+def en_html(texte: str) -> Markup:
+    """Le fichier d'idées mis en page : titres, listes, cases faites, gras. Tout le reste est échappé."""
+    sortie: list[str] = []
+    liste = ouvert = False
+    for ligne in texte.splitlines():
+        l = ligne.strip()
+        puce = re.match(r"(?:[-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.+)", l)
+        if puce:
+            if not liste:
+                sortie.append("<ul>")
+                liste = True
+            sortie.append(f'<li{" class=fait" if (puce[1] or " ") in "xX" else ""}>{_en_ligne(puce[2])}</li>')
+            ouvert = False
+            continue
+        if liste and l and ligne[:1] in " \t":                    # la suite d'une puce, sur la ligne d'après
+            sortie[-1] = sortie[-1].removesuffix("</li>") + " " + _en_ligne(l) + "</li>"
+            continue
+        if liste:
+            sortie.append("</ul>")
+            liste = False
+        titre = re.match(r"#{1,6}\s+(.+)", l)
+        if not l or set(l) <= set("-*_"):
+            ouvert = False
+        elif titre:
+            sortie.append(f"<h3>{_en_ligne(titre[1])}</h3>")
+            ouvert = False
+        elif ouvert:                                             # un paragraphe coupé en plusieurs lignes
+            sortie[-1] = sortie[-1].removesuffix("</p>") + " " + _en_ligne(l) + "</p>"
+        else:
+            sortie.append(f"<p>{_en_ligne(l)}</p>")
+            ouvert = True
+    if liste:
+        sortie.append("</ul>")
+    return Markup("".join(sortie))
+
+
 CONTRAT = Contrat(
     id="idees", titre="Idées",
     description="Les idées notées pour chaque site, au même endroit.", js=True,
@@ -68,7 +112,7 @@ def page():
         texte = l["texte"].strip()
         nom = noms.get(l["site_id"], f"site {l['site_id']}")
         nombre = sum(1 for x in texte.splitlines() if re.match(r"\s*([-*+]|\d+[.)])\s+\S", x))
-        blocs.append({"site_id": l["site_id"], "site": nom, "texte": texte, "le": l["le"], "nombre": nombre,
+        blocs.append({"site_id": l["site_id"], "site": nom, "texte": texte, "html": en_html(texte), "le": l["le"], "nombre": nombre,
                       "claude": f"Idées notées pour le site « {nom} » (fichier IDEES.md) :\n\n{texte}\n"})
     return render_template("idees/page.html", blocs=blocs, page="idees")
 

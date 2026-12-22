@@ -172,9 +172,9 @@ vert "  ✓ Sites d'essai lancés (service essai, port $PORT ; service essai-nod
 printf '\n\033[1mC\x27est fait.\033[0m\n'
 echo "  Conteneur : CT $CTID ($NOM), IP ${IP%/*}, mot de passe root : $MDP (note-le)"
 echo "  Ensuite, dans la Passerelle :"
-echo "    1. Panel → Nouveau site : « Essai », sous-domaine « essai », adresse ${IP%/*}:$PORT, réservé aux admins,"
+echo "    1. Sites → Ajouter → Nouveau site : « Essai », sous-domaine « essai », adresse ${IP%/*}:$PORT, réservé aux admins,"
 echo "       dossier /opt/site/passerelle/site-essai/python (branche : $BRANCHE)."
-echo "    2. Panel → Nouveau site : « Essai Node », sous-domaine « essai-node », adresse ${IP%/*}:$PORT_NODE,"
+echo "    2. Sites → Ajouter → Nouveau site : « Essai Node », sous-domaine « essai-node », adresse ${IP%/*}:$PORT_NODE,"
 echo "       dossier /opt/site/passerelle/site-essai/node, deuxième site dans ce LXC : essai-node."
 echo "    3. Colle les deux commandes de l'agent ici :  pct enter $CTID"
 echo "  Les sites s'ouvrent ensuite sur https://essai.<ton domaine> et https://essai-node.<ton domaine>."

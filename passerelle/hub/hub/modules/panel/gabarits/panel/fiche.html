@@ -2,8 +2,8 @@
 {% from "_macros.html" import ic %}
 {% block titre %}{{ s.nom }} · Panel{% endblock %}
 {% block contenu %}
+<a class="btn sm gh hub-retour" href="/panel">{{ ic("chevl", "s18") }}Sites</a>
 <div class="page-h">
-  <a class="ib" href="/panel" data-retour aria-label="Retour">{{ ic("chevl", "s18") }}</a>
   <h1 class="page-t">{{ s.nom }}</h1>
   <span class="esp"></span>
   {% if s.id == 0 %}<a class="btn sm" href="/parametres#logo">{{ ic("palette", "s16") }}Logo</a>{% endif %}
@@ -27,18 +27,18 @@
   <div class="ligne" style="margin-top: 10px"><button type="button" class="btn sm" data-vf-verifier="{{ s.id }}">{{ ic("refresh", "s16") }}Vérifier à nouveau</button></div>
   {% endif %}
   {% if s.id != 0 and dispo %}
-  <h2 class="sec-t pn-h2">Disponibilité</h2>
+  <h2 class="sec-t pn-h2">Disponibilité <button type="button" class="q" data-t="Disponibilité" data-d="Le hub regarde le site toutes les minutes. Sur le dessin : 30 jours, un trait par jour." aria-label="Aide">?</button></h2>
   <div class="tuiles pn-tuiles">
     {% for cle, titre in (("24h", "24 heures"), ("7j", "7 jours"), ("30j", "30 jours")) %}
     <div class="tuile"><div class="k">{{ ic("signal", "s16") }}{{ titre }}</div><div class="v">{% if dispo[cle] is not none %}{{ ("%.2f"|format(dispo[cle])).replace(".", ",") }}<small>%</small>{% else %}—{% endif %}</div></div>
     {% endfor %}
     <div class="tuile"><div class="k">{{ ic("zap", "s16") }}Temps moyen</div><div class="v">{% if dispo.ms is not none %}{{ dispo.ms }}<small>ms</small>{% else %}—{% endif %}</div><div class="s">sur 24 heures</div></div>
   </div>
-  <div class="carte pn-graphe">{{ graphe|safe }}<div class="pn-legende"><span><i class="l"></i>En ligne</span><span><i class="c"></i>Panne</span><span class="muted">30 jours, un trait par jour</span></div></div>
+  <div class="carte pn-graphe">{{ graphe|safe }}<div class="pn-legende"><span><i class="l"></i>En ligne</span><span><i class="c"></i>Panne</span></div></div>
   {% if dispo.pannes %}
   <div class="liste-r" style="margin-top: 12px">
     {% for p in dispo.pannes %}
-    <div class="li"><span class="li-ic err">{{ ic("alert") }}</span><span class="tx">{{ p.debut|date_fr(True) }}<small>{{ p.detail or "Ne répondait plus" }}</small></span><span class="v">{% if p.fin %}{{ p.minutes }} min{% else %}<span class="statut err">en cours</span>{% endif %}</span></div>
+    <div class="li"><span class="li-ic err">{{ ic("alert") }}</span><span class="tx">{{ p.debut|date_fr(True) }}<small>{{ p.detail or "Ne répondait plus" }}</small></span><span class="v">{% if p.fin %}{{ p.minutes|minutes_fr }}{% else %}<span class="statut err">en cours</span>{% endif %}</span></div>
     {% endfor %}
   </div>
   {% else %}<p class="muted petit" style="margin-top: 10px">Aucune panne sur 30 jours.</p>{% endif %}

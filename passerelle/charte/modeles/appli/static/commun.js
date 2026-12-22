@@ -85,7 +85,7 @@
         { titre: "Déconnecter Claude ?", ok: "Déconnecter", danger: true });
       if (!ok) return;
       try {
-        const r = await fetch("/api/mcp/oauth/deconnecter", { method: "POST", credentials: "same-origin" });
+        const r = await fetch("/api/mcp/oauth/deconnecter", { method: "POST", credentials: "same-origin", headers: { "X-Site": "1" } });
         if (!r.ok) throw new Error("Réservé aux administrateurs.");
         Encre.toast("Claude est déconnecté.");
       } catch (err) { Encre.toastErr(err); }

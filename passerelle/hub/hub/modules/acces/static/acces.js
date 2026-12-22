@@ -20,7 +20,7 @@ Hub.pret(() => {
           <div class="conf"><div class="bts"><button type="button" class="btn" data-fermer>Annuler</button>
           <button type="button" class="btn pri" data-ok>Enregistrer</button></div></div>` });
         f.el.querySelector("[data-ok]").addEventListener("click", (ev) => Encre.occupe(ev.currentTarget, async () => {
-          const sites = $$("input[type=checkbox]", f.el).filter((x) => x.checked).map((x) => Number(x.value));
+          const sites = Hub.cochees(f.el);
           try {
             const r = await api("PUT", `/api/panel/acces/personnes/${carte.dataset.pk}`, { sites });
             apres(r.message); location.reload();
@@ -48,7 +48,7 @@ Hub.pret(() => {
     const montrer = () => { liste.hidden = !$("[data-ac-mode=personnes]", zone).classList.contains("on"); };
     const enregistrer = async () => {
       const personnes = $("[data-ac-mode=personnes]", zone).classList.contains("on")
-        ? $$("input[type=checkbox]", liste).filter((x) => x.checked).map((x) => Number(x.value)) : [];
+        ? Hub.cochees(liste) : [];
       try { Encre.toast((await api("PUT", `/api/panel/acces/sites/${zone.dataset.acSite}`, { personnes })).message); }
       catch (x) { Encre.toastErr(x); }
     };
@@ -63,13 +63,6 @@ Hub.pret(() => {
     liste.addEventListener("change", enregistrer);
     montrer();
     // Les personnes viennent d'Authentik : chargées à part, pour que la fiche s'ouvre tout de suite.
-    api("GET", "/api/panel/acces").then((d) => {
-      const site = (d.sites || []).find((x) => String(x.id) === zone.dataset.acSite) || { invites: [] };
-      const coches = new Set(site.invites);
-      const gens = (d.personnes || []).filter((p) => !p.admin && p.actif);
-      liste.innerHTML = gens.length ? gens.map((p) => `<label class="reg-l"><span class="hub-av" aria-hidden="true">${esc(p.nom.slice(0, 1).toUpperCase())}</span>
-        <span class="tx"><b>${esc(p.nom)}</b><span>${esc(p.email)}</span></span><input type="checkbox" class="sw" value="${p.pk}"${coches.has(p.pk) ? " checked" : ""}></label>`).join("")
-        : `<p class="muted petit">Personne d'autre n'a encore de compte. Une personne qui s'inscrit (page Demandes) apparaît ici.</p>`;
-    }).catch((x) => { liste.innerHTML = `<p class="muted petit">${esc(x.message)}</p>`; });
+    Hub.personnes(liste, (d) => ((d.sites || []).find((x) => String(x.id) === zone.dataset.acSite) || {}).invites || []);
   }
 });

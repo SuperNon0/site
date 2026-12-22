@@ -9,7 +9,6 @@ Les erreurs du hub lui-même sont notées ici aussi (site 0).
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import re
 import traceback
@@ -21,7 +20,7 @@ from werkzeug.exceptions import HTTPException
 from ...db import get_db
 from ...identite import admin
 from ...outils import json_err, tache_unique
-from .. import Contrat, Nav, blueprint
+from .. import Contrat, blueprint
 
 log = logging.getLogger(__name__)
 bp = blueprint("erreurs", __name__)
@@ -49,6 +48,7 @@ CREATE TABLE IF NOT EXISTS erreurs_vues (
     site_id INTEGER NOT NULL,
     quand   TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS erreurs_vues_site ON erreurs_vues (site_id, quand);
 -- Jusqu'où on a lu les erreurs de chaque site (moment de la dernière erreur reçue).
 CREATE TABLE IF NOT EXISTS erreurs_curseur (
     site_id    INTEGER PRIMARY KEY,
@@ -226,7 +226,3 @@ def marquer_vu():
 def relever_maintenant():
     relever()
     return jsonify({"ok": True, "reste": _pastille()})
-
-
-def json_dumps(x) -> str:  # pour le gabarit
-    return json.dumps(x, ensure_ascii=False)

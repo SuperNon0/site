@@ -35,8 +35,9 @@
 
   /* Icône du jeu dessiné (icones.svg). Encre.sprite = "" si le fichier est
      collé dans la page, ou son adresse (data-encre-sprite sur <html>). */
+  /* Le nom peut venir d'un site (contrat, menus) : lettres, chiffres et tirets seulement, jamais de code. */
   const ic = (nom, cls = "") =>
-    `<svg class="i${cls ? " " + cls : ""}" aria-hidden="true"><use href="${Encre.sprite || ""}#i-${nom}"/></svg>`;
+    `<svg class="i${cls ? " " + cls : ""}" aria-hidden="true"><use href="${Encre.sprite || ""}#i-${String(nom).replace(/[^\w-]/g, "")}"/></svg>`;
 
   const esc = (str) => String(str ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -1129,9 +1130,9 @@
   }
 
   Object.assign(Encre, {
-    version: "1.5",
+    version: "1.6",
     sprite: Encre.sprite ?? (h.dataset.encreSprite || ""),
-    $, $$, ic, esc, vibrer, ecranOrdi, ecranLarge, pointeurFin,
+    $, $$, ic, esc, sansAccents, vibrer, ecranOrdi, ecranLarge, pointeurFin,
     apparence: Apparence, parametres: Parametres, nav: Nav, recherche: Recherche, Couches, saisie: Saisie,
     feuille, confirmer, demander, menu, toast, toastErr, occupe,
     bulles: BULLES, ouvrirBulle, fermerBulle,

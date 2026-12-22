@@ -240,6 +240,23 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appel réseau avec une écriture en cours (commit avant). « Déconnecté » après 1 min sans nouvelles. Le disque de la
   Passerelle était à 6 % : alerte BotPanel « Disque presque plein » (< 10 %, une par jour, à créer par Noë dans
   BotPanel : `disque_presque_plein`), et ménage des anciennes images Docker à chaque mise à jour de la Passerelle.
+- **22/12/2026, Noë : corriger « toute la liste » de la relecture (hub 1.31.0, agent 1.5.1, kits 1.2.1).** Ce qui en reste
+  comme règle :
+  - **Ce qu'un site envoie n'est jamais du code pour le hub** : son contrat est nettoyé (`commun.nettoyer_contrat`), et
+    les noms d'icônes n'ont que des lettres, chiffres et tirets (`Encre.ic`).
+  - **La clé d'un site ne s'enlève qu'en dernier** : nouvelle clé posée, site modifié, puis ancienne clé retirée. Un site
+    passé « sans agent » reçoit d'abord un dernier `site.json` avec la clé commune.
+  - **Les groupes d'une personne viennent d'Authentik** (copie du hub), pas de ce que dit le site.
+  - **Le formulaire de demande d'accès répond pareil à tout le monde** : il ne dit plus « tu as déjà un compte » ni
+    « refusé ». La vraie réponse est sur le lien de suivi et dans l'e-mail.
+  - **Chaque conteneur n'a que ses secrets** (`compose.yml`). Le hub garde `AUTHENTIK_BOOTSTRAP_TOKEN` : « Réappliquer »
+    et les Connexions en ont besoin.
+  - **Une sauvegarde ratée n'est jamais gardée** et ne chasse jamais une bonne (`mettre-a-jour.sh`).
+  - Le JS des modules part en un seul fichier (`/static/modules.js`).
+  - Gardé exprès : le dessin de la barre existe en deux endroits (`_base.html` pour que le hub s'affiche tout de suite,
+    `Commun.barre` pour les sites) ; les sites sans agent partagent la clé commune, donc le pare-feu Proxmox (seule la
+    Passerelle peut les joindre) reste obligatoire. Pillow : la faille CVE-2026-137940 touche `ImageMath`, que le hub
+    n'utilise pas ; pas encore de version corrigée.
 - **17/12/2026, Noë : grande relecture du hub (hub 1.22.0).**
   - **Personnes** : chaque site est « Moi seul » (par défaut) ou « Moi et ces personnes » (cases à cocher, parmi les
     personnes déjà inscrites, 10 au plus). Plus de groupes ni de rôles dans le hub : Noë est admin, les autres sont de

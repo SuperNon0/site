@@ -7,8 +7,6 @@ Sinon (installation sans agent), l'ancien service systemd de mise à jour prend 
 
 from __future__ import annotations
 
-import json
-
 from flask import jsonify
 
 from ...db import journaliser
@@ -36,7 +34,7 @@ def _etat_agent(a) -> dict:
     C'est ce que lit la fenêtre de mise à jour commune (Commun.maj), partout : hub, panel, chaque site."""
     from ...db import get_db
     db = get_db()
-    e, dispo = A._json(a["etat"], {}), A._json(a["maj_dispo"], {})
+    e, dispo = A.lire_json(a["etat"], {}), A.lire_json(a["maj_dispo"], {})
     commit = str(e.get("commit") or "")[:7]
     version = {"id": e.get("version") or commit, "date": e.get("commit_date") or "", "titre": commit if e.get("version") else ""}
     d = {}

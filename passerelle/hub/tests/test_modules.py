@@ -30,8 +30,12 @@ def test_js_des_modules_servi(client, app):
 
 def test_pages_chargent_le_js_des_modules(client, adm):
     page = client.get("/", headers=adm).get_data(as_text=True)
+    assert "/static/modules.js?v=" in page and "/static/m/" not in page
+    r = client.get("/static/modules.js?v=" + client.application.config["VERSION"])
+    js = r.get_data(as_text=True)
+    assert r.mimetype == "text/javascript" and "max-age=31536000" in r.headers["Cache-Control"]
     for mid in ("apparence", "sites", "demandes", "maj"):
-        assert f"/static/m/{mid}/{mid}.js?v=" in page
+        assert f"/* === {mid} === */" in js
 
 
 def test_parametres_groupes_dans_l_ordre(client, adm):
