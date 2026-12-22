@@ -36,6 +36,8 @@ MODULES = [
     "journal", "connexions", "notifications", "maj", "version", "aide", "parametres",
     # Étape 2 : le panel
     "alertes", "agents", "maintenance", "disponibilite", "panel", "proxmox",
+    # Le bouton Réparer (place sur le disque de la Passerelle)
+    "reparer",
     # Étape 3 : l'interface servie par le hub
     "commun",
     # Étape 4 : le reste

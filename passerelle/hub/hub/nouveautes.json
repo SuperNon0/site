@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.27.0",
+    "date": "2026-12-22",
+    "titre": "Le bouton « Réparer »",
+    "resume": "Paramètres → Réparer montre ce qui remplit le disque de la Passerelle et fait le ménage sans console, seulement avec des actions sans risque.",
+    "ajouts": [
+      "Réparer montre la place libre, ce qui la prend et ce qui peut partir ; rien ne se fait avant de confirmer",
+      "Tes comptes, réglages, sites et les données du hub ne sont jamais touchés ; après chaque étape, il vérifie que tout tourne encore et s'arrête au premier problème",
+      "Bouton « Réparer » aussi sur la fiche de la Passerelle dans le panel"
+    ],
+    "corrections": [
+      "Le ménage du dimanche s'installe aussi quand la mise à jour est lancée depuis le hub (avant : seulement depuis la console)",
+      "Le ménage de la base vérifie d'abord sa sauvegarde et la place libre, et ne touche à rien si l'une des deux ne va pas"
+    ]
+  },
+  {
     "version": "1.26.1",
     "date": "2026-12-21",
     "titre": "Le disque de la Passerelle ne se remplit plus",

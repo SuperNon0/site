@@ -91,6 +91,8 @@ Ensuite, pour mettre à jour : dans le hub, **Paramètres → Mise à jour** (no
 | `installer.sh` | pose les questions (domaine, jeton du tunnel, Google, Brevo, BotPanel), écrit `.env`, installe Docker, démarre et configure Authentik ; `--reglages` pour changer une réponse |
 | `mettre-a-jour.sh` | sauvegarde la base, met à jour seulement ce qui a changé (`--tout` : refait tout, images et Authentik) |
 | `maj/nettoyer-base.sh` | ménage de la base d'Authentik (vieilles tâches, vieux événements), puis rend la place au disque ; `--leger` : sans bloquer, lancé chaque dimanche par le service `passerelle-menage` |
+| `maj/reparer.py` | le bouton **Paramètres → Réparer** du hub : mesure le disque, puis fait seulement les actions sans risque choisies (voir `hub/hub/modules/reparer/LISEZMOI.md`) |
+| `maj/installer-menage.sh` | installe les services du ménage du dimanche et du bouton Réparer (à chaque mise à jour) |
 | `maj/` | le service systemd qui lance la mise à jour demandée depuis le hub (`agent.sh`, `installer-service.sh`) |
 | `hub/` | l'application Flask du hub |
 | `hub/hub/configurer.py` | configuration d'Authentik par son API (relançable sans risque) |
