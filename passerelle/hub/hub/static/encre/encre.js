@@ -908,7 +908,7 @@
         await fermer();
         if (typeof it.action === "function") it.action();
         else if (it.href && it.href.startsWith("#")) Nav.aller(it.href);
-        else if (it.href) location.href = it.href;
+        else if (it.href) Encre.naviguer(it.href);
       };
       res.addEventListener("click", (e) => {
         const b = e.target.closest(".pal-it");
@@ -990,12 +990,13 @@
         $$("[data-reg]", reg).forEach((a) => a.classList.toggle("on", a.dataset.reg === montre));
         if (choisi) scrollTo({ top: 0 });
       };
-      addEventListener("hashchange", montrer);
+      const suivre = () => { if (reg.isConnected) montrer(); else removeEventListener("hashchange", suivre); };
+      addEventListener("hashchange", suivre);
       montrer();
       const retour = $(".reg-retour", reg);
       if (retour) retour.addEventListener("click", (e) => {
         e.preventDefault();
-        history.replaceState(null, "", location.pathname + location.search);
+        history.replaceState(history.state, "", location.pathname + location.search);
         montrer();
       });
       // Recherche dans les paramètres : filtre les lignes de la liste.
@@ -1093,7 +1094,7 @@
         if (href.length > 1) { e.preventDefault(); Nav.aller(href); }
       } else if (a.origin === location.origin) {
         e.preventDefault();
-        Couches.fermerTout().then(() => { location.href = a.href; });
+        Couches.fermerTout().then(() => Encre.naviguer(a.href));
       }
     });
     addEventListener("scroll", placerBulle, { passive: true, capture: true });
@@ -1118,7 +1119,7 @@
       e.preventDefault();
       const a = $('.side a[href$="/parametres"], .tabbar a[href$="/parametres"], a[data-encre-parametres-lien]');
       const cible = (a && a.getAttribute("href")) || "/parametres";
-      Couches.fermerTout().then(() => { if (location.pathname !== cible) location.href = cible; });
+      Couches.fermerTout().then(() => { if (location.pathname !== cible) Encre.naviguer(cible); });
     });
 
     // Échap ferme la bulle, sinon la couche du dessus.
@@ -1136,6 +1137,8 @@
     apparence: Apparence, parametres: Parametres, nav: Nav, recherche: Recherche, Couches, saisie: Saisie,
     feuille, confirmer, demander, menu, toast, toastErr, occupe,
     bulles: BULLES, ouvrirBulle, fermerBulle,
+    /* Ouvrir une autre page. Le hub le remplace pour changer de page sans tout recharger (naviguer.js). */
+    naviguer: (adresse) => { location.href = adresse; },
     copier, animerEntree, appuiLong, demarrer,
   });
 

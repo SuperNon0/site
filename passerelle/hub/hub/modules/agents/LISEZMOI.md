@@ -54,3 +54,5 @@ SHA-256 (`/kit/node/manifeste.json`, module `commun`). Avant de prendre le nouve
   `demande-maj.json`, le logiciel lance sa propre mise à jour et redémarre.
 
 Tests : `tests/test_agents.py`, `tests/test_logiciel.py`.
+- Un battement **sans nouveauté n'écrit rien** dans la base (`vu_le` au plus toutes les 15 s, `etat` seulement s'il change). Base
+  occupée plus de 3 s : 503, l'agent garde ses résultats et revient au battement suivant (22/12/2026).

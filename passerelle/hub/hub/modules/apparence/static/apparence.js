@@ -2,7 +2,7 @@
    Encre (encre.js) applique déjà le choix et le partage avec tous les sites du
    domaine (cookie). Ici, on le recale sur le compte : un nouvel appareil
    retrouve ses réglages, et un choix fait sur un autre site remonte au hub. */
-Hub.pret(async () => {
+Hub.uneFois(async () => {
   const A = Encre.apparence;
   if (!A || !A.prefs || document.body.dataset.compte !== "1") return;
   const CLES = ["accent", "theme", "taille", "contraste", "mouvement"];

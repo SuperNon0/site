@@ -8,11 +8,12 @@ dernière visite de la page (gardé par personne).
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 
 from flask import jsonify, render_template, request
 
-from ...db import get_db
+from ...db import attente_courte, get_db
 from ...identite import admin, visiteur
 from ...outils import cfg, tache_unique
 from .. import Contrat, Nav, blueprint
@@ -71,18 +72,16 @@ def ranger(site_id: int, liste: list) -> int:
 
 
 def relever(_app=None) -> None:
-    from ..commun import appeler_site
+    from ..commun import demander_a_tous
     try:
         ranger(0, json.loads(FICHIER_HUB.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         pass
-    for a in get_db().execute("SELECT site_id FROM agents WHERE connecte = 1 AND revoque = 0 AND site_id != 0").fetchall():
-        try:
-            code, d = appeler_site(a["site_id"], "GET", "/api/commun/nouveautes", delai=5)
-        except RuntimeError:
-            continue
-        if code == 200 and isinstance(d.get("nouveautes"), list):
-            ranger(a["site_id"], d["nouveautes"])
+    ids = [a["site_id"] for a in
+           get_db().execute("SELECT site_id FROM agents WHERE connecte = 1 AND revoque = 0 AND site_id != 0")]
+    for site_id, d in demander_a_tous(ids, "/api/commun/nouveautes"):
+        if isinstance(d.get("nouveautes"), list):
+            ranger(site_id, d["nouveautes"])
 
 
 CONTRAT = Contrat(
@@ -131,9 +130,13 @@ def page():
         jours[-1][1].append(e)
     sites = [(r["site_id"], noms.get(r["site_id"], "?")) for r in
              db.execute("SELECT DISTINCT site_id FROM nouveautes ORDER BY site_id")]
-    db.execute("INSERT INTO nouveautes_visites (email, le) VALUES (?, datetime('now')) "
-               "ON CONFLICT(email) DO UPDATE SET le = excluded.le", (email,))
-    db.commit()
+    with attente_courte(0.2):       # la page n'attend pas la base : au pire, la visite se note la fois suivante
+        try:
+            db.execute("INSERT INTO nouveautes_visites (email, le) VALUES (?, datetime('now')) "
+                       "ON CONFLICT(email) DO UPDATE SET le = excluded.le", (email,))
+            db.commit()
+        except sqlite3.OperationalError:
+            db.rollback()
     return render_template("nouveautes/page.html", entrees=entrees, jours=jours, sites=sites, site=site,
                            premiere=not derniere, page="nouveautes")
 

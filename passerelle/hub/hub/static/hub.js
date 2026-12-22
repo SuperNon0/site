@@ -177,26 +177,57 @@
   }
 
   /* ------------------------------------------------------------ démarrage */
-  /* Hub.pret(fn) : lance fn quand la page est prête (et Encre chargé). */
-  const enAttente = [];
-  let pret = false;
+  /* Hub.pret(fn) : lance fn quand la page est prête (et Encre chargé), puis à CHAQUE changement de page sans
+     rechargement (naviguer.js). fn repart donc d'une page neuve : ce qu'elle pose hors de la page (document, window,
+     minuterie) passe par Hub.ecouter et Hub.chaque, qui l'enlèvent quand on quitte la page ; sinon tout doublerait.
+     Hub.uneFois(fn) : une seule fois, au premier chargement. */
+  const enAttente = [], aChaquePage = [];
+  let pret = false, vie = new AbortController();
+  const ecouter = (cible, type, fn, options) => cible.addEventListener(type, fn, { ...options, signal: vie.signal });
+  function chaque(ms, fn) {
+    const t = setInterval(fn, ms);
+    vie.signal.addEventListener("abort", () => clearInterval(t));
+  }
+  /* Le contenu vient d'être remplacé : l'ancienne page s'arrête, la nouvelle se met en route. */
+  function nouvellePage() {
+    vie.abort();
+    vie = new AbortController();
+    if (Encre.saisie) { Encre.saisie.forms.forEach((_e, f) => { if (!f.isConnected) Encre.saisie.forms.delete(f); }); }
+    document.body.classList.remove("saisie-en-cours");
+    Encre.parametres.brancher();
+    page();
+    aChaquePage.forEach(lancer);
+  }
   function lancer(fn) { try { const r = fn(); if (r && r.catch) r.catch((e) => console.error(e)); } catch (e) { console.error(e); } }
   window.Hub = {
     api, apres, filtre, morph, personnes, cochees, erreurs, resultat, $, $$, sansAccents,
-    pret(fn) { if (pret) lancer(fn); else enAttente.push(fn); },
+    ecouter, chaque, nouvellePage,
+    pret(fn) { aChaquePage.push(fn); if (pret) lancer(fn); else enAttente.push(fn); },
+    uneFois(fn) { if (pret) lancer(fn); else enAttente.push(fn); },
+    // Remplacés par naviguer.js (sans rechargement) ; sinon, un chargement normal.
+    aller: (adresse) => { location.href = adresse; }, recharger: () => location.reload(), etape: () => 0,
   };
 
-  document.addEventListener("DOMContentLoaded", () => {
-    if (!window.Encre) return;
+  /* Ce que toute page a, quel que soit son module. */
+  function page() {
     recherche();
     toastEnAttente();
     filtre($("#filtre-sites"), $$(".hub-site"), "nom", $("#filtre-vide"), $$("[data-groupe]"));
     $$("[data-copier]").forEach((b) => b.addEventListener("click", () => Encre.copier(b.dataset.copier, b)));
+    marquer();
+  }
+  /* Pages sœurs (Journal, Sites, Personnes) : l'entrée du menu de leur rubrique reste allumée. */
+  const marquer = () => { if (Encre.nav) Encre.nav.marquer(document.body.dataset.rubrique || document.body.dataset.page); };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!window.Encre) return;
+    page();
     // Boutons « ‹ Retour » : on revient à la page d'où l'on vient (Mises à jour, Accueil…), pas à une page fixe.
     // Le lien écrit sert seulement quand on arrive directement (favori, autre site).
     document.addEventListener("click", (e) => {
       const a = e.target.closest("a.hub-retour, a[data-retour]");
       if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (Hub.etape() > 0) { e.preventDefault(); history.back(); return; }     // venu d'une page du hub sans rechargement
       let ref = null;
       try { ref = document.referrer ? new URL(document.referrer) : null; } catch (x) { ref = null; }
       if (ref && ref.origin === location.origin && ref.pathname !== location.pathname && history.length > 1) {
@@ -211,12 +242,7 @@
     }
     // Une mise à jour suivie avant un changement de page : sa pastille revient (et le message de fin).
     if (window.Commun && Commun.tache) Commun.tache.reprendre();
-    // Pages sœurs (Journal, Sites, Personnes) : l'entrée du menu de leur rubrique reste allumée.
-    const rub = document.body.dataset.rubrique;
-    if (rub && Encre.nav) {
-      Encre.nav.marquer(rub);
-      addEventListener("hashchange", () => Encre.nav.marquer(rub));
-    }
+    addEventListener("hashchange", marquer);
     veille();
     // Le hub ouvert DANS l'appli « Mes sites » (/telephone/) : on cache le lien vers l'appli (pas d'appli dans l'appli).
     try { if (window.self !== window.top && window.top.location.pathname.startsWith("/telephone")) document.documentElement.dataset.dansAppli = ""; } catch (e) { /* autre site */ }

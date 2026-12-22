@@ -13,6 +13,21 @@
     ]
   },
   {
+    "version": "1.33.0",
+    "date": "2026-12-22",
+    "titre": "Les pages du hub s'ouvrent tout de suite",
+    "resume": "Le menu et la page restent à l'écran pendant que la suivante arrive : plus de rechargement ni d'image vide, aussi dans le logiciel Multi-outils.",
+    "ajouts": [
+      "Changer de page ne recharge plus tout : seul le contenu est remplacé (Retour, liens directs et formulaires marchent comme avant)",
+      "Page Sites : chaque carte dit l'heure de son dernier relevé, et se remet à jour en arrière-plan",
+      "Les sites sont relevés tous en même temps : un site en panne ne fait plus attendre les autres"
+    ],
+    "corrections": [
+      "Les erreurs « database is locked » quand le disque est très occupé (sauvegarde du matin, mise à jour) : les agents n'écrivent plus dans la base que s'il y a du nouveau",
+      "La page Demandes n'attend plus Authentik"
+    ]
+  },
+  {
     "version": "1.32.0",
     "date": "2026-12-22",
     "titre": "Se connecter avec Face ID ou Windows Hello seulement",

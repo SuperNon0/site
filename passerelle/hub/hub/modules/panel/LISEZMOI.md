@@ -5,6 +5,9 @@
   Maintenance, et « … » (redémarrer, revenir). « Tout mettre à jour » saute les sites en
   maintenance et ceux dont l'agent est déconnecté ; la page se met à jour toutes les 5 s
   (`/api/panel/cartes`, HTML rendu par le serveur).
+- La page n'interroge aucun agent : elle montre tout de suite le dernier état connu (base du hub), avec l'heure du relevé sur
+  chaque carte. Agent déconnecté : « Dernier état connu », l'heure de son dernier battement. Le relevé suivant se fait en
+  arrière-plan (`surveillance.rafraichir`).
 - `/panel/sites/<id>` : la fiche, onglets Résumé (état, disponibilité 30 jours), Paramètres, Journal
   (ordres et leur déroulé en direct, journal du service), Accès, Proxmox, Clé (brancher,
   régénérer, révoquer). Ni Modules, ni Sauvegardes, ni Vérification depuis le 17/12/2026 : un problème trouvé par le
