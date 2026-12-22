@@ -1,90 +1,26 @@
 {% extends "_base.html" %}
 {% from "_macros.html" import ic, champ %}
 {% from "_logo.html" import choix_logo with context %}
-{% block titre %}{{ "Connecter Multi-outils" if logiciel else "Nouveau site" }} · {{ cfg.NOM_SITE }}{% endblock %}
+{% block titre %}Connecter Multi-outils · {{ cfg.NOM_SITE }}{% endblock %}
 {% block contenu %}
-{% if logiciel %}<a class="btn sm gh hub-retour" href="/parametres#multioutils">{{ ic("chevl", "s18") }}Paramètres</a>
+<a class="btn sm gh hub-retour" href="/parametres#multioutils">{{ ic("chevl", "s18") }}Paramètres</a>
 <div class="page-h"><h1 class="page-t">Connecter Multi-outils <button type="button" class="q" data-t="Connecter Multi-outils" data-d="Le logiciel Multi-outils du PC rejoint le panel avec son propre agent pour Windows : version, allumé ou éteint, mise à jour, erreurs, nouveautés, style et apparence du hub. Tout est déjà rempli : vérifie et valide. Tu reçois ensuite une ligne à coller dans PowerShell et un prompt pour le projet Multi-outils." aria-label="Aide">?</button></h1></div>
-{% else %}<a class="btn sm gh hub-retour" href="/panel">{{ ic("chevl", "s18") }}Sites</a>
-<div class="page-h"><h1 class="page-t">Nouveau site <button type="button" class="q" data-t="Nouveau site" data-d="Deux blocs à remplir. À la fin, le site existe dans Authentik, son agent est prêt, et tu reçois le passerelle.json et un prompt à coller dans le projet Claude du site. Les modules (Claude, notifications, une personne ou plusieurs…) : Claude te pose les questions dans le projet du site, avant de coder." aria-label="Aide">?</button></h1></div>{% endif %}
 
-<form class="hub-form anim" id="form-nouveau" novalidate>
+<form class="hub-form anim" id="form-logiciel" novalidate>
   <section class="carte hub-bloc">
-    <input type="hidden" name="genre" value="{{ 'logiciel' if logiciel else 'site' }}">
-    <div class="lbl-mono" data-si-genre="site">1 · Le site</div>
-    <div class="lbl-mono" data-si-genre="logiciel" hidden>Le logiciel</div>
-    {{ champ("nom", "Nom", "Multi-outils" if logiciel else "", placeholder="Ex. : Recettes", requis=true, attrs='maxlength="60" autocomplete="off"') }}
-    <div data-si-genre="logiciel" hidden>
-      {{ champ("dossier_pc", "Dossier du logiciel sur le PC", "%LOCALAPPDATA%\\Programs\\MultiOutils\\resources" if logiciel else "", placeholder="%LOCALAPPDATA%\\Programs\\MultiOutils\\resources", aide="Le dossier qui contient son passerelle.json, une fois installé. %LOCALAPPDATA% et %APPDATA% sont permis.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-      {{ champ("nouveautes", "Fichier des nouveautés", "src/common/changelog.json" if logiciel else "", placeholder="src/common/changelog.json", aide="À partir du dossier du logiciel. L'agent y lit la version et les nouveautés, et les convertit au format des sites.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-      {{ champ("depot_pc", "Dépôt GitHub (facultatif)", "SuperNon0/MultiOutils" if logiciel else "", placeholder="SuperNon0/MultiOutils", aide="Écrit dans le prompt pour que Claude sache sur quel dépôt il travaille.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-    </div>
-    <div data-si-genre="site">
-    <div class="hub-champ" data-champ="sous_domaine">
-      <label class="lbl" for="f-sous_domaine">Sous-domaine <button type="button" class="q" data-t="Sous-domaine" data-d="L'adresse publique du site. Lettres minuscules, chiffres et tirets." aria-label="Aide">?</button></label>
-      <div class="hub-suffixe"><input class="input" id="f-sous_domaine" name="sous_domaine" placeholder="recettes" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><span>.{{ domaine }}</span></div>
-      <p class="hub-err" hidden></p>
-    </div>
-    <div class="hub-champ" data-champ="cible">
-      <label class="lbl" for="f-cible">Adresse du site sur ton réseau (IP:port) <button type="button" class="q" data-t="Adresse du site sur ton réseau (IP:port)" data-d="L'IP du LXC du site et le port où il écoute. Le site peut ne pas encore répondre : c'est normal pour un site neuf." aria-label="Aide">?</button></label>
-      <div class="hub-suffixe bouton"><input class="input" id="f-cible" name="cible" placeholder="192.168.0.120:8000" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button type="button" class="btn sm" id="tester-cible">{{ ic("signal", "s16") }}Tester</button></div>
-      <p class="hub-err" hidden></p>
-      <p class="statut" id="statut-cible" hidden></p>
-    </div>
-    </div>
-    <div class="hub-champ" data-si-genre="site">
-      <span class="lbl">Qui peut l'ouvrir <button type="button" class="q" data-t="Qui peut l'ouvrir" data-d="« Moi seul » : seuls les administrateurs (toi) l'ouvrent. « Moi et ces personnes » : coche les personnes avec qui tu le partages. Ça se change ensuite dans Personnes ou dans la fiche du site." aria-label="Aide">?</button></span>
-      <div class="seg" role="radiogroup" aria-label="Qui peut l'ouvrir" data-choix="acces">
-        <button type="button" role="radio" data-v="seul" class="on">Moi seul</button>
-        <button type="button" role="radio" data-v="personnes">Moi et ces personnes</button>
-      </div>
-      <input type="hidden" name="acces" value="seul">
-      <div class="ac-personnes" data-si-acces="personnes" hidden><p class="muted petit">Chargement…</p></div>
-    </div>
+    <input type="hidden" name="icone" value="{{ icones[0] }}">
+    <div class="lbl-mono">Le logiciel</div>
+    {{ champ("nom", "Nom", "Multi-outils", placeholder="Ex. : Recettes", requis=true, attrs='maxlength="60" autocomplete="off"') }}
+    {{ champ("dossier_pc", "Dossier du logiciel sur le PC", "%LOCALAPPDATA%\\Programs\\MultiOutils\\resources", placeholder="%LOCALAPPDATA%\\Programs\\MultiOutils\\resources", aide="Le dossier qui contient son passerelle.json, une fois installé. %LOCALAPPDATA% et %APPDATA% sont permis.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    {{ champ("nouveautes", "Fichier des nouveautés", "src/common/changelog.json", placeholder="src/common/changelog.json", aide="À partir du dossier du logiciel. L'agent y lit la version et les nouveautés, et les convertit au format des sites.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
+    {{ champ("depot", "Dépôt GitHub (facultatif)", "SuperNon0/MultiOutils", placeholder="SuperNon0/MultiOutils", aide="Écrit dans le prompt pour que Claude sache sur quel dépôt il travaille.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
     {{ choix_logo(logo) }}
   </section>
 
-  <section class="carte hub-bloc" data-si-genre="site">
-    <div class="lbl-mono">2 · Le code</div>
-    <div class="hub-champ" data-champ="langage">
-      <span class="lbl">Langage</span>
-      <div class="seg" role="radiogroup" aria-label="Langage" data-choix="langage">
-        {% for cle, lg in langages.items() %}<button type="button" role="radio" data-v="{{ cle }}" class="{{ 'on' if loop.first }}">{{ lg.titre }}</button>{% endfor %}
-      </div>
-      <input type="hidden" name="langage" value="{{ langages|first }}">
-      <p class="hub-err" hidden></p>
-    </div>
-    <div class="hub-champ">
-      <span class="lbl">Le code du site <button type="button" class="q" data-t="Le code du site" data-d="Change seulement le début du prompt : créer le site, ou mettre à niveau celui qui existe." aria-label="Aide">?</button></span>
-      <div class="seg" role="radiogroup" aria-label="Le code du site" data-choix="code">
-        <button type="button" role="radio" data-v="neuf" class="on">Site neuf</button>
-        <button type="button" role="radio" data-v="existant">Il existe déjà</button>
-      </div>
-      <input type="hidden" name="code" value="neuf">
-    </div>
-    {{ champ("depot", "Dépôt GitHub (facultatif)", "", placeholder="SuperNon0/Recettes", aide="Écrit dans le prompt pour que Claude sache sur quel dépôt il travaille.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-    <details class="ns-plus">
-      <summary>Plus de réglages <button type="button" class="q" data-t="Plus de réglages" data-d="Tout est déjà rempli à partir du sous-domaine. Change-les seulement si le site s'installe autrement." aria-label="Aide">?</button></summary>
-    {{ champ("description", "Description (facultatif)", "", placeholder="Ex. : Gestionnaire de recettes", attrs='maxlength="120" autocomplete="off"') }}
-    {{ champ("categorie", "Rubrique (facultatif)", "", placeholder="Ex. : Perso", aide="Range le site avec d'autres sur l'accueil.", attrs='maxlength="40" autocomplete="off"') }}
-      <input type="hidden" name="icone" value="{{ icones[0] }}">
-    <div class="hub-deux">
-      {{ champ("dossier", "Dossier dans le LXC", "", placeholder="/opt/recettes", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-      {{ champ("service", "Service systemd", "", placeholder="recettes", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-    </div>
-    <div class="hub-deux">
-      {{ champ("utilisateur", "Utilisateur Linux du site", "", placeholder="recettes", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-      {{ champ("branche", "Branche (vide = celle du panel)", "", placeholder=branche, attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-    </div>
-      {{ champ("instance", "Nom du second agent", "", placeholder="essai-node", aide="Seulement si ce LXC a déjà l'agent d'un autre site. Laisse vide sinon.", attrs='autocomplete="off" autocapitalize="off" spellcheck="false"') }}
-    </details>
-  </section>
-
-
   <div class="hub-actions">
     <span class="esp"></span>
-    <a class="btn gh" href="{{ '/parametres#multioutils' if logiciel else '/panel' }}">Annuler</a>
-    <button type="submit" class="btn pri">{{ ic("check", "s18") }}<span data-si-genre="site">Créer le site</span><span data-si-genre="logiciel" hidden>Ajouter le logiciel</span></button>
+    <a class="btn gh" href="/parametres#multioutils">Annuler</a>
+    <button type="submit" class="btn pri">{{ ic("check", "s18") }}Ajouter le logiciel</button>
   </div>
 </form>
 
@@ -92,15 +28,10 @@
   <div class="carte hub-bloc">
     <div class="lbl-mono">C'est prêt</div>
     <p data-ns="message"></p>
-    <ol class="hub-etapes" data-si-genre="logiciel" hidden>
+    <ol class="hub-etapes">
       <li><b>Le code.</b> Colle le prompt dans le projet Claude du logiciel. Il ajoute le <span class="mono-p">passerelle.json</span> et ce qu'il faut pour lancer l'agent. Fusionne quand il te va, puis installe la nouvelle version.</li>
       <li><b>Le PC.</b> Colle la commande dans PowerShell sur le PC (pas besoin d'être administrateur). Elle n'est montrée qu'une fois : en cas de perte, fiche du logiciel → Clé → Régénérer.</li>
       <li><b>Vérifier.</b> Quand le logiciel est ouvert, sa fiche dit « Allumé ».</li>
-    </ol>
-    <ol class="hub-etapes" data-si-genre="site">
-      <li><b>Le code.</b> Colle le prompt dans le projet Claude du site. Il ajoute le kit, le <span class="mono-p">passerelle.json</span> et ouvre une pull request. Fusionne-la quand elle te va.</li>
-      <li><b>Le LXC.</b> Colle la commande en root dans le LXC du site (Proxmox → le conteneur → Console). Elle n'est montrée qu'une fois : en cas de perte, fiche du site → Clé → Régénérer.</li>
-      <li><b>Vérifier.</b> Quand l'agent est « Connecté », ouvre la fiche du site → Vérification.</li>
     </ol>
   </div>
   <h2 class="sec-t pn-h2">Prompt pour Claude</h2>
@@ -120,7 +51,7 @@
   </div>
   <div class="hub-actions">
     <span class="esp"></span>
-    <a class="btn" data-ns="fiche" href="/panel">{{ ic("layers", "s18") }}Ouvrir la fiche du site</a>
+    <a class="btn" data-ns="fiche" href="/panel">{{ ic("layers", "s18") }}Ouvrir la fiche du logiciel</a>
   </div>
 </div>
 {% endblock %}

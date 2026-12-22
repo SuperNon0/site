@@ -100,6 +100,7 @@ Ensuite, pour mettre à jour : dans le hub, **Paramètres → Mise à jour** (no
 | `charte/` | **la charte des sites** : ce que tout site doit avoir et comment (`CHARTE.md`), règles pour Claude (`CLAUDE-charte.md`), liste de vérification, et code de référence dans `modeles/` (Paramètres, MCP, notifications, sauvegardes, export, mise à jour avec retour en arrière, statut) |
 | `hub/hub/commun/v1/` | **l'interface commune** servie à tous les sites (`/commun/v1/`) : Paramètres, **toute la barre** (`rendu.js`, `Commun.barre`), fenêtres, mise à jour |
 | `kits/` | **les kits des sites** (Python et Node) et `cas.json`, le comportement commun |
+| `consoles/` | **les consoles des machines** (service à part, dans son propre conteneur) : [`LISEZMOI.md`](consoles/LISEZMOI.md) |
 | `agent/` | l'agent du panel (Go, un binaire par LXC, et Windows pour le logiciel MultiOutils) |
 | `site-essai/` | les deux sites d'essai (Python et Node), modèles complets d'un site du panel |
 | `hub/hub/static/encre/` | **le design Encre 1.6** complet : `LISEZMOI.md`, `demo.html`, `modele.html`, `encre.css`, `encre.js`, `icones.svg`, polices, Tailwind |

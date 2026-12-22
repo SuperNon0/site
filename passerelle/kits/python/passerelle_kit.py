@@ -55,7 +55,7 @@ from werkzeug.exceptions import HTTPException
 
 import passerelle_auth as pa
 
-VERSION_KIT = "1.2.0"  # même numéro que le kit Node : 1.2.0 = logo dessiné par le hub
+VERSION_KIT = "1.2.1"  # même numéro que le kit Node : 1.2.1 = code de Claude à usage unique entre processus
 VERSIONS_COMMUNES = ("v1",)
 TYPES = ("texte", "nombre", "interrupteur", "liste")
 
@@ -1627,6 +1627,9 @@ class Kit:
             return flask_(pa.jeton(kit.base_publique(), form, request.headers.get("Authorization", "")))
 
         def deconnecter():
+            # En-tête posé par nos pages : le formulaire d'un autre site ne peut pas l'envoyer.
+            if not (request.headers.get("X-Site") or request.headers.get("X-Hub")):
+                return jsonify({"ok": False, "erreur": "Demande refusée : recharge la page."}), 403
             if not (kit._hub() or kit.est_admin()):
                 return jsonify({"ok": False, "erreur": "Réservé aux administrateurs."}), 403
             return jsonify({"ok": True, "generation": pa.tout_deconnecter()})

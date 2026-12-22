@@ -81,7 +81,7 @@ titre() { [ -t 0 ] && printf '\n  \033[1m%s\033[0m\n' "$*"; return 0; }
 
 if [ -t 0 ] && { [ "$PREMIERE" = 1 ] || [ "$TOUT" = 1 ]; }; then
   echo "  Réponds aux questions (Entrée = garder la valeur entre crochets, « - » = laisser vide)."
-  echo "  Nom, Google, Brevo et BotPanel se changent aussi plus tard dans le hub : Réglages → Connexions."
+  echo "  Nom, Google, Brevo et BotPanel se changent aussi plus tard dans le hub : Paramètres → Connexions."
   echo "  (Ce qui est réglé dans le hub passe avant ce fichier.)"
 fi
 titre "Ton domaine"
@@ -114,8 +114,8 @@ if [ -z "$(lire CLOUDFLARE_TUNNEL_TOKEN)" ]; then
   rouge "Il faut le jeton du tunnel Cloudflare : relance ./installer.sh et colle-le quand il est demandé."
   exit 1
 fi
-[ -n "$(lire SMTP_PASSWORD)" ] || jaune "  · Pas de réglages Brevo : les e-mails ne partiront pas (plus tard : dans le hub, Réglages → Connexions)."
-[ -n "$(lire GOOGLE_CLIENT_ID)" ] || jaune "  · Pas de Google : connexion par e-mail + mot de passe seulement (plus tard : dans le hub, Réglages → Connexions)."
+[ -n "$(lire SMTP_PASSWORD)" ] || jaune "  · Pas de réglages Brevo : les e-mails ne partiront pas (plus tard : dans le hub, Paramètres → Connexions)."
+[ -n "$(lire GOOGLE_CLIENT_ID)" ] || jaune "  · Pas de Google : connexion par e-mail + mot de passe seulement (plus tard : dans le hub, Paramètres → Connexions)."
 
 # ------------------------------------------------------------------ dossiers
 etape "Dossiers de données"
@@ -149,4 +149,4 @@ etape "Bouton « Mettre à jour » du hub"
 DOMAINE="$(lire DOMAINE)"
 vert "
 Terminé. Ouvre https://${DOMAINE:-ton-domaine} sur ton téléphone et connecte-toi.
-Pour mettre à jour plus tard : dans le hub, Réglages → Mise à jour (ou ./mettre-a-jour.sh ici)."
+Pour mettre à jour plus tard : dans le hub, Paramètres → Mise à jour (ou ./mettre-a-jour.sh ici)."

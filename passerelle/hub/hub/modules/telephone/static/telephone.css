@@ -119,7 +119,7 @@ body.tel {
   text-shadow: 0 1px 3px rgba(0, 0, 0, .55); display: block; text-align: center;
 }
 .t-app.ouvert .t-nom::before { content: ""; display: inline-block; vertical-align: middle; margin: -2px 4px 0 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
-.t-panne { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 99px; background: var(--danger); color: #fff;
+.t-panne { position: absolute; top: -5px; left: calc(50% + var(--t-s) / 2 - 15px); z-index: 1; min-width: 20px; height: 20px; border-radius: 99px; background: var(--danger); color: #fff;
   font: 700 12px/20px var(--f-body); text-align: center; box-shadow: 0 0 0 2px rgba(0, 0, 0, .25); }
 [data-fond="creme"] .t-accueil { color: #1b1d22; }
 [data-fond="creme"] .t-heure, [data-fond="creme"] .t-nom { text-shadow: none; }

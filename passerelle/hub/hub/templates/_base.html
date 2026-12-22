@@ -39,7 +39,7 @@
     {% endif %}
     <div class="side-foot" data-commun-pied>
       {%- if v %}
-      <div class="side-compte"><span class="av" aria-hidden="true">{{ v.initiale }}</span><span title="{{ v.email }}">{{ v.email }}</span></div>
+      <div class="side-compte"><span class="av" aria-hidden="true">{{ v.initiale }}</span><span title="{{ v.email }}">{{ v.nom or v.email }}</span></div>
       {%- endif %}
       <a class="side-it" href="/parametres" data-page="parametres">{{ ic("gear") }}<span class="nom">Paramètres</span></a>
       <button type="button" class="side-it" data-commun-aide>{{ ic("help") }}<span class="nom">Aide</span></button>
@@ -88,9 +88,7 @@
 
 <script type="application/json" id="hub-raccourcis">{{ raccourcis|default([])|tojson }}</script>
 <script type="application/json" id="hub-contexte">{{ {"admin": v.admin if v else false, "lienCompte": cfg.lien_mon_compte, "lienAuthentik": cfg.lien_admin_authentik}|tojson }}</script>
-{% for s in scripts_modules|default([]) %}
-<script defer src="{{ s }}?v={{ version }}"></script>
-{% endfor %}
+<script defer src="/static/modules.js?v={{ version }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -39,6 +39,10 @@ CREATE TABLE IF NOT EXISTS nouveautes_visites (
 """
 
 
+# Autant que la page en montre : le hub a passé les 50 versions, les premières disparaissaient.
+MAX_VERSIONS = 200
+
+
 def normaliser(n: dict) -> dict | None:
     """Une entrée de nouveautes.json, quel que soit son format (points, ou ajouts + corrections)."""
     if not isinstance(n, dict):
@@ -55,7 +59,7 @@ def ranger(site_id: int, liste: list) -> int:
     """Garde les nouveautés d'un site ; rend le nombre de nouvelles."""
     db = get_db()
     n = 0
-    for brut in (liste or [])[:50]:
+    for brut in (liste or [])[:MAX_VERSIONS]:
         e = normaliser(brut)
         if not e or not (e["version"] or e["titre"]):
             continue
@@ -109,7 +113,7 @@ def page():
     if site is not None:
         sql += " WHERE site_id = ?"
         args.append(site)
-    lignes = db.execute(sql + " ORDER BY date DESC, arrivee DESC LIMIT 200", args).fetchall()
+    lignes = db.execute(sql + " ORDER BY date DESC, arrivee DESC LIMIT ?", [*args, MAX_VERSIONS]).fetchall()
     infos = {s["id"]: s for s in db.execute("SELECT id, nom, icone, logo FROM sites")}
     from ..logos import logo_hub, logo_site
     logos = {0: logo_hub(), **{i: logo_site(s) for i, s in infos.items()}}

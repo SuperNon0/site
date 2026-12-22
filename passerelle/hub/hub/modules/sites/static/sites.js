@@ -1,8 +1,7 @@
 /* Module Sites (hub.js fournit Hub : api, apres, filtre, $, $$). */
 (() => {
   "use strict";
-  const { $, $$, api, apres, filtre } = Hub;
-  const sansAccents = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const { $, $$, api, apres, filtre, sansAccents } = Hub;
 
   /* ------------------------------------------------------------ formulaire d'un site */
   function formulaireSite() {
@@ -38,14 +37,7 @@
 
     // À la création : les personnes à qui partager le site (comptes Authentik, sans les admins qui entrent partout).
     const zonePersonnes = $(".ac-personnes", form);
-    if (zonePersonnes) {
-      api("GET", "/api/panel/acces").then((d) => {
-        const gens = (d.personnes || []).filter((p) => !p.admin && p.actif);
-        zonePersonnes.innerHTML = gens.length ? gens.map((p) => `<label class="reg-l"><span class="hub-av" aria-hidden="true">${Encre.esc(p.nom.slice(0, 1).toUpperCase())}</span>
-          <span class="tx"><b>${Encre.esc(p.nom)}</b><span>${Encre.esc(p.email)}</span></span><input type="checkbox" class="sw" value="${p.pk}"></label>`).join("")
-          : `<p class="muted petit">Personne d'autre n'a encore de compte.</p>`;
-      }).catch((x) => { zonePersonnes.innerHTML = `<p class="muted petit">${Encre.esc(x.message)}</p>`; });
-    }
+    if (zonePersonnes) Hub.personnes(zonePersonnes);
 
     // Proposer un sous-domaine à partir du nom (tant qu'on ne l'a pas touché) ; dossier, service et utilisateur
     // (bloc « Le code ») suivent le sous-domaine tant qu'on n'y touche pas.
@@ -83,17 +75,6 @@
       });
     });
 
-    const montrerErreurs = (erreurs = {}) => {
-      $$(".hub-champ[data-champ]", form).forEach((c) => {
-        const m = erreurs[c.dataset.champ];
-        c.classList.toggle("erreur", !!m);
-        const p = $(".hub-err", c);
-        if (p) { p.hidden = !m; p.textContent = m || ""; }
-      });
-      const premier = Object.keys(erreurs)[0];
-      if (premier) form.elements[premier]?.focus();
-    };
-
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const bouton = $("button[type=submit]", form);
@@ -106,7 +87,7 @@
         seulement_proteges: f.seulement_proteges.checked, chemins_proteges: f.chemins_proteges.value,
       };
       const personnes = f.qui && f.qui.value === "personnes"
-        ? $$(".ac-personnes input[type=checkbox]", form).filter((x) => x.checked).map((x) => Number(x.value)) : [];
+        ? Hub.cochees($(".ac-personnes", form)) : [];
       // Nouveau site avec agent : l'assistant du panel crée le site, branche l'agent et rend prompt + commande.
       const avecAgent = !id && f.type.value === "protege" && f.langage;
       if (avecAgent) {
@@ -117,15 +98,8 @@
         try {
           if (avecAgent) {
             const r = await api("POST", "/api/panel/nouveau", corps);
-            montrerErreurs({});
-            const res = $("#ns-resultat");
-            ["message", "prompt", "commande", "passerelle_json"].forEach((k) => { $(`[data-ns="${k}"]`, res).textContent = r[k]; });
-            $("[data-ns=fiche]", res).href = `/panel/sites/${r.id}`;
-            $$("[data-ns-copier]", res).forEach((b) => { b.onclick = () => Encre.copier(r[b.dataset.nsCopier], b); });
-            form.hidden = true;
-            res.hidden = false;
-            Encre.toast(r.message);
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            Hub.erreurs(form);
+            Hub.resultat(form, r);
             return;
           }
           if (!id && personnes.length) corps.personnes = personnes;
@@ -133,7 +107,7 @@
           apres(r.message);
           location.href = "/admin/sites";
         } catch (err) {
-          montrerErreurs(err.data?.erreurs);
+          Hub.erreurs(form, err.data?.erreurs);
           Encre.toastErr(err);
         }
       });

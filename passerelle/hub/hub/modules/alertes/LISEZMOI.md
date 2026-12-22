@@ -7,7 +7,7 @@ garde dans la table `alertes` (90 jours). Une alerte pas envoyée est renvoyée 
 (« À créer dans BotPanel », « BotPanel n'a pas répondu », « Plus d'actualité »). L'envoi se fait dans un fil à part. Page `/panel/alertes` avec filtres par type et par site.
 
 Types : `site_en_panne`, `site_retabli`, `site_maj_annulee`, `site_maj_reussie`, `agent_deconnecte`, `disque_presque_plein`,
-`site_erreurs_en_boucle`, `demande_acces` (nom BotPanel : `BOTPANEL_SLUG_DEMANDE`), `passerelle_en_panne`. Variables envoyées : `site`, `message`, et selon le cas
+`site_erreurs_en_boucle`, `demande_acces` (nom BotPanel : `BOTPANEL_SLUG_DEMANDE`), `passerelle_en_panne`, `console_ouverte` (module consoles). Variables envoyées : `site`, `message`, et selon le cas
 `depuis`, `version`, `adresse`, `probleme`. Les notifications sont à créer une fois dans BotPanel par Noë.
 
 **Règle (17/12/2026)** : jamais d'appel réseau (BotPanel, un site, Authentik) pendant une écriture en cours dans

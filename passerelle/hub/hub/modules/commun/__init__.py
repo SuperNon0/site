@@ -231,6 +231,12 @@ def _personne() -> Visiteur:
     if not email or "@" not in email or len(email) > 200:
         abort(422)
     groupes = [g for g in request.headers.get("X-Passerelle-Groupes", "").split("|") if g][:50]
+    # Les groupes viennent d'Authentik (la copie du hub), pas de la parole du site : un site piraté ne peut pas se
+    # dire administrateur. Sans copie (hub tout neuf, Authentik jamais lu), on garde ce que dit le site.
+    from ..comptes import groupes_connus
+    connus = groupes_connus(email)
+    if connus is not None:
+        groupes = connus
     return Visiteur(email=email, nom="", username="", groupes=groupes, admin=cfg().GROUPE_ADMINS in groupes)
 
 
@@ -399,6 +405,30 @@ def appeler_site(site_id: int, methode: str, chemin: str, corps=None, delai: flo
     return r.status_code, d
 
 
+# Ce que le hub lit dans une section déclarée par un site. « html » et « charger » (réservés aux sections
+# communes) n'y sont pas : un site piraté ne doit rien pouvoir exécuter dans le hub.
+CLES_SECTION = {"id", "titre", "icone", "sous", "intro", "aide", "ordre", "groupe", "libre", "admin", "reglages", "module"}
+RE_NOM = re.compile(r"[^\w-]")
+
+
+def nettoyer_contrat(d):
+    """Les noms d'icône et les identifiants d'un contrat : lettres, chiffres, tirets (ils vont dans la page)."""
+    if not isinstance(d, dict) or not isinstance(d.get("sections"), list):
+        return d
+    sections = []
+    for s in d["sections"]:
+        if not isinstance(s, dict):
+            continue
+        s = {k: v for k, v in s.items() if k in CLES_SECTION}
+        for k in ("id", "icone"):
+            if k in s:
+                s[k] = RE_NOM.sub("", str(s[k] or ""))
+        if "reglages" in s:
+            s["reglages"] = [r for r in s["reglages"] or [] if isinstance(r, dict)] if isinstance(s["reglages"], list) else []
+        sections.append(s)
+    return {**d, "sections": sections}
+
+
 @bp.get("/api/panel/sites/<int:site_id>/commun/contrat")
 @admin
 def fiche_contrat(site_id):
@@ -406,7 +436,7 @@ def fiche_contrat(site_id):
         code, d = appeler_site(site_id, "GET", "/api/commun/contrat")
     except RuntimeError as e:
         return json_err(str(e), 502)
-    return jsonify(d), code
+    return jsonify(nettoyer_contrat(d)), code
 
 
 @bp.put("/api/panel/sites/<int:site_id>/commun/reglages")

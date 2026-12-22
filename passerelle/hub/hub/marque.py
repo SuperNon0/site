@@ -1,4 +1,4 @@
-"""Logo et icônes du hub : le logo choisi dans Paramètres → Logo du hub (logos.py) et le nom (Réglages → Connexions → Nom affiché).
+"""Logo et icônes du hub : le logo choisi dans Paramètres → Logo du hub (logos.py) et le nom (Paramètres → Connexions → Nom affiché).
 
 Pastille violette avec la première lettre, puis le nom : premier mot en clair, la suite en
 italique couleur accent (comme la marque du menu, _base.html). Les images sont gardées dans

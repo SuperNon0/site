@@ -7,14 +7,12 @@
 </div>
 {% endif %}
 <section class="carte essai-bloc">
-  <h2 class="sec-t">Ma note</h2>
-  <p class="intro-p">{% if mode == "plusieurs" %}Chaque personne a sa propre note{% if moi and moi.email %} : celle-ci est à {{ moi.email }}{% endif %}.{% else %}Mode « Moi seul » : une seule note pour le site, personne n'est lu.{% endif %}</p>
+  <h2 class="sec-t">Ma note <button type="button" class="q" data-t="Ma note" data-d="{% if mode == "plusieurs" %}Chaque personne a sa propre note{% if moi and moi.email %} : celle-ci est à {{ moi.email }}{% endif %}.{% else %}Mode « Moi seul » : une seule note pour le site, personne n'est lu.{% endif %}" aria-label="Aide">?</button></h2>
   <textarea class="input" id="essai-note" rows="3" maxlength="2000" placeholder="Écris quelque chose…">{{ note }}</textarea>
   <div class="essai-actions"><button type="button" class="btn pri sm" id="essai-garder">Garder la note</button></div>
 </section>
 <section class="carte essai-bloc">
-  <h2 class="sec-t">Pour les essais</h2>
-  <p class="intro-p">Une vraie erreur, notée dans le journal du site (Paramètres → Journal et erreurs), pour voir qu'elle remonte bien.</p>
+  <h2 class="sec-t">Pour les essais <button type="button" class="q" data-t="Pour les essais" data-d="Une vraie erreur, notée dans le journal du site (Paramètres → Journal et erreurs), pour voir qu'elle remonte bien." aria-label="Aide">?</button></h2>
   <div class="essai-actions"><button type="button" class="btn dn sm" id="essai-erreur">Provoquer une erreur</button></div>
 </section>
 {% endblock %}

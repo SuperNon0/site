@@ -11,8 +11,9 @@ Plus de cases de modules ni de dossiers à sauvegarder : le prompt commence par 
 (un ou plusieurs comptes, Claude MCP, BotPanel, données…), avec le guide `passerelle/docs/modules-nouveau-site.md`.
 Le site annonce lui-même ses modules dans son `passerelle.json` ; le panel n'a plus d'interrupteur.
 
-`GET /panel/logiciel` : la même page en mode « Connecter Multi-outils » (le seul logiciel PC), ouverte depuis
-Paramètres → Administration.
+« Nouveau site » est la même page que « Modifier » (`sites/formulaire.html`, `sites.js`). `GET /panel/logiciel` :
+« Connecter Multi-outils » (le seul logiciel PC), ouverte depuis Paramètres → Administration ; c'est la seule page de
+ce module (`page.html`, `nouveau.js`).
 
 `POST /api/panel/nouveau` rend : le lien du site, la commande de l'agent (jeton montré une fois), le
 `passerelle.json` et le prompt à coller dans le projet Claude du site (kit pris sur `/kit/<langage>/…`).

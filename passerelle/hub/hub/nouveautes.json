@@ -13,6 +13,59 @@
     ]
   },
   {
+    "version": "1.31.0",
+    "date": "2026-12-22",
+    "titre": "La grande relecture : plus sûr, plus propre, plus rapide",
+    "resume": "Tout ce que la relecture du 22 décembre avait trouvé est corrigé : cinq problèmes graves, la sécurité, les écrans, les doublons et la vitesse.",
+    "ajouts": [
+      "La page Idées est mise en forme (titres, listes, idées faites barrées)",
+      "Les petits nombres sur les onglets s'affichent aussi sur les sites",
+      "Les pages du hub chargent un seul fichier au lieu d'une vingtaine",
+      "Les explications qui restaient en texte sont passées dans un « ? »"
+    ],
+    "corrections": [
+      "Un site piraté ne peut plus faire exécuter du code dans le hub quand on ouvre sa fiche",
+      "Passer un site en « Simple lien » ou « sans agent » ne coupe plus le site",
+      "Changer l'adresse d'un site : une panne en route ne le laisse plus sans clé",
+      "« Revenir à la version précédente » marche encore après une mise à jour du kit seul (agent 1.5.1)",
+      "Une sauvegarde ratée de la base n'est plus gardée comme si elle était bonne",
+      "Chaque programme de la Passerelle ne reçoit plus que les mots de passe dont il a besoin",
+      "Le formulaire de demande d'accès ne dit plus qui a déjà un compte",
+      "Le bouton Remettre de « Mes sites » demande vraiment confirmation, avec un texte lisible",
+      "Le logo choisi s'affiche aussi sur les pages de demande d'accès",
+      "Les longues pannes s'écrivent « 2 h » et plus « 120 min »",
+      "Une mise à jour du hub n'efface plus les fichiers gardés par l'appli « Mes sites »"
+    ]
+  },
+  {
+    "version": "1.30.0",
+    "date": "2026-12-22",
+    "titre": "Consoles : ouvrir une machine sans Proxmox",
+    "resume": "Une page avec toutes tes machines, ouverte depuis le hub, le téléphone ou Multi-outils. Elle tourne à part du hub, et ta clé d'accès est redemandée à chaque ouverture.",
+    "ajouts": [
+      "Outils → Consoles : la commande d'installation, puis la page des consoles",
+      "Bouton « Ouvrir la console » sur la fiche d'un site, onglet Proxmox",
+      "Notification « Console ouverte » à créer dans BotPanel (Paramètres → Notifications)",
+      "Nouveau logo « Console »"
+    ],
+    "corrections": [
+      "Quoi de neuf garde toutes les versions du hub (les plus anciennes disparaissaient après cinquante)"
+    ]
+  },
+  {
+    "version": "1.29.0",
+    "date": "2026-12-22",
+    "titre": "« Réparer » avec Claude",
+    "resume": "Claude peut regarder le disque de la Passerelle et lancer « Réparer », toujours après t'avoir montré ce qui va partir.",
+    "ajouts": [
+      "Connecteur Claude du hub : voir ce qui remplit le disque de la Passerelle, et lancer « Réparer » après ton accord",
+      "Mêmes protections que le bouton : seulement les lignes montrées, jamais pendant une mise à jour"
+    ],
+    "corrections": [
+      "Réparer dit quand il n'a pas pu regarder quelque chose, au lieu de « Rien à nettoyer »"
+    ]
+  },
+  {
     "version": "1.28.0",
     "date": "2026-12-22",
     "titre": "Le bouton « Réparer »",

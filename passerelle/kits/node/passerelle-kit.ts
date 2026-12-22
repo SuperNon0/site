@@ -32,7 +32,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import * as pa from "./passerelle-auth.ts";
 
-export const VERSION_KIT = "1.2.0";   // 1.2.0 = logo dessiné par le hub
+export const VERSION_KIT = "1.2.1";   // même numéro que le kit Python
 export const VERSIONS_COMMUNES = ["v1"];
 const TYPES = ["texte", "nombre", "interrupteur", "liste"];
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
@@ -1556,6 +1556,8 @@ export class Kit {
           });
         }
         if (req.path === "/api/mcp/oauth/deconnecter") {
+          // En-tête posé par nos pages : le formulaire d'un autre site ne peut pas l'envoyer.
+          if (!req.headers["x-site"] && !req.headers["x-hub"]) return res.status(403).json({ ok: false, erreur: "Demande refusée : recharge la page." });
           if (!(kit.hub(req) || kit.estAdmin(req))) return res.status(403).json({ ok: false, erreur: "Réservé aux administrateurs." });
           return res.json({ ok: true, generation: await pa.toutDeconnecter() });
         }

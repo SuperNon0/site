@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+from test_agents import site  # noqa: F401
 
 MAJ = Path(__file__).resolve().parents[2] / "maj"
 
@@ -214,3 +215,79 @@ def test_cache_compte_seulement_ce_qui_partira(R, monkeypatch):
         return {"InUse": "false", "Shared": "false", "LastUsedAt": q, "CreatedAt": q, "Size": "1GB", **plus}
     monkeypatch.setattr(R, "lancer", lambda *a, **k: json.dumps([c(5), c(1), c(5, Shared="true"), c(5, InUse="true")]))
     assert R.m_cache()["gain"] == 1_000_000_000
+
+
+# ------------------------------------------------------------------ par Claude (connecteur du hub)
+@pytest.fixture()
+def claude(app, client, monkeypatch):
+    from hub.modules import mcp
+    from test_mcp import _jeton
+    monkeypatch.setattr(mcp, "ATTENTE_MESURE_S", 0)
+    h = {"Authorization": f"Bearer {_jeton(app)}"}
+
+    def outil(**args):
+        r = client.post("/api/mcp", headers=h, json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                                     "params": {"name": "sites", "arguments": args}}).get_json()["result"]
+        t = r["content"][0]["text"]
+        return r["isError"], (json.loads(t) if t.startswith("{") else t)
+    return outil
+
+
+def test_claude_montre_puis_repare(claude, app, d):
+    _apercu(d)
+    err, e = claude(action="disque")
+    assert not err and e["mesure"] == "m1" and [x["id"] for x in e["peut_partir"]] == ["images", "base"]
+    assert "pas_encore" in e["peut_partir"][1] and not (d / "demande").exists()      # regarder ne change rien
+    err, t = claude(action="reparer", site="passerelle", mesure="m1", choix=["images"], confirm="OUI")
+    assert not err and "lancé" in t
+    dem = json.loads((d / "demande").read_text())
+    assert dem["quoi"] == "reparer" and dem["actions"] == ["images"]
+    with app.app_context():
+        from hub.db import get_db
+        assert get_db().execute("SELECT 1 FROM journal WHERE qui LIKE 'Claude (%' AND quoi LIKE 'Réparer%'").fetchone()
+
+
+@pytest.mark.parametrize("args", [
+    {"confirm": "OUI"},                                                   # sans avoir montré
+    {"mesure": "m1", "confirm": "OUI"},                                   # sans dire quoi
+    {"mesure": "m1", "choix": ["images"]},                                # sans accord
+    {"mesure": "vieille", "choix": ["images"], "confirm": "OUI"},
+    {"mesure": "m1", "choix": ["base"], "confirm": "OUI"},                # pas assez de place
+    {"mesure": "m1", "choix": ["images", "volumes"], "confirm": "OUI"},
+    {"mesure": "m1", "choix": "images", "confirm": "OUI"},
+])
+def test_claude_refus(claude, d, args):
+    _apercu(d)
+    err, _t = claude(action="reparer", **args)
+    assert err and not (d / "demande").exists()
+
+
+def test_claude_mesure_d_abord_et_dit_ou_ca_en_est(claude, d):
+    err, e = claude(action="disque")                      # aucune mesure : il la demande
+    assert not err and "Mesure en cours" in e["en_cours"]
+    assert json.loads((d / "demande").read_text())["quoi"] == "regarder"
+    (d / "demande").unlink()
+    _apercu(d, ident=json.loads((d / "voulu.json").read_text())["id"])
+    (d / "etat.json").write_text(json.dumps({
+        "etat": "fini", "fin": datetime.now(timezone.utc).isoformat(), "problemes": [], "avant": {"libre": 0},
+        "apres": {"libre": 2 * 1024 ** 3}, "etapes": [{"id": "images", "etat": "fait"}]}))
+    err, e = claude(action="disque")
+    assert not err and e["menage"]["etat"] == "fini" and e["menage"]["place_rendue"] == "2,0 Go" and e["mesure"]
+
+
+def test_claude_sans_service(claude):
+    err, t = claude(action="disque")
+    assert err and "mise à jour" in t
+
+
+def test_claude_pas_pour_un_autre_site(claude, d, site):  # noqa: F811
+    _apercu(d)
+    err, t = claude(action="reparer", site="Essai", mesure="m1", choix=["images"], confirm="OUI")
+    assert err and "Passerelle" in t and not (d / "demande").exists()
+
+
+def test_une_mesure_ratee_se_dit(claude, client, adm, d):
+    _apercu(d, actions=[{"id": "images", "utile": False, "gain": 0, "erreur": "Docker ne répond pas"}])
+    e = client.get("/api/reparer", headers=adm).get_json()
+    assert e["apercu"]["actions"] == [] and len(e["apercu"]["pas_mesure"]) == 1
+    assert claude(action="disque")[1]["pas_pu_regarder"] == e["apercu"]["pas_mesure"]

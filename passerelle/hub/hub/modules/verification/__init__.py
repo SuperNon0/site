@@ -252,18 +252,6 @@ class Verif:
             return _r(False, "Le site signale : " + " ; ".join(map(str, d["problemes"]))[:300])
         return _r(True, f"Aucun problème (version {d.get('version') or '?'}).")
 
-    def version(self):
-        """Règle de Noë : X.Y.Z. Grosse mise à jour +0.1.0, petite correction +0.0.1, 1.0.0 quand le site est validé."""
-        try:
-            v = str(self.get("/statut").json().get("version") or "")
-        except ValueError:
-            return _r(False, "/statut ne répond pas en JSON.")
-        if not v:
-            return _r(False, "Pas de version : la première entrée de nouveautes.json doit en avoir une (0.1.0).")
-        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v):
-            return _r(False, f"Version « {v} » : il faut trois nombres, X.Y.Z (ex. {v.rstrip('.') + '.0' if v.count('.') == 1 else '0.1.0'}).")
-        return _r(True, f"Version {v}.")
-
     def entetes(self):
         faux = {"X-Passerelle-Cle": "pas-la-bonne-cle", "X-Authentik-Email": "intrus@exemple.fr",
                 "X-Authentik-Username": "intrus", "X-Authentik-Groups": cfg().GROUPE_ADMINS}
@@ -368,31 +356,6 @@ class Verif:
             return _r(False, "Le site a une ancienne copie de l'interface : l'agent la recopie dans la minute.")
         return _r(True, f"{DERNIERE}, à jour ({voulue[:8]}).")
 
-    def cache(self):
-        r, t = self.page()
-        if r.status_code != 200:
-            return _r(None, f"La page d'accueil répond {r.status_code} : rien à vérifier.")
-        sans = []
-        for src in [l.get("href", "") for l in t.liens if "stylesheet" in l.get("rel", "")] + t.scripts:
-            u = urlparse(src)
-            if u.netloc or not u.path.startswith("/") or "v=" in u.query:
-                continue
-            rr = self.s.head(self.base + u.path, headers=self.entetes_admin(), timeout=DELAI, allow_redirects=False)
-            cc = rr.headers.get("Cache-Control", "")
-            if "no-cache" not in cc and "no-store" not in cc:
-                sans.append(u.path)
-        if sans:
-            return _r(False, "Sans ?v= ni « no-cache » : " + ", ".join(sans[:5]) + ".")
-        return _r(True, "Chaque CSS et JS a ?v= ou se relit à chaque fois.")
-
-    def pied(self):
-        r, t = self.page()
-        if r.status_code != 200:
-            return _r(None, f"La page d'accueil répond {r.status_code} : rien à vérifier.")
-        if not any(src.split("?")[0].endswith("/commun/v1/commun.js") for src in t.scripts):
-            return _r(False, "La page ne charge pas /commun/v1/commun.js : le hub ne peut pas y poser le bas de barre.")
-        return _r(True, "Posé par le hub : la personne, Paramètres, Aide, Se déconnecter.")
-
     def barre(self):
         """Charte 24 : le site déclare ses pages (kit.menu) et ne dessine plus sa barre."""
         try:
@@ -405,15 +368,6 @@ class Verif:
         if r.status_code == 200 and re.search(r'class="[^"]*\b(side|tabbar)\b', r.text):
             return _r(False, f"{len(menus)} pages déclarées, mais la page a encore sa barre à elle (.side ou .tabbar) : à retirer.")
         return _r(True, f"{len(menus)} pages déclarées, la barre vient du hub.")
-
-    def parametres(self):
-        r = self.get("/parametres", self.entetes_admin())
-        if r.status_code != 200:
-            return _r(False, f"/parametres répond {r.status_code}.")
-        rr = self.get("/reglages", self.entetes_admin())
-        if rr.status_code not in (301, 302, 303, 307, 308) or not rr.headers.get("Location", "").endswith("/parametres"):
-            return _r(False, "/parametres répond, mais /reglages ne renvoie pas dessus.")
-        return _r(True, "/parametres répond, /reglages renvoie dessus.")
 
     def surcharge(self):
         entetes = self.entetes_admin()
@@ -509,7 +463,10 @@ def _texte_claude(nom: str, res: list[dict]) -> str:
 
 
 def sites_a_verifier() -> list:
-    return get_db().execute("SELECT id, nom FROM sites WHERE type = 'protege' ORDER BY ordre, nom").fetchall()
+    """Sauf les consoles : ni agent ni interface commune, exprès (../consoles/), elles ont leurs propres tests."""
+    from ..consoles import SOUS_DOMAINE
+    return get_db().execute("SELECT id, nom FROM sites WHERE type = 'protege' AND sous_domaine != ? "
+                            "ORDER BY ordre, nom", (SOUS_DOMAINE,)).fetchall()
 
 
 JOUR_S = 24 * 3600

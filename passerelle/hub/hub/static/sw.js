@@ -9,8 +9,9 @@ self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(STATIQUES)).catch(() => {}));
   self.skipWaiting();
 });
+/* Seulement ses propres vieux caches : celui de l'appli « Mes sites » (tel-…) n'est pas à lui. */
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== VERSION).map((k) => caches.delete(k)))));
+  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k.startsWith("hub-") && k !== VERSION).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener("fetch", (e) => {

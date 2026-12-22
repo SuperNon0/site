@@ -2,11 +2,17 @@
 {% from "_macros.html" import ic %}
 {% block titre %}Ta demande · {{ cfg.NOM_SITE }}{% endblock %}
 {% block carte %}
-  {% if etat in ("nouvelle", "en_attente") %}
+  {% if etat == "recue" %}
     <div class="access-icon warn">{{ ic("hourglass") }}</div>
-    <h1 class="h-acces">{{ "Demande envoyée" if etat == "nouvelle" else "Demande en attente" }}</h1>
-    {% if demande %}<span class="mail-chip">{{ demande.email }}</span>{% endif %}
-    <p class="access-text">{{ "Ta demande est bien arrivée." if etat == "nouvelle" else "Ta demande a déjà été envoyée, elle attend une réponse." }} Tu recevras un e-mail dès qu'elle sera acceptée.</p>
+    <h1 class="h-acces">Demande envoyée</h1>
+    {% if email %}<span class="mail-chip">{{ email }}</span>{% endif %}
+    <p class="access-text">Tu recevras un e-mail dès qu'elle sera acceptée. Pense à regarder dans tes indésirables.</p>
+    <p class="access-note">Tu as déjà un compte ? <a href="/">Connecte-toi</a>, ou <a href="{{ cfg.AUTH_URL }}/if/flow/hub-recuperation/">choisis un nouveau mot de passe</a>.</p>
+  {% elif etat == "en_attente" %}
+    <div class="access-icon warn">{{ ic("hourglass") }}</div>
+    <h1 class="h-acces">Demande en attente</h1>
+    <span class="mail-chip">{{ demande.email }}</span>
+    <p class="access-text">Ta demande a déjà été envoyée, elle attend une réponse. Tu recevras un e-mail dès qu'elle sera acceptée.</p>
     <p class="access-note">Rien d'autre à faire pour l'instant. Pense à regarder dans tes indésirables.</p>
   {% elif etat == "acceptee" %}
     <div class="access-icon ok">{{ ic("mail") }}</div>
@@ -14,10 +20,10 @@
     <span class="mail-chip">{{ demande.email }}</span>
     <p class="access-text">Bonne nouvelle : tu as reçu un e-mail avec un lien pour choisir ton mot de passe. Ouvre-le pour entrer.</p>
     <p class="access-note">Pas d'e-mail ? Regarde dans tes indésirables, ou demande à l'administrateur de te le renvoyer.</p>
-  {% elif etat in ("inscrite", "compte") %}
+  {% elif etat == "inscrite" %}
     <div class="access-icon ok">{{ ic("check") }}</div>
     <h1 class="h-acces">Tu as déjà un compte</h1>
-    {% if demande %}<span class="mail-chip">{{ demande.email }}</span>{% endif %}
+    <span class="mail-chip">{{ demande.email }}</span>
     <p class="access-text">Connecte-toi avec ton e-mail et ton mot de passe, ou avec Google.</p>
     <a class="btn pri w" href="/">{{ ic("arrow", "s18") }}Se connecter</a>
     <a class="forgot-link" href="{{ cfg.AUTH_URL }}/if/flow/hub-recuperation/">Mot de passe oublié ?</a>

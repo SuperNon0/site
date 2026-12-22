@@ -13,7 +13,7 @@ from flask import Response, current_app, jsonify, redirect, render_template, req
 
 from ...db import get_db
 from ...identite import connecte, visiteur
-from ...outils import cfg, json_err
+from ...outils import cfg, json_err, lire_json
 from ... import marque
 from ...sites import site_visible
 from .. import Contrat, Section, blueprint
@@ -99,8 +99,8 @@ def _details(sites: list[dict], rangs: dict, sante: dict) -> None:
     for s in sites:
         numero = 0 if s["id"] == "hub" else int(s["id"])
         a = agents.get(numero)
-        etat_agent = _json(a["etat"], {}) if a else {}
-        maj = _json(a["maj_dispo"], {}) if a else {}
+        etat_agent = lire_json(a["etat"], {}) if a else {}
+        maj = lire_json(a["maj_dispo"], {}) if a else {}
         surv = sante.get(numero)
         if en_maintenance(numero):
             etat = "maintenance"
@@ -115,13 +115,6 @@ def _details(sites: list[dict], rangs: dict, sante: dict) -> None:
             # Branché : un agent a déjà donné des nouvelles et n'a pas été coupé.
             "agent": numero == 0 or bool(a and not a["revoque"] and a["vu_le"]),
         })
-
-
-def _json(texte, defaut):
-    try:
-        return json.loads(texte or "")
-    except ValueError:
-        return defaut
 
 
 def _reglages(email: str) -> dict:

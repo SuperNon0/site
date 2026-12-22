@@ -1,4 +1,4 @@
-"""Réglages que l'admin change depuis le hub (Réglages → Connexions), sans toucher au .env.
+"""Réglages que l'admin change depuis le hub (Paramètres → Connexions), sans toucher au .env.
 
 Ils sont gardés dans la base du hub (table « reglages ») et passent AVANT les valeurs du .env :
   - le hub les relit à chaque requête (plusieurs processus gunicorn) ;
@@ -65,7 +65,6 @@ def _connexion(chemin: Path) -> sqlite3.Connection:
 
 
 def lire(conn: sqlite3.Connection) -> dict[str, str]:
-    conn.executescript(SCHEMA)
     return {r["cle"]: r["valeur"] for r in conn.execute("SELECT cle, valeur FROM reglages") if r["cle"] in CLES}
 
 

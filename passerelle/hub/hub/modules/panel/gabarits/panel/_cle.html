@@ -7,12 +7,12 @@
     <input class="input" id="f-dossier" name="dossier" value="{{ s.dossier or '%LOCALAPPDATA%\\Programs\\MultiOutils\\resources' }}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
     <input type="hidden" name="branche" value=""><input type="hidden" name="instance" value="">
     <p class="hub-err" hidden></p>
-    <button type="submit" class="btn pri">{{ ic("plug", "s18") }}Préparer la ligne</button>
+    <div class="ligne"><button type="submit" class="btn pri">{{ ic("plug", "s18") }}Préparer la ligne</button></div>
   </form>
 </div>
 {% elif s.agent in ("absent", "revoque") %}
 <div class="carte pn-pad">
-  <h2 class="sec-t" style="margin: 12px 0 10px">Brancher l'agent <button type="button" class="q" data-t="Brancher l'agent" data-d="L'agent est un petit programme dans le LXC du site. Il appelle le hub (aucun port à ouvrir) et ne fait que ce qui est dans sa liste : mettre à jour, revenir, redémarrer, sauvegarder, restaurer." aria-label="Aide">?</button></h2>
+  <h2 class="sec-t" style="margin: 12px 0 10px">Brancher l'agent <button type="button" class="q" data-t="Brancher l'agent" data-d="L'agent est un petit programme dans le LXC du site. Il appelle le hub (aucun port à ouvrir) et ne fait que ce qui est dans sa liste : mettre à jour, revenir à la version d'avant, redémarrer, lire le journal." aria-label="Aide">?</button></h2>
   <form id="pn-brancher" class="form">
     <label class="lbl" for="f-dossier">Dossier du site dans son LXC <button type="button" class="q" data-t="Le dossier du site" data-d="Là où le code du site a été cloné depuis GitHub. Déjà rempli avec /opt/ et le nom du site : change-le seulement si ton site est ailleurs. Il doit contenir un fichier passerelle.json (sinon l'agent se connecte, mais attend ce fichier pour les mises à jour).">?</button></label>
     <input class="input" id="f-dossier" name="dossier" placeholder="{{ '/opt/site' if s.id == 0 else '/opt/' ~ s.sous_domaine }}" value="{{ '/opt/site' if s.id == 0 else '/opt/' ~ s.sous_domaine }}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
@@ -21,7 +21,7 @@
     <label class="lbl" for="f-instance">Deuxième site dans ce LXC ? (sinon laisser vide) <button type="button" class="q" data-t="Deux sites dans un LXC" data-d="Si ce LXC a déjà l'agent d'un autre site (comme le site d'essai Python et Node), donne un petit nom à ce second agent, par exemple essai-node. Il aura sa configuration et son service à lui.">?</button></label>
     <input class="input" id="f-instance" name="instance" placeholder="essai-node" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[a-z0-9][a-z0-9-]{0,29}">
     <p class="hub-err" hidden></p>
-    <button type="submit" class="btn pri">{{ ic("plug", "s18") }}Préparer la commande</button>
+    <div class="ligne"><button type="submit" class="btn pri">{{ ic("plug", "s18") }}Préparer la commande</button></div>
   </form>
 </div>
 {% else %}
@@ -32,9 +32,9 @@
 </div>
 <h2 class="sec-t pn-h2">Changer de clé</h2>
 <div class="carte pn-pad">
-  <div class="reg-l"><div class="tx"><b>Régénérer la clé</b><span>Nouveau jeton (l'ancien est refusé tout de suite) et nouvelle clé d'en-tête. {% if s.genre == "logiciel" %}Il faudra recoller la ligne dans PowerShell sur le PC.{% else %}Il faudra recoller la commande dans le LXC.{% endif %}</span></div><button type="button" class="btn sm" data-pn-cle="regenerer">{{ ic("refresh", "s16") }}Régénérer</button></div>
+  <div class="reg-l"><div class="tx"><b>Régénérer la clé <button type="button" class="q" data-t="Régénérer la clé" data-d="Nouveau jeton (l'ancien est refusé tout de suite) et nouvelle clé d'en-tête. {% if s.genre == "logiciel" %}Il faudra recoller la ligne dans PowerShell sur le PC.{% else %}Il faudra recoller la commande dans le LXC.{% endif %}" aria-label="Aide">?</button></b></div><button type="button" class="btn sm" data-pn-cle="regenerer">{{ ic("refresh", "s16") }}Régénérer</button></div>
 </div>
 <div class="zone-d" style="margin-top: 14px">
-  <div class="reg-l"><div class="tx"><b>Révoquer</b><span>{% if s.genre == "logiciel" %}Coupe tout : l'agent du PC est refusé jusqu'à un nouveau branchement.{% else %}Coupe l'agent jusqu'à un nouveau branchement. Le site reste ouvert.{% endif %}</span></div><button type="button" class="btn sm dn" data-pn-cle="revoquer">{{ ic("lock", "s16") }}Révoquer</button></div>
+  <div class="reg-l"><div class="tx"><b>Révoquer <button type="button" class="q" data-t="Révoquer" data-d="{% if s.genre == "logiciel" %}Coupe tout : l'agent du PC est refusé jusqu'à un nouveau branchement.{% else %}Coupe l'agent jusqu'à un nouveau branchement. Le site reste ouvert.{% endif %}" aria-label="Aide">?</button></b></div><button type="button" class="btn sm dn" data-pn-cle="revoquer">{{ ic("lock", "s16") }}Révoquer</button></div>
 </div>
 {% endif %}

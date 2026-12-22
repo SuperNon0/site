@@ -29,6 +29,8 @@ SKIP_HUB = "\n".join([
     # Panel : l'agent de chaque LXC (jeton dans l'en-tête) et ses fichiers d'installation.
     r"^/api/agent/v1/.*$",
     r"^/agent/(installer\.sh|installer\.ps1|passerelle-agent-linux-(amd64|arm64)|passerelle-agent-windows-amd64\.exe)$",
+    # Consoles : l'installation (code à usage unique) et les alertes du service (jeton).
+    r"^/api/consoles/(installer|evenement)$",
     # Interface commune (CSS, JS, icônes : rien de secret), copiée par les agents ; relais des sites (jeton).
     r"^/commun/v[0-9]+/.*$",
     r"^/api/site/v1/.*$",

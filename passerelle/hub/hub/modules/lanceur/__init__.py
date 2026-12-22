@@ -25,8 +25,12 @@ def sites_du_lanceur(v) -> list[dict]:
     from ..telephone import _sites
     c = cfg()
     sortie = []
+    from ..consoles import site as site_consoles
+    consoles = site_consoles()
     for s in _sites(v, details=True):
-        if not s["agent"] or not s["cadre"]:
+        # Les consoles n'ont pas d'agent, exprès (../consoles/LISEZMOI.md) : elles sont quand même dans le lanceur.
+        branche = s["agent"] or (consoles is not None and s["numero"] == consoles["id"])
+        if not branche or not s["cadre"]:
             continue
         logo = s["image"] or ""
         if logo.startswith("/"):

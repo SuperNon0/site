@@ -137,6 +137,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   données du hub ; jamais pendant une mise à jour ; arrêt au premier problème. Une nouvelle action s'essaie en vrai avant
   d'entrer dans la liste. Détails : `hub/hub/modules/reparer/LISEZMOI.md`. Pas de résumé hebdomadaire sur Discord
   (refusé le même jour). Hub 1.28.0.
+  **Même jour, Noë : Claude peut aussi lancer « Réparer »** (connecteur du hub, outil `sites`) : action `disque` pour
+  montrer, puis `reparer` avec le numéro de cette mesure, les lignes choisies et `confirm="OUI"` après son accord. Hub 1.29.0.
 - **22/12 : ce qui s'installe dans le LXC passe par `maj/apres-git.sh`**, pas seulement par `mettre-a-jour.sh` : une mise
   à jour lancée depuis le hub passe par l'agent, qui ne lance que `apres-git.sh`. Sinon un nouveau service (le ménage
   du dimanche de la 1.26.1) n'arrive jamais.
@@ -175,6 +177,17 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Claude peut **mettre à jour le hub lui-même et les sites** par le connecteur du hub (outil `sites`, hub =
   numéro 0), et forcer la mise à jour d'un agent (`maj_agent`). Toujours après l'accord de Noë (`confirm="OUI"`).
   Les agents se mettent à jour seuls après le hub. (15/12)
+
+## Consoles
+
+- **22/12/2026, Noë** : il ne veut plus passer par Proxmox pour ouvrir la console d'une machine. Une page
+  « Consoles » liste ses conteneurs ; il en touche un et sa console s'ouvre, **de partout** (hub, téléphone,
+  Multi-outils), avec sa **clé d'accès redemandée à chaque ouverture** (Face ID, Windows Hello). Hub 1.30.0,
+  `consoles/LISEZMOI.md`.
+- Le service est **à part du hub** : son propre conteneur, son propre compte Proxmox limité, ses propres clés d'accès.
+  C'est la seule page de Noë **sans agent ni interface commune** : sinon, du code venu du hub tournerait dans la
+  console. Elle reprend quand même Encre et l'apparence partagée. Pas de console de Proxmox lui-même.
+- À n'installer qu'**après la correction** des failles de la relecture du 22/12 (un site piraté pouvait agir dans le hub).
 
 ## Façon de travailler
 
@@ -229,6 +242,23 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   d'appel réseau avec une écriture en cours (commit avant). « Déconnecté » après 1 min sans nouvelles. Le disque de la
   Passerelle était à 6 % : alerte BotPanel « Disque presque plein » (< 10 %, une par jour, à créer par Noë dans
   BotPanel : `disque_presque_plein`), et ménage des anciennes images Docker à chaque mise à jour de la Passerelle.
+- **22/12/2026, Noë : corriger « toute la liste » de la relecture (hub 1.31.0, agent 1.5.1, kits 1.2.1).** Ce qui en reste
+  comme règle :
+  - **Ce qu'un site envoie n'est jamais du code pour le hub** : son contrat est nettoyé (`commun.nettoyer_contrat`), et
+    les noms d'icônes n'ont que des lettres, chiffres et tirets (`Encre.ic`).
+  - **La clé d'un site ne s'enlève qu'en dernier** : nouvelle clé posée, site modifié, puis ancienne clé retirée. Un site
+    passé « sans agent » reçoit d'abord un dernier `site.json` avec la clé commune.
+  - **Les groupes d'une personne viennent d'Authentik** (copie du hub), pas de ce que dit le site.
+  - **Le formulaire de demande d'accès répond pareil à tout le monde** : il ne dit plus « tu as déjà un compte » ni
+    « refusé ». La vraie réponse est sur le lien de suivi et dans l'e-mail.
+  - **Chaque conteneur n'a que ses secrets** (`compose.yml`). Le hub garde `AUTHENTIK_BOOTSTRAP_TOKEN` : « Réappliquer »
+    et les Connexions en ont besoin.
+  - **Une sauvegarde ratée n'est jamais gardée** et ne chasse jamais une bonne (`mettre-a-jour.sh`).
+  - Le JS des modules part en un seul fichier (`/static/modules.js`).
+  - Gardé exprès : le dessin de la barre existe en deux endroits (`_base.html` pour que le hub s'affiche tout de suite,
+    `Commun.barre` pour les sites) ; les sites sans agent partagent la clé commune, donc le pare-feu Proxmox (seule la
+    Passerelle peut les joindre) reste obligatoire. Pillow : la faille CVE-2026-137940 touche `ImageMath`, que le hub
+    n'utilise pas ; pas encore de version corrigée.
 - **17/12/2026, Noë : grande relecture du hub (hub 1.22.0).**
   - **Personnes** : chaque site est « Moi seul » (par défaut) ou « Moi et ces personnes » (cases à cocher, parmi les
     personnes déjà inscrites, 10 au plus). Plus de groupes ni de rôles dans le hub : Noë est admin, les autres sont de

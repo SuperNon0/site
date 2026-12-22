@@ -8,7 +8,7 @@
 {% include "_icones.html" %}
 <main class="hub-simple">
   <div class="login-card {% block classe_carte %}{% endblock %}">
-    <div class="login-logo"><span class="marque grand" aria-hidden="true">{{ marque_lettre }}</span><span class="wm">{{ marque_mots[0] }}{% if marque_mots[1] %}<b>{{ marque_mots[1] }}</b>{% endif %}</span></div>
+    <div class="login-logo"><span class="marque logo-m grand" aria-hidden="true">{{ logo_svg(logo_hub()) | safe }}</span><span class="wm">{{ marque_mots[0] }}{% if marque_mots[1] %}<b>{{ marque_mots[1] }}</b>{% endif %}</span></div>
 {% block carte %}{% endblock %}
   </div>
   <p class="hub-pied">{% block pied %}<a href="/">{{ domaine }}</a>{% endblock %}</p>

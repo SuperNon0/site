@@ -3,8 +3,8 @@
 Accepter = créer une invitation Authentik (valable 7 jours, effacée une fois le compte créé) et envoyer
 par e-mail le lien où la personne choisit son mot de passe. Son compte est
 créé à ce moment-là, dans le groupe « Membres ».
-Refuser = la demande reste en base, marquée refusée : si la personne revient,
-elle voit « Accès refusé » (et ne peut pas redemander).
+Refuser = la demande reste en base, marquée refusée : la personne ne peut pas redemander, et voit
+« Accès refusé » sur son lien de suivi (le formulaire public, lui, répond pareil à tout le monde).
 """
 
 from __future__ import annotations
@@ -15,13 +15,12 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from flask import current_app
-
-from ...authentik import Authentik, AuthentikErreur
+from ...authentik import AuthentikErreur
 from ..alertes import alerter
 from ...configurer import SLUG_INVITATION
 from ...db import get_db, journaliser
 from ...mail import MailErreur, envoyer
+from ...outils import ak, cfg
 
 log = logging.getLogger(__name__)
 
@@ -34,14 +33,6 @@ class Resultat:
     ok: bool
     message: str
     lien: str = ""
-
-
-def cfg():
-    return current_app.config["HUB"]
-
-
-def ak() -> Authentik:
-    return Authentik(cfg().AUTHENTIK_URL_INTERNE, cfg().AUTHENTIK_TOKEN)
 
 
 def valider(form) -> tuple[dict, dict]:
@@ -195,7 +186,7 @@ def refuser(demande_id: int, par: str) -> Resultat:
     if d["statut"] == "refusee":
         return Resultat(True, f"La demande de {d['prenom']} est déjà refusée.")
     if d["statut"] == "inscrite":
-        return Resultat(False, f"{d['prenom']} a déjà créé son compte : bloque-le dans « Membres ».")
+        return Resultat(False, f"{d['prenom']} a déjà créé son compte : bloque-le dans « Personnes ».")
     _supprimer_invitation(d["invitation"])
     get_db().execute("UPDATE demandes SET invitation=NULL WHERE id=?", (d["id"],))
     _marquer(d["id"], "refusee", par)
@@ -244,18 +235,22 @@ def _marquer(demande_id: int, statut: str, par: str) -> None:
 def rafraichir_inscrites() -> None:
     """Passe en « inscrite » les demandes acceptées dont le compte existe maintenant."""
     db = get_db()
-    acceptees = db.execute("SELECT id, email FROM demandes WHERE statut='acceptee'").fetchall()
+    acceptees = db.execute("SELECT id, email, invitation FROM demandes WHERE statut='acceptee'").fetchall()
     if not acceptees:
         return
+    # Le réseau d'abord, l'écriture ensuite : jamais la base tenue ouverte pendant qu'Authentik répond.
+    faites = []
     try:
-        client = ak()
-        for d in db.execute("SELECT id, email, invitation FROM demandes WHERE statut='acceptee'").fetchall():
+        client = ak(4)       # appelé en ouvrant la page : ne pas la bloquer si Authentik est lent
+        for d in acceptees:
             if client.premier("/core/users/", email=d["email"]):
                 _supprimer_invitation(d["invitation"])
-                db.execute("UPDATE demandes SET statut='inscrite', invitation=NULL WHERE id=?", (d["id"],))
-        db.commit()
+                faites.append((d["id"],))
     except AuthentikErreur:
         pass
+    if faites:
+        db.executemany("UPDATE demandes SET statut='inscrite', invitation=NULL WHERE id=?", faites)
+        db.commit()
 
 
 def lister(statut: str | None = None) -> list:

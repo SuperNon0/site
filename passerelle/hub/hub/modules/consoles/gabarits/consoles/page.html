@@ -1,0 +1,11 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic %}
+{% block titre %}Consoles · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<div class="page-h">
+  <h1 class="page-t">Consoles <button type="button" class="q" data-t="Consoles" data-d="Une page avec toutes tes machines : tu en touches une et sa console s'ouvre, sans Proxmox. Elle tourne dans son propre conteneur, et ta clé d'accès est redemandée à chaque ouverture." aria-label="Aide">?</button></h1>
+</div>
+<div class="carte"><div class="vide" id="consoles-installer">{{ ic("hash") }}<b>{{ "Réinstaller les consoles" if installe else "Pas encore installées" }}</b>
+  <span>Une seule commande à coller dans Proxmox. <button type="button" class="q" data-t="Installer les consoles" data-d="1. Touche « Préparer la commande » et copie-la. 2. Dans Proxmox, ouvre ton nœud puis Shell, colle-la et réponds aux questions (Entrée garde la valeur proposée). 3. Note le code affiché à la fin : il sert à ajouter ta clé d'accès. La commande marche une heure, une seule fois." aria-label="Comment faire">?</button></span>
+  <button type="button" class="btn pri" data-consoles-preparer>{{ ic("download", "s18") }}Préparer la commande</button></div></div>
+{% endblock %}
