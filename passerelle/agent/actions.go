@@ -131,7 +131,8 @@ var actions = map[string]Action{
 			return nil, fmt.Errorf("sauvegarde de l'état actuel impossible, rien n'a été touché : %w", err)
 		}
 		j.Ecrire("2. Remise des données de %s", q.ID)
-		if err := restaurerFichiers(j, a.cfg.Dossier, p, q.ID); err != nil {
+		if err := remettreDonnees(ctx, j, a.cfg.Dossier, p, q.ID); err != nil {
+			_ = redemarrer(ctx, j, a.cfg.Dossier, p)
 			return nil, err
 		}
 		j.Ecrire("3. Redémarrage et vérification")
@@ -140,8 +141,10 @@ var actions = map[string]Action{
 		}
 		if err := attendreSante(ctx, j, p.Sante, dureeSante); err != nil {
 			j.Ecrire("Le site ne répond pas : on remet l'état d'avant (%s).", avant)
-			if e := restaurerFichiers(j, a.cfg.Dossier, p, avant); e == nil {
-				_ = redemarrer(ctx, j, a.cfg.Dossier, p)
+			e := remettreDonnees(ctx, j, a.cfg.Dossier, p, avant)
+			_ = redemarrer(ctx, j, a.cfg.Dossier, p)
+			if e != nil {
+				return nil, fmt.Errorf("après restauration %v ; l'état d'avant n'a pas pu être remis : %w", err, e)
 			}
 			return nil, fmt.Errorf("après restauration %v ; l'état d'avant est remis", err)
 		}

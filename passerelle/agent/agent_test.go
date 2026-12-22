@@ -106,8 +106,12 @@ func TestSauvegarderModifierRestaurer(t *testing.T) {
 	}
 	ecrire(t, filepath.Join(d, "data", "base.txt"), "version 2 (abîmée)")
 	ecrire(t, filepath.Join(d, "data", "nouveau.txt"), "ajouté après")
+	dossierAvant, _ := os.Stat(filepath.Join(d, "data"))
 	if err := restaurerFichiers(j, d, p, id); err != nil {
 		t.Fatal(err)
+	}
+	if apres, _ := os.Stat(filepath.Join(d, "data")); !os.SameFile(dossierAvant, apres) {
+		t.Fatal("le dossier a été remplacé : un conteneur Docker en marche ne verrait plus ses données")
 	}
 	if got := lire(t, filepath.Join(d, "data", "base.txt")); got != "version 1" {
 		t.Fatalf("données d'avant attendues, lu %q", got)
@@ -526,5 +530,44 @@ func TestCopierFige(t *testing.T) {
 	b.Reset()
 	if err := copierFige(&b, filepath.Join(d, "parti"), 3); err != nil || b.String() != "\x00\x00\x00" {
 		t.Fatalf("parti : %q %v", b.String(), err)
+	}
+}
+
+// Une erreur au milieu de la remise des données : tout revient comme avant.
+func TestDefaireEchange(t *testing.T) {
+	d := t.TempDir()
+	ecrire(t, filepath.Join(d, "place", "a.txt"), "actuel")
+	ecrire(t, filepath.Join(d, "nouveau", "a.txt"), "restauré")
+	ecrire(t, filepath.Join(d, "nouveau", "b.txt"), "restauré")
+	var faits []echange
+	if err := echanger(&faits, filepath.Join(d, "place"), filepath.Join(d, "nouveau"), filepath.Join(d, "ancien")); err != nil {
+		t.Fatal(err)
+	}
+	if got := lire(t, filepath.Join(d, "place", "a.txt")); got != "restauré" {
+		t.Fatalf("lu %q", got)
+	}
+	defaire(faits)
+	if got := lire(t, filepath.Join(d, "place", "a.txt")); got != "actuel" {
+		t.Fatalf("lu %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(d, "place", "b.txt")); err == nil {
+		t.Fatal("un fichier restauré est resté")
+	}
+}
+
+// Trop long : la commande et ce qu'elle a lancé s'arrêtent vraiment, et tout de suite.
+func TestTropLongArreteTout(t *testing.T) {
+	d := t.TempDir()
+	debut := time.Now()
+	_, err := lancer(context.Background(), nil, d, "", 300*time.Millisecond, "sh", "-c", "(sleep 2; echo encore > reste.txt) & wait")
+	if err == nil || !strings.Contains(err.Error(), "trop long") {
+		t.Fatalf("erreur attendue, reçu %v", err)
+	}
+	if time.Since(debut) > 1500*time.Millisecond {
+		t.Fatal("on a attendu la fin de la commande au lieu de l'arrêter")
+	}
+	time.Sleep(2 * time.Second)
+	if _, err := os.Stat(filepath.Join(d, "reste.txt")); err == nil {
+		t.Fatal("un programme lancé par la commande a continué")
 	}
 }

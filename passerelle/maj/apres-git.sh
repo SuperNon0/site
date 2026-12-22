@@ -58,10 +58,12 @@ etape "Démarrage"
 docker compose up -d --remove-orphans
 # Ménage Docker : chaque mise à jour reconstruit le hub et laisse l'ancienne image (et parfois d'anciennes
 # images d'Authentik). Sans ménage, le disque du LXC se remplit peu à peu (6 % libre le 17/12/2026).
-# Seules les images qu'aucun conteneur n'utilise partent ; le cache de construction de plus de 3 jours aussi.
+# Seules les images qu'aucun conteneur n'utilise partent ; le cache de construction, lui, est gardé jusqu'à 4 Go. Il était
+# effacé après 3 jours : chaque mise à jour retéléchargeait Go et recompilait l'agent (22/12/2026).
 etape "Ménage des anciennes images Docker"
 docker image prune -af >/dev/null 2>&1 || true
-docker builder prune -f --filter until=72h >/dev/null 2>&1 || true
+docker builder prune -f --max-used-space 4GB >/dev/null 2>&1 \
+  || docker builder prune -f --keep-storage 4GB >/dev/null 2>&1 || true   # l'option des Docker plus anciens
 # L'aiguillage (nginx) ne relit son fichier qu'au redémarrage.
 if a_change aiguillage aiguillage/passerelle.conf.template; then
   docker compose restart aiguillage >/dev/null

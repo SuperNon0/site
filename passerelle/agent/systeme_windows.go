@@ -7,6 +7,7 @@ package main
 import (
 	"archive/tar"
 	"io/fs"
+	"os/exec"
 	"syscall"
 	"unsafe"
 )
@@ -14,6 +15,8 @@ import (
 func proprietaire(hd *tar.Header, _ fs.FileInfo) { hd.Uname, hd.Gname = "", "" }
 
 func groupeDuSite(string, string) {}
+
+func arreterToutLeGroupe(*exec.Cmd) {}
 
 var espaceLibre = syscall.NewLazyDLL("kernel32.dll").NewProc("GetDiskFreeSpaceExW")
 
