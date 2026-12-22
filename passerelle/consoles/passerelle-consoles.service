@@ -1,0 +1,23 @@
+[Unit]
+Description=Consoles des machines (Passerelle)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=consoles
+Group=consoles
+WorkingDirectory=/opt/site/passerelle/consoles
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/consoles-venv/bin/python -m service
+Restart=always
+RestartSec=3
+UMask=0077
+ReadWritePaths=/var/lib/passerelle-consoles
+ProtectSystem=strict
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

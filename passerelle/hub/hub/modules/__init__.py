@@ -47,6 +47,8 @@ MODULES = [
     "telephone",
     # Lanceur MultiOutils : l'hôte d'essai du mode intégré
     "hote", "lanceur",
+    # Consoles des machines (service à part, ../../consoles/) : installation, lien et alerte
+    "consoles",
 ]
 
 # Groupes de la page Paramètres, dans l'ordre de la charte (CHARTE.md §3).

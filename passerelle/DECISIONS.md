@@ -154,6 +154,17 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   numéro 0), et forcer la mise à jour d'un agent (`maj_agent`). Toujours après l'accord de Noë (`confirm="OUI"`).
   Les agents se mettent à jour seuls après le hub. (15/12)
 
+## Consoles
+
+- **22/12/2026, Noë** : il ne veut plus passer par Proxmox pour ouvrir la console d'une machine. Une page
+  « Consoles » liste ses conteneurs ; il en touche un et sa console s'ouvre, **de partout** (hub, téléphone,
+  Multi-outils), avec sa **clé d'accès redemandée à chaque ouverture** (Face ID, Windows Hello). Hub 1.30.0,
+  `consoles/LISEZMOI.md`.
+- Le service est **à part du hub** : son propre conteneur, son propre compte Proxmox limité, ses propres clés d'accès.
+  C'est la seule page de Noë **sans agent ni interface commune** : sinon, du code venu du hub tournerait dans la
+  console. Elle reprend quand même Encre et l'apparence partagée. Pas de console de Proxmox lui-même.
+- À n'installer qu'**après la correction** des failles de la relecture du 22/12 (un site piraté pouvait agir dans le hub).
+
 ## Façon de travailler
 
 - Le travail du panel se fait sur une branche à part ; on fusionne **seulement quand Noë dit « fusionne »**. (8/12)

@@ -44,6 +44,9 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - Appli iPhone « Mes sites » : `/telephone/` du hub (module `telephone`, LISEZMOI) ; les sites s'ouvrent dans des
   cadres : l'aiguillage remplace `X-Frame-Options` par `frame-ancestors` limité au domaine.
 - Panel (chantier en cours) : `passerelle/panel/ARCHITECTURE.md` (contrats ; §0 = les fichiers de référence à suivre avant de coder) et `passerelle/panel/SUIVI.md` (liste à cocher).
+- Consoles (22/12/2026) : `passerelle/consoles/` (LISEZMOI), service à part pour ouvrir la console des conteneurs, avec
+  clé d'accès à chaque ouverture (`cd passerelle/consoles && pytest tests`). Exprès sans agent ni interface commune :
+  jamais de code du hub dans cette page. Versions dans `consoles/nouveautes.json`.
 - MCP : `passerelle/docs/mcp-oauth.md` (chaque site est son propre guichet OAuth).
 - Prompts à copier : `passerelle/prompts/`.
 

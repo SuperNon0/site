@@ -1,7 +1,8 @@
 """Proxmox (panel 3.5) : état du conteneur de chaque site, « Redémarrer le conteneur » et « Démarrer ».
 
 Le hub n'a qu'un jeton d'API LIMITÉ (rôle PasserelleHub = VM.Audit + VM.PowerMgmt sur /vms) : il voit les
-conteneurs et peut les démarrer ou les redémarrer, rien d'autre (ni supprimer, ni changer, ni la console).
+conteneurs et peut les démarrer ou les redémarrer, rien d'autre (ni supprimer, ni changer, ni la console : le hub ne peut
+pas en ouvrir une, c'est un service à part, voir ../consoles/).
 Jamais de mot de passe root. Le certificat de Proxmox (auto-signé) est vérifié par son empreinte SHA-256."""
 
 from __future__ import annotations
@@ -222,7 +223,8 @@ def api_tester():
 @bp.get("/api/proxmox/sites/<int:site_id>")
 @admin
 def api_site(site_id):
-    ctx: dict = {"site_id": site_id, "regle": regle()}
+    from ..consoles import adresse as adresse_consoles
+    ctx: dict = {"site_id": site_id, "regle": regle(), "console": adresse_consoles()}
     if ctx["regle"]:
         try:
             c = Client()

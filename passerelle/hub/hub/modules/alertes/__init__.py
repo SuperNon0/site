@@ -27,6 +27,7 @@ TYPES = {
     "site_erreurs_en_boucle": "Erreurs en boucle",
     "sauvegarde_ratee": "Sauvegarde ratée",
     "disque_presque_plein": "Disque presque plein",
+    "console_ouverte": "Console ouverte",
 }
 
 SCHEMA = """
