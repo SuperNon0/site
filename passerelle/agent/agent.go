@@ -232,7 +232,7 @@ func (a *Agent) etat(ctx context.Context) map[string]any {
 		return a.etatLogiciel(m, p)
 	}
 	// Le code qui tourne pour ce site (pas forcément le HEAD d'un dépôt partagé).
-	if c, err := enPlace(ctx, a.cfg.Dossier, p.Utilisateur); err == nil {
+	if c, err := enPlace(ctx, a.cfg.Dossier, p); err == nil {
 		m["commit"] = c
 		if d, err := git(ctx, nil, a.cfg.Dossier, p.Utilisateur, "log", "-1", "--format=%cI", c); err == nil {
 			m["commit_date"] = strings.TrimSpace(d)

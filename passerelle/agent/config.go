@@ -97,6 +97,9 @@ type Projet struct {
 	// Suivre : en plus du dossier du site, les dossiers du dépôt dont il dépend (ex. "../../kits/python"
 	// quand le kit est dans le même dépôt). Seuls les changements de ces dossiers comptent comme mise à jour.
 	Suivre []string `json:"suivre"`
+	// CommitEnPlace : fichier où l'installation du site note elle-même le commit installé (facultatif). Pour un
+	// site qu'on peut aussi mettre à jour à la main, sans l'agent (la Passerelle : maj/apres-git.sh).
+	CommitEnPlace string `json:"commit_en_place"`
 }
 
 func lireProjet(dossier string) (*Projet, error) {
@@ -149,6 +152,9 @@ func lireProjet(dossier string) (*Projet, error) {
 		if c == "" || filepath.IsAbs(c) || strings.HasPrefix(c, ":") || strings.HasPrefix(c, "-") || len(p.Suivre) > 20 {
 			return nil, fmt.Errorf("passerelle.json : dossier suivi interdit « %s »", c)
 		}
+	}
+	if p.CommitEnPlace != "" && !cheminSur(p.CommitEnPlace) {
+		return nil, fmt.Errorf("passerelle.json : fichier du commit en place interdit « %s »", p.CommitEnPlace)
 	}
 	return &p, nil
 }

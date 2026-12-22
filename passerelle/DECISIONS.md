@@ -271,6 +271,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   est arrêté pendant qu'on remet ses données ; 60 minutes pour une installation, et une commande trop longue s'arrête
   avec tout ce qu'elle a lancé. Pourquoi la machine était si chargée n'est pas encore établi (base d'Authentik très
   grosse, sauvegarde Proxmox en même temps ?).
+- **22/12/2026, version affichée après une mise à jour à la main (hub 1.34.1, agent 1.5.3)** : la Passerelle, mise à jour
+  dans Proxmox, restait affichée en 1.26.0 dans le panel, parce que l'agent ne regardait que ses propres mises à jour.
+  L'installation note maintenant elle-même le commit en place (`commit_en_place` dans `passerelle.json`).
 - **22/12/2026, Noë : corriger « toute la liste » de la relecture (hub 1.31.0, agent 1.5.1, kits 1.2.1).** Ce qui en reste
   comme règle :
   - **Ce qu'un site envoie n'est jamais du code pour le hub** : son contrat est nettoyé (`commun.nettoyer_contrat`), et

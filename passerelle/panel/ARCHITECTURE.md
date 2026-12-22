@@ -175,6 +175,9 @@ elle-même a son `passerelle.json` à la racine du dépôt (installer = `passere
 dépend (chemins vus du dossier du site, ex. `["../../kits/python"]`). Seuls les changements du dossier du site et de
 ceux-là comptent comme « mise à jour » ; l'agent note le commit sur lequel CE site a démarré (`en_place`), pour qu'un
 autre site du même dépôt qui avance le code ne le fasse pas passer pour « déjà à jour » (agent 1.2.1).
+`commit_en_place` (facultatif, agent 1.5.3) : un fichier où l'installation du site note elle-même le commit installé, à la
+fin. Il passe avant celui gardé par l'agent : la version affichée reste juste après une mise à jour à la main. La
+Passerelle s'en sert (`passerelle/data/panel/commit-en-place`, écrit par `maj/apres-git.sh`).
 `modules` = ce que le site **sait** faire. Deux sortes (Noë, 9/12/2026) :
 - **la base**, toujours là sur chaque site, sans interrupteur : Paramètres, Apparence, Identité, Mon compte,
   Écran d'accueil, Mes données, Mise à jour, Version et nouveautés, Journal et erreurs, Statut, Aide « ? »,
