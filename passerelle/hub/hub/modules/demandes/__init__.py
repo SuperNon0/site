@@ -11,7 +11,7 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from ...botpanel import signature_valide
 from ...identite import admin
-from ...outils import cfg, ip_client, json_err, qui
+from ...outils import cfg, ip_client, json_err, qui, tache_unique
 from .. import Contrat, Nav, blueprint
 from . import logique as D
 
@@ -49,6 +49,8 @@ CONTRAT = Contrat(
     raccourcis=lambda v: [{"titre": "Demandes d'accès", "sous": "Accepter ou refuser", "icone": "mail",
                            "mots": "inscription", "href": "/admin/demandes"}] if v.admin else [],
     schema=SCHEMA,
+    # Les demandes acceptées dont le compte existe : vu en arrière-plan, la page n'attend plus Authentik (22/12/2026).
+    demarrer=lambda app: tache_unique(app, "demandes", 60, lambda _app: D.rafraichir_inscrites()),
 )
 
 
@@ -124,7 +126,6 @@ def botpanel_decision():
 @bp.get("/admin/demandes")
 @admin
 def liste():
-    D.rafraichir_inscrites()
     toutes = D.lister()
     compte: dict[str, int] = {}
     for d in toutes:

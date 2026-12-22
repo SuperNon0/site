@@ -77,6 +77,7 @@
 
     async function lire() {
       clearTimeout(minuterie);
+      if (!zone.isConnected) return;      // on a changé de page
       try { e = await api("GET", "/api/reparer"); dessiner(); }
       catch (err) {
         // Pendant le ménage de la base, Authentik peut tarder : on réessaie sans rien effacer de l'écran.

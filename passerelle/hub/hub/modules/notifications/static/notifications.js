@@ -13,7 +13,7 @@ Hub.pret(() => {
     const modele = Hub.$("[data-bp-form]");
     if (!modele) return;
     const f = Encre.feuille({ titre: "Connexion à BotPanel", html: modele.innerHTML });
-    Hub.formReglages(f.el.querySelector("[data-form-reglages]"), () => { Hub.apres("BotPanel est réglé."); setTimeout(() => location.reload(), 300); });
+    Hub.formReglages(f.el.querySelector("[data-form-reglages]"), () => { Hub.apres("BotPanel est réglé."); setTimeout(() => Hub.recharger(), 300); });
   };
   const bouton = Hub.$("[data-bp-regler]");
   if (bouton) bouton.addEventListener("click", regler);

@@ -8,7 +8,7 @@ Hub.pret(() => {
   if (document.body.dataset.page === "acces") {
     let d = { sites: [], noms: [], toutLeMonde: [] };
     try { d = JSON.parse($("#ac-donnees")?.textContent || "{}"); } catch (e) { /* rien */ }
-    document.addEventListener("click", async (e) => {
+    Hub.ecouter(document, "click", async (e) => {
       const carte = e.target.closest(".ac-p");
       if (!carte) return;
       if (e.target.closest("[data-ac-sites]")) {
@@ -23,7 +23,7 @@ Hub.pret(() => {
           const sites = Hub.cochees(f.el);
           try {
             const r = await api("PUT", `/api/panel/acces/personnes/${carte.dataset.pk}`, { sites });
-            apres(r.message); location.reload();
+            apres(r.message); Hub.recharger();
           } catch (x) { Encre.toastErr(x); }
         }));
         return;
@@ -35,7 +35,7 @@ Hub.pret(() => {
           { titre: "Bloquer ?", ok: "Bloquer", danger: true }))) return;
         try {
           const r = await api("POST", `/api/membres/${carte.dataset.pk}/actif`, { actif: !bloquer });
-          apres(r.message || (bloquer ? "Bloqué." : "Débloqué.")); location.reload();
+          apres(r.message || (bloquer ? "Bloqué." : "Débloqué.")); Hub.recharger();
         } catch (x) { Encre.toastErr(x); }
       }
     });

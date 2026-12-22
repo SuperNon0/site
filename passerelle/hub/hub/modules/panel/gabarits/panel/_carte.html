@@ -15,6 +15,9 @@
 {% elif s.en_ligne is false %}<span class="hub-etat err" title="{{ s.detail }}">{{ ic("alert", "s16") }}<span>En panne</span></span>{% endif %}
 {% if s.problemes %}<a class="hub-etat warn pn-pb" href="/panel/sites/{{ s.id }}" title="Voir ce qui ne va pas">{{ ic("alert", "s16") }}<span>{{ s.problemes }} problème{{ 's' if s.problemes > 1 }}</span></a>{% endif %}
 {%- endmacro %}
+{% macro releve(s) -%}
+{% if s.releve %}<p class="pn-releve{{ ' vieux' if s.releve_vieux }}">{{ "Dernier état connu" if s.releve_vieux else "Relevé" }} : <time>{{ s.releve|heure_fr }}</time></p>{% endif %}
+{%- endmacro %}
 {% macro carte_logiciel(s) -%}
   {% if s.agent in ("absent", "revoque", "attente") %}
   <p class="pn-vide">{% if s.agent == "attente" %}Ligne prête : colle-la dans PowerShell sur le PC (onglet Clé).{% else %}L'agent n'est pas branché sur le PC.{% endif %}</p>
@@ -42,6 +45,7 @@
     {% if s.agent in ("connecte", "deconnecte") and s.genre != "logiciel" %}<button type="button" class="ib" data-pn-menu aria-label="Plus d'actions pour {{ s.nom }}">{{ ic("dots", "s18") }}</button>{% endif %}
   </div>
   <div class="pn-etats">{{ etat_agent(s) }}{{ etat_ligne(s) }}</div>
+  {{ releve(s) }}
   {% if s.genre == "logiciel" %}{{ carte_logiciel(s) }}
   {% elif s.sans_agent and s.agent == "absent" %}
   <p class="pn-vide">Sans agent <button type="button" class="q" data-t="Sans agent" data-d="Ce site est protégé par la connexion, sans agent : le panel le surveille, mais ne le met pas à jour." aria-label="Aide">?</button></p>

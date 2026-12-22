@@ -33,14 +33,14 @@
             const f = Encre.feuille({ titre: "Invitation à envoyer toi-même", html:
               `<p class="access-text"></p><p class="petit" style="margin:10px 0">Envoie-lui ce lien (valable une fois) :</p>
                <div class="copie"><code></code><button type="button" class="btn sm" data-c>${Encre.ic("copy", "s16")}Copier</button></div>`,
-              surFermer: () => location.reload() });
+              surFermer: () => Hub.recharger() });
             f.corps.querySelector(".access-text").textContent = r.message.split(" Envoie-lui")[0];
             f.corps.querySelector(".copie code").textContent = r.lien;
             f.corps.querySelector("[data-c]").addEventListener("click", (ev) => Encre.copier(r.lien, ev.currentTarget));
             return;
           }
           apres(r.message);
-          location.reload();
+          Hub.recharger();
         } catch (err) { Encre.toastErr(err); }
       };
       if (bouton) Encre.occupe(bouton, faire); else await faire();

@@ -87,6 +87,15 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **22/12/2026** : en haut de la barre commune d'un site, le logo **du site** (pas celui de la Passerelle). La page le
   demande au hub (`/commun/v1/logo-site/<hôte>.svg`, ouvert) et le garde en mémoire ; à côté, le nom du site en grand à la place de « Passerelle » (demande acceptée depuis BotPanel) ; un clic ouvre toujours « Mes sites ».
 
+- **22/12/2026, Noë : « que le passage d'une page à l'autre paraisse instantané »** (hub, surtout dans le logiciel
+  Multi-outils). Mesuré d'abord : le serveur répond en 5 à 13 ms ; l'attente venait du rechargement complet et surtout de
+  l'apparition en cascade (0,3 à 0,5 s). Maintenant `static/naviguer.js` garde le menu et la page, va chercher la suivante
+  et ne remplace que le contenu ; au moindre doute (connexion à refaire, droits, erreur, réseau), chargement normal.
+  Règles : **aucune page gardée en mémoire** (chaque affichage repasse par le serveur, qui revérifie la personne et ses
+  droits ; `no-store` partout) ; l'apparition en cascade ne joue plus qu'à l'ouverture du hub. Page Sites : le dernier
+  état connu tout de suite, avec l'heure du relevé, puis mise à jour en arrière-plan. Mode d'emploi pour un module :
+  `hub/hub/modules/socle/LISEZMOI.md`. Hub 1.33.0.
+
 ## Versions
 
 - Toujours **X.Y.Z**. Grosse mise à jour +0.1.0 (ou +0.2.0 si très grosse), petite correction +0.0.1. Chaque
@@ -144,6 +153,13 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **22/12 : ce qui s'installe dans le LXC passe par `maj/apres-git.sh`**, pas seulement par `mettre-a-jour.sh` : une mise
   à jour lancée depuis le hub passe par l'agent, qui ne lance que `apres-git.sh`. Sinon un nouveau service (le ménage
   du dimanche de la 1.26.1) n'arrive jamais.
+
+- **22/12 : la base du hub ne se bloque plus** (« database is locked », 499 fois sur le battement des agents). Cause : chaque
+  battement (un par agent toutes les 5 s) écrivait dans la base et attendait le disque en gardant la base fermée aux
+  autres ; disque saturé (sauvegarde du matin, mise à jour) = file d'attente de plus de 15 s. Règles : `synchronous=NORMAL`,
+  une connexion gardée ouverte par processus, un battement sans nouveauté n'écrit rien (« vu à » toutes les 15 s au plus),
+  base occupée = réponse 503 courte et l'agent revient 5 s après. Les sites sont relevés tous en même temps, avec un
+  délai maximum. Hub 1.33.0.
 
 ## Notifications (BotPanel)
 
