@@ -203,6 +203,29 @@ def api_logo_hub():
     return jsonify({"ok": True, "logo": l, "svg": svg_logo(l)})
 
 
+# ------------------------------------------------------------------ logo d'un site pour sa barre (ouvert)
+RE_HOTE = re.compile(r"[a-z0-9.-]{1,200}")
+
+
+@bp.get("/commun/v1/logo-site/<hote>.svg")
+def logo_pour_barre(hote: str):
+    """Le logo du site ouvert, en haut de sa barre commune (Noë, 22/12/2026) : demandé par commun/v1/demarrage.js
+    avec le nom d'hôte de la page (botpanel.super-nono.cc). SVG aux couleurs d'Encre : il suit l'accent de la page.
+    Sous /commun/v1/ : déjà ouvert sans connexion dans Authentik (rien de secret, comme les PNG des logos)."""
+    hote = hote.lower()
+    domaine = "." + (cfg().DOMAINE or "").lower()
+    if not RE_HOTE.fullmatch(hote) or not hote.endswith(domaine):
+        abort(404)
+    ligne = get_db().execute("SELECT * FROM sites WHERE sous_domaine = ? AND type = 'protege'",
+                             (hote[: -len(domaine)],)).fetchone()
+    if not ligne:
+        abort(404)
+    r = Response(svg_logo(logo_site(ligne)), mimetype="image/svg+xml")
+    r.headers["Access-Control-Allow-Origin"] = "*"
+    r.headers["Cache-Control"] = "public, max-age=300"
+    return r
+
+
 # ------------------------------------------------------------------ images (ouvertes sans connexion)
 RE_IMAGE = re.compile(r"site-(\d+)-(192|512|maskable|180)")
 

@@ -108,3 +108,16 @@ def test_panel_montre_les_logos(client, adm):
         assert r.status_code == 200, page
         if page == "/panel":
             assert 'li-ic logo-ic' in r.get_data(as_text=True)
+
+
+def test_logo_du_site_pour_sa_barre(client, adm, faux_authentik):
+    """Noë, 22/12/2026 : en haut de la barre d'un site, le logo du site (pas celui de la Passerelle). Ouvert, sans cookie."""
+    client.post("/api/sites", headers={**adm, **X}, json={
+        "type": "protege", "nom": "Bot Panel", "sous_domaine": "botpanel", "cible": "192.168.0.170:8080",
+        "acces": "admins", "icone": "chat", "logo": {"symbole": "bulle", "touche": True, "lettre": "B"}})
+    r = client.get("/commun/v1/logo-site/botpanel.super-nono.cc.svg")
+    assert r.status_code == 200 and r.mimetype == "image/svg+xml"
+    assert r.get_data(as_text=True).startswith('<svg class="logo"')
+    assert r.headers["Access-Control-Allow-Origin"] == "*"
+    assert client.get("/commun/v1/logo-site/inconnu.super-nono.cc.svg").status_code == 404
+    assert client.get("/commun/v1/logo-site/botpanel.ailleurs.com.svg").status_code == 404

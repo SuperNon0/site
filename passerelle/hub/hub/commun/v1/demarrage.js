@@ -87,14 +87,36 @@
     try {
       marqueJson = marqueJson || fetch(`/commun/${VERSION_COMMUNE}/marque.json`, { credentials: "same-origin" }).then((r) => r.json());
       const m = await marqueJson;
-      zones.forEach((z) => {
+      const estLogo = (t) => /^<svg class="logo"[^]*<\/svg>$/.test(t || "");
+      // Sur un site, le logo du SITE (Noë, 22/12/2026) ; sur le hub, celui de la Passerelle. Gardé en mémoire pour
+      // s'afficher tout de suite à la page suivante, puis rafraîchi auprès du hub.
+      let logo = m.logo;
+      const surHub = m.hub && new URL(m.hub).hostname === location.hostname;
+      if (!surHub) {
+        try { if (estLogo(localStorage.getItem("cm-logo-site"))) logo = localStorage.getItem("cm-logo-site"); } catch (e) { /* privé */ }
+      }
+      const poser = (svg) => zones.forEach((z) => {
         // Le logo dessiné par le hub (SVG aux couleurs d'Encre : il suit l'accent), sinon la lettre.
-        const pastille = /^<svg class="logo"[^]*<\/svg>$/.test(m.logo || "")
-          ? `<span class="marque logo-m" aria-hidden="true">${m.logo}</span>`
+        const pastille = estLogo(svg)
+          ? `<span class="marque logo-m" aria-hidden="true">${svg}</span>`
           : `<span class="marque" aria-hidden="true">${E.esc(m.lettre)}</span>`;
-        z.innerHTML = `${pastille}<span class="wm">${E.esc(m.mots[0])}${m.mots[1] ? `<b>${E.esc(m.mots[1])}</b>` : ""}</span>`;
-        z.setAttribute("aria-label", `${m.nom} : mes sites`);
+        // Sur un site : son nom à la place de « Passerelle » (donné par la barre, data-nom-site).
+        const nomSite = !surHub && z.dataset.nomSite;
+        z.innerHTML = nomSite ? `${pastille}<span class="wm cm-nom">${E.esc(nomSite)}</span>`
+          : `${pastille}<span class="wm">${E.esc(m.mots[0])}${m.mots[1] ? `<b>${E.esc(m.mots[1])}</b>` : ""}</span>`;
+        z.setAttribute("aria-label", `${nomSite || m.nom} : mes sites`);
       });
+      poser(logo);
+      if (!surHub && m.hub) {
+        fetch(`${m.hub}/commun/${VERSION_COMMUNE}/logo-site/${encodeURIComponent(location.hostname)}.svg`, { credentials: "omit" })
+          .then((r) => (r.ok ? r.text() : ""))
+          .then((svg) => {
+            if (!estLogo(svg.trim())) return;
+            svg = svg.trim();
+            try { localStorage.setItem("cm-logo-site", svg); } catch (e) { /* privé */ }
+            if (svg !== logo) poser(svg);
+          }).catch(() => {});
+      }
     } catch (e) { marqueJson = null; /* le logo reste vide, le lanceur marche quand même */ }
   }
 

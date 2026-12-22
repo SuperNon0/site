@@ -11,7 +11,7 @@ un par un, et que tout se ressemble, quel que soit celui qui a écrit le site.
 
 | Où | Quoi |
 |---|---|
-| Ordinateur, à gauche | le logo Passerelle (il ouvre « Mes sites »), le nom du site, les pages, les groupes (ex. « Outils »), puis le **bas de barre** : la personne, Paramètres, Aide, Se déconnecter |
+| Ordinateur, à gauche | le logo et le nom du site, en grand (dessinés par le hub ; un clic ouvre « Mes sites »), les pages, les groupes (ex. « Outils »), puis le **bas de barre** : la personne, Paramètres, Aide, Se déconnecter |
 | Téléphone, en haut | le logo et le nom du site |
 | Téléphone, en bas | la barre flottante : 4 pages + **Plus** (dans l'appli « Mes sites » du téléphone : Mes sites + 3 pages + Plus) |
 | Téléphone, « Plus » | les autres pages, Paramètres, Apparence, les groupes, Aide, Se déconnecter |
