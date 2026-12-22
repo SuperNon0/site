@@ -137,6 +137,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   données du hub ; jamais pendant une mise à jour ; arrêt au premier problème. Une nouvelle action s'essaie en vrai avant
   d'entrer dans la liste. Détails : `hub/hub/modules/reparer/LISEZMOI.md`. Pas de résumé hebdomadaire sur Discord
   (refusé le même jour). Hub 1.28.0.
+  **Même jour, Noë : Claude peut aussi lancer « Réparer »** (connecteur du hub, outil `sites`) : action `disque` pour
+  montrer, puis `reparer` avec le numéro de cette mesure, les lignes choisies et `confirm="OUI"` après son accord. Hub 1.29.0.
 - **22/12 : ce qui s'installe dans le LXC passe par `maj/apres-git.sh`**, pas seulement par `mettre-a-jour.sh` : une mise
   à jour lancée depuis le hub passe par l'agent, qui ne lance que `apres-git.sh`. Sinon un nouveau service (le ménage
   du dimanche de la 1.26.1) n'arrive jamais.

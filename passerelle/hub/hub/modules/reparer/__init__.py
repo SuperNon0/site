@@ -110,6 +110,9 @@ def etat() -> dict:
                    "recent": _age(apercu.get("quand", "")) < APERCU_MAX_S,
                    "postes": [{"titre": POSTES[p["id"]], "taille": p["taille"]} for p in apercu.get("postes") or []
                               if p.get("id") in POSTES],
+                   # Une mesure ratée n'est pas « rien à nettoyer » : on le dit.
+                   "pas_mesure": [ACTIONS[a["id"]][0] for a in apercu.get("actions") or []
+                                  if a.get("erreur") and a.get("id") in ACTIONS],
                    "actions": actions} if apercu else None,
         "menage": {**{k: menage.get(k) for k in ("etat", "message", "problemes", "avant", "apres", "fin")},
                    "etapes": etapes} if menage else None,
@@ -155,42 +158,63 @@ def api_etat():
     return jsonify({"ok": True, **etat()})
 
 
-def _libre(e: dict):
+class Refuse(Exception):
+    """Pas maintenant, ou pas ça : le message dit pourquoi, et rien n'a été demandé."""
+
+    def __init__(self, message: str, code: int = 409):
+        super().__init__(message)
+        self.code = code
+
+
+def _libre(e: dict) -> None:
     if not e["service"]:
-        return json_err(SANS_SERVICE, 409)
+        raise Refuse(SANS_SERVICE)
     if e["phase"]:
-        return json_err("C'est déjà en cours.", 409)
-    return None
+        raise Refuse("C'est déjà en cours.")
+
+
+def regarder() -> None:
+    _libre(etat())
+    _deposer("regarder")
+
+
+def lancer(ident, choix, par: str) -> list[str]:
+    """Demande le ménage. Le même contrôle pour le bouton du hub et pour Claude (module mcp) : seulement des lignes
+    montrées par la dernière mesure, désignée par son numéro. Rend les actions demandées."""
+    e = etat()
+    _libre(e)
+    a = e["apercu"]
+    if not a or not a["recent"] or ident != a["id"]:
+        raise Refuse("La mesure a changé depuis : regarde la liste à nouveau.")
+    possibles = [x["id"] for x in a["actions"] if not x["bloque"]]
+    if not isinstance(choix, list) or not choix or any(c not in possibles for c in choix):
+        raise Refuse("Choisis au moins une ligne de la liste.", 422)
+    from ..maj import etat as etat_maj
+    if etat_maj()["maj"].get("etat") in ("en_attente", "en_cours"):
+        raise Refuse("Une mise à jour est en cours : attends qu'elle soit finie.")
+    choix = [c for c in possibles if c in choix]
+    journaliser(par, "Réparer : " + ", ".join(ACTIONS[c][0][0].lower() + ACTIONS[c][0][1:] for c in choix))
+    _deposer("reparer", actions=choix)
+    return choix
 
 
 @bp.post("/api/reparer/regarder")
 @admin
 def api_regarder():
-    if refus := _libre(etat()):
-        return refus
-    _deposer("regarder")
+    try:
+        regarder()
+    except Refuse as r:
+        return json_err(str(r), r.code)
     return jsonify({"ok": True})
 
 
 @bp.post("/api/reparer/lancer")
 @admin
 def api_lancer():
-    e = etat()
-    if refus := _libre(e):
-        return refus
     corps = request.get_json(silent=True)
     corps = corps if isinstance(corps, dict) else {}
-    a = e["apercu"]
-    if not a or not a["recent"] or corps.get("apercu") != a["id"]:
-        return json_err("La mesure a changé depuis : regarde la liste à nouveau.", 409)
-    possibles = [x["id"] for x in a["actions"] if not x["bloque"]]
-    choix = corps.get("actions")
-    if not isinstance(choix, list) or not choix or any(c not in possibles for c in choix):
-        return json_err("Choisis au moins une ligne de la liste.", 422)
-    from ..maj import etat as etat_maj
-    if etat_maj()["maj"].get("etat") in ("en_attente", "en_cours"):
-        return json_err("Une mise à jour est en cours : attends qu'elle soit finie.", 409)
-    choix = [c for c in possibles if c in choix]
-    journaliser(qui(), "Réparer : " + ", ".join(ACTIONS[c][0].lower() for c in choix))
-    _deposer("reparer", actions=choix)
+    try:
+        lancer(corps.get("apercu"), corps.get("actions"), qui())
+    except Refuse as r:
+        return json_err(str(r), r.code)
     return jsonify({"ok": True})

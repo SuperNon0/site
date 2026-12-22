@@ -10,6 +10,7 @@ Ouvrir la console d'un conteneur sans passer par Proxmox : `https://consoles.<do
    Proxmox `consoles@pve` qui peut seulement voir les conteneurs et ouvrir leur console.
 3. Ouvrir la page et ajouter une clé d'accès avec le code affiché. Noter les 8 codes de secours **hors de Vaultwarden**.
 4. Ajouter une clé sur chaque appareil (Face ID sur le téléphone, Windows Hello sur le PC) : Paramètres → Ajouter.
+   Ces clés sont à part de celles du hub : une clé ajoutée pour se connecter n'ouvre pas de console.
 5. Dans BotPanel, créer la notification `console_ouverte` (exemple dans Paramètres → Notifications du hub).
 
 - **Mettre à jour** (dans le conteneur consoles) : `systemctl start passerelle-consoles-maj`. Jamais depuis le hub.
