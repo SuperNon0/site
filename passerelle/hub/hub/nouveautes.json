@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.30.0",
+    "date": "2026-12-22",
+    "titre": "Consoles : ouvrir une machine sans Proxmox",
+    "resume": "Une page avec toutes tes machines, ouverte depuis le hub, le téléphone ou Multi-outils. Elle tourne à part du hub, et ta clé d'accès est redemandée à chaque ouverture.",
+    "ajouts": [
+      "Outils → Consoles : la commande d'installation, puis la page des consoles",
+      "Bouton « Ouvrir la console » sur la fiche d'un site, onglet Proxmox",
+      "Notification « Console ouverte » à créer dans BotPanel (Paramètres → Notifications)",
+      "Nouveau logo « Console »"
+    ],
+    "corrections": [
+      "Quoi de neuf garde toutes les versions du hub (les plus anciennes disparaissaient après cinquante)"
+    ]
+  },
+  {
     "version": "1.29.0",
     "date": "2026-12-22",
     "titre": "« Réparer » avec Claude",

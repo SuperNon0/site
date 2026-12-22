@@ -1,0 +1,14 @@
+[
+  {
+    "version": "0.1.0",
+    "date": "2026-12-22",
+    "titre": "La console de tes machines, sans Proxmox",
+    "resume": "Une page avec toutes tes machines : tu en touches une, ta clé d'accès est demandée, et sa console s'ouvre.",
+    "ajouts": [
+      "Clé d'accès redemandée à chaque ouverture (Face ID, Windows Hello), avec des codes de secours",
+      "Fermeture automatique après 10 minutes sans rien taper",
+      "Alerte BotPanel à chaque ouverture"
+    ],
+    "corrections": []
+  }
+]

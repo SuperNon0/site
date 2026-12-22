@@ -36,6 +36,7 @@ TYPES = {
     "agent_deconnecte": "Agent déconnecté",
     "site_erreurs_en_boucle": "Erreurs en boucle",
     "disque_presque_plein": "Disque presque plein",
+    "console_ouverte": "Console ouverte",
     "demande_acces": "Demande d'accès",
     "passerelle_en_panne": "Passerelle en panne",
 }

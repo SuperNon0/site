@@ -1,0 +1,22 @@
+/* Seulement les composants propres aux consoles (« cs- »), par-dessus Encre. */
+.cs-page { padding: calc(14px + env(safe-area-inset-top, 0px)) max(var(--pad), env(safe-area-inset-right, 0px)) calc(30px + env(safe-area-inset-bottom, 0px)) max(var(--pad), env(safe-area-inset-left, 0px)); }
+.cs-page[hidden], .cs-term[hidden] { display: none; }
+.cs-pad { padding: 18px; }
+.cs-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 10px; }
+.cs-machine { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; text-align: left; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.cs-machine:hover:not(:disabled) { border-color: var(--acc-line); }
+.cs-machine:disabled { opacity: .5; }
+.cs-machine .tx { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cs-machine small { display: block; font-weight: 400; color: var(--muted); font-size: calc(12.5px * var(--tt)); }
+.cs-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin: 12px 0; font: 500 calc(14px * var(--tt))/1.7 var(--f-mono); }
+.cs-suite > * + * { margin-top: 14px; }
+.cs-suite .li-ic { flex: none; }
+
+.cs-term { position: fixed; inset: 0 0 auto; height: var(--cs-h, 100dvh); z-index: 40; display: flex; flex-direction: column; background: var(--bg); }
+.cs-haut { display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); }
+.cs-nom { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-ecran { flex: 1; min-height: 0; padding: 8px 4px 8px 10px; overflow: hidden; }
+.cs-touches { display: none; gap: 6px; overflow-x: auto; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+.cs-touches .btn { flex: none; }
+.cs-touches [aria-pressed="true"] { background: var(--accent); color: var(--ink); }
+@media (pointer: coarse) { .cs-touches { display: flex; } }

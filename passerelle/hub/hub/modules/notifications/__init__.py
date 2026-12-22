@@ -87,6 +87,11 @@ def fiches() -> list[dict]:
           {**V_SITE, "libre": "Place libre (en %)", **V_BOUTONS},
           "💾 **{var:site}** : le disque est presque plein", [fiche],
           champs=[("Place libre", "{var:libre}")]),
+        f("console_ouverte", "Console ouverte", "À chaque ouverture d'une console, et quand une clé d'accès des consoles change.",
+          {"site": "Consoles", "adresse": "Adresse locale du service", "message": "Ce qui s'est passé, en une phrase", "machine": "La machine ouverte",
+           "avec": "La clé d'accès (ou le code) utilisée", "qui": "Qui l'a fait", **V_BOUTONS},
+          "🖥️ {var:message}", [lien("Ouvrir les consoles", "{var:lien}")],
+          champs=[("Machine", "{var:machine}"), ("Avec", "{var:avec}")]),
     ]
 
 

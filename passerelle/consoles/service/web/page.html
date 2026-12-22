@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr" data-accent-defaut="lavande" data-encre-partage="{{domaine}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Consoles</title>
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+  <meta name="robots" content="noindex, nofollow">
+  <script src="/web/apparence.js?v={{v}}"></script>
+  <link rel="stylesheet" href="/encre/polices.css?v={{v}}">
+  <link rel="stylesheet" href="/encre/encre.css?v={{v}}">
+  <link rel="stylesheet" href="/web/xterm/xterm.css?v={{v}}">
+  <link rel="stylesheet" href="/web/consoles.css?v={{v}}">
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="icon" href="/icones/icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Consoles">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script defer src="/encre/encre.js?v={{v}}"></script>
+  <script defer src="/web/xterm/xterm.js?v={{v}}"></script>
+  <script defer src="/web/xterm/addon-fit.js?v={{v}}"></script>
+  <script defer src="/web/consoles.js?v={{v}}"></script>
+</head>
+<body>
+<div hidden>{{icones}}</div>
+<main class="cs-page" id="liste">
+  <div class="page-h">
+    <h1 class="page-t">Consoles <button type="button" class="q" data-t="Consoles" data-d="Touche une machine pour ouvrir sa console. Ta clé d'accès (Face ID, Windows Hello) est redemandée à chaque fois. Avant de fermer, tape « exit » : sinon la machine te garde connecté pour la prochaine fois." aria-label="Aide">?</button></h1>
+    <a class="btn sm gh" id="hub" target="_top" href="/"><svg class="i s16" aria-hidden="true"><use href="#i-home"/></svg>Hub</a>
+    <button type="button" class="btn sm" id="reglages"><svg class="i s16" aria-hidden="true"><use href="#i-gear"/></svg>Paramètres</button>
+  </div>
+  <div id="machines" aria-live="polite"><div class="carte cs-pad"><div class="sk sk-l"></div><div class="sk sk-l"></div><div class="sk sk-l"></div></div></div>
+</main>
+<section class="cs-term" id="console" hidden aria-label="Console">
+  <header class="cs-haut">
+    <span class="cs-nom" id="nom"></span>
+    <button type="button" class="btn sm gh" id="copier"><svg class="i s16" aria-hidden="true"><use href="#i-copy"/></svg>Copier</button>
+    <button type="button" class="btn sm" id="fermer"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Fermer</button>
+  </header>
+  <div class="cs-ecran" id="ecran"></div>
+  <div class="cs-touches" id="touches" role="toolbar" aria-label="Touches spéciales">
+    <button type="button" class="btn sm" data-touche="esc">Échap</button>
+    <button type="button" class="btn sm" data-touche="tab">Tab</button>
+    <button type="button" class="btn sm" data-touche="ctrl" aria-pressed="false">Ctrl</button>
+    <button type="button" class="btn sm ico" data-touche="gauche" aria-label="Gauche"><svg class="i s16" aria-hidden="true"><use href="#i-chevl"/></svg></button>
+    <button type="button" class="btn sm ico" data-touche="haut" aria-label="Haut"><svg class="i s16" aria-hidden="true"><use href="#i-chevu"/></svg></button>
+    <button type="button" class="btn sm ico" data-touche="bas" aria-label="Bas"><svg class="i s16" aria-hidden="true"><use href="#i-chevd"/></svg></button>
+    <button type="button" class="btn sm ico" data-touche="droite" aria-label="Droite"><svg class="i s16" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" class="btn sm" data-touche="coller">Coller</button>
+  </div>
+</section>
+</body>
+</html>

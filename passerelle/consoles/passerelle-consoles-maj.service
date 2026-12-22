@@ -1,0 +1,6 @@
+[Unit]
+Description=Mise à jour des consoles (à lancer à la main : systemctl start passerelle-consoles-maj)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/site/passerelle/consoles/installer.sh --maj

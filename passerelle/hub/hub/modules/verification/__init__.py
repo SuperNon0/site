@@ -509,7 +509,10 @@ def _texte_claude(nom: str, res: list[dict]) -> str:
 
 
 def sites_a_verifier() -> list:
-    return get_db().execute("SELECT id, nom FROM sites WHERE type = 'protege' ORDER BY ordre, nom").fetchall()
+    """Sauf les consoles : ni agent ni interface commune, exprès (../consoles/), elles ont leurs propres tests."""
+    from ..consoles import SOUS_DOMAINE
+    return get_db().execute("SELECT id, nom FROM sites WHERE type = 'protege' AND sous_domaine != ? "
+                            "ORDER BY ordre, nom", (SOUS_DOMAINE,)).fetchall()
 
 
 JOUR_S = 24 * 3600
