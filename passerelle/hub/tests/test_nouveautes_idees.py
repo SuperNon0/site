@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+from markupsafe import escape
 from test_agents import X, bat, brancher, sans_authentik, site  # noqa: F401
 
 
@@ -21,7 +25,9 @@ def test_quoi_de_neuf(app, client, adm, membre, site, sans_authentik, monkeypatc
     assert client.post("/api/panel/nouveautes/relever", headers={**adm, **X}).get_json()["ok"]
     html = client.get("/panel/nouveautes", headers=adm).data.decode()
     assert "Un nouveau bouton" in html and "Bouton A" in html and "Le menu ne clignote plus" in html and "nv-tag\">Corrigé" in html
-    assert "Premier jour" in html and "L&#39;interface commune" in html        # celles du hub aussi
+    # Celles du hub aussi (les 50 dernières : on cherche la plus récente, pas une vieille qui finit par sortir).
+    du_hub = json.loads((Path(nouveautes.__file__).parents[2] / "nouveautes.json").read_text(encoding="utf-8"))[0]["titre"]
+    assert "Premier jour" in html and str(escape(du_hub)) in html
     assert "Nouveau</span>" not in html                  # première visite : rien n'est marqué « nouveau »
     with app.app_context():
         get_db().execute("UPDATE nouveautes SET arrivee = datetime('now', '-2 hour')")

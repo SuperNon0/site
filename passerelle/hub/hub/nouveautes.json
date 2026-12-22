@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.32.0",
+    "date": "2026-12-22",
+    "titre": "Se connecter avec Face ID ou Windows Hello seulement",
+    "resume": "Plus besoin de taper ton e-mail et ton mot de passe : ton visage, ton doigt ou le code de l'appareil suffit.",
+    "ajouts": [
+      "Bouton « Ajouter Face ID ou Windows Hello » dans Paramètres → Mon compte (à faire une fois par appareil)"
+    ],
+    "corrections": [
+      "Le bouton « Face ID ou Windows Hello » s'affiche enfin sur la page de connexion : Authentik refusait ce réglage depuis le 7 décembre, sans que rien ne le dise",
+      "Le mot de passe n'est plus suivi d'une demande de clé d'accès"
+    ]
+  },
+  {
     "version": "1.28.0",
     "date": "2026-12-22",
     "titre": "Le bouton « Réparer »",
