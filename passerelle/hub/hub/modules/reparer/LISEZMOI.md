@@ -6,6 +6,7 @@ panne du 21/12/2026 (disque plein, erreur 502). Condition de Noë : **il fait le
 - `GET /api/reparer` (état), `POST /api/reparer/regarder` (mesure seulement), `POST /api/reparer/lancer`
   `{"apercu": id, "actions": [...]}` (admins). Le hub refuse sans mesure récente (15 min), pour une ligne que la mesure
   n'a pas trouvée, ou pendant une mise à jour ; une mise à jour est refusée pendant le ménage.
+- Claude aussi (connecteur du hub, outil `sites`, actions `disque` puis `reparer`) : même fonction `lancer()`, mêmes refus.
 - Le hub n'a aucun droit sur Docker : il dépose `data/hub/reparer/demande` ; systemd (`passerelle-reparer.path`, posé par
   `maj/installer-menage.sh`) lance `maj/reparer.py` en root, qui répond dans `apercu.json` et `etat.json`.
 

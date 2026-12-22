@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.29.0",
+    "date": "2026-12-22",
+    "titre": "« Réparer » avec Claude",
+    "resume": "Claude peut regarder le disque de la Passerelle et lancer « Réparer », toujours après t'avoir montré ce qui va partir.",
+    "ajouts": [
+      "Connecteur Claude du hub : voir ce qui remplit le disque de la Passerelle, et lancer « Réparer » après ton accord",
+      "Mêmes protections que le bouton : seulement les lignes montrées, jamais pendant une mise à jour"
+    ],
+    "corrections": [
+      "Réparer dit quand il n'a pas pu regarder quelque chose, au lieu de « Rien à nettoyer »"
+    ]
+  },
+  {
     "version": "1.28.0",
     "date": "2026-12-22",
     "titre": "Le bouton « Réparer »",
