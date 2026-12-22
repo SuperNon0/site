@@ -84,6 +84,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **19/12/2026** : le logo d'un site se voit partout où le site apparaît (cartes du panel, Mises à jour, Quoi de neuf).
   Enregistrer un site doit être rapide : le hub ne parle à Authentik que si ce qu'Authentik connaît change (nom,
   adresse, IP:port, chemins, accès ; description et rubrique = l'application seule). Logo, icône, ordre : tout de suite.
+- **22/12/2026** : en haut de la barre commune d'un site, le logo **du site** (pas celui de la Passerelle). La page le
+  demande au hub (`/commun/v1/logo-site/<hôte>.svg`, ouvert) et le garde en mémoire ; le mot « Passerelle » reste.
 
 ## Versions
 
