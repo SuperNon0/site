@@ -8,6 +8,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -49,9 +52,25 @@ func cheminDansDepot(ctx context.Context, dossier string, p *Projet, f string) s
 	return strings.TrimSpace(pref) + f
 }
 
-// enPlace : le commit qui tourne pour ce site (noté à chaque installation), sinon le HEAD du dépôt.
-func enPlace(ctx context.Context, dossier, utilisateur string) (string, error) {
-	if c := lireMemoire().EnPlace; c != "" {
+// commitSur : un commit complet, et rien d'autre (jamais une option ou un nom de branche passés à git).
+var commitSur = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// enPlace : le commit qui tourne pour ce site. D'abord celui noté par son installation (commit_en_place :
+// juste aussi après une mise à jour à la main), puis celui noté par l'agent, sinon le HEAD du dépôt.
+func enPlace(ctx context.Context, dossier string, p *Projet) (string, error) {
+	utilisateur := p.Utilisateur
+	notes := []string{lireMemoire().EnPlace}
+	if p.CommitEnPlace != "" {
+		if b, err := os.ReadFile(filepath.Join(dossier, p.CommitEnPlace)); err == nil {
+			if c := strings.TrimSpace(string(b)); commitSur.MatchString(c) {
+				notes = []string{c, notes[0]}
+			}
+		}
+	}
+	for _, c := range notes {
+		if c == "" {
+			continue
+		}
 		if _, err := git(ctx, nil, dossier, utilisateur, "cat-file", "-e", c+"^{commit}"); err == nil {
 			return c, nil
 		}
@@ -104,7 +123,7 @@ func chercherMaj(ctx context.Context, j Journal, cfg *Config, p *Projet) (*Nouve
 		return nil, fmt.Errorf("GitHub injoignable : %w", err)
 	}
 	cible := "origin/" + cfg.Branche
-	place, err := enPlace(ctx, cfg.Dossier, p.Utilisateur)
+	place, err := enPlace(ctx, cfg.Dossier, p)
 	if err != nil {
 		return nil, err
 	}
@@ -183,8 +202,11 @@ func mettreAJour(ctx context.Context, j Journal, cfg *Config, garder int) (*Resu
 	if r.Sauvegarde, err = sauvegarder(ctx, j, cfg.Dossier, p, "avant-maj", garder); err != nil {
 		return r, fmt.Errorf("sauvegarde impossible, rien n'a été changé : %w", err)
 	}
-	if r.Avant, err = enPlace(ctx, cfg.Dossier, p.Utilisateur); err != nil {
+	if r.Avant, err = enPlace(ctx, cfg.Dossier, p); err != nil {
 		return r, err
+	}
+	if connu {
+		noterEnPlace(r.Avant) // une mise à jour à la main a pu l'avancer : juste aussi en cas de retour
 	}
 	j.Ecrire("2. Version en place : %s", court(r.Avant))
 	j.Ecrire("3. Nouveau code depuis GitHub (branche %s)", cfg.Branche)

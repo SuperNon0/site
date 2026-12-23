@@ -490,6 +490,44 @@ func TestDepotPartage(t *testing.T) {
 	}
 }
 
+// Mise à jour faite à la main (sans l'agent) : la version affichée et les nouveautés suivent le commit noté par
+// l'installation du site, pas celui que l'agent avait gardé.
+func TestMiseAJourALaMain(t *testing.T) {
+	_, travail, site := depot(t, "")
+	cfg := &Config{Dossier: site, Branche: "main"}
+	ctx := context.Background()
+	ancien, err := commitActuel(ctx, site, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	noterEnPlace(ancien)
+	ecrire(t, filepath.Join(travail, "x.txt"), "x")
+	gitT(t, travail, "add", "-A")
+	gitT(t, travail, "commit", "-qm", "suite")
+	gitT(t, travail, "push", "-q", "origin", "main")
+	gitT(t, site, "pull", "-q", "origin", "main")
+	nouveau, _ := commitActuel(ctx, site, "")
+
+	p := mustProjet(t, site)
+	p.CommitEnPlace = "data/commit-en-place"
+	note := filepath.Join(site, "data", "commit-en-place")
+	for _, contenu := range []string{"", "--output=x\n", "main\n", strings.Repeat("0", 40) + "\n"} {
+		if contenu != "" {
+			ecrire(t, note, contenu)
+		}
+		if c, _ := enPlace(ctx, site, p); c != ancien {
+			t.Fatalf("note %q : %s au lieu du commit gardé par l'agent", contenu, c)
+		}
+	}
+	ecrire(t, note, nouveau+"\n")
+	if c, _ := enPlace(ctx, site, p); c != nouveau {
+		t.Fatalf("la note de l'installation n'est pas suivie : %s", c)
+	}
+	if n, err := chercherMaj(ctx, journalMuet{}, cfg, p); err != nil || n.Nombre != 0 {
+		t.Fatalf("plus rien à proposer : %+v %v", n, err)
+	}
+}
+
 func TestSuivreSeulementLeSite(t *testing.T) {
 	_, travail, site := depot(t, "")
 	cfg := &Config{Dossier: site, Branche: "main"}

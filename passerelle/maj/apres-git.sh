@@ -87,4 +87,7 @@ fi
 # depuis le hub passe par l'agent, qui ne lance que ce fichier.
 chmod +x maj/installer-menage.sh
 ./maj/installer-menage.sh || echo "  · bouton Réparer pas installé (pas grave)"
+# Tout est installé : on note le commit en place. L'agent lit ce fichier (passerelle.json, « commit_en_place ») : sans
+# lui, une mise à jour à la main laissait l'ancienne version affichée dans le panel (22/12/2026).
+[ -z "$c" ] || printf '%s\n' "$c" > data/panel/commit-en-place
 etape "✓ Passerelle à jour"

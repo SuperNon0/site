@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.34.1",
+    "date": "2026-12-22",
+    "titre": "La bonne version affichée après une mise à jour à la main",
+    "resume": "Après une mise à jour lancée dans Proxmox, le panel affichait encore l'ancienne version de la Passerelle.",
+    "corrections": [
+      "Le panel montre la version vraiment installée, même si la mise à jour n'est pas passée par lui",
+      "En cas d'échec, le retour en arrière revient à cette version, pas à une plus ancienne"
+    ]
+  },
+  {
     "version": "1.34.0",
     "date": "2026-12-22",
     "titre": "Les notifications se copient d'un coup vers BotPanel",
