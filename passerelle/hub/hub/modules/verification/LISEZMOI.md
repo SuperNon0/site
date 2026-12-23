@@ -1,8 +1,13 @@
 # Module « Vérification » (panel 2.8)
 
-Page `/panel/verification` : « Vérifier » un site, ou « Tout vérifier ». Chaque point rend une coche, une
-croix ou « pas vérifiable », une phrase claire, et son numéro dans `passerelle/charte/VERIFICATION.md`.
-« Copier pour Claude » donne les points à corriger, prêts à coller dans le projet du site.
+Le hub vérifie seul chaque site **branché** (agent déjà venu, pas révoqué). Seuls les problèmes se voient : pastille
+sur la carte, liste « À corriger » sur la fiche, avec « Vérifier à nouveau ». Un site sans agent n'a jamais de
+problème de charte : sa carte dit déjà que l'agent n'est pas branché.
+
+Quand : passage toutes les 10 min, rien pendant les 5 min qui suivent un démarrage du hub. Tout va bien : une fois par
+jour. Un problème affiché : chaque heure. **Un problème nouveau attend d'être revu au passage suivant** avant de
+s'afficher (`a_confirmer`), pour qu'une panne ne laisse pas de faux problème. À la main ou par Claude (MCP
+`verifier`) : résultat tout de suite, même pour un site sans agent.
 
 Points testés (lecture seule, uniquement des GET) :
 
@@ -10,7 +15,7 @@ Points testés (lecture seule, uniquement des GET) :
 |---|---|---|
 | Agent connecté et à jour | Panel | table `agents` : connecté, version = `agent/VERSION` servie |
 | `/sante`, `/statut` | E1, E2 | adresse locale, sans connexion |
-| Faux en-têtes refusés | A3 | `/` et `/api/commun/contrat` avec une mauvaise `X-Passerelle-Cle` → 401 / 403 |
+| Faux en-têtes refusés | A3 | `/` et `/api/commun/contrat` avec une mauvaise `X-Passerelle-Cle` → 401 / 403 (404 sur la seconde = pas de kit, rien d'ouvert) |
 | Manifeste, icônes, Apple 180, favicon, service worker | D1 à D4 | PNG lus (taille, transparence pixel par pixel) |
 | Ouverts sans connexion | D5 | adresse **publique**, sans cookie : 200 et pas une page Authentik |
 | Interface commune à jour | Panel | `/api/commun/version` (jeton du site) : empreinte copiée = celle du hub |

@@ -182,6 +182,12 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Une alerte pas partie dit pourquoi dans Journal → Alertes, et repart pendant 24 h. `disque_presque_plein` n'avait
   jamais été créée dans BotPanel : aucune alerte de disque n'est arrivée avant la panne du 21/12. (22/12)
 - **Pas de résumé de la semaine** sur Discord : Noë fait les mises à jour lui-même et sait où il en est. (22/12)
+- **« Copier pour BotPanel »** : le hub copie une notification entière (format `botpanel-notification/1`, BotPanel 2.2.0) et
+  Noë la colle dans BotPanel → Notifications → « Coller une config ». Remplace « Copier la fiche », sur le hub et tous les
+  sites. Les messages du hub vont tout seuls dans le bon forum « passerelle » (haute, moyenne, info) ; pour un site, Noë
+  choisit le salon. (22/12)
+- **Toutes les notifications du hub sont dans BotPanel**, « Disque presque plein » et « Console ouverte » comprises : Claude
+  les a créées avec son connecteur BotPanel, à la demande de Noë. Le hub et les sites n'en créent toujours pas. (23/12)
 - Les notifications sont pour Noë seul (pas de choix par personne). Heures écrites à l'heure de Paris, lisibles
   (« aujourd'hui à 15 h 41 »), jamais en UTC brut. (6/12, 10/12)
 - Quand un site existant rejoint le panel, ses notifications déjà créées dans BotPanel sont **renommées et mises à
@@ -274,6 +280,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **22/12/2026, version affichée après une mise à jour à la main (hub 1.34.1, agent 1.5.3)** : la Passerelle, mise à jour
   dans Proxmox, restait affichée en 1.26.0 dans le panel, parce que l'agent ne regardait que ses propres mises à jour.
   L'installation note maintenant elle-même le commit en place (`commit_en_place` dans `passerelle.json`).
+- **22/12/2026, Noë : « pourquoi ils ont tous des problèmes ? » (hub 1.33.3)** : presque tous étaient faux. Règles :
+  la charte ne compte que pour un site **branché** (PDF, Proxmox, PalWorld… ne sont pas des projets de Noë) ; un
+  problème nouveau est **revu 10 min plus tard avant de s'afficher**, un problème corrigé part dans l'heure ; un site qui
+  ne répond pas est une panne, pas un problème de charte. Jeux ne lit aucune identité, exprès : la connexion et le
+  pare-feu Proxmox le protègent.
 - **22/12/2026, Noë : corriger « toute la liste » de la relecture (hub 1.31.0, agent 1.5.1, kits 1.2.1).** Ce qui en reste
   comme règle :
   - **Ce qu'un site envoie n'est jamais du code pour le hub** : son contrat est nettoyé (`commun.nettoyer_contrat`), et
@@ -299,7 +310,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   - **Sauvegardes retirées** du panel (Sauvegarder, Tout sauvegarder, onglet, Restaurer) : Proxmox Backup Server et
     GitHub s'en chargent. Le hub efface les anciennes sauvegardes des agents pour libérer la place (une seule
     gardée, celle d'avant une mise à jour) ; « Revenir » reste.
-  - **Vérification** : faite seule par le hub une fois par jour ; seuls les problèmes se voient (pastille « N
+  - **Vérification** : faite seule par le hub (rythme : 22/12, hub 1.33.3) ; seuls les problèmes se voient (pastille « N
     problème(s) » sur la carte, liste « À corriger » sur la fiche). Plus de page Vérification.
   - **Plus d'onglet Modules** : les choix (un ou plusieurs comptes, Claude, BotPanel, pages, réglages, données) sont
     des questions posées par Claude à la création du site ; guide `docs/modules-nouveau-site.md`. Un site annonce ses
