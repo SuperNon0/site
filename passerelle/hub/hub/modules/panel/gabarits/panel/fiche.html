@@ -18,7 +18,7 @@
 <section class="pn-panneau" data-panneau="resume" role="tabpanel">
   <div id="pn-etat" data-pn-rafraichir="/api/panel/sites/{{ s.id }}/resume">{% include "panel/_etat.html" %}</div>
   {% if verif and verif.problemes %}
-  <h2 class="sec-t pn-h2">À corriger <button type="button" class="q" data-t="À corriger" data-d="Le hub vérifie chaque site tout seul, une fois par jour. Seul ce qui ne va pas s'affiche ici. Vérifié le {{ verif.le|date_fr(heure=true) }}." aria-label="Aide">?</button></h2>
+  <h2 class="sec-t pn-h2">À corriger <button type="button" class="q" data-t="À corriger" data-d="Le hub vérifie chaque site tout seul. Seul ce qui ne va pas s'affiche ici, et ça disparaît dans l'heure une fois corrigé. Vérifié le {{ verif.le|date_fr(heure=true) }}." aria-label="Aide">?</button></h2>
   <div class="liste-r pn-problemes">
     {% for r in verif.problemes %}
     <div class="li"><span class="li-ic err">{{ ic("alert") }}</span><span class="tx">{{ r.titre }}<small>{{ r.phrase }}</small></span></div>

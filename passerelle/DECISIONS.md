@@ -186,6 +186,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   Noë la colle dans BotPanel → Notifications → « Coller une config ». Remplace « Copier la fiche », sur le hub et tous les
   sites. Les messages du hub vont tout seuls dans le bon forum « passerelle » (haute, moyenne, info) ; pour un site, Noë
   choisit le salon. (22/12)
+- **Toutes les notifications du hub sont dans BotPanel**, « Disque presque plein » et « Console ouverte » comprises : Claude
+  les a créées avec son connecteur BotPanel, à la demande de Noë. Le hub et les sites n'en créent toujours pas. (23/12)
 - Les notifications sont pour Noë seul (pas de choix par personne). Heures écrites à l'heure de Paris, lisibles
   (« aujourd'hui à 15 h 41 »), jamais en UTC brut. (6/12, 10/12)
 - Quand un site existant rejoint le panel, ses notifications déjà créées dans BotPanel sont **renommées et mises à
@@ -275,6 +277,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   est arrêté pendant qu'on remet ses données ; 60 minutes pour une installation, et une commande trop longue s'arrête
   avec tout ce qu'elle a lancé. Pourquoi la machine était si chargée n'est pas encore établi (base d'Authentik très
   grosse, sauvegarde Proxmox en même temps ?).
+- **22/12/2026, Noë : « pourquoi ils ont tous des problèmes ? » (hub 1.33.3)** : presque tous étaient faux. Règles :
+  la charte ne compte que pour un site **branché** (PDF, Proxmox, PalWorld… ne sont pas des projets de Noë) ; un
+  problème nouveau est **revu 10 min plus tard avant de s'afficher**, un problème corrigé part dans l'heure ; un site qui
+  ne répond pas est une panne, pas un problème de charte. Jeux ne lit aucune identité, exprès : la connexion et le
+  pare-feu Proxmox le protègent.
 - **22/12/2026, Noë : corriger « toute la liste » de la relecture (hub 1.31.0, agent 1.5.1, kits 1.2.1).** Ce qui en reste
   comme règle :
   - **Ce qu'un site envoie n'est jamais du code pour le hub** : son contrat est nettoyé (`commun.nettoyer_contrat`), et
@@ -300,7 +307,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   - **Sauvegardes retirées** du panel (Sauvegarder, Tout sauvegarder, onglet, Restaurer) : Proxmox Backup Server et
     GitHub s'en chargent. Le hub efface les anciennes sauvegardes des agents pour libérer la place (une seule
     gardée, celle d'avant une mise à jour) ; « Revenir » reste.
-  - **Vérification** : faite seule par le hub une fois par jour ; seuls les problèmes se voient (pastille « N
+  - **Vérification** : faite seule par le hub (rythme : 22/12, hub 1.33.3) ; seuls les problèmes se voient (pastille « N
     problème(s) » sur la carte, liste « À corriger » sur la fiche). Plus de page Vérification.
   - **Plus d'onglet Modules** : les choix (un ou plusieurs comptes, Claude, BotPanel, pages, réglages, données) sont
     des questions posées par Claude à la création du site ; guide `docs/modules-nouveau-site.md`. Un site annonce ses
