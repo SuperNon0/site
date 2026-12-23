@@ -7,6 +7,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [ "${1:-}" = "--tout" ] && export TOUT=1
+
+# Une seule mise à jour à la fois : lancée deux fois, la deuxième s'arrête ici, avant de toucher à quoi que ce soit.
+# (apres-git.sh a son propre verrou, partagé avec « Réparer » et l'agent du panel : lui fait attendre.)
+exec 8>"${VERROU_MAJ:-/run/lock/passerelle-mise-a-jour.lock}"
+flock -n 8 || { echo "Une mise à jour est déjà en cours : rien n'a été lancé. Laisse-la finir."; exit 1; }
+
 t0=$(date +%s)
 etape() { echo "→ $* ($(( $(date +%s) - t0 )) s)"; }
 
