@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import struct
+import time
 import zlib
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
@@ -21,7 +22,7 @@ from flask import jsonify
 
 from ...db import get_db, journaliser
 from ...identite import admin, visiteur
-from ...outils import cfg, json_err, qui, tache_unique
+from ...outils import cfg, json_err, lire_json, qui, tache_unique
 from .. import Contrat, blueprint
 
 bp = blueprint("verification", __name__)
@@ -203,9 +204,21 @@ class Verif:
                 "X-Authentik-Username": email, "X-Authentik-Name": "Vérification du hub",
                 "X-Authentik-Groups": c.GROUPE_ADMINS}
 
+    def accueil(self):
+        """La vraie page d'accueil : « / » renvoie souvent ailleurs (BotPanel : /dashboard). On suit, sans quitter le site."""
+        entetes = self.entetes_admin()
+        r = self.get("/", entetes)
+        for _ in range(2):
+            loc = r.headers.get("Location", "") if r.status_code in (301, 302, 303, 307, 308) else ""
+            u = urlparse(loc)
+            if not loc or (u.netloc and u.netloc not in (urlparse(self.base).netloc, urlparse(self.public).netloc)):
+                break
+            r = self.get(u.path or "/", entetes)
+        return r
+
     def page(self):
         if self._page is None:
-            r = self.get("/", self.entetes_admin())
+            r = self.accueil()
             t = _Tete()
             if r.status_code == 200 and "html" in r.headers.get("Content-Type", ""):
                 t.feed(r.text)
@@ -257,9 +270,11 @@ class Verif:
                 "X-Authentik-Username": "intrus", "X-Authentik-Groups": cfg().GROUPE_ADMINS}
         for chemin in ("/", "/api/commun/contrat"):
             r = self.get(chemin, faux)
+            if r.status_code == 404 and chemin != "/":
+                continue            # le site n'a pas cette adresse : rien n'est ouvert
             if r.status_code not in (401, 403):
                 return _r(False, f"De faux en-têtes ouvrent {chemin} ({r.status_code}) : le site croit n'importe qui.")
-        return _r(True, "Sans la bonne clé, le site répond 401.")
+        return _r(True, "Sans la bonne clé, le site refuse.")
 
     def manifeste_(self):
         m = self.manifeste()
@@ -371,17 +386,9 @@ class Verif:
 
     def surcharge(self):
         entetes = self.entetes_admin()
-        r = self.get("/", entetes)
-        for _ in range(2):   # « / » renvoie souvent vers la vraie page d'accueil (ex. /dashboard)
-            loc = r.headers.get("Location", "") if r.status_code in (301, 302, 303, 307, 308) else ""
-            u = urlparse(loc)
-            if not loc or (u.netloc and u.netloc != urlparse(self.base).netloc and u.netloc != urlparse(self.public).netloc):
-                break
-            r = self.get(u.path or "/", entetes)
+        r, t = self.page()
         if r.status_code != 200 or "html" not in r.headers.get("Content-Type", ""):
             return _r(None, f"La page d'accueil répond {r.status_code} : rien à vérifier.")
-        t = _Tete()
-        t.feed(r.text)
         trouve: dict[str, list[str]] = {}
         if any(surcharges(s) for s in t.styles):
             trouve["la page"] = sorted({x for s in t.styles for x in surcharges(s)})
@@ -432,15 +439,29 @@ class Verif:
                 try:
                     res = f()
                 except requests.RequestException:
-                    res = _r(False, "Le site n'a pas répondu à temps.")
+                    res = _r(None, "Le site n'a pas répondu à temps.")   # une panne : déjà dite par la surveillance
                 except Exception as e:  # noqa: BLE001
                     res = _r(False, f"Vérification impossible : {type(e).__name__}.")
             out.append({"id": pid, "ref": ref, "titre": titre, **res})
         return out
 
 
-def verifier(site_id: int) -> list[dict]:
+def _derniers(site_id: int) -> dict[str, dict]:
+    """{id du point: résultat} de la dernière vérification du site."""
+    g = get_db().execute("SELECT resultats FROM verifications WHERE site_id = ?", (site_id,)).fetchone()
+    return {r.get("id"): r for r in lire_json(g["resultats"], [])} if g else {}
+
+
+def verifier(site_id: int, seul: bool = False) -> list[dict]:
+    """Vérifie un site et garde le résultat. seul=True (tâche de fond) : un problème nouveau attend d'être revu au
+    passage suivant avant de s'afficher, car une panne ou un redémarrage ne laisse pas de faux problème."""
     res = Verif(site_id).tout()
+    if seul:
+        avant = _derniers(site_id)
+        for r in res:
+            a = avant.get(r["id"], {})
+            if r["ok"] is False and a.get("ok") is not False and not a.get("a_confirmer"):
+                r.update(ok=None, a_confirmer=True)
     db = get_db()
     db.execute("INSERT INTO verifications (site_id, le, resultats) VALUES (?, datetime('now'), ?) "
                "ON CONFLICT(site_id) DO UPDATE SET le = excluded.le, resultats = excluded.resultats",
@@ -462,59 +483,67 @@ def _texte_claude(nom: str, res: list[dict]) -> str:
     return "\n".join(lignes) + "\n"
 
 
+def suit_la_charte(site_id: int) -> bool:
+    """La charte ne compte que pour un site branché au panel (agent déjà venu, pas révoqué). PDF, Proxmox, PalWorld…
+    ne sont pas des projets de Noë, et un site pas encore passé au panel le dit déjà sur sa carte (22/12/2026)."""
+    return bool(get_db().execute("SELECT 1 FROM agents a JOIN sites s ON s.id = a.site_id WHERE a.site_id = ? "
+                                 "AND a.revoque = 0 AND COALESCE(a.vu_le, '') != '' AND s.sans_agent = 0",
+                                 (site_id,)).fetchone())
+
+
 def sites_a_verifier() -> list:
-    """Sauf les consoles : ni agent ni interface commune, exprès (../consoles/), elles ont leurs propres tests."""
+    """Les sites branchés, sauf les consoles : ni agent ni interface commune, exprès (../consoles/)."""
     from ..consoles import SOUS_DOMAINE
-    return get_db().execute("SELECT id, nom FROM sites WHERE type = 'protege' AND sous_domaine != ? "
-                            "ORDER BY ordre, nom", (SOUS_DOMAINE,)).fetchall()
-
-
-JOUR_S = 24 * 3600
+    return [s for s in get_db().execute("SELECT id, nom FROM sites WHERE type = 'protege' AND sous_domaine != ? "
+                                        "ORDER BY ordre, nom", (SOUS_DOMAINE,)).fetchall() if suit_la_charte(s["id"])]
 
 
 def problemes_du_site(site_id: int) -> dict | None:
-    """Ce qui ne va pas sur un site, d'après sa dernière vérification (None si jamais vérifié)."""
+    """Ce qui ne va pas sur un site, d'après sa dernière vérification (None si jamais vérifié ou pas branché)."""
     g = get_db().execute("SELECT * FROM verifications WHERE site_id = ?", (site_id,)).fetchone()
-    if not g:
+    if not g or not suit_la_charte(site_id):
         return None
-    res = json.loads(g["resultats"] or "[]")
     garde = {p[0] for p in POINTS}
-    return {"le": g["le"], "problemes": [r for r in res if r.get("ok") is False and r.get("id") in garde]}
+    return {"le": g["le"], "problemes": [r for r in lire_json(g["resultats"], [])
+                                         if r.get("ok") is False and r.get("id") in garde]}
 
 
-def nombre_de_problemes() -> dict[int, int]:
-    """{site_id: nombre de problèmes} pour les cartes du panel (seulement les sites qui en ont)."""
-    garde = {p[0] for p in POINTS}
-    out = {}
-    for g in get_db().execute("SELECT site_id, resultats FROM verifications"):
-        try:
-            n = sum(1 for r in json.loads(g["resultats"] or "[]") if r.get("ok") is False and r.get("id") in garde)
-        except ValueError:
-            n = 0
-        if n:
-            out[g["site_id"]] = n
-    return out
+PASSAGE_S = 600         # la tâche passe toutes les 10 min ; la plupart du temps il n'y a rien à refaire
+CALME_S = 300           # après un démarrage du hub, les agents et les sites ont le temps de revenir
+
+
+def _a_refaire(g) -> bool:
+    """Tout va bien : une fois par jour. Un problème affiché : chaque heure (il part seul une fois corrigé).
+    Un problème à confirmer : au passage suivant."""
+    if g is None:
+        return True
+    res = lire_json(g["resultats"], [])
+    if any(r.get("a_confirmer") for r in res):
+        return True
+    return g["age_s"] >= (3600 if any(r.get("ok") is False for r in res) else 24 * 3600)
 
 
 def verifier_en_retard(_app=None) -> None:
-    """Tâche de fond : chaque site protégé est vérifié tout seul, une fois par jour. Rien à cliquer, rien à lire
-    quand tout va bien (Noë, 17/12/2026). Un site à la fois, la base n'est jamais tenue pendant les appels."""
-    db = get_db()
-    vus = {g["site_id"]: g["le"] for g in db.execute("SELECT site_id, le FROM verifications")}
-    limite = db.execute("SELECT datetime('now', '-1 day')").fetchone()[0]
+    """Tâche de fond : chaque site branché est vérifié tout seul. Rien à cliquer, rien à lire quand tout va bien
+    (Noë, 17/12/2026). Un site à la fois, la base n'est jamais tenue pendant les appels."""
+    from .. import agents
+    if time.monotonic() - agents._DEMARRE < CALME_S:
+        return
+    vus = {g["site_id"]: g for g in get_db().execute(
+        "SELECT site_id, resultats, strftime('%s', 'now') - strftime('%s', le) AS age_s FROM verifications")}
     for s in sites_a_verifier():
-        if vus.get(s["id"], "") < limite:
+        if _a_refaire(vus.get(s["id"])):
             try:
-                verifier(s["id"])
+                verifier(s["id"], seul=True)
             except Exception:  # noqa: BLE001 — un site injoignable ne bloque pas les autres
                 pass
 
 
 CONTRAT = Contrat(
     id="verification", titre="Vérification", js=True,
-    description="Le hub vérifie chaque site une fois par jour ; seuls les problèmes s'affichent (carte et fiche).",
+    description="Le hub vérifie seul chaque site branché ; seuls les problèmes s'affichent (carte et fiche).",
     schema=SCHEMA,
-    demarrer=lambda app: tache_unique(app, "verification", 3600, verifier_en_retard),
+    demarrer=lambda app: tache_unique(app, "verification", PASSAGE_S, verifier_en_retard),
 )
 
 
