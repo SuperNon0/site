@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.34.0",
+    "date": "2026-12-22",
+    "titre": "Les notifications se copient d'un coup vers BotPanel",
+    "resume": "Plus besoin de recopier une notification morceau par morceau : le hub la donne entière, au format de BotPanel.",
+    "ajouts": [
+      "« Copier pour BotPanel » dans Paramètres → Notifications, et dans Paramètres → BotPanel de chaque site : colle-la dans BotPanel → Notifications → « Coller une config »",
+      "Pour les messages du hub, le bon forum, le post et la couleur sont déjà remplis"
+    ]
+  },
+  {
     "version": "1.33.3",
     "date": "2026-12-22",
     "titre": "Plus de faux problèmes sur les cartes des sites",

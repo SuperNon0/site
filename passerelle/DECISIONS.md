@@ -182,6 +182,12 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Une alerte pas partie dit pourquoi dans Journal → Alertes, et repart pendant 24 h. `disque_presque_plein` n'avait
   jamais été créée dans BotPanel : aucune alerte de disque n'est arrivée avant la panne du 21/12. (22/12)
 - **Pas de résumé de la semaine** sur Discord : Noë fait les mises à jour lui-même et sait où il en est. (22/12)
+- **« Copier pour BotPanel »** : le hub copie une notification entière (format `botpanel-notification/1`, BotPanel 2.2.0) et
+  Noë la colle dans BotPanel → Notifications → « Coller une config ». Remplace « Copier la fiche », sur le hub et tous les
+  sites. Les messages du hub vont tout seuls dans le bon forum « passerelle » (haute, moyenne, info) ; pour un site, Noë
+  choisit le salon. (22/12)
+- **Toutes les notifications du hub sont dans BotPanel**, « Disque presque plein » et « Console ouverte » comprises : Claude
+  les a créées avec son connecteur BotPanel, à la demande de Noë. Le hub et les sites n'en créent toujours pas. (23/12)
 - Les notifications sont pour Noë seul (pas de choix par personne). Heures écrites à l'heure de Paris, lisibles
   (« aujourd'hui à 15 h 41 »), jamais en UTC brut. (6/12, 10/12)
 - Quand un site existant rejoint le panel, ses notifications déjà créées dans BotPanel sont **renommées et mises à

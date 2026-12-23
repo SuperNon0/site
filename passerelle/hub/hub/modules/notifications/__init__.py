@@ -1,7 +1,7 @@
 """Notifications : tout passe par BotPanel (jamais Discord en direct). Section Paramètres avec l'état de
 BotPanel et les notifications du hub, décrites comme un site décrit les siennes (kit.notification) : le hub
 est le modèle de référence du module BotPanel. Même dessin que Paramètres → BotPanel des sites
-(Commun.botpanel, interface commune), mêmes boutons : Copier la fiche, Envoyer un essai. Le hub ne crée jamais
+(Commun.botpanel, interface commune), mêmes boutons : Copier pour BotPanel, Envoyer un essai. Le hub ne crée jamais
 une notification dans BotPanel (décision de Noë) : Noë la crée lui-même avec la fiche de la bulle « ? »."""
 
 from __future__ import annotations
@@ -20,6 +20,25 @@ from .. import Contrat, Section, blueprint
 bp = blueprint("notifications", __name__)
 RE_SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,59}$")
 
+# Où ranger chaque message dans Discord (forums « passerelle » de Noë, un par priorité). Les trois ont le même nom :
+# BotPanel ne peut pas les retrouver par leur nom, il faut l'identifiant (rien de secret).
+HAUTE, MOYENNE, INFO = "1580611390815608994", "1580609201506623549", "1580613449350647859"
+ROUGE, JAUNE, BLEU = "#ef4444", "#e8c547", "#63b3ed"
+# slug → (forum, post du forum, couleur)
+RANGEMENT = {
+    "passerelle_en_panne": (HAUTE, "Passerelle en panne 🚨", ROUGE),
+    "passerelle_retablie": (INFO, "Passerelle rétablie", BLEU),
+    "demande": (MOYENNE, "Demande", BLEU),
+    "panne": (HAUTE, "Site en Panne 🚨", ROUGE),
+    "retabli": (INFO, "Site rétabli 🟢", BLEU),
+    "site_maj_reussie": (INFO, "Mise à jour", BLEU),
+    "site_maj_annulee": (INFO, "Mise à jour", ROUGE),
+    "agent_deconnecte": (MOYENNE, "Agent", JAUNE),
+    "site_erreurs_en_boucle": (HAUTE, "Erreur", ROUGE),
+    "disque_presque_plein": (HAUTE, "Disque 💾", ROUGE),
+    "console_ouverte": (MOYENNE, "Consoles", JAUNE),
+}
+
 V_SITE = {"site": "Nom du site", "message": "Ce qui se passe, en une phrase"}
 
 
@@ -28,9 +47,12 @@ def fiches() -> list[dict]:
     c = cfg()
     hub = c.HUB_URL.rstrip("/")
 
+    cles = {c.BOTPANEL_SLUG_DEMANDE: "demande", c.BOTPANEL_SLUG_PANNE: "panne", c.BOTPANEL_SLUG_RETABLI: "retabli"}
+
     def f(slug, titre, quand, variables, message, boutons=(), champs=()):
+        salon, post, couleur = RANGEMENT[cles.get(slug, slug)]
         return {"slug": slug, "court": slug, "titre": titre, "quand": quand, "message": message, "sur": "",
-                "pied": c.NOM_SITE,
+                "pied": c.NOM_SITE, "salon_id": salon, "post": post, "couleur": couleur, "groupe": "Passerelle",
                 "variables": [{"nom": k, "texte": v} for k, v in variables.items()], "boutons": list(boutons),
                 "champs": [{"nom": c[0], "valeur": c[1], "en_ligne": c[2] if len(c) > 2 else True} for c in champs]}
     decision = lambda libelle, action, style="primary": {"libelle": libelle, "action": action, "style": style,
