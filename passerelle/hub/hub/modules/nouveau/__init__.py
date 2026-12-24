@@ -422,11 +422,17 @@ def api_creer():
     d = request.get_json(silent=True) or {}
     if d.get("genre") == "logiciel":
         return creer_logiciel(d)
+    corps, code = creer(d)
+    return jsonify(corps), code
+
+
+def creer(d: dict, essai: bool = False) -> tuple[dict, int]:
+    """Un site avec agent, de bout en bout. Sert à la page et à Claude (mcp/gerer.py). essai : vérifie sans rien écrire."""
     p, erreurs = lire(d)
     if not RE_SOUS_DOMAINE.match(p["sous_domaine"]):
         erreurs.pop("dossier", None)       # le dossier par défaut vient du sous-domaine : une erreur suffit
     if erreurs:
-        return json_err("Il manque quelque chose dans le formulaire.", 422, erreurs=erreurs)
+        return {"ok": False, "message": "Il manque quelque chose dans le formulaire.", "erreurs": erreurs}, 422
     from ..sites import enregistrer
     # « Moi seul » d'abord (les admins) ; les personnes cochées sont ajoutées juste après (page Personnes, même code).
     corps, code = enregistrer({**{k: d.get(k) for k in ("nom", "description", "sous_domaine", "cible", "icone",
@@ -434,9 +440,9 @@ def api_creer():
                                                         "chemins_proteges")},
                                "acces": "admins", "groupes": "",
                                "chemins_publics": d["chemins_publics"] if "chemins_publics" in d else CHEMINS_PUBLICS_DEFAUT,
-                               "type": "protege"})
-    if code != 200:
-        return jsonify(corps), code
+                               "type": "protege"}, essai=essai)
+    if code != 200 or essai:
+        return corps, code
     site_id = corps["id"]
     if p["personnes"]:
         from ..acces import appliquer
@@ -446,10 +452,10 @@ def api_creer():
             journaliser(qui(), f"{p['nom']} : personnes pas ajoutées ({exc})")
     jeton = brancher(site_id, p["dossier"], p["branche"], p["instance"])
     journaliser(qui(), f"{p['nom']} : créé avec l'assistant (agent branché, {p['langage']})")
-    return jsonify({
+    return {
         "ok": True, "id": site_id, "lien": corps["lien"],
         "message": f"« {p['nom']} » est créé. Il reste à coller la commande et le prompt.",
         "commande": commande_installation(jeton, p["dossier"], p["branche"], p["instance"]),
         "passerelle_json": passerelle_json(p),
         "prompt": prompt(p, corps["lien"], "passerelle.json"),
-    })
+    }, 200

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from flask import current_app, jsonify, request
+from flask import current_app, g, jsonify, request
 
 from .authentik import Authentik
 from .identite import visiteur
@@ -32,7 +32,8 @@ def json_err(message: str, statut: int = 400, **extra):
 
 def qui() -> str:
     v = visiteur()
-    return v.email if v else "?"
+    email = v.email if v else "?"
+    return f"Claude ({email})" if g.get("par_claude") else email      # par_claude : posé par le connecteur (module mcp)
 
 
 def ip_client() -> str:

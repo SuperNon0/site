@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.38.0",
+    "date": "2026-12-24",
+    "titre": "Claude peut ajouter et modifier tes sites",
+    "resume": "Depuis Claude, tu peux demander d'ajouter un site ou de changer ses réglages. Il te montre d'abord ce qui va changer, et ne fait rien sans ton oui.",
+    "ajouts": [
+      "Ajouter un site protégé sans agent, un site avec agent ou un simple lien",
+      "Modifier son nom, son adresse, son IP, son logo, sa rubrique et qui peut l'ouvrir",
+      "Un avertissement clair si une adresse doit s'ouvrir à tout Internet sans connexion"
+    ],
+    "corrections": [
+      "Claude ne réclame plus d'agent pour un site qui n'en a pas besoin",
+      "Le journal dit quand c'est Claude qui a fait le changement"
+    ]
+  },
+  {
     "version": "1.37.2",
     "date": "2026-12-24",
     "titre": "Les urgences, seulement pour ce qui est urgent",

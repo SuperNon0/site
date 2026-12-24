@@ -15,6 +15,14 @@ Un connecteur Claude pour le panel lui-même : `https://<domaine>/api/mcp`, avec
 | `maj_agent` | `confirm="OUI"` ; l'agent du site se remplace par celui que sert le hub |
 | `disque` | la place sur le disque de la Passerelle et ce qui peut partir, avec un numéro de `mesure` ; ne change rien ; dit aussi où en est le dernier ménage |
 | `reparer` | le bouton Réparer (module `reparer`) : `mesure` + `choix` (les `id` montrés par `disque`) + `confirm="OUI"` ; sans la mesure du moment, refusé : on montre toujours avant de faire |
+| `reglages` | les réglages d'un site ; sans `site`, la liste courte de tous (simples liens compris) |
+| `creer`, `modifier` | `champs` (seulement ce qui change). Sans `confirm` : rien ne change, la réponse montre avant/après, les avertissements et un numéro `apercu`. Avec `apercu` + `confirm="OUI"` : c'est fait |
+
+Créer et modifier (`gerer.py`, 24/12/2026) : le même code que les pages (`sites.enregistrer`, `nouveau.creer`,
+`acces.appliquer`), d'abord avec `essai=True` (tout vérifier, rien écrire). Le numéro d'aperçu est lié à la demande et à
+l'état du site : si l'un change, il faut remontrer. Type `seul` (protégé, sans agent) par défaut : jamais d'agent
+réclamé. Pas possible d'ici, exprès : supprimer un site, passer d'un site protégé à un simple lien, « tout ouvert
+sauf… », toucher au hub lui-même. Le jeton de l'agent ne sort jamais dans la conversation (fiche du site → Clé).
 
 Le hub lui-même : `site="0"` ou `"passerelle"` (son agent, site 0 ; en tête de `liste` quand il est branché).
 `mettre_a_jour` sur le hub = Paramètres → Mise à jour. Après une mise à jour du hub, chaque agent voit qu'une
