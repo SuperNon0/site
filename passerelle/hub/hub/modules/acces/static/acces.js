@@ -7,7 +7,13 @@ Hub.pret(() => {
   /* ---------------------------------------------------------------- page Personnes */
   if (document.body.dataset.page === "acces") {
     let d = { sites: [], noms: [], toutLeMonde: [] };
-    try { d = JSON.parse($("#ac-donnees")?.textContent || "{}"); } catch (e) { /* rien */ }
+    const zone = $("#ac-liste");
+    api("GET", "/api/panel/acces/liste").then(({ html, n }) => {
+      zone.innerHTML = html;
+      $("#ac-n").textContent = n;
+      try { d = JSON.parse($("#ac-donnees")?.textContent || "{}"); } catch (e) { /* rien */ }
+    }).catch((x) => { zone.innerHTML = `<div class="carte"><div class="vide"><b>${esc(x.message)}</b></div></div>`; })
+      .finally(() => zone.removeAttribute("aria-busy"));
     Hub.ecouter(document, "click", async (e) => {
       const carte = e.target.closest(".ac-p");
       if (!carte) return;
@@ -62,7 +68,14 @@ Hub.pret(() => {
     });
     liste.addEventListener("change", enregistrer);
     montrer();
-    // Les personnes viennent d'Authentik : chargées à part, pour que la fiche s'ouvre tout de suite.
-    Hub.personnes(liste, (d) => ((d.sites || []).find((x) => String(x.id) === zone.dataset.acSite) || {}).invites || []);
+    // Les personnes viennent d'Authentik : lues seulement quand l'onglet Accès est ouvert (ou si on y arrive tout de suite).
+    let lues = false;
+    const lire = () => {
+      if (lues || !zone.offsetParent) return;
+      lues = true;
+      Hub.personnes(liste, (d) => ((d.sites || []).find((x) => String(x.id) === zone.dataset.acSite) || {}).invites || []);
+    };
+    Hub.ecouter(window, "hashchange", () => setTimeout(lire));
+    setTimeout(lire);
   }
 });

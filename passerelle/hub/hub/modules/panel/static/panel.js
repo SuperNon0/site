@@ -111,10 +111,10 @@
     if (!zone || enCours || document.hidden || Encre.Couches.ouvertes) return;
     enCours = true;
     try {
-      const { html } = await api("GET", zone.dataset.pnRafraichir);
-      if (zone.isConnected && html !== zone.dataset.dernier && !Encre.Couches.ouvertes) {
+      const { html, pareil, vu } = await api("GET", `${zone.dataset.pnRafraichir}?vu=${zone.dataset.vu || ""}`);
+      if (zone.isConnected && !pareil && !Encre.Couches.ouvertes) {
         Hub.morph(zone, html);      // seulement ce qui a changé : rien ne clignote (2e écran)
-        zone.dataset.dernier = html;
+        zone.dataset.vu = vu;
       }
     } catch (e) { /* hors ligne un instant : on réessaie au tour suivant */ }
     enCours = false;
@@ -179,7 +179,7 @@
 
     const t = e.target.closest("[data-pn-tout]");
     if (t) {
-      const ok = await Encre.confirmer("Chaque site connecté se met à jour, l'un après l'autre côté agent. Ceux en maintenance sont sautés. Un site qui ne redémarre pas revient tout seul à sa version d'avant.",
+      const ok = await Encre.confirmer("Chaque site qui a du nouveau se met à jour. Ceux en maintenance sont sautés. Un site qui ne redémarre pas revient tout seul à sa version d'avant.",
         { titre: "Tout mettre à jour ?", ok: "Tout mettre à jour" });
       if (!ok) return;
       await Encre.occupe(t, async () => {

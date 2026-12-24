@@ -44,7 +44,9 @@ def finir_expirees(_app=None) -> None:
     for m in db.execute("SELECT * FROM maintenance WHERE fin != '' AND fin <= ?", (maintenant(),)).fetchall():
         db.execute("DELETE FROM maintenance WHERE site_id = ?", (m["site_id"],))
         db.commit()
-        journaliser("panel", f"site {m['site_id']} : fin automatique de la maintenance")
+        from ..agents import site_info
+        nom = (site_info(m["site_id"]) or {"nom": f"site {m['site_id']}"})["nom"]
+        journaliser("panel", f"{nom} : fin automatique de la maintenance")
 
 
 def _site_json(site_id: int) -> dict:

@@ -1,19 +1,15 @@
-# Module « Accès » (panel 2.7)
+# Module « Personnes » (panel 2.7)
 
-Page `/panel/acces` : sur une seule page, qui peut ouvrir chaque site et qui est dans chaque groupe.
-Tout est écrit dans Authentik ; le hub ne garde aucune liste de personnes.
+Page `/panel/acces` : une carte par personne et les sites qu'elle peut ouvrir. Tout est écrit dans Authentik ; le hub ne
+garde aucune liste de personnes. Ni groupes ni rôles à gérer (Noë, 17/12/2026) : un site est à « Moi seul » ou à « Moi et
+ces personnes ».
 
-- **Les sites** : pour chaque site protégé, « Tout le monde » (toute personne connectée), « Certains
-  groupes » (ces groupes et les admins) ou « Admins seulement ». Sous la carte : les personnes qui peuvent
-  l'ouvrir. Écrit par `sites.Synchro._regles` (règles de groupe de l'application Authentik).
-  API : `PUT /api/panel/acces/sites/<id>` `{mode: tous|groupes|admins, groupes: [...]}`.
-- **Les groupes** : membres, « Ajouter » (liste des comptes), « Retirer », « Nouveau groupe ».
-  API : `POST /api/panel/acces/groupes` `{nom}`, `POST /api/panel/acces/groupes/<uuid>/membres`
-  `{personne, dans}`. Lecture de tout : `GET /api/panel/acces`.
-- Le groupe des admins (et tout groupe « superuser ») ne se change pas d'ici : il se gère dans Authentik.
-- Droits Authentik du compte « hub » ajoutés pour ce module (`configurer.py`) : `add_group`,
-  `add_user_to_group`, `remove_user_from_group`. Relancer `hub.configurer` après la mise à jour.
+- La page s'affiche sans attendre Authentik (24/12/2026) ; ses cartes viennent juste après de
+  `GET /api/panel/acces/liste` (`{n, html}`).
+- `GET /api/panel/acces` : les personnes et les sites, en données (création d'un site, onglet Accès d'une fiche ; lu
+  seulement quand on en a besoin).
+- `PUT /api/panel/acces/sites/<id>` `{personnes: [pk…]}` (vide = « Moi seul »), `PUT /api/panel/acces/personnes/<pk>`
+  `{sites: [id…]}`. Le groupe Authentik de chaque site est créé et rempli par le hub.
+- Les administrateurs se nomment dans Authentik. Droits du compte « hub » : `configurer.py`.
 
-Commun : non (panel). Dans un site, « Qui utilise ce site » (module identite) renvoie ici.
-
-Menu : une seule entrée « Personnes » (`/panel/acces`), avec deux onglets (Accès aux sites `/panel/acces`, Comptes `/admin/membres`) dessinés par la macro `soeurs` de `_macros.html`.
+Commun : non (panel).

@@ -424,7 +424,7 @@ def test_deja_a_jour_efface_la_maj_proposee(client, adm, site):
     bat(client, jeton)
     rep = bat(client, jeton, resultats=[{"ordre": oid, "etat": "fini", "resultat": {"deja_a_jour": True}}])
     with client.application.app_context():
-        assert json.loads(agent(site)["maj_dispo"]) == {}
+        assert not json.loads(agent(site)["maj_dispo"])["nombre"]
     assert "chercher_maj" in [x["action"] for x in rep.get_json()["ordres"]]
 
 

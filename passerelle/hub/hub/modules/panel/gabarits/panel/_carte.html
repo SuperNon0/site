@@ -51,8 +51,8 @@
   <p class="pn-vide">Sans agent <button type="button" class="q" data-t="Sans agent" data-d="Ce site est protégé par la connexion, sans agent : le panel le surveille, mais ne le met pas à jour." aria-label="Aide">?</button></p>
   <div class="pn-bts"><a class="btn sm gh" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Modifier</a></div>
   {% elif s.agent == "absent" or s.agent == "revoque" %}
-  <p class="pn-vide">Agent pas branché <button type="button" class="q" data-t="Agent pas branché" data-d="Tant que l'agent n'est pas branché, le panel ne peut pas gérer ce site (mises à jour, redémarrage, maintenance)." aria-label="Aide">?</button></p>
-  <div class="pn-bts"><a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("plug", "s16") }}Brancher l'agent</a></div>
+  <div class="pn-sans"><p class="pn-vide">Agent pas branché <button type="button" class="q" data-t="Agent pas branché" data-d="Tant que l'agent n'est pas branché, le panel ne peut pas gérer ce site (mises à jour, redémarrage, maintenance)." aria-label="Aide">?</button></p>
+  <a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("plug", "s16") }}Brancher l'agent</a></div>
   {% elif s.agent == "attente" %}
   <p class="pn-vide">Commande prête <button type="button" class="q" data-t="Commande prête" data-d="Colle-la en root dans le LXC du site : elle est dans l'onglet Clé de sa fiche." aria-label="Aide">?</button></p>
   <div class="pn-bts"><a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("key", "s16") }}Voir la commande</a></div>

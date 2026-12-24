@@ -23,7 +23,7 @@ def test_quoi_de_neuf(app, client, adm, membre, site, sans_authentik, monkeypatc
                         (200, {"nouveautes": liste}) if chemin == "/api/commun/nouveautes" else (404, {}))
     assert client.get("/panel/nouveautes", headers=membre).status_code == 403
     assert client.post("/api/panel/nouveautes/relever", headers={**adm, **X}).get_json()["ok"]
-    html = client.get("/panel/nouveautes", headers=adm).data.decode()
+    html = client.get("/panel/nouveautes?tout=1", headers=adm).data.decode()
     assert "Un nouveau bouton" in html and "Bouton A" in html and "Le menu ne clignote plus" in html and "nv-tag\">Corrigé" in html
     # Celles du hub aussi (les 50 dernières : on cherche la plus récente, pas une vieille qui finit par sortir).
     du_hub = json.loads((Path(nouveautes.__file__).parents[2] / "nouveautes.json").read_text(encoding="utf-8"))[0]["titre"]
@@ -56,3 +56,14 @@ def test_idees_par_l_agent(app, client, adm, membre, site):  # noqa: F811
     html = client.get("/panel/idees", headers=adm).data.decode()
     assert "Mode sombre auto" in html and "2 idées" in html and "Copier pour Claude" in html
     assert "Idées notées pour le site « Essai »" in html
+
+
+def test_quoi_de_neuf_montre_les_plus_recentes(client, adm):
+    """200 versions d'un coup : une page de 22 000 pixels sur le téléphone. 15, puis le reste sur demande."""
+    from hub.modules import nouveautes
+    with client.application.app_context():
+        nouveautes.ranger(0, [{"version": f"1.{i}.0", "date": "2026-12-01", "titre": f"Version numéro {i}."} for i in range(40)])
+    html = client.get("/panel/nouveautes", headers=adm).data.decode()
+    assert html.count('class="nv-e') == 15 and "numéro 39." in html and "Voir les 25 plus anciennes" in html
+    html = client.get("/panel/nouveautes?tout=1", headers=adm).data.decode()
+    assert html.count('class="nv-e') == 40 and "plus anciennes" not in html

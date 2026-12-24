@@ -231,6 +231,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **Projets futurs** : une grosse idée validée mais pas encore lancée a son cahier dans `futur/`, sa branche
   `future/…` et une ligne dans la section « Projets futurs » du README. Le README est toujours tenu à jour. (15/12)
 
+- **24/12/2026, Noë : relire encore le hub, corriger, le rendre plus fluide (hub 1.35.0)**, puis choisir les nouveautés dans
+  une page à cocher faite pour son téléphone. Aucune nouveauté n'est développée avant qu'il l'ait cochée. Règles gardées :
+  une page du hub n'attend jamais Authentik pour s'afficher ; ce qui se relit tout seul ne renvoie rien si rien n'a
+  changé ; une version n'est annoncée que si elle est différente de celle en place.
+
 ## Projets futurs
 
 - **MultiOutils, le lanceur de tous les sites** (15/12) : le logiciel PC ouvre les sites dans sa fenêtre, comme

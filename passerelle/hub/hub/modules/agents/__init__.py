@@ -549,7 +549,7 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
     elif action == "mettre_a_jour":
         if etat == "fini":
             # « Déjà à jour » aussi : la mise à jour annoncée n'en était pas une, on ne la propose plus.
-            db.execute("UPDATE agents SET maj_dispo = '{}' WHERE site_id = ?", (sid,))
+            db.execute("UPDATE agents SET maj_dispo = '{\"nombre\": 0}' WHERE site_id = ?", (sid,))
         if etat == "fini" and isinstance(resultat, dict) and resultat.get("demande"):
             # Logiciel PC : l'agent a passé la demande ; le logiciel se met à jour lui-même puis redémarre.
             journaliser(o["qui"] or "panel", f"{nom} : mise à jour demandée au logiciel")
@@ -747,6 +747,22 @@ def chercher_si_ancien(site_ids: list[int] | None = None, secondes: int = 60) ->
             db.commit()
         except sqlite3.OperationalError:
             db.rollback()
+
+
+def nouveautes_de(a) -> dict:
+    """Ce qui attend sur GitHub pour un site : {nombre, version, commits}. La version est vide quand c'est déjà celle en
+    place (un changement sans nouvelle version, ou le kit commun venu du hub) : « version 31.1.0 prête » sur un site en
+    31.1.0 ne voulait rien dire (24/12/2026)."""
+    maj = lire_json(a["maj_dispo"], {}) if a else {}
+    if maj.get("version") and maj["version"] == lire_json(a["etat"], {}).get("version"):
+        maj["version"] = ""
+    return maj
+
+
+def deja_a_jour(a) -> bool:
+    """La dernière recherche a répondu « rien de nouveau ». Pas encore cherché : on ne sait pas, donc non."""
+    maj = lire_json(a["maj_dispo"], {})
+    return "nombre" in maj and not int(maj["nombre"] or 0)
 
 
 def a_mettre_a_jour() -> list[str]:

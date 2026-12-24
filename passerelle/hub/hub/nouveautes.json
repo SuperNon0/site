@@ -1,5 +1,25 @@
 [
   {
+    "version": "1.35.0",
+    "date": "2026-12-24",
+    "titre": "Le hub plus rapide et plus compact sur le téléphone",
+    "resume": "Relecture complète du 24 décembre : les pages n'attendent plus Authentik, moins de données sur le téléphone, et les défauts trouvés sont corrigés.",
+    "ajouts": [
+      "Personnes et Sites → Adresses s'ouvrent tout de suite : ce qui vient d'Authentik arrive juste après",
+      "La page Sites ne retélécharge plus tout toutes les 5 secondes : quand rien n'a changé, la réponse est minuscule",
+      "Cartes des sites plus courtes sur le téléphone",
+      "Quoi de neuf montre les 15 dernières versions, puis « Voir les plus anciennes »",
+      "« Tout mettre à jour » ne touche que les sites qui ont du nouveau"
+    ],
+    "corrections": [
+      "Appli « Mes sites » : ta photo de fond est enfin gardée sur ton compte (avant, elle restait seulement sur le téléphone)",
+      "Un site déjà en 31.1.0 n'annonce plus « version 31.1.0 » : le hub dit « 1 changement »",
+      "Nouveau site et Modifier : les trois choix de type ne se chevauchent plus sur le téléphone",
+      "Mises à jour : le nom du site n'est plus coupé, et plus de « version ? » pour les sites sans agent",
+      "Le Journal écrit le nom du site, plus « site 12 »"
+    ]
+  },
+  {
     "version": "1.34.2",
     "date": "2026-12-23",
     "titre": "Une seule mise à jour à la fois",

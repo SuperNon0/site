@@ -8,9 +8,7 @@
   <button type="button" class="btn pri" data-sites-ajouter>{{ ic("plus", "s18") }}Ajouter</button>
 </div>
 {{ soeurs("sites", "adresses") }}
-{% if erreur_ak %}
-<div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>{{ erreur_ak }}</span></div>
-{% endif %}
+<div class="bandeau-c hub-bandeau-err" id="sites-ak" hidden>{{ ic("alert", "s18") }}<span></span></div>
 {% if sites %}
 <div class="liste-r anim">
   {% for s in sites %}
@@ -21,9 +19,7 @@
     </a>
     <span class="v">
       {% if s.type == "lien" %}<span class="hub-etat">{{ ic("external", "s16") }}<span>Lien</span></span>
-      {% elif erreur_ak %}<span class="hub-etat">{{ ic("dot", "s16") }}<span>?</span></span>
-      {% elif etat.get(s.ak_provider) %}<span class="hub-etat ok" title="En place dans Authentik">{{ ic("check", "s16") }}<span>Actif</span></span>
-      {% else %}<button type="button" class="btn xs dn" data-reparer="{{ s.id }}" title="Absent d'Authentik : le remettre">{{ ic("refresh", "s16") }}Réparer</button>
+      {% else %}<span class="hub-etat ok" data-actif="{{ s.id }}" title="En place dans Authentik" hidden>{{ ic("check", "s16") }}<span>Actif</span></span><button type="button" class="btn xs dn" data-reparer="{{ s.id }}" title="Absent d'Authentik : le remettre" hidden>{{ ic("refresh", "s16") }}Réparer</button>
       {% endif %}
       {% set sa = sante.get(s.id) %}
       {% if sa and sa.etat == "panne" %}<span class="hub-etat err" title="{{ sa.detail }}">{{ ic("alert", "s16") }}<span>En panne</span></span>

@@ -276,5 +276,7 @@ def api_action(site_id, quoi):
         c.action(*ct, quoi)
     except ProxmoxErreur as exc:
         return json_err(str(exc), 502)
-    journaliser(qui(), f"Proxmox : conteneur {ct[1]} {'redémarré' if quoi == 'reboot' else 'démarré'} (site {site_id})")
+    from ..agents import site_info
+    nom = (site_info(site_id) or {"nom": f"site {site_id}"})["nom"]
+    journaliser(qui(), f"{nom} : conteneur {ct[1]} {'redémarré' if quoi == 'reboot' else 'démarré'} dans Proxmox")
     return jsonify({"ok": True, "message": "Demandé à Proxmox." if quoi == "start" else "Redémarrage demandé à Proxmox."})
