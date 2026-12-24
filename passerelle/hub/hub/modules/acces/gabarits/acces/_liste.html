@@ -1,0 +1,30 @@
+{% from "_macros.html" import ic %}
+{% if erreur_ak %}
+<div class="carte"><div class="vide">{{ ic("alert") }}<b>Authentik ne répond pas</b><span>{{ erreur_ak }}</span></div></div>
+{% else %}
+<div class="ac-grille anim">
+  {% for p in personnes %}
+  <article class="carte ac-p{{ ' bloque' if not p.actif }}" data-pk="{{ p.pk }}" data-nom="{{ p.nom }}" data-sites="{{ p.sites|map(attribute='id')|list|tojson }}">
+    <div class="ac-p-t">
+      <span class="hub-av" aria-hidden="true">{{ p.nom[:1]|upper }}</span>
+      <span class="tx"><b>{{ p.nom }}</b><small>{{ p.email }}</small></span>
+      {% if p.admin %}<span class="role-badge role-super">Admin</span>{% elif not p.actif %}<span class="role-badge role-bloque">Bloqué</span>{% endif %}
+    </div>
+    <p class="ac-p-s">
+      {% if p.admin %}Tous les sites
+      {% elif p.sites %}{% for s in p.sites %}<span class="ac-chip">{{ s.nom }}</span>{% endfor %}
+      {% else %}<span class="muted">Aucun site partagé</span>{% endif %}
+    </p>
+    {% if not p.admin %}
+    <div class="ac-p-b">
+      <button type="button" class="btn sm" data-ac-sites>{{ ic("layers", "s16") }}Sites</button>
+      <button type="button" class="btn sm gh" data-ac-bloquer="{{ 'non' if p.actif else 'oui' }}">{{ ic("lock" if p.actif else "undo", "s16") }}{{ "Bloquer" if p.actif else "Débloquer" }}</button>
+    </div>
+    {% endif %}
+  </article>
+  {% else %}
+  <div class="carte"><div class="vide">{{ ic("users") }}<b>Personne pour l'instant</b><span>Les personnes apparaissent ici quand elles ont choisi leur mot de passe.</span></div></div>
+  {% endfor %}
+</div>
+<script type="application/json" id="ac-donnees">{{ {"sites": sites|map(attribute="id")|list, "noms": sites|map(attribute="nom")|list, "toutLeMonde": sites|selectattr("tout_le_monde")|map(attribute="id")|list}|tojson }}</script>
+{% endif %}

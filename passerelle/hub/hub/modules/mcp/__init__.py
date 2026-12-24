@@ -121,19 +121,20 @@ def _site(texte: str) -> dict:
 
 
 def _etat(sid: int) -> dict:
-    from ..agents import agent
+    from ..agents import agent, nouveautes_de
     a = agent(sid)
     def lire(cle, defaut):
         try:
             return json.loads(a[cle] or "") if a else defaut
         except ValueError:
             return defaut
-    maj = lire("maj_dispo", {})
+    maj = nouveautes_de(a)
     sauv = lire("sauvegardes", [])
     err = get_db().execute("SELECT COUNT(*) FROM erreurs WHERE site_id = ? AND vu = 0", (sid,)).fetchone()[0]
     return {"agent": ("connecté" if a["connecte"] else "muet") if a and not a["revoque"] else "pas branché",
             "version_site": (lire("etat", {}) or {}).get("version"), "version_agent": a["version"] if a else None,
-            "nouvelle_version": maj.get("version") if maj.get("nombre") else None,
+            "nouvelle_version": (maj.get("version") or None) if maj.get("nombre") else None,
+            "changements": [str(c)[:120] for c in (maj.get("commits") or [])[:10]] if maj.get("nombre") else [],
             "derniere_sauvegarde": (sauv[0] or {}).get("id") if sauv else None, "erreurs_pas_vues": err,
             "derniere_maj": _derniere_maj(sid)}
 

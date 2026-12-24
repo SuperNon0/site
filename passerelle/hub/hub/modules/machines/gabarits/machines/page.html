@@ -1,0 +1,15 @@
+{% extends "_base.html" %}
+{% from "_macros.html" import ic, soeurs %}
+{% block titre %}Machines · {{ cfg.NOM_SITE }}{% endblock %}
+{% block contenu %}
+<div class="page-h">
+  <h1 class="page-t">Sites <button type="button" class="q" data-t="Machines" data-d="Toutes les machines de Proxmox, celle qui travaille le plus en haut. Touche une machine pour voir ses courbes sur 24 heures ou 30 jours." aria-label="Aide">?</button></h1>
+</div>
+{{ soeurs("sites", "machines") }}
+{% if regle %}
+<div class="mc-liste" id="mc-liste" data-mc-liste><div class="carte pn-pad"><div class="sk sk-l"></div><div class="sk sk-l"></div><div class="sk sk-l"></div></div></div>
+<div id="mc-disques">{% include "machines/_disques.html" %}</div>
+{% else %}
+<div class="carte"><div class="vide">{{ ic("cloud") }}<b>Proxmox pas encore réglé</b><span>Avec un jeton limité, le hub montre le processeur et la mémoire de chaque machine.</span><a class="btn pri sm" href="/parametres#proxmox">{{ ic("gear", "s16") }}Régler Proxmox</a></div></div>
+{% endif %}
+{% endblock %}

@@ -360,6 +360,9 @@ ${blocs}
     const nom = (k.site && k.site.nom) || "Ce site";
     if (!fiche) {
       out.push({ id: "apparence", titre: "Apparence", icone: "palette", groupe: "compte", sous: "Couleur, thème, texte, pour tous les sites", html: APPARENCE, aide: AIDE_APPARENCE });
+      if (choisissables(k.menus).length > C.CASES_BARRE && (k.menus || []).length)
+        out.push({ id: "barre", titre: "Ma barre du bas", icone: "rows", groupe: "compte", sous: "Les 4 pages du téléphone", html: "<div data-cm-barre></div>",
+          aide: `Touche les pages de ${nom} dans l'ordre où tu les veux dans la barre du téléphone. Le reste va dans « Plus ».` });
       if (k.identite && k.identite.mode === "plusieurs" && moi.email)
         out.push({ id: "compte", titre: "Mon compte", icone: "user", groupe: "compte", sous: moi.email, html: monCompte(k), aide: "Ton compte est le même sur tous les sites : il se gère dans la Passerelle." });
       if (actif(k, "ecran_accueil"))
@@ -502,6 +505,8 @@ ${blocs}
     const imp = reg.querySelector("[data-cm-importer]");
     if (imp) imp.addEventListener("click", () => importer(source));
     E().$$("[data-cm-copier]", reg).forEach((b) => b.addEventListener("click", () => E().copier(b.dataset.cmCopier, b)));
+    const zoneBarre = reg.querySelector("[data-cm-barre]");
+    if (zoneBarre) C.monChoix.section(zoneBarre, k);
     const zoneClaude = reg.querySelector("[data-cm-claude]");
     if (zoneClaude) C.claude(zoneClaude, { lien: `${fiche ? (source.lienSite || "") : location.origin}/api/mcp`,
       capacites: (k.mcp && k.mcp.capacites) || [],
@@ -817,6 +822,35 @@ ${blocs}
 
   /* ------------------------------------------------------------ section « Mise à jour » (la même partout) */
   /* src : { lire: url de l'état commun, agir(action) → promesse, nom, panel: lien du panel (sites) }. */
+  /* Le « Quoi de neuf » d'une ou plusieurs versions. Sans notes (vieil agent, site sans nouveautes.json) : les titres
+     des changements. */
+  C.notes = function (d) {
+    const jour = (t) => { const x = new Date(`${t}T12:00`); return isNaN(x) ? t : x.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
+    const l = (d && d.notes) || [];
+    if (l.length) return `<div class="cm-nouv">${l.map((n) => {
+      const points = [...(n.points || []), ...(n.ajouts || [])];
+      return `<div class="cm-n"><div class="lbl-mono">${esc(n.version || "")}${n.date ? ` · ${esc(jour(n.date))}` : ""}</div><b>${esc(n.titre || "")}</b>${n.resume ? `<p class="muted">${esc(n.resume)}</p>` : ""}${points.length ? `<ul>${points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}${(n.corrections || []).length ? `<p class="cm-n-c">Corrigé</p><ul>${n.corrections.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}</div>`;
+    }).join("")}</div>`;
+    const t = (d && d.nouveautes) || [];
+    return t.length ? `<ul class="cm-titres">${t.map((n) => `<li>${esc(n.titre)}</li>`).join("")}</ul>` : "";
+  };
+
+  /* « Mettre à jour » : lire d'abord ce qui arrive, puis dire oui. contenu = du HTML déjà échappé (C.notes).
+     Rend une promesse vraie si la personne confirme. */
+  C.lireAvant = function ({ titre, contenu = "", message, ok = "Mettre à jour" }) {
+    if (!contenu) return E().confirmer(message, { titre, ok });
+    return new Promise((resolve) => {
+      let rep = false;
+      E().bulles["cm-lire-avant"] = { t: ok, d: message };
+      const f = E().feuille({ titre: `${esc(titre)} <button type="button" class="q" data-q="cm-lire-avant" aria-label="Aide">?</button>`,
+        html: `<div class="cm-lire">${contenu}</div><div class="conf cm-lire-b"><div class="bts"><button type="button" class="btn" data-non>Annuler</button><button type="button" class="btn pri" data-oui>${ic("download", "s18")}${esc(ok)}</button></div></div>`,
+        surFermer: () => resolve(rep) });
+      f.el.addEventListener("click", (e) => {
+        if (e.target.closest("[data-oui]")) { rep = true; f.fermer(); } else if (e.target.closest("[data-non]")) f.fermer();
+      });
+    });
+  };
+
   C.maj = async function (el, src) {
     const dateFr = (iso) => {
       if (!iso) return "";
@@ -843,20 +877,22 @@ ${blocs}
     const B = E().bulles;
     const id = `cm-maj-${String(src.lire).replace(/[^a-z0-9]/gi, "")}`;
     B[`${id}-v`] = { t: "Version en place", d: [v.id ? `Version ${v.id}` : "", v.date ? `du ${dateFr(v.date)}` : "", v.titre ? `(${v.titre})` : ""].filter(Boolean).join(" ") || "Inconnue" };
-    const nouv = (d.etat === "nouveau" ? d.nouveautes || [] : []).map((n) => `• ${n.titre}`).join("\n");
+    const attend = d.etat === "nouveau" ? C.notes(d) : "";
     B[`${id}-e`] = { t: etat, d: [d.verifie_le ? `Vérifié le ${dateFr(d.verifie_le)}. La recherche se fait toute seule toutes les 5 minutes.` : "La recherche se fait toute seule toutes les 5 minutes.",
       m.etat === "echec" && m.message ? `Dernier échec : ${m.message}` : "",
       e.service === false && e.mode !== "agent" ? "Lance une fois ./mettre-a-jour.sh dans le conteneur : ensuite tout se fait d'ici." : ""].filter(Boolean).join(" "),
-      pre: nouv, k: nouv ? "Ce qui arrive" : "" };
+      pre: "", k: "" };
     el.innerHTML = `<div class="reg-l"><div class="tx"><b>Version</b><span>${esc(v.id || "inconnue")}</span></div><button type="button" class="q" data-q="${id}-v" aria-label="Aide">?</button></div>
 <div class="reg-l"><div class="tx"><b>État</b><span>${esc(etat)}</span></div><span class="statut ${ton}">${ton === "ok" ? "Nouveau" : ton === "err" ? "!" : enCours ? "…" : "À jour"}</span><button type="button" class="q" data-q="${id}-e" aria-label="Aide">?</button></div>
+${attend && !enCours ? `<details class="cm-arrive"><summary>${ic("sparkle", "s18")}<span>Ce qui arrive</span>${ic("chev", "s18")}</summary>${attend}</details>` : ""}
 <div class="cm-actions"><button type="button" class="btn pri" data-maj-go ${e.service === false ? "disabled" : ""}>${ic(enCours ? "eye" : "download", "s18")}${enCours ? "Voir l'avancement" : "Mettre à jour"}</button><button type="button" class="ib" data-maj-plus aria-label="Plus">${ic("dots")}</button></div>`;
     const suivre = () => C.tache.suivre({ titre, url: src.lire, vu: enCours });
     el.querySelector("[data-maj-go]").addEventListener("click", async (ev) => {
       if (enCours) return suivre();
-      if (!(await E().confirmer("Une sauvegarde est faite d'abord. Si le site ne redémarre pas, il revient tout seul à la version d'avant.",
-        { titre: `Mettre à jour ${src.nom || "ce site"} ?`, ok: "Mettre à jour" }))) return;
-      await E().occupe(ev.currentTarget, async () => {
+      const bouton = ev.currentTarget;        // vidé par le navigateur après l'attente
+      if (!(await C.lireAvant({ titre: `Mettre à jour ${src.nom || "ce site"} ?`, contenu: attend,
+        message: "Une sauvegarde est faite d'abord. Si le site ne redémarre pas, il revient tout seul à la version d'avant." }))) return;
+      await E().occupe(bouton, async () => {
         try { await src.agir("mettre_a_jour"); C.tache.suivre({ titre, url: src.lire }); }
         catch (err) { E().toastErr(err); }
       });
@@ -1227,6 +1263,136 @@ ${blocs}
     return { allumer, poser, actif: () => allume };
   })();
 
+  /* ------------------------------------------------------------ « Ma barre du bas » (la même partout, 24/12/2026) */
+  /* Commun.choixBarre(el, { pages: [{ id, nom, icone }], choisies: [id], origine: [id], garder(ids) → promesse }).
+     Toucher une page l'ajoute à la suite, la toucher encore l'enlève. garder([]) remet la barre d'origine. */
+  C.CASES_BARRE = 4;
+  C.choixBarre = function (el, { pages, choisies, origine, garder }) {
+    const par = new Map(pages.map((p) => [p.id, p]));
+    let ids = choisies.filter((i) => par.has(i)), gardes = ids.slice();
+    const pareil = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+    function peindre() {
+      const cases = Array.from({ length: C.CASES_BARRE }, (_, i) => par.get(ids[i]));
+      el.innerHTML = `<div class="cm-ap" aria-hidden="true">${cases.map((p) => `<span class="cm-ap-c${p ? "" : " libre"}">${p ? ic(p.icone || "dot", "s22") : ic("plus", "s22")}<small>${p ? esc(p.nom) : "Vide"}</small></span>`).join("")}<span class="cm-ap-c fixe">${ic("dots", "s22")}<small>Plus</small></span></div>
+<div class="liste-r cm-ap-l">${pages.map((p) => { const n = ids.indexOf(p.id); return `<button type="button" class="li${n >= 0 ? " on" : ""}" data-p="${esc(p.id)}" aria-pressed="${n >= 0}"><span class="li-ic${n >= 0 ? " acc" : ""}">${ic(p.icone || "dot")}</span><span class="tx">${esc(p.nom)}</span><span class="cm-ap-n">${n >= 0 ? n + 1 : ""}</span></button>`; }).join("")}</div>
+${pareil(ids, origine) ? "" : `<div class="cm-actions"><button type="button" class="btn sm" data-origine>${ic("undo", "s16")}Remettre la barre d'origine</button></div>`}`;
+    }
+    async function changer(neufs, envoi = neufs) {
+      ids = neufs;
+      peindre();
+      if (!ids.length) return;          // tout enlevé : on attend la première page choisie
+      try { await garder(envoi); gardes = ids.slice(); } catch (e) { ids = gardes.slice(); peindre(); E().toastErr(e); }
+    }
+    el.onclick = (e) => {
+      if (e.target.closest("[data-origine]")) { changer(origine.slice(), []); return; }
+      const b = e.target.closest("[data-p]");
+      if (!b) return;
+      const p = b.dataset.p;
+      if (ids.includes(p)) changer(ids.filter((x) => x !== p));
+      else if (ids.length >= C.CASES_BARRE) E().toast(`${C.CASES_BARRE} pages au plus : enlèves-en une d'abord.`);
+      else changer([...ids, p]);
+      const meme = el.querySelector(`[data-p="${CSS.escape(p)}"]`);
+      if (meme) meme.focus({ preventScroll: true });
+    };
+    peindre();
+  };
+
+  /* Sur un site : les pages déclarées (kit.menu), et le choix gardé sur l'appareil puis sur le compte (demarrage.js). */
+  const CLE_CHOIX = "cm-barre-choix";
+  const idMenu = (m) => m.page || m.adresse;
+  const PARAMETRES = { nom: "Paramètres", adresse: "/parametres", icone: "gear", page: "parametres" };
+  const choisissables = (menus) => {
+    const l = (menus || []).filter((m) => m && m.nom && m.adresse && m.page !== "aide" && !/^https:/.test(m.adresse));
+    return l.some((m) => m.page === "parametres" || m.adresse === "/parametres") ? l : [...l, PARAMETRES];
+  };
+  function ongletsOrigine(menus) {
+    const principal = (menus || []).filter((m) => m && m.nom && m.adresse && m.page !== "aide" && !m.groupe);
+    const l = principal.filter((m) => m.onglet).slice(0, C.CASES_BARRE);     // 4 pages, puis « Plus » (Noë, 16/12/2026)
+    return l.length ? l : principal.slice(0, C.CASES_BARRE);
+  }
+  C.monChoix = {
+    lire() { try { const c = JSON.parse(localStorage.getItem(CLE_CHOIX) || "null"); return c && Array.isArray(c.pages) ? c : null; } catch (e) { return null; } },
+    poser(c) {
+      try { localStorage.setItem(CLE_CHOIX, JSON.stringify({ pages: c.pages, t: c.t })); } catch (e) { /* stockage coupé */ }
+      if (C.contrat && C.barre(C.contrat)) C.pied(C.contrat);
+    },
+    onglets(menus) {
+      const c = this.lire(), par = new Map(choisissables(menus).map((m) => [idMenu(m), m]));
+      const l = ((c && c.pages) || []).map((i) => par.get(i)).filter(Boolean).slice(0, C.CASES_BARRE);
+      return l.length ? l : ongletsOrigine(menus);
+    },
+    /* La section des Paramètres du site. */
+    section(el, k) {
+      const donnee = (m) => ({ id: idMenu(m), nom: m.nom, icone: m.icone });
+      C.choixBarre(el, { pages: choisissables(k.menus).map(donnee), choisies: this.onglets(k.menus).map(idMenu),
+        origine: ongletsOrigine(k.menus).map(idMenu), garder: async (pages) => {
+          const c = { pages, t: Date.now() };
+          this.poser(c);
+          try { await C.api("PUT", "/api/commun/apparence", { barre: c }); } catch (e) { /* Passerelle injoignable : l'appareil garde le choix, envoyé la prochaine fois */ }
+        } });
+    },
+  };
+
+  /* ------------------------------------------------------------ tirer vers le bas pour actualiser (24/12/2026) */
+  /* Dans une appli installée sur l'iPhone, il n'y a pas de bouton recharger, et le geste n'existe pas. Ailleurs
+     (Safari, Android), le téléphone a déjà le sien : on ne met pas le nôtre par-dessus. actualiser() fait le travail. */
+  C.tirer = function (actualiser) {
+    const h = document.documentElement;
+    const dansAppli = () => navigator.standalone === true || h.classList.contains("dans-telephone");
+    const SEUIL = 74, MAX = 110;
+    let y0 = 0, x0 = 0, actif = false, tire = 0, rond = null, occupe = false;
+    const bouge = () => {
+      if (!rond) {
+        rond = document.createElement("div");
+        rond.className = "cm-tirer";
+        rond.setAttribute("aria-hidden", "true");
+        rond.innerHTML = ic("refresh", "s22");
+        document.body.append(rond);
+      }
+      const p = Math.min(1, tire / SEUIL);
+      rond.classList.toggle("pret", p >= 1);
+      rond.style.setProperty("--p", p.toFixed(3));
+    };
+    const ranger = () => { if (rond) { const r = rond; rond = null; r.classList.add("part"); setTimeout(() => r.remove(), 220); } };
+    /* Le doigt part d'une zone qui défile elle-même (liste, tableau) et pas encore tout en haut : ce n'est pas pour nous. */
+    const dansUneZone = (el) => {
+      for (let e = el; e && e !== document.body && e.nodeType === 1; e = e.parentElement) {
+        if (e.scrollTop > 0) return true;
+        if (e.matches("input[type=range], canvas, [contenteditable=true], .crb-z, [data-sans-tirer]")) return true;
+      }
+      return false;
+    };
+    document.addEventListener("touchstart", (e) => {
+      actif = false;
+      if (occupe || e.touches.length !== 1 || !dansAppli() || scrollY > 0 || E().Couches.ouvertes || dansUneZone(e.target)) return;
+      if (E().saisie && E().saisie.modifiee && E().saisie.modifiee()) return;       // une saisie en cours ne se perd pas
+      actif = true; tire = 0;
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!actif) return;
+      const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+      if (e.touches.length !== 1 || scrollY > 0 || (tire < 8 && dx > Math.abs(dy))) { actif = false; ranger(); return; }
+      const avant = tire;
+      tire = Math.min(MAX, Math.max(0, dy * 0.55));
+      if (tire < 8 && !rond) return;
+      if (avant < SEUIL && tire >= SEUIL) E().vibrer(10);
+      bouge();
+    }, { passive: true });
+    const fin = async (e) => {
+      if (!actif) return;
+      actif = false;
+      if (e.type === "touchcancel" || tire < SEUIL) { ranger(); return; }
+      occupe = true;
+      if (rond) rond.classList.add("tourne");
+      try { await actualiser(); } catch (x) { /* la page garde ce qu'elle a */ }
+      occupe = false;
+      ranger();
+    };
+    document.addEventListener("touchend", fin, { passive: true });
+    document.addEventListener("touchcancel", fin, { passive: true });
+  };
+
   /* ------------------------------------------------------------ barre commune (charte 24) */
   /* TOUTE la barre est posée par le HUB (règle de Noë, 16/12/2026) : menu de gauche (ordinateur), barre du
      haut et onglets flottants (téléphone), feuille « Plus », bas de barre. Le site ne la dessine plus : il
@@ -1263,7 +1429,7 @@ ${blocs}
     const app = document.querySelector(".app");
     if (!app) return false;
     const nomSite = (k.site && k.site.nom) || "";
-    const signature = JSON.stringify([menus, nomSite, (k.moi || {}).email || "", C.barre._pastilles, C.barre._groupes]);
+    const signature = JSON.stringify([menus, nomSite, (k.moi || {}).email || "", C.barre._pastilles, C.barre._groupes, (C.monChoix.lire() || {}).pages || []]);
     if (app.dataset.communBarre === signature) return true;   // déjà dessinée, rien n'a changé
     app.dataset.communBarre = signature;
 
@@ -1281,8 +1447,8 @@ ${blocs}
     Object.entries(C.barre._groupes).forEach(([nom, g]) => {
       if (!groupes.some((x) => x.nom === nom)) groupes.push({ nom, menus: g.menus, bouton: g.bouton, vide: g.vide });
     });
-    let onglets = principal.filter((m) => m.onglet).slice(0, 4);   // 4 pages, puis « Plus » (Noë, 16/12/2026)
-    if (!onglets.length) onglets = principal.slice(0, 4);
+    const onglets = C.monChoix.onglets(menus);      // le choix de la personne (Paramètres → Ma barre du bas), sinon la barre d'origine
+    const enBas = (m) => onglets.some((o) => o.adresse === m.adresse);
     const chercher = E().recherche && E().recherche.active;
     // En haut : le logo et le nom DU SITE (Noë, 22/12/2026), posés par marque() (demarrage.js) ; le clic ouvre « Mes sites ».
     const marque = `<a class="brand" href="/" data-commun-marque${nomSite ? ` data-nom-site="${esc(nomSite)}"` : ""}></a>`;
@@ -1315,12 +1481,12 @@ ${blocs}
     const plus = document.createElement("template");
     plus.id = "commun-plus";
     plus.innerHTML = `<div class="q-tuiles plus-t">
-        ${principal.filter((m) => !onglets.includes(m)).map((m) => `<a class="qt" href="${esc(m.adresse)}">${ic(m.icone || "dot", "s22")}${esc(m.nom)}</a>`).join("")}
-        <a class="qt" href="/parametres" data-encre-parametres-lien>${ic("gear", "s22")}Paramètres</a>
+        ${principal.filter((m) => !enBas(m) && m.adresse !== "/parametres").map((m) => `<a class="qt" href="${esc(m.adresse)}">${ic(m.icone || "dot", "s22")}${esc(m.nom)}</a>`).join("")}
+        ${enBas({ adresse: "/parametres" }) ? "" : `<a class="qt" href="/parametres" data-encre-parametres-lien>${ic("gear", "s22")}Paramètres</a>`}
         <a class="qt" href="/parametres#apparence">${ic("palette", "s22")}Apparence</a>
       </div>
       <div class="liste-r" style="margin-top: 12px">
-        ${groupes.map((g) => g.menus.map((m) => `<a class="li" href="${esc(m.adresse)}"${/^https:/.test(m.adresse) ? ' target="_blank" rel="noopener"' : ""}><span class="li-ic">${ic(m.icone || "dot")}</span><span class="tx">${esc(m.nom)}<small>${esc(g.nom)}</small></span>${ic(/^https:/.test(m.adresse) ? "external" : "chev", "s18 muted")}</a>`).join("")).join("")}
+        ${groupes.map((g) => g.menus.filter((m) => !enBas(m)).map((m) => `<a class="li" href="${esc(m.adresse)}"${/^https:/.test(m.adresse) ? ' target="_blank" rel="noopener"' : ""}><span class="li-ic">${ic(m.icone || "dot")}</span><span class="tx">${esc(m.nom)}<small>${esc(g.nom)}</small></span>${ic(/^https:/.test(m.adresse) ? "external" : "chev", "s18 muted")}</a>`).join("")).join("")}
         ${aide ? `<a class="li" href="${esc(aide.adresse)}"><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</a>`
           : `<button type="button" class="li" data-commun-aide><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</button>`}
         <a class="li dn" href="${sortie}"><span class="li-ic">${ic("logout")}</span><span class="tx">Se déconnecter</span></a>
@@ -1334,6 +1500,7 @@ ${blocs}
     app.after(tabbar);
     tabbar.after(plus);
     if (C.telephone) C.telephone.poser();
+    if (C.marque) C.marque();       // le logo et le nom : la nouvelle barre arrive vide (pastille, groupe, « Ma barre du bas »)
     if (E().nav) {
       // Pas de data-page sur <body> ni d'ancre : on allume le menu dont l'adresse ressemble le plus à la page.
       const p = !document.body.dataset.page && !location.hash ? pageActive(menus) : "";

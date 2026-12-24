@@ -5,6 +5,7 @@ maintenance. La page se met à jour toute seule (toutes les 5 s)."""
 
 from __future__ import annotations
 
+import hashlib
 import re
 import secrets
 
@@ -14,8 +15,9 @@ from ...db import get_db, journaliser
 from ...identite import admin
 from ...outils import ecrire_reglage, json_err, lire_json, qui
 from .. import Contrat, Nav, Section, blueprint
-from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, en_maintenance, est_logiciel, ordonner,
-                      site_info)
+from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, deja_a_jour, en_maintenance,
+                      est_logiciel, nouveautes_de, ordonner, site_info)
+from ..alertes import seuils
 from ..statut import surveillance
 
 bp = blueprint("panel", __name__)
@@ -77,7 +79,7 @@ def resume(site_id: int) -> dict | None:
     m = etat_maintenance(site_id)
     r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "sauvegardes": [],
          "en_ligne": None, "detail": "", "ms": None, "depuis": "", "ordre": None, "version": "", "date": "",
-         "disque": None, "releve": "", "releve_vieux": False, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
+         "disque": None, "disque_bas": False, "lent_depuis": "", "habituel": None, "releve": "", "releve_vieux": False, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
     if site_id != PASSERELLE:
         from ..verification import problemes_du_site
         r["problemes"] = len((problemes_du_site(site_id) or {}).get("problemes") or [])
@@ -85,6 +87,7 @@ def resume(site_id: int) -> dict | None:
         r["en_ligne"] = {"ok": True, "panne": False}.get(sa["etat"])
         r["detail"], r["ms"], r["depuis"] = sa["detail"], sa["ms"], sa["depuis"]
         r["releve"] = sa["releve_le"]
+        r["lent_depuis"], r["habituel"] = sa["lent_depuis"], sa["habituel"]
     if a is not None and not info.get("sans_agent"):
         e = lire_json(a["etat"], {})
         r["agent"] = ("revoque" if a["revoque"] else "connecte" if a["connecte"]
@@ -94,7 +97,8 @@ def resume(site_id: int) -> dict | None:
         r["version"] = e.get("version") or (e.get("commit") or "")[:7]
         r["date"] = e.get("commit_date") or ""
         r["disque"] = e.get("disque_libre_pct")
-        r["maj"] = lire_json(a["maj_dispo"], {})
+        r["disque_bas"] = isinstance(r["disque"], (int, float)) and r["disque"] < int(seuils.lire()["disque"])
+        r["maj"] = nouveautes_de(a)
         r["sauvegardes"] = lire_json(a["sauvegardes"], [])
         r["derniere"] = r["sauvegardes"][0] if r["sauvegardes"] else e.get("derniere_sauvegarde")
         r["precedente"] = bool(e.get("precedente"))
@@ -173,12 +177,21 @@ def mises_a_jour():
     return render_template("panel/mises_a_jour.html", lignes=lignes, page="panel", rubrique="panel")
 
 
+def _morceau(html: str):
+    """Un morceau de page redemandé toutes les 5 s. La page dit ce qu'elle a déjà (« ?vu= ») : si rien n'a changé, la
+    réponse fait quelques octets au lieu de 26 Ko (téléphone, forfait, batterie)."""
+    vu = hashlib.sha256(html.encode()).hexdigest()[:16]
+    if request.args.get("vu") == vu:
+        return jsonify({"ok": True, "pareil": True, "vu": vu})
+    return jsonify({"ok": True, "html": html, "vu": vu})
+
+
 @bp.get("/api/panel/cartes")
 @admin
 def api_cartes():
     surveillance.rafraichir(current_app._get_current_object())
     cartes = [r for r in (resume(i) for i in ids_sites()) if r]
-    return jsonify({"ok": True, "html": render_template("panel/_cartes.html", cartes=cartes)})
+    return _morceau(render_template("panel/_cartes.html", cartes=cartes))
 
 
 @bp.get("/panel/sites/<int:site_id>")
@@ -217,10 +230,26 @@ def api_resume(site_id):
     r = resume(site_id)
     if r is None:
         abort(404)
-    return jsonify({"ok": True, "html": render_template("panel/_etat.html", s=r)})
+    return _morceau(render_template("panel/_etat.html", s=r))
 
 
 # ------------------------------------------------------------------ actions groupées
+@bp.get("/api/panel/tout")
+@admin
+def api_tout_lire():
+    """Ce que « Tout mettre à jour » installerait, site par site, à lire avant de dire oui."""
+    sites = []
+    for sid in ids_sites():
+        a = agent(sid)
+        if a is None or a["revoque"] or not a["connecte"] or deja_a_jour(a) or en_maintenance(sid):
+            continue
+        d = nouveautes_de(a)
+        if int(d.get("nombre") or 0):
+            sites.append({"nom": (site_info(sid) or {"nom": "?"})["nom"], "notes": d.get("notes") or [],
+                          "nouveautes": [{"titre": c} for c in (d.get("commits") or [])[:30]]})
+    return jsonify({"ok": True, "sites": sites})
+
+
 @bp.post("/api/panel/tout")
 @admin
 def api_tout():
@@ -237,7 +266,9 @@ def api_tout():
         if not a["connecte"]:
             sautes.append(f"{nom} ({'éteint' if est_logiciel(sid) else 'agent déconnecté'})")
             continue
-        if action == "mettre_a_jour" and en_maintenance(sid):
+        if deja_a_jour(a):       # ni sauvegarde ni redémarrage pour rien
+            continue
+        if en_maintenance(sid):
             sautes.append(f"{nom} (en maintenance)")
             continue
         try:
@@ -248,7 +279,8 @@ def api_tout():
             sautes.append(f"{nom} ({exc})")
     journaliser(qui(), "Tout mettre à jour : "
                        f"{len(lances)} site(s)" + (f", sautés : {', '.join(sautes)}" if sautes else ""))
-    message = f"Lancé sur {len(lances)} site{'s' if len(lances) != 1 else ''}."
+    message = (f"Lancé sur {len(lances)} site{'s' if len(lances) != 1 else ''}." if lances
+               else "Tout est déjà à jour." if not sautes else "Rien à lancer.")
     if sautes:
         message += " Sautés : " + ", ".join(sautes) + "."
     return jsonify({"ok": True, "message": message, "lances": lances, "sautes": sautes, "sites": ids})

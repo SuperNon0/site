@@ -173,11 +173,57 @@ def erreur_du_hub(e):
 
 
 # ------------------------------------------------------------------ page
+# Ce qui ressemble à un secret ne part pas dans le message copié (jeton, mot de passe, clé, en-tête d'accès).
+SECRET = re.compile(r"""(?ix) ( \b(?:[\w-]*(?:password|passwd|mot_de_passe|secret|token|jeton|api[_-]?key)|(?:[\w-]*[_-])?cle|authorization|cookie|
+                        x-passerelle-cle) ["']? \s*[:=]\s* ["']? (?:bearer\s+|basic\s+)? | \bbearer\s+ | ://[^/\s:@]+: )
+                        [^\s"'&,;@)}\]]{4,}""")
+AVANT_MIN = 30          # « juste avant » : la demi-heure qui précède l'erreur
+
+
+def _sans_secret(t: str) -> str:
+    return SECRET.sub(r"\1***", t)
+
+
+def _paris(t: str, forme: str = "%d/%m à %H h %M") -> str:
+    from ... import _instant
+    d = _instant(t)
+    return d.strftime(forme) if d else t
+
+
+def _juste_avant(e, nom: str) -> list[str]:
+    """Ce qui s'est passé sur ce site dans la demi-heure avant l'erreur : ordres du panel, pannes, autres erreurs,
+    Journal du hub quand il parle de ce site."""
+    from ..agents import ACTIONS, LIBELLES
+    db, fin = get_db(), e["derniere"]
+    debut = (datetime.fromisoformat(fin) - timedelta(minutes=AVANT_MIN)).strftime("%Y-%m-%d %H:%M:%S")
+    faits = []
+    for o in db.execute("SELECT action, etat, cree_le FROM ordres WHERE site_id = ? AND cree_le BETWEEN ? AND ?", (e["site_id"], debut, fin)):
+        if ACTIONS.get(o["action"]):        # les ordres qui touchent au site, pas les relevés
+            faits.append((o["cree_le"], LIBELLES[o["action"]] + (" (échec)" if o["etat"] == "echec" else "")))
+    for p in db.execute("SELECT debut, detail FROM pannes WHERE site_id = ? AND debut BETWEEN ? AND ?", (e["site_id"], debut, fin)):
+        faits.append((p["debut"], f"le site ne répondait plus ({p['detail'] or 'sans détail'})"))
+    for x in db.execute("SELECT message, chemin, derniere FROM erreurs WHERE site_id = ? AND id != ? AND derniere BETWEEN ? AND ? "
+                        "ORDER BY derniere DESC LIMIT 5", (e["site_id"], e["id"], debut, fin)):
+        faits.append((x["derniere"], f"autre erreur : {x['message'][:160]}" + (f" ({x['chemin']})" if x["chemin"] else "")))
+    for j in db.execute("SELECT quand, quoi FROM journal WHERE quand BETWEEN ? AND ? ORDER BY id DESC LIMIT 40", (debut, fin)):
+        if e["site_id"] == 0 or nom.lower() in j["quoi"].lower():
+            faits.append((j["quand"], j["quoi"][:160]))
+    return [f"- {_paris(t, '%H h %M')} : {f}" for t, f in sorted(set(faits))[-12:]]
+
+
 def _texte_claude(e, nom: str) -> str:
-    return (f"Erreur sur le site « {nom} » (version {e['version'] or '?'})\n"
-            f"Adresse : {e['chemin'] or '?'}\n"
-            f"Vue {e['nombre']} fois, la première le {e['premiere']} UTC, la dernière le {e['derniere']} UTC.\n"
-            f"Message : {e['message']}\n\nDétail :\n{e['detail'] or '(aucun)'}\n")
+    """Le message tout écrit de « Corriger avec Claude » : Noë le colle dans le projet du site."""
+    fois = f"Vue {e['nombre']} fois, la première le {_paris(e['premiere'])}, la dernière le {_paris(e['derniere'])} (heure de Paris)." \
+        if e["nombre"] > 1 else f"Vue une fois, le {_paris(e['derniere'])} (heure de Paris)."
+    avant = _juste_avant(e, nom)
+    return _sans_secret(
+        f"Corrige cette erreur du site « {nom} »{', version ' + e['version'] if e['version'] else ''}.\n\n"
+        f"Erreur : {e['message']}\n"
+        + (f"Page ou adresse : {e['chemin']}\n" if e["chemin"] else "") + fois + "\n\n"
+        + f"Ce qui s'est passé dans la demi-heure d'avant :\n{chr(10).join(avant) if avant else '- rien de noté par le hub'}\n\n"
+        + (f"Détail technique :\n{e['detail'].strip()}\n\n" if e["detail"].strip() else "")
+        + "Trouve la vraie cause dans le code avant de corriger, vérifie qu'elle n'existe pas ailleurs, ajoute un test, "
+          "monte la version avec une ligne dans « corrections », puis explique-moi en deux phrases simples ce qui n'allait pas.\n")
 
 
 @bp.get("/panel/erreurs")

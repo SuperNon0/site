@@ -31,7 +31,7 @@
   const E = () => window.Encre || {};
 
   /* ---------------------------------------------------------------- réglages */
-  let minuteur = null;
+  let minuteur = null, renvoye = false;
   function sauver({ serveur = true } = {}) {
     reg.t = Date.now();
     try { localStorage.setItem(CLE_REG, JSON.stringify(reg)); } catch (e) {
@@ -39,10 +39,15 @@
     }
     if (!serveur) return;
     clearTimeout(minuteur);
-    minuteur = setTimeout(() => {
-      fetch("/api/telephone/reglages", { method: "PUT", credentials: "include",
-        headers: { "Content-Type": "application/json", "X-Hub": "1" }, body: JSON.stringify(reg) }).catch(() => {});
-    }, 700);
+    minuteur = setTimeout(envoyer, 700);
+  }
+  /* Vers le compte. Refusé ou pas de réseau : rien n'est perdu, le téléphone garde ses réglages et les renvoie à la
+     prochaine ouverture (voir charger). */
+  function envoyer() {
+    return fetch("/api/telephone/reglages", { method: "PUT", credentials: "include",
+      headers: { "Content-Type": "application/json", "X-Hub": "1" }, body: JSON.stringify(reg) })
+      .then((r) => { if (r.status === 413) E().toastErr?.("Cette photo est trop lourde : elle reste sur ce téléphone seulement."); })
+      .catch(() => {});
   }
 
   function rangement() {
@@ -622,6 +627,9 @@
       if (d.reglages && (d.reglages.t || 0) > (reg.t || 0)) {
         reg = { ...DEFAUT, ...d.reglages };
         sauver({ serveur: false });
+      } else if (reg.t && (d.garde || 0) < reg.t && !renvoye) {
+        renvoye = true;       // une fois par ouverture : ce que le compte n'a pas encore
+        envoyer();
       }
       $("#reconnexion").hidden = true;
       if (!edition) dessiner();

@@ -5,14 +5,14 @@
 <div class="page-h">
   <h1 class="page-t">Sites <button type="button" class="q" data-t="Mises à jour" data-d="Le hub, chaque site et le logiciel du PC sur une seule liste : la version installée, la nouvelle si elle existe, et le bouton pour l'installer. Le hub regarde tout seul toutes les 5 minutes ; rien ne s'installe sans toi." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
-  <button type="button" class="btn pri" data-pn-tout="mettre_a_jour">{{ ic("download", "s18") }}<span>Tout mettre à jour</span></button>
+  <button type="button" class="btn{{ ' pri' if lignes|selectattr('maj.nombre')|list }}" data-pn-tout="mettre_a_jour">{{ ic("download", "s18") }}<span>Tout mettre à jour</span></button>
 </div>
 {{ soeurs("sites", "maj") }}
 <div class="liste-r pn-majs">
   {% for s in lignes %}
-  <div class="li" data-site="{{ s.id }}" data-nom="{{ s.nom }}" data-agent="{{ s.agent }}" data-genre="{{ s.genre }}">
+  <div class="li{{ ' pn-neuf' if s.maj.nombre and not s.ordre }}" data-site="{{ s.id }}" data-nom="{{ s.nom }}" data-agent="{{ s.agent }}" data-genre="{{ s.genre }}">
     {% if s.logo %}<span class="li-ic logo-ic">{{ logo_svg(s.logo) | safe }}</span>{% else %}<span class="li-ic{{ ' acc' if s.maj.nombre }}">{{ ic(s.icone or "compass") }}</span>{% endif %}
-    <a class="tx" href="/panel/sites/{{ s.id }}">{{ s.nom }}<small>{% if s.id == 0 %}Le hub{% elif s.genre == "logiciel" %}Logiciel sur le PC{% if s.agent == "deconnecte" %} · éteint{% endif %}{% else %}Site{% endif %} · version {{ s.version or "?" }}</small></a>
+    <a class="tx" href="/panel/sites/{{ s.id }}">{{ s.nom }}<small>{% if s.id == 0 %}Le hub{% elif s.genre == "logiciel" %}Logiciel sur le PC{% if s.agent == "deconnecte" %} · éteint{% endif %}{% else %}Site{% endif %}{% if s.version %} · version {{ s.version }}{% endif %}</small></a>
     {% if s.ordre %}<span class="statut">{{ s.ordre.libelle }}…</span>
     {% elif s.maj.nombre %}<span class="badge">{{ ic("sparkle", "s16") }}{{ s.maj.version or (s.maj.nombre ~ " changement" ~ ("s" if s.maj.nombre > 1 else "")) }}</span>
       {% if s.id == 0 %}<a class="btn sm pri" href="/parametres#maj">{{ ic("download", "s16") }}Mettre à jour</a>

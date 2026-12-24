@@ -125,13 +125,20 @@ def appliquer(site_id: int, pks: list[int], client=None) -> str:
 @bp.get("/panel/acces")
 @admin
 def page():
+    return render_template("acces/page.html", page="acces", rubrique="acces", lien_authentik=cfg().lien_admin_authentik)
+
+
+@bp.get("/api/panel/acces/liste")
+@admin
+def api_liste():
+    """Les cartes de la page Personnes, demandées une fois la page affichée : elle n'attend plus Authentik."""
     erreur, d = "", {"sites": [], "personnes": []}
     try:
         d = _lire()
     except AuthentikErreur as exc:
         erreur = str(exc)
-    return render_template("acces/page.html", **d, erreur_ak=erreur, page="acces", rubrique="acces",
-                           lien_authentik=cfg().lien_admin_authentik)
+    return jsonify({"ok": True, "n": len(d["personnes"]) if not erreur else "",
+                    "html": render_template("acces/_liste.html", **d, erreur_ak=erreur)})
 
 
 @bp.get("/api/panel/acces")

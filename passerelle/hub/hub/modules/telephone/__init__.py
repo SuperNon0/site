@@ -141,17 +141,20 @@ def ecran():
 def etat():
     v = visiteur()
     reg = _reglages(v.email)
+    garde = reg.get("t") or 0      # de quand date ce que le compte garde : le téléphone renvoie le sien s'il est plus récent
     # Le téléphone a déjà ces réglages (ou plus récents) : on ne renvoie pas la photo à chaque ouverture.
     deja = request.args.get("t", type=int) or 0
     if deja and (reg.get("t") or 0) <= deja:
         reg = None
-    return jsonify({"ok": True, "sites": _sites(v), "reglages": reg,
+    return jsonify({"ok": True, "sites": _sites(v), "reglages": reg, "garde": garde,
                     "version": current_app.config["VERSION"]})
 
 
 @bp.put("/api/telephone/reglages")
 @connecte
 def sauver():
+    # Le hub refuse tout envoi de plus de 64 Ko, sauf ici : sans ça la photo n'était jamais gardée sur le compte.
+    request.max_content_length = TAILLE_MAX
     brut = request.get_data(cache=False, as_text=True) or ""
     if len(brut) > TAILLE_MAX:
         return json_err("La photo est trop lourde.", 413)

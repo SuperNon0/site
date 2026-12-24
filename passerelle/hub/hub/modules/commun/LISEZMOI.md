@@ -102,6 +102,9 @@ La v1 reste servie telle quelle : les sites passent à la v2 un par un.
 - `/api/lanceur` : la liste « Mes sites » pour le hub (même filtre que l'accueil).
 - `/api/site/v1/mes-sites`, `/api/site/v1/apparence` : relais des sites (jeton du site + personne vérifiée
   par le kit dans `X-Passerelle-Pour` / `X-Passerelle-Groupes`). Ouverts dans Authentik, protégés par le jeton.
+  `apparence` porte aussi `barre` : « Ma barre du bas » de ce site pour cette personne (module `barre`).
+- `Commun.choixBarre` (choisir les 4 pages), `Commun.tirer` (tirer pour actualiser, seulement dans une appli installée ou
+  « Mes sites »), `Commun.notes` et `Commun.lireAvant` (lire ce qui arrive avant d'installer). (24/12/2026)
 - `/api/panel/sites/<id>/commun/contrat|reglages|erreurs|nouveautes` : la fiche d'un site parle à son kit
   (adresse locale + jeton). Le hub ne garde aucune copie des réglages d'un site.
 

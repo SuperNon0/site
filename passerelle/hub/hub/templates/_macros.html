@@ -2,7 +2,7 @@
 {# Pages sœurs rangées sous une seule entrée du menu : une rangée d'onglets en haut de chacune. #}
 {% set RUBRIQUES = {
   "journal": [("actions", "Actions", "/admin/journal"), ("alertes", "Alertes", "/panel/alertes"), ("erreurs", "Erreurs", "/panel/erreurs")],
-  "sites": [("panel", "Panel", "/panel"), ("maj", "Mises à jour", "/panel/mises-a-jour"), ("adresses", "Adresses", "/admin/sites")],
+  "sites": [("panel", "Panel", "/panel"), ("maj", "Mises à jour", "/panel/mises-a-jour"), ("machines", "Machines", "/panel/machines"), ("adresses", "Adresses", "/admin/sites")],
 } %}
 {% macro soeurs(rubrique, actuel) -%}
 <nav class="chips hub-onglets" aria-label="Rubriques">

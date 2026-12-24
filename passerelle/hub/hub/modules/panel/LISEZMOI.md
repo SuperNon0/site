@@ -16,3 +16,7 @@
 - Jamais de mise à jour automatique : le hub cherche seulement (toutes les 5 min, tout seul).
 
 Menu : une seule entrée « Sites » (`/panel`), avec deux onglets (Panel `/panel`, Adresses `/admin/sites`) dessinés par la macro `soeurs` de `_macros.html`. Le bouton « Ajouter » ouvre le même menu sur les deux.
+
+Depuis le 24/12/2026 : `/api/panel/cartes` et `/resume` acceptent `?vu=<empreinte>` et répondent `{pareil: true}` si rien n'a
+changé. « Tout mettre à jour » saute aussi les sites déjà à jour. Un changement sans nouvelle version (kit commun, commit
+sans numéro) s'affiche « 1 changement », jamais « version X » quand X est déjà en place (`agents.nouveautes_de`).

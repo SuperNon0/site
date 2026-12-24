@@ -13,7 +13,7 @@ Types : `site_en_panne`, `site_retabli`, `site_maj_annulee`, `site_maj_reussie`,
 **Règle (17/12/2026)** : jamais d'appel réseau (BotPanel, un site, Authentik) pendant une écriture en cours dans
 `hub.db` : faire `commit()` avant. Sinon les battements des agents tombent sur « database is locked » et tous les
 agents passent « Déconnecté ». `alerter` enregistre l'alerte et valide d'abord, puis appelle BotPanel.
-`disque_presque_plein` : moins de 20 % de disque libre (rempli à plus de 80 %) sur un site (veille des agents) ou sur la Passerelle (lu par le hub lui-même), une fois par jour au plus.
+`disque_presque_plein` : moins de place libre que le réglage de « Mes alertes » (20 % au départ) sur un site (veille des agents) ou sur la Passerelle (lu par le hub lui-même), une fois par jour au plus.
 
 `agent_deconnecte` : après 10 min de silence (`ALERTE_MUET_MIN`, module agents), une fois par silence ; pas en maintenance,
 ni si le site est en panne, ni si plus aucun agent ne parle.
@@ -21,3 +21,11 @@ ni si le site est en panne, ni si plus aucun agent ne parle.
 `POST /api/botpanel/passerelle` (signé) et `panne_passerelle()` ajoute la ligne à l'historique.
 
 Menu : une seule entrée « Journal », avec trois onglets (Actions `/admin/journal`, Alertes `/panel/alertes`, Erreurs `/panel/erreurs`) dessinés par la macro `soeurs` de `_macros.html`.
+
+## « Mes alertes » (24/12/2026)
+
+Paramètres → Administration → Mes alertes (`seuils.py`, réglages `ALERTE_*`, `PUT /api/alertes/seuils`) : durée d'une panne avant
+l'alerte, place libre du disque, site lent (jamais, 3 ou 5 fois), silence la nuit. Sans choix, tout est comme avant.
+La nuit, une alerte qui n'est pas dans `GRAVES` est gardée avec la raison « Attend le matin » ; `renvoyer` l'envoie au matin,
+sauf si c'est déjà réglé (« Plus d'actualité »). Types ajoutés : `site_lent`, `disque_fatigue` (module `machines`),
+`disque_urgence` (moins de 10 % de place libre, ou disque du serveur en mauvais état).

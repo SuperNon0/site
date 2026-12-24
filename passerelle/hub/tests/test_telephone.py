@@ -75,6 +75,13 @@ def test_reglages_par_personne(client, adm, membre):
     assert client.put("/api/telephone/reglages", data=json.dumps(reg), headers=h).get_json()["ok"]
     assert client.get("/api/telephone/etat", headers=adm).get_json()["reglages"]["fond"] == "aurore"
     assert client.get("/api/telephone/etat", headers=membre).get_json()["reglages"] == {}
+    # Une vraie photo (300 Ko à 1 Mo) : gardée sur le compte. Avant le 24/12/2026 tout était refusé au-delà de 64 Ko.
+    photo = {"photo": "x" * (900 * 1024), "t": 9}
+    assert client.put("/api/telephone/reglages", data=json.dumps(photo), headers=h).status_code == 200
+    d = client.get("/api/telephone/etat?t=9", headers=adm).get_json()
+    assert d["reglages"] is None and d["garde"] == 9          # le téléphone les a déjà
+    assert client.get("/api/telephone/etat?t=12", headers=adm).get_json()["garde"] == 9    # à lui de renvoyer
+    assert len(client.get("/api/telephone/etat", headers=adm).get_json()["reglages"]["photo"]) == 900 * 1024
     gros = {"photo": "x" * (4 * 1024 * 1024)}
     assert client.put("/api/telephone/reglages", data=json.dumps(gros), headers=h).status_code == 413
     assert client.put("/api/telephone/reglages", data="[1]", headers=h).status_code == 400

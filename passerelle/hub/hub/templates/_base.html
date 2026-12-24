@@ -20,7 +20,6 @@
     <button class="side-search" type="button" data-encre-recherche>{{ ic("search", "s18") }}Rechercher…<span class="kbd">Ctrl K</span></button>
     {%- set principal = nav|selectattr("zone", "equalto", "principal")|list %}
     {%- set outils = nav|selectattr("zone", "equalto", "outils")|list %}
-    {%- set onglets = (principal|selectattr("onglet")|list)[:4] %}
     {%- macro lien_nav(n, classe, taille="") -%}
     <a class="{{ classe }}" href="{{ n.href }}"{% if n.page %} data-page="{{ n.page }}"{% endif %}{% if n.externe %} target="_blank" rel="noopener"{% endif %}>
     {%- endmacro %}
@@ -78,7 +77,7 @@
     {% if v %}<a class="qt" href="{{ cfg.lien_mon_compte }}">{{ ic("user", "s22") }}Mon compte</a>{% endif %}
   </div>
   <div class="liste-r" style="margin-top: 12px">
-    {% for n in outils %}
+    {% for n in outils if n not in onglets %}
     <a class="li" href="{{ n.href }}"{% if n.externe %} target="_blank" rel="noopener"{% endif %}><span class="li-ic">{{ ic(n.icone) }}</span><span class="tx">{{ n.titre }}{% if n.sous %}<small>{{ n.sous }}</small>{% endif %}</span>{{ ic("external" if n.externe else "chev", "s18 muted") }}</a>
     {% endfor %}
     <button type="button" class="li" data-commun-aide><span class="li-ic">{{ ic("help") }}</span><span class="tx">Aide</span>{{ ic("chev", "s18 muted") }}</button>

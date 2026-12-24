@@ -76,7 +76,9 @@ def test_moi_seul_ou_moi_et_ces_personnes(app, client, adm, membre, site, faux_a
     """Noë, 17/12/2026 : pas de groupes ni de rôles à gérer. « Moi seul » ou « Moi et ces personnes »."""
     from hub.db import get_db
     assert client.get("/panel/acces", headers=membre).status_code == 403
-    html = client.get("/panel/acces", headers=adm).data.decode()
+    assert client.get("/api/panel/acces/liste", headers=membre).status_code == 403
+    assert "Léa" not in client.get("/panel/acces", headers=adm).data.decode()      # la page s'ouvre sans Authentik
+    html = client.get("/api/panel/acces/liste", headers=adm).get_json()["html"]
     assert "Léa" in html and "data-ac-groupe-neuf" not in html and "data-ac-sites" in html
     s = next(x for x in client.get("/api/panel/acces", headers=adm).get_json()["sites"] if x["id"] == site)
     assert s["mode"] == "ancien" and s["tout_le_monde"] and s["invites"] == [3]      # ancien « tout le monde »

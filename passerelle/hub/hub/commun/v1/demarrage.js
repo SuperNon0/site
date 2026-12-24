@@ -29,7 +29,11 @@
     };
     document.addEventListener("encre:apparence", (e) => envoyer(e.detail));
     try {
-      const compte = (await C.api("GET", "/api/commun/apparence")).apparence;
+      const d = await C.api("GET", "/api/commun/apparence"), compte = d.apparence;
+      // « Ma barre du bas » de ce site : le choix le plus récent gagne (le compte, ou cet appareil).
+      const ici = C.monChoix.lire(), la = d.barre;
+      if (la && Array.isArray(la.pages) && (la.t || 0) > ((ici && ici.t) || 0)) C.monChoix.poser(la);
+      else if (ici && "barre" in d && (ici.t || 0) > ((la && la.t) || 0)) C.api("PUT", "/api/commun/apparence", { barre: ici }).catch(() => {});
       if (compte && (compte.t || 0) > (A.prefs.t || 0)) { envoye = compte.t; A.recevoir(compte); }
       else if ((A.prefs.t || 0) > ((compte && compte.t) || 0)) envoyer(A.prefs);
     } catch (e) { /* Passerelle injoignable : le choix de l'appareil reste */ }
@@ -80,7 +84,7 @@
 
   /* ------------------------------------------------ démarrage */
   /* Le logo de la Passerelle là où la page a mis [data-commun-marque] (marque.json, publié par le hub). */
-  let marqueJson = null;
+  let marqueJson = null, logoDemande = false;
   async function marque() {
     const zones = E.$$("[data-commun-marque]").filter((z) => !z.childElementCount);
     if (!zones.length) return;
@@ -95,7 +99,7 @@
       if (!surHub) {
         try { if (estLogo(localStorage.getItem("cm-logo-site"))) logo = localStorage.getItem("cm-logo-site"); } catch (e) { /* privé */ }
       }
-      const poser = (svg) => zones.forEach((z) => {
+      const poser = (svg, ou = zones) => ou.forEach((z) => {
         // Le logo dessiné par le hub (SVG aux couleurs d'Encre : il suit l'accent), sinon la lettre.
         const pastille = estLogo(svg)
           ? `<span class="marque logo-m" aria-hidden="true">${svg}</span>`
@@ -107,18 +111,21 @@
         z.setAttribute("aria-label", `${nomSite || m.nom} : mes sites`);
       });
       poser(logo);
-      if (!surHub && m.hub) {
+      if (!surHub && m.hub && !logoDemande) {
+        logoDemande = true;     // une fois par page : la barre peut être redessinée souvent (pastilles)
         fetch(`${m.hub}/commun/${VERSION_COMMUNE}/logo-site/${encodeURIComponent(location.hostname)}.svg`, { credentials: "omit" })
           .then((r) => (r.ok ? r.text() : ""))
           .then((svg) => {
             if (!estLogo(svg.trim())) return;
             svg = svg.trim();
             try { localStorage.setItem("cm-logo-site", svg); } catch (e) { /* privé */ }
-            if (svg !== logo) poser(svg);
-          }).catch(() => {});
+            if (svg !== logo) poser(svg, E.$$("[data-commun-marque]"));      // la barre a pu changer entre-temps
+          }).catch(() => { logoDemande = false; });
       }
     } catch (e) { marqueJson = null; /* le logo reste vide, le lanceur marche quand même */ }
   }
+
+  C.marque = marque;      // la barre l'appelle chaque fois qu'elle est redessinée (rendu.js)
 
   async function demarrer() {
     // Barre commune (charte 24) : la dernière connue tout de suite, sans attendre le réseau.
@@ -128,6 +135,7 @@
     C.lanceur.brancher(C.sourceSite);
     C.tache.reprendre();   // une mise à jour suivie avant le rechargement : sa pastille revient
     Veille.demarrer();
+    C.tirer(() => new Promise(() => location.reload()));      // le rond tourne jusqu'à la nouvelle page
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
@@ -142,7 +150,6 @@
       else if (!(k.menus || []).length) C.barre.garder(null);
     }
     C.pied(k);        // bas de la barre : la personne, Paramètres, Aide, Se déconnecter
-    marque();         // logo de la barre, si elle vient d'être redessinée
     if (!k) return;
     C.contrat = k;
     document.documentElement.dataset.communSite = (k.site && k.site.id) || "";

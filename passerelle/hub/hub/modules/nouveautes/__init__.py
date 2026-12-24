@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS nouveautes_visites (
 
 # Autant que la page en montre : le hub a passé les 50 versions, les premières disparaissaient.
 MAX_VERSIONS = 200
+MONTREES = 15
 
 
 def normaliser(n: dict) -> dict | None:
@@ -123,6 +124,12 @@ def page():
                 "nouveau": bool(derniere) and l["arrivee"] > derniere} for l in lignes]
     # Le plus récent en haut : par jour, puis par version (1.10 après 1.9).
     entrees.sort(key=lambda e: (str(e.get("date") or ""), _num_version(e.get("version"))), reverse=True)
+    # Les plus récentes seulement (et tout ce qui est « nouveau ») ; le reste sur demande : 200 versions d'un coup
+    # faisaient une page de 22 000 pixels sur le téléphone.
+    total = len(entrees)
+    if not request.args.get("tout"):
+        neuves = max((i + 1 for i, e in enumerate(entrees) if e["nouveau"]), default=0)
+        entrees = entrees[:max(MONTREES, neuves)]
     jours: list[tuple[str, list]] = []
     for e in entrees:
         if not jours or jours[-1][0] != (e.get("date") or ""):
@@ -137,7 +144,7 @@ def page():
             db.commit()
         except sqlite3.OperationalError:
             db.rollback()
-    return render_template("nouveautes/page.html", entrees=entrees, jours=jours, sites=sites, site=site,
+    return render_template("nouveautes/page.html", entrees=entrees, jours=jours, reste=total - len(entrees), sites=sites, site=site,
                            premiere=not derniere, page="nouveautes")
 
 

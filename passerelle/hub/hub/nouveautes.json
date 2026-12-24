@@ -1,5 +1,61 @@
 [
   {
+    "version": "1.37.2",
+    "date": "2026-12-24",
+    "titre": "Les urgences, seulement pour ce qui est urgent",
+    "corrections": [
+      "Urgence : un site ou la Passerelle à terre, ou un disque en danger (moins de 10 % de place, ou disque du serveur en mauvais état)",
+      "Alerte : disque qui se remplit ou s'use, site lent, erreurs en boucle, mise à jour ratée",
+      "Passif : console ouverte, avec les mises à jour faites et les sites rétablis"
+    ]
+  },
+  {
+    "version": "1.37.1",
+    "date": "2026-12-24",
+    "titre": "Le logo des sites ne disparaît plus",
+    "corrections": [
+      "Sur un site, le logo et le nom restent en haut quand un nombre change dans la barre, ou quand tu ranges ta barre du bas"
+    ]
+  },
+  {
+    "version": "1.37.0",
+    "date": "2026-12-24",
+    "titre": "Tes 10 choix : accueil, alertes, machines, barre du bas",
+    "resume": "Les 10 nouveautés que tu as cochées, sur le hub, et sur tous les sites pour ce qui est commun.",
+    "ajouts": [
+      "Accueil : une phrase dit si tout va bien, ou quel site ne répond plus ; un appui montre pourquoi",
+      "Accueil : tes sites préférés en premier, puis les derniers ouverts",
+      "Paramètres → Ma barre du bas : choisis et range les 4 pages du téléphone, sur le hub et sur chaque site",
+      "Applis du téléphone : tire vers le bas pour actualiser",
+      "Sites → Machines : processeur et mémoire de chaque machine, sur 24 heures et 30 jours",
+      "Sites → Machines : santé des disques du serveur, lue une fois par jour, avec une alerte s'ils s'abîment",
+      "Fiche d'un site : la courbe du temps de réponse, et une alerte s'il devient bien plus lent que d'habitude",
+      "Paramètres → Mes alertes : durée d'une panne, place du disque, site lent, silence la nuit",
+      "Avant « Mettre à jour », tu lis le vrai « Quoi de neuf » de la nouvelle version",
+      "Journal → Erreurs : « Corriger avec Claude » copie un message tout écrit, à coller dans le projet du site"
+    ]
+  },
+  {
+    "version": "1.35.0",
+    "date": "2026-12-24",
+    "titre": "Le hub plus rapide et plus compact sur le téléphone",
+    "resume": "Relecture complète du 24 décembre : les pages n'attendent plus Authentik, moins de données sur le téléphone, et les défauts trouvés sont corrigés.",
+    "ajouts": [
+      "Personnes et Sites → Adresses s'ouvrent tout de suite : ce qui vient d'Authentik arrive juste après",
+      "La page Sites ne retélécharge plus tout toutes les 5 secondes : quand rien n'a changé, la réponse est minuscule",
+      "Cartes des sites plus courtes sur le téléphone",
+      "Quoi de neuf montre les 15 dernières versions, puis « Voir les plus anciennes »",
+      "« Tout mettre à jour » ne touche que les sites qui ont du nouveau"
+    ],
+    "corrections": [
+      "Appli « Mes sites » : ta photo de fond est enfin gardée sur ton compte (avant, elle restait seulement sur le téléphone)",
+      "Un site déjà en 31.1.0 n'annonce plus « version 31.1.0 » : le hub dit « 1 changement »",
+      "Nouveau site et Modifier : les trois choix de type ne se chevauchent plus sur le téléphone",
+      "Mises à jour : le nom du site n'est plus coupé, et plus de « version ? » pour les sites sans agent",
+      "Le Journal écrit le nom du site, plus « site 12 »"
+    ]
+  },
+  {
     "version": "1.34.2",
     "date": "2026-12-23",
     "titre": "Une seule mise à jour à la fois",

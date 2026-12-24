@@ -25,19 +25,23 @@
     if (!id && ["lien", "seul"].includes(demande)) type.value = demande;
     majType();
 
+    // À la création : les personnes à qui partager le site (comptes Authentik, sans les admins qui entrent partout),
+    // lues seulement si on choisit « Moi et ces personnes ».
+    const zonePersonnes = $(".ac-personnes", form);
+    let personnesLues = false;
     // Boutons à choix (seg) → champ caché du même nom (langage, code, qui).
     $$("[data-choix]", form).forEach((seg) => {
       const champ = form.elements[seg.dataset.choix];
       $$("[data-v]", seg).forEach((b) => b.addEventListener("click", () => {
         $$("[data-v]", seg).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
         champ.value = b.dataset.v;
-        if (seg.dataset.choix === "qui") $("[data-si-qui]", form).hidden = b.dataset.v !== "personnes";
+        if (seg.dataset.choix === "qui") {
+          $("[data-si-qui]", form).hidden = b.dataset.v !== "personnes";
+          if (b.dataset.v === "personnes" && !personnesLues) { personnesLues = true; Hub.personnes(zonePersonnes); }
+        }
       }));
     });
 
-    // À la création : les personnes à qui partager le site (comptes Authentik, sans les admins qui entrent partout).
-    const zonePersonnes = $(".ac-personnes", form);
-    if (zonePersonnes) Hub.personnes(zonePersonnes);
 
     // Proposer un sous-domaine à partir du nom (tant qu'on ne l'a pas touché) ; dossier, service et utilisateur
     // (bloc « Le code ») suivent le sous-domaine tant qu'on n'y touche pas.
@@ -142,6 +146,13 @@
       ], { titre: nom });
     }));
     $$("[data-reparer]").forEach((b) => b.addEventListener("click", () => reparer(b.dataset.reparer, b)));
+    // En place dans Authentik, ou à réparer : demandé après l'affichage, la page n'attend pas Authentik.
+    const bandeau = $("#sites-ak");
+    if (!bandeau || !$("[data-actif]")) return;
+    api("GET", "/api/sites/etat").then(({ actifs }) => {
+      $$("[data-actif]").forEach((x) => { x.hidden = !actifs.includes(Number(x.dataset.actif)); });
+      $$("[data-reparer]").forEach((x) => { x.hidden = actifs.includes(Number(x.dataset.reparer)); });
+    }).catch((x) => { bandeau.hidden = false; $("span", bandeau).textContent = x.message; });
   }
 
   async function reparer(id, bouton) {

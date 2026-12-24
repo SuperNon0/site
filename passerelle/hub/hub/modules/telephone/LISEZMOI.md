@@ -40,7 +40,9 @@ sa propre icône (neuf petites tuiles, `icones.py`), pour ne pas la confondre av
 Fond (6 fonds animés ou « Ta photo », réduite à 1600 px sur le téléphone), taille des icônes (la plus grande
 permise), noms, dock, sites masqués, « Ajouter à l'écran d'accueil », « Remettre comme au début ». Gardés sur le
 téléphone ET dans la table `telephone_reglages` (par personne) : `GET /api/telephone/etat?t=…` (ne renvoie les
-réglages que s'ils sont plus récents que ceux du téléphone), `PUT /api/telephone/reglages` (en-tête `X-Hub: 1`).
+réglages que s'ils sont plus récents que ceux du téléphone), `PUT /api/telephone/reglages` (en-tête `X-Hub: 1`). Jusqu'à
+3 Mo pour la photo (le reste du hub refuse au-delà de 64 Ko). `garde` dans la réponse d'état = date de ce que le
+compte garde : le téléphone renvoie ses réglages s'ils sont plus récents.
 
 ## Pour que les sites s'affichent dans l'appli
 

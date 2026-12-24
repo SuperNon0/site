@@ -11,3 +11,5 @@ fournisseur proxy + en-tête secret `X-Passerelle-Cle`) avec `../../sites.py` (c
 Propre au hub. Deviendra la fiche de site du panel (étape 2).
 
 Menu : une seule entrée « Sites » (`/panel`), avec deux onglets (Panel `/panel`, Adresses `/admin/sites`) dessinés par la macro `soeurs` de `_macros.html`. Le bouton « Ajouter » ouvre le même menu sur les deux.
+
+La liste s'affiche sans attendre Authentik (24/12/2026) : « Actif » ou « Réparer » arrive ensuite par `GET /api/sites/etat`.

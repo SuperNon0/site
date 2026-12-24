@@ -94,6 +94,37 @@ type Nouveautes struct {
 	Nombre  int      `json:"nombre"`
 	Commits []string `json:"commits"`
 	Version string   `json:"version"`
+	Notes   []Entree `json:"notes,omitempty"` // le « Quoi de neuf » des versions qui arrivent
+}
+
+// notesMax : au-delà, les versions les plus anciennes ne sont pas envoyées (le hub en montre déjà bien assez).
+// notesOctets : le hub refuse un battement de plus de 64 Ko ; un texte trop long ne doit jamais bloquer les mises à jour.
+const notesMax, notesOctets = 8, 24_000
+
+// notesAVenir : les entrées de nouveautes.json (dans le commit cible) plus récentes que la version en place.
+// Rien de lisible : liste vide, le hub montre alors les titres des changements.
+func notesAVenir(ctx context.Context, dossier string, p *Projet, place, cible string) []Entree {
+	s, err := git(ctx, nil, dossier, p.Utilisateur, "show", cible+":"+cheminDansDepot(ctx, dossier, p, p.Nouveautes))
+	if err != nil {
+		return nil
+	}
+	avant := versionSite(ctx, dossier, p, place)
+	var l []Entree
+	reste := notesOctets
+	for _, e := range convertirNouveautes([]byte(s)) {
+		if !plusRecente(e.Version, avant) {
+			break // la plus récente est en tête (charte) : la suite est déjà installée
+		}
+		b, _ := json.Marshal(e)
+		if reste -= len(b); reste < 0 {
+			break
+		}
+		l = append(l, e)
+		if avant == "" || len(l) == notesMax {
+			break // version en place inconnue : seulement la dernière, pas toute l'histoire du site
+		}
+	}
+	return l
 }
 
 // kitHub : le kit du hub (posé par les actions de l'agent ; nil dans les tests = pas de kit à suivre).
@@ -134,7 +165,8 @@ func chercherMaj(ctx context.Context, j Journal, cfg *Config, p *Projet) (*Nouve
 	if err != nil {
 		return nil, err
 	}
-	n := &Nouveautes{Commits: []string{}, Version: versionSite(ctx, cfg.Dossier, p, cible)}
+	n := &Nouveautes{Commits: []string{}, Version: versionSite(ctx, cfg.Dossier, p, cible),
+		Notes: notesAVenir(ctx, cfg.Dossier, p, place, cible)}
 	for _, l := range strings.Split(strings.TrimSpace(s), "\n") {
 		if l != "" {
 			n.Commits = append(n.Commits, l)

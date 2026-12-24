@@ -176,6 +176,76 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  /* Hub.courbe(el, { nom, points: [[secondes, valeur ou null], …], max, texte, repere }) : une courbe dans le temps.
+     Une seule mesure par dessin. Le doigt (ou la souris, ou les flèches du clavier) sur la courbe donne l'heure et la
+     valeur, en haut à droite. null, ou un trou dans les mesures : la courbe s'interrompt. repere : une valeur de
+     comparaison (trait pointillé), { valeur, nom }. */
+  function courbe(el, { nom, points = [], max = 0, texte = (v) => String(v), repere = null }) {
+    const esc = Encre.esc, bons = points.filter((p) => p[1] !== null);
+    if (bons.length < 2) {
+      el.innerHTML = `<div class="crb"><div class="crb-h"><b>${esc(nom)}</b></div><p class="muted petit crb-vide">Pas encore assez de mesures.</p></div>`;
+      return;
+    }
+    const t0 = points[0][0], t1 = points[points.length - 1][0], L = 1000, H = 100;
+    const pas = Math.min(...points.slice(1).map((p, i) => p[0] - points[i][0]).filter((x) => x > 0));
+    const plafond = max || rond(Math.max(...bons.map((p) => p[1]), repere ? repere.valeur * 1.2 : 0));
+    const x = (t) => ((t - t0) / (t1 - t0 || 1)) * L, y = (v) => H - (Math.min(v, plafond) / plafond) * H;
+    const morceaux = [];
+    let m = null, avant = null;
+    points.forEach((p) => {
+      if (p[1] === null) { m = null; return; }
+      if (!m || p[0] - avant > pas * 3) morceaux.push(m = []);
+      m.push(p);
+      avant = p[0];
+    });
+    const trait = (s) => s.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join("");
+    const aire = (s) => `${trait(s)}L${x(s[s.length - 1][0]).toFixed(1)} ${H}L${x(s[0][0]).toFixed(1)} ${H}Z`;
+    const long = t1 - t0 > 2 * 86400;
+    const heure = { hour: "2-digit", minute: "2-digit" }, jour = { day: "numeric", month: "short" };
+    const quand = (t, precis) => new Date(t * 1000).toLocaleString("fr-FR", long ? (precis ? { ...jour, ...heure } : jour) : heure);
+    const moyenne = bons.reduce((s, p) => s + p[1], 0) / bons.length, haut = bons.reduce((a, p) => (p[1] > a[1] ? p : a));
+    const resume = `moyenne ${texte(moyenne)}, plus haut ${texte(haut[1])}`;
+    el.innerHTML = `<div class="crb"><div class="crb-h"><b>${esc(nom)}</b><span class="crb-v" aria-live="polite">${esc(resume)}</span></div>
+      <div class="crb-z" tabindex="0" role="img" aria-label="${esc(`${nom} : ${resume} (le ${quand(haut[0], true)})`)}">
+        <svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="crb-g" d="M0 0H${L}M0 50H${L}M0 ${H}H${L}"/>
+        ${morceaux.map((s) => `<path class="crb-a" d="${aire(s)}"/><path class="crb-l" d="${trait(s)}"/>`).join("")}
+        ${repere ? `<path class="crb-r" d="M0 ${y(repere.valeur).toFixed(1)}H${L}"/>` : ""}</svg>
+        <span class="crb-max">${esc(texte(plafond))}</span><i class="crb-x" hidden></i><i class="crb-p" hidden></i></div>
+      <div class="crb-t"><span>${esc(quand(t0))}</span><span>${esc(quand((t0 + t1) / 2))}</span><span>${esc(quand(t1))}</span></div>
+      ${repere ? `<div class="crb-n"><i></i>${esc(`${repere.nom} : ${texte(repere.valeur)}`)}</div>` : ""}</div>`;
+    const zone = $(".crb-z", el), v = $(".crb-v", el), croix = $(".crb-x", el), point = $(".crb-p", el);
+    let ou = -1;
+    const montrer = (i) => {
+      ou = Math.max(0, Math.min(bons.length - 1, i));
+      const p = bons[ou], gauche = `${x(p[0]) / (L / 100)}%`;
+      croix.hidden = point.hidden = false;
+      croix.style.left = point.style.left = gauche;
+      point.style.top = `${y(p[1])}%`;
+      v.innerHTML = `${esc(quand(p[0], true))} · <b>${esc(texte(p[1]))}</b>`;
+    };
+    const cacher = () => { ou = -1; croix.hidden = point.hidden = true; v.textContent = resume; };
+    const viser = (e) => {
+      const r = zone.getBoundingClientRect(), t = t0 + ((e.clientX - r.left) / r.width) * (t1 - t0);
+      let i = 0;
+      bons.forEach((p, k) => { if (Math.abs(p[0] - t) < Math.abs(bons[i][0] - t)) i = k; });
+      montrer(i);
+    };
+    zone.addEventListener("pointermove", viser);
+    zone.addEventListener("pointerdown", viser);
+    zone.addEventListener("pointerleave", cacher);
+    zone.addEventListener("blur", cacher);
+    zone.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      montrer(ou < 0 ? bons.length - 1 : ou + (e.key === "ArrowRight" ? 1 : -1));
+    });
+  }
+  /* Un plafond rond au-dessus de la plus grande valeur : 1, 2, 5, 10, 20, 50… */
+  function rond(v) {
+    const p = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
+    return [1, 2, 5, 10].map((k) => k * p).find((k) => k >= v) || 10 * p;
+  }
+
   /* ------------------------------------------------------------ démarrage */
   /* Hub.pret(fn) : lance fn quand la page est prête (et Encre chargé), puis à CHAQUE changement de page sans
      rechargement (naviguer.js). fn repart donc d'une page neuve : ce qu'elle pose hors de la page (document, window,
@@ -200,7 +270,7 @@
   }
   function lancer(fn) { try { const r = fn(); if (r && r.catch) r.catch((e) => console.error(e)); } catch (e) { console.error(e); } }
   window.Hub = {
-    api, apres, filtre, morph, personnes, cochees, erreurs, resultat, $, $$, sansAccents,
+    api, apres, filtre, morph, personnes, cochees, erreurs, resultat, courbe, $, $$, sansAccents,
     ecouter, chaque, nouvellePage,
     pret(fn) { aChaquePage.push(fn); if (pret) lancer(fn); else enAttente.push(fn); },
     uneFois(fn) { if (pret) lancer(fn); else enAttente.push(fn); },
@@ -213,7 +283,10 @@
     recherche();
     toastEnAttente();
     filtre($("#filtre-sites"), $$(".hub-site"), "nom", $("#filtre-vide"), $$("[data-groupe]"));
-    $$("[data-copier]").forEach((b) => b.addEventListener("click", () => Encre.copier(b.dataset.copier, b)));
+    $$("[data-copier]").forEach((b) => b.addEventListener("click", () => {
+      Encre.copier(b.dataset.copier, b);
+      if (b.dataset.copieDite) Encre.toast(b.dataset.copieDite);
+    }));
     marquer();
   }
   /* Pages sœurs (Journal, Sites, Personnes) : l'entrée du menu de leur rubrique reste allumée. */
@@ -242,6 +315,12 @@
     }
     // Une mise à jour suivie avant un changement de page : sa pastille revient (et le message de fin).
     if (window.Commun && Commun.tache) Commun.tache.reprendre();
+    if (window.Commun && Commun.tirer) Commun.tirer(() => new Promise((fini) => {
+      // Sans recharger toute la page ; le rond s'en va quand le nouveau contenu est là (ou après 8 s).
+      const page = $(".app main.pages > .page"), debut = Date.now();
+      Hub.recharger();
+      const t = setInterval(() => { if (!page || !page.isConnected || Date.now() - debut > 8000) { clearInterval(t); fini(); } }, 80);
+    }));
     addEventListener("hashchange", marquer);
     veille();
     // Le hub ouvert DANS l'appli « Mes sites » (/telephone/) : on cache le lien vers l'appli (pas d'appli dans l'appli).

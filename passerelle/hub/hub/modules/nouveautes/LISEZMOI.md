@@ -10,3 +10,5 @@ site. « Nouveau » = arrivé depuis ta dernière visite de la page (gardé par 
 - Chaque nouveauté n'est gardée qu'une fois (site, version, titre).
 
 Commun : non (panel). Chaque site montre aussi ses propres nouveautés dans Paramètres → Version (rendu.js).
+
+La page montre les 15 plus récentes (et tout ce qui est « Nouveau ») ; `?tout=1` pour le reste.

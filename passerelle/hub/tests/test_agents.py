@@ -424,7 +424,7 @@ def test_deja_a_jour_efface_la_maj_proposee(client, adm, site):
     bat(client, jeton)
     rep = bat(client, jeton, resultats=[{"ordre": oid, "etat": "fini", "resultat": {"deja_a_jour": True}}])
     with client.application.app_context():
-        assert json.loads(agent(site)["maj_dispo"]) == {}
+        assert not json.loads(agent(site)["maj_dispo"])["nombre"]
     assert "chercher_maj" in [x["action"] for x in rep.get_json()["ordres"]]
 
 
@@ -451,13 +451,13 @@ def test_disque_presque_plein_une_alerte_par_jour(app, client, adm, site, monkey
     from hub.modules import agents
     with app.app_context():
         db = get_db()
-        db.execute("UPDATE agents SET etat = '{\"disque_libre_pct\": 6.2}'")
-        db.commit()
-        agents.veiller()
-        agents.veiller()
-        lignes = [dict(r) for r in db.execute("SELECT type, message FROM alertes")]
-        assert [r["type"] for r in lignes] == ["disque_presque_plein"]
-        assert "6 %" in lignes[0]["message"]
+        for libre in (15, 15, 6.2, 6.2, 15):       # se remplit, puis moins de 10 % : une urgence, le même jour
+            db.execute(f"UPDATE agents SET etat = '{{\"disque_libre_pct\": {libre}}}'")
+            db.commit()
+            agents.veiller()
+        lignes = [dict(r) for r in db.execute("SELECT type, message FROM alertes ORDER BY id")]
+        assert [r["type"] for r in lignes] == ["disque_presque_plein", "disque_urgence"]
+        assert "15 %" in lignes[0]["message"] and "6 %" in lignes[1]["message"]
 
 
 def test_disque_de_la_passerelle_lu_par_le_hub(app, monkeypatch):

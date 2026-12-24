@@ -309,3 +309,57 @@ def test_pas_de_maintenance_pour_la_passerelle(client, adm):
     r = client.put("/api/panel/sites/0/maintenance", json={"actif": True}, headers={**adm, "X-Hub": "1"})
     assert r.status_code == 400
     assert "data-pn-maintenance" not in client.get("/panel/sites/0", headers=adm).get_data(as_text=True)
+
+
+def _maj(app, sid, **maj):
+    import json
+    with app.app_context():
+        _db(app).execute("UPDATE agents SET maj_dispo = ? WHERE site_id = ?", (json.dumps(maj), sid))
+        _db(app).commit()
+
+
+def test_changement_sans_nouvelle_version(app, client, adm, site):  # noqa: F811
+    """« version 31.1.0 » annoncée sur un site déjà en 31.1.0 (Ciné, 24/12/2026) : le nombre de changements suffit."""
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"version": "31.1.0"})
+    _maj(app, site, nombre=1, version="31.1.0", commits=["Kit commun 1.2.1 (venu du hub)"])
+    html = client.get("/api/panel/cartes", headers=adm).get_json()["html"]
+    assert "1 changement sur GitHub" in html and "version 31.1.0" not in html
+    page = client.get("/panel/mises-a-jour", headers=adm).get_data(as_text=True)
+    assert "1 changement</span>" in page
+    _maj(app, site, nombre=1, version="31.2.0", commits=["Neuf"])
+    assert "version 31.2.0" in client.get("/api/panel/cartes", headers=adm).get_json()["html"]
+
+
+def test_tout_mettre_a_jour_laisse_ceux_qui_sont_a_jour(app, client, adm, site):  # noqa: F811
+    bat(client, brancher(client, adm, site))
+    _maj(app, site, nombre=0, commits=[])
+    res = client.post("/api/panel/tout", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()
+    assert res["lances"] == [] and res["message"] == "Tout est déjà à jour."
+    _maj(app, site, nombre=2, commits=["a", "b"])
+    res = client.post("/api/panel/tout", json={"action": "mettre_a_jour"}, headers={**adm, **X}).get_json()
+    assert res["lances"] == ["Essai"]
+
+
+def test_rafraichir_ne_renvoie_pas_ce_que_la_page_a_deja(client, adm, site):  # noqa: F811
+    for url in ("/api/panel/cartes", f"/api/panel/sites/{site}/resume"):
+        r = client.get(url, headers=adm).get_json()
+        assert r["html"] and r["vu"]
+        assert client.get(f"{url}?vu={r['vu']}", headers=adm).get_json() == {"ok": True, "pareil": True, "vu": r["vu"]}
+        assert client.get(f"{url}?vu=autre", headers=adm).get_json()["html"]
+
+
+def test_adresses_n_attend_pas_authentik(client, adm, membre, site, monkeypatch):  # noqa: F811
+    from hub.authentik import AuthentikErreur
+    from hub.modules import sites as M
+    def panne():
+        raise AuthentikErreur("Authentik ne répond pas.")
+    monkeypatch.setattr(M, "synchro", panne)
+    assert client.get("/admin/sites", headers=adm).status_code == 200
+    assert client.get("/api/sites/etat", headers=membre).status_code == 403
+    assert client.get("/api/sites/etat", headers=adm).status_code == 502
+    class Sy:
+        def etat(self):
+            return {1: True}
+    monkeypatch.setattr(M, "synchro", Sy)
+    assert isinstance(client.get("/api/sites/etat", headers=adm).get_json()["actifs"], list)

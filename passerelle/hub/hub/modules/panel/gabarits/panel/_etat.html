@@ -8,6 +8,9 @@
 {% if s.en_ligne is false %}
 <div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>En panne depuis le {{ s.depuis|date_fr(True) }} : {{ s.detail }}</span></div>
 {% endif %}
+{% if s.lent_depuis and s.en_ligne %}
+<div class="bandeau-c pn-bandeau">{{ ic("hourglass", "s18") }}<span>Lent depuis {{ s.lent_depuis|heure_fr }} : {{ s.ms if s.ms is not none else "?" }} ms{% if s.habituel %} au lieu de {{ s.habituel }} ms d'habitude{% endif %}.</span></div>
+{% endif %}
 {% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}… <button type="button" class="btn xs" data-pn-suivre="{{ s.ordre.id }}">Suivre</button></p>{% endif %}
 {% if s.agent in ("connecte", "deconnecte") %}
 <div class="tuiles pn-tuiles">

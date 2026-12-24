@@ -1,0 +1,22 @@
+{% from "_macros.html" import ic %}
+{%- macro choix(cle, titre, aide, valeurs) -%}
+<div class="reg-sec">
+  <div class="lbl-mono">{{ titre }} <button type="button" class="q" data-t="{{ titre }}" data-d="{{ aide }}" aria-label="Aide">?</button></div>
+  <div class="seg al-seg" data-al="{{ cle }}" role="group" aria-label="{{ titre }}">
+    {%- for v, texte in valeurs %}<button type="button" data-v="{{ v }}"{% if ctx.r[cle] == v %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ texte }}</button>{% endfor -%}
+  </div>
+</div>
+{%- endmacro %}
+<div data-al-seuils>
+{{ choix("panne", "Site en panne depuis", "Le temps qu'un site doit rester en panne avant que tu sois prévenu. Une coupure plus courte est quand même notée dans sa fiche.", [("2", "2 min"), ("5", "5 min"), ("10", "10 min"), ("15", "15 min"), ("30", "30 min")]) }}
+{{ choix("disque", "Place libre sous", "Quand le disque d'un site ou de la Passerelle a moins de place libre que ça, tu es prévenu, une fois par jour au plus.", [("5", "5 %"), ("10", "10 %"), ("15", "15 %"), ("20", "20 %"), ("30", "30 %")]) }}
+{{ choix("lent", "Site plus lent que d'habitude", "Le hub connaît le temps de réponse habituel de chaque site. Tu es prévenu s'il est bien plus lent que d'habitude pendant 10 minutes. Il faut une journée de mesures avant la première alerte.", [("non", "Jamais"), ("3", "3 fois"), ("5", "5 fois")]) }}
+<div class="reg-sec">
+  <div class="lbl-mono">La nuit</div>
+  <label class="reg-l"><span class="tx"><b>Silence la nuit <button type="button" class="q" data-t="Silence la nuit" data-d="Ce qui n'est pas grave attend le matin : mises à jour, agent sans nouvelles, erreurs, disque qui se remplit, site lent. Ce qui passe toujours : un site en panne et son retour, un disque en danger, une demande d'accès, une console ouverte." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-al-nuit{{ ' checked' if ctx.r.nuit == 'oui' }}></label>
+  <div class="ligne al-heures" data-al-heures{% if ctx.r.nuit != 'oui' %} hidden{% endif %}>
+    <label for="al-de">De</label><select class="input" id="al-de" data-al-heure="nuit_de">{% for h in range(24) %}<option value="{{ h }}"{{ ' selected' if ctx.r.nuit_de == h|string }}>{{ h }} h</option>{% endfor %}</select>
+    <label for="al-a">à</label><select class="input" id="al-a" data-al-heure="nuit_a">{% for h in range(24) %}<option value="{{ h }}"{{ ' selected' if ctx.r.nuit_a == h|string }}>{{ h }} h</option>{% endfor %}</select>
+  </div>
+</div>
+</div>

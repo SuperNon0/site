@@ -25,6 +25,10 @@ faite sur le hub arrive seule sur tous les sites (par l'agent, ou la copie de se
 un site qui a **sa propre page d'aide** la déclare (`kit.menu("Aide", "/aide", icone="help")`) et le bouton Aide
 du bas l'ouvre (elle n'apparaît pas en double dans la liste).
 
+**Chacun range sa barre du bas** (Noë, 24/12/2026) : Paramètres → « Ma barre du bas », dès que le site a plus de 4 pages.
+`onglet=True` ne donne donc que la barre **de départ**. Le site n'a rien à faire ; il évite seulement de renommer la `page`
+d'un menu, car c'est elle que le choix retient.
+
 ## Ce que le site fait : 3 choses
 
 ### 1. Déclarer ses pages, dans l'ordre
@@ -54,7 +58,7 @@ kit.menu({ nom: "Import", adresse: "/import", icone: "upload", groupe: "Outils",
 | `adresse` | oui | une page du site (`/films`), ou un lien externe en `https://…` (ouvert dans un nouvel onglet) |
 | `icone` | non (`dot`) | un nom d'icône d'Encre : `home`, `film`, `tv`, `list`, `chart`, `bell`, `users`, `cal`, `wrench`, `upload`, `download`, `star`, `heart`, `chat`, `mail`, `lib`, `grid`, `layers`, `sparkle`… (liste complète : `hub/hub/static/encre/icones.svg`) |
 | `groupe` | non | vide = la liste principale ; sinon un titre (ex. `Outils`) au-dessus d'un petit groupe |
-| `onglet` | non | `True` = une des 4 pages du bas sur téléphone. Sans aucun `onglet`, les 4 premières pages de la liste principale |
+| `onglet` | non | `True` = une des 4 pages du bas sur téléphone, au départ (la personne peut les changer). Sans aucun `onglet`, les 4 premières pages de la liste principale |
 | `page` | non | le `data-page` de `<body>` qui allume ce menu. Par défaut, le premier morceau de l'adresse : `/` → `accueil`, `/films/12` → `films` |
 | `admin` | non | `True` = montré aux admins seulement |
 | `pastille` | non | une fonction qui rend un nombre, montré à côté du menu (ex. `pastille=lambda: nb_captures()` ; Node : `pastille: () => nbCaptures()`), relue à chaque chargement |

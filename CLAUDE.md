@@ -39,6 +39,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - **Barre commune** (16/12/2026) : un site déclare ses pages (`kit.menu`), le hub dessine toute la barre
   (`Commun.barre` dans `commun/v1/rendu.js`, même dessin que `templates/_base.html`). Mode d'emploi :
   `passerelle/docs/barre-commune.md`. Jamais de barre dessinée par un site.
+- Choix de Noë du 24/12/2026 : `modules/machines/` (processeur, mémoire, disques de Proxmox), `modules/barre/` (« Ma barre du
+  bas », hub et sites), « Mes alertes » (`modules/alertes/seuils.py`), lire le « Quoi de neuf » avant d'installer.
 - **Nouveau site** (17/12/2026) : plus d'onglet Modules ; Claude pose à Noë les questions de
   `passerelle/docs/modules-nouveau-site.md` (comptes, Claude, BotPanel, pages, réglages, données) avant de coder.
 - Appli iPhone « Mes sites » : `/telephone/` du hub (module `telephone`, LISEZMOI) ; les sites s'ouvrent dans des
@@ -62,8 +64,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
   comme `--accent`, `--ok` ; aucun `backdrop-filter`) : il ajoute ses composants par-dessus, avec ses propres classes.
   Une modification sur le hub doit changer tous les sites (règle de Noë, 10/12/2026 ; Vérification B17).
 - Les notifications passent par BotPanel, jamais par Discord en direct. **Seul le hub parle à BotPanel** (les sites
-  passent par le hub), et **ni le hub ni un site ne crée de notification dans BotPanel** : Noë les crée lui-même, à
-  partir de « Copier pour BotPanel » (à coller dans BotPanel → « Coller une config ») ou de l'« Exemple » (aperçu, nom, message, champs, boutons, variables). Heures à l'heure de Paris, lisibles.
+  passent par le hub), et **ni le hub ni un site ne crée de notification dans BotPanel** : celles du hub sont créées par le projet BotPanel, à qui Claude envoie la fiche (Noë, 24/12/2026) ; Noë peut aussi les créer, à
+  partir de « Copier pour BotPanel » (à coller dans BotPanel → « Coller une config ») ou de l'« Exemple » (aperçu, nom, message, champs, boutons, variables). Heures à l'heure de Paris, lisibles. Forum urgence = seulement ce que Noë doit vraiment regarder ; moyenne = un problème ; passif = comme un journal.
 - Aucun vert nulle part ; une seule chose floue (la barre du bas d'Encre) ; toute explication dans une bulle « ? » ;
   pages sur toute la largeur de l'écran ; un site s'affiche toujours, même sans agent.
 - Une chose commune (barre, menus, style, Paramètres communs) se change dans le hub et arrive seule sur tous les

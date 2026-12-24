@@ -26,7 +26,7 @@
           <span class="nv-site"><b>{{ n.site }}</b>{% if n.version %}<span class="nv-v">{{ n.version }}</span>{% endif %}</span>
         </div>
         <div class="nv-corps">
-          <div class="nv-titre">{{ n.titre or ("Version " ~ n.version) }}{% if n.resume %} <button type="button" class="q" data-t="{{ n.titre or n.version }}" data-d="{{ n.resume }}" aria-label="Aide">?</button>{% endif %}{% if n.nouveau %}<span class="badge nv-b">Nouveau</span>{% endif %}</div>
+          <div class="nv-titre"><span>{{ n.titre or ("Version " ~ n.version) }}{% if n.resume %} <button type="button" class="q" data-t="{{ n.titre or n.version }}" data-d="{{ n.resume }}" aria-label="Aide">?</button>{% endif %}</span>{% if n.nouveau %}<span class="badge nv-b">Nouveau</span>{% endif %}</div>
           {% if n.points %}<ul class="nv-points">{% for p in n.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
           {% if n.corrections %}<ul class="nv-points nv-corr">{% for c in n.corrections %}<li><span class="nv-tag">Corrigé</span>{{ c }}</li>{% endfor %}</ul>{% endif %}
         </div>
@@ -36,6 +36,7 @@
   </section>
   {% endfor %}
 </div>
+{% if reste %}<div class="ligne" style="margin-top: 14px; justify-content: center"><a class="btn" href="?{% if site is not none %}site={{ site }}&amp;{% endif %}tout=1">{{ ic("clock", "s18") }}Voir les {{ reste }} plus anciennes</a></div>{% endif %}
 {% else %}
 <div class="carte" style="margin-top: 14px"><div class="vide">{{ ic("sparkle") }}<b>Rien de noté pour l'instant</b><span>Chaque site écrit ses nouveautés dans son fichier nouveautes.json ; elles arrivent ici toutes les 30 minutes.</span></div></div>
 {% endif %}

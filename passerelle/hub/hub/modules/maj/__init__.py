@@ -41,7 +41,9 @@ def _etat_agent(a) -> dict:
     if a["maj_cherchee_le"]:
         n = int(dispo.get("nombre") or 0)
         d = {"etat": "nouveau" if n else "a_jour", "nombre": n, "verifie_le": _utc(a["maj_cherchee_le"]),
-             "nouveautes": [{"titre": c} for c in (dispo.get("commits") or [])[:30]]}
+             "nouveautes": [{"titre": c} for c in (dispo.get("commits") or [])[:30]],
+             # Le vrai « Quoi de neuf » des versions qui arrivent (agent 1.6.0) ; vide avant : les titres suffisent.
+             "notes": dispo.get("notes") or []}
     sid = a["site_id"]
     o = db.execute("SELECT * FROM ordres WHERE site_id = ? AND action IN ('mettre_a_jour', 'revenir') "
                    "ORDER BY id DESC LIMIT 1", (sid,)).fetchone()

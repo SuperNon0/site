@@ -2,6 +2,7 @@
 (() => {
   "use strict";
   const { api, $, $$ } = window.Hub;
+  const ic = (n, c = "") => Encre.ic(n, c);
   const LOURDES = {
     mettre_a_jour: { t: "Mettre à jour", d: "Sauvegarde d'abord, puis le nouveau code de GitHub. Si le site ne redémarre pas en 2 minutes, il revient tout seul à la version d'avant, avec ses données." },
     revenir: { t: "Revenir à la version précédente", d: "Remet le code d'avant la dernière mise à jour (une sauvegarde est faite d'abord)." },
@@ -44,7 +45,14 @@
     const info = action === "mettre_a_jour" && site.dataset.genre === "logiciel"
       ? { t: "Mettre à jour", d: "Le logiciel télécharge sa nouvelle version et redémarre tout seul sur le PC." }
       : LOURDES[action];
-    if (info && !(await Encre.confirmer(info.d, { titre: `${info.t} : ${nom}`, ok: info.t }))) return;
+    if (action === "mettre_a_jour" && window.Commun && Commun.lireAvant) {
+      // Lire le « Quoi de neuf » de la nouvelle version avant de l'installer (24/12/2026).
+      let contenu = "";
+      await Encre.occupe(btn, async () => {
+        try { const e = await api("GET", `/api/panel/sites/${site.dataset.site}/maj`); if (e.dispo && e.dispo.etat === "nouveau") contenu = Commun.notes(e.dispo); } catch (e) { /* la demande de confirmation suffit */ }
+      });
+      if (!(await Commun.lireAvant({ titre: `Mettre à jour ${nom} ?`, contenu, message: info.d }))) return;
+    } else if (info && !(await Encre.confirmer(info.d, { titre: `${info.t} : ${nom}`, ok: info.t }))) return;
     await Encre.occupe(btn, async () => {
       try {
         const r = await api("POST", `/api/panel/sites/${site.dataset.site}/ordres`, { action, params });
@@ -111,10 +119,10 @@
     if (!zone || enCours || document.hidden || Encre.Couches.ouvertes) return;
     enCours = true;
     try {
-      const { html } = await api("GET", zone.dataset.pnRafraichir);
-      if (zone.isConnected && html !== zone.dataset.dernier && !Encre.Couches.ouvertes) {
+      const { html, pareil, vu } = await api("GET", `${zone.dataset.pnRafraichir}?vu=${zone.dataset.vu || ""}`);
+      if (zone.isConnected && !pareil && !Encre.Couches.ouvertes) {
         Hub.morph(zone, html);      // seulement ce qui a changé : rien ne clignote (2e écran)
-        zone.dataset.dernier = html;
+        zone.dataset.vu = vu;
       }
     } catch (e) { /* hors ligne un instant : on réessaie au tour suivant */ }
     enCours = false;
@@ -138,6 +146,27 @@
     };
     Hub.ecouter(window, "hashchange", montrer);
     montrer();
+  }
+
+  /* ------------------------------------------------------------ temps de réponse (fiche) */
+  function reponse() {
+    const el = $("[data-pn-reponse]");
+    if (!el) return;
+    el.innerHTML = `<div class="ligne mc-outils"><div class="seg" role="group" aria-label="Période"><button type="button" data-p="24h" class="on">24 heures</button><button type="button" data-p="30j">30 jours</button></div></div><div data-c></div>`;
+    const charger = async (p) => {
+      try {
+        const d = await api("GET", `/api/panel/sites/${el.dataset.pnReponse}/reponse?p=${p}`);
+        Hub.courbe($("[data-c]", el), { nom: "Temps de réponse", points: d.points, texte: (v) => `${Math.round(v)} ms`,
+          repere: d.habituel ? { valeur: d.habituel, nom: "D'habitude" } : null });
+      } catch (e) { $("[data-c]", el).innerHTML = `<p class="statut err">${Encre.esc(e.message)}</p>`; }
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-p]");
+      if (!b || b.classList.contains("on")) return;
+      $$("[data-p]", el).forEach((x) => x.classList.toggle("on", x === b));
+      charger(b.dataset.p);
+    });
+    charger("24h");
   }
 
   /* ------------------------------------------------------------ Paramètres du site (2.2) */
@@ -179,8 +208,15 @@
 
     const t = e.target.closest("[data-pn-tout]");
     if (t) {
-      const ok = await Encre.confirmer("Chaque site connecté se met à jour, l'un après l'autre côté agent. Ceux en maintenance sont sautés. Un site qui ne redémarre pas revient tout seul à sa version d'avant.",
-        { titre: "Tout mettre à jour ?", ok: "Tout mettre à jour" });
+      let contenu = "";
+      await Encre.occupe(t, async () => {
+        try {
+          const l = (await api("GET", "/api/panel/tout")).sites;
+          contenu = l.map((x) => `<details class="cm-arrive"${l.length === 1 ? " open" : ""}><summary>${ic("sparkle", "s18")}<span>${Encre.esc(x.nom)}</span>${ic("chev", "s18")}</summary>${Commun.notes(x)}</details>`).join("");
+        } catch (err) { /* la demande de confirmation suffit */ }
+      });
+      const ok = await Commun.lireAvant({ titre: "Tout mettre à jour ?", ok: "Tout mettre à jour", contenu,
+        message: "Chaque site qui a du nouveau se met à jour. Ceux en maintenance sont sautés. Un site qui ne redémarre pas revient tout seul à sa version d'avant." });
       if (!ok) return;
       await Encre.occupe(t, async () => {
         try {
@@ -267,6 +303,7 @@
     parametresCharges = false;
     enCours = false;
     onglets();
+    reponse();
     if ($("[data-pn-rafraichir]")) {
       Hub.chaque(5000, rafraichir);
       Hub.ecouter(document, "visibilitychange", () => { if (!document.hidden) rafraichir(); });

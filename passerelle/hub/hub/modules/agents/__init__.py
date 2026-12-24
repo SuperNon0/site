@@ -39,8 +39,6 @@ MUET_S = 60             # agent sans nouvelles depuis 1 min → « Déconnecté 
 VU_S = 15               # « vu à » n'est réécrit que toutes les 15 s (un battement arrive toutes les 5 s)
 ALERTE_MUET_MIN = 10    # … mais l'alerte Discord attend 10 min de silence : chaque matin, la sauvegarde Proxmox ralentit tout
                         # et jusqu'à 9 agents se taisaient 1 ou 2 min, donc autant de fausses alertes (22/12/2026).
-DISQUE_BAS_PCT = 20     # moins de 20 % de disque libre (rempli à plus de 80 %) → alerte « disque presque plein » (une par jour
-                        # au plus). 10 % avant le 21/12/2026 : trop tard, la Passerelle est tombée (erreur 502, disque plein).
 DEMARRAGE_S = 45        # juste après le démarrage du hub, les agents reviennent : pas de fausse alerte
 ORDRE_MAX_MIN = 20      # ordre envoyé sans nouvelles depuis 20 min → échec
 ATTENTE_MAX_MIN = 10    # ordre jamais pris (agent absent) → annulé après 10 min
@@ -516,12 +514,28 @@ def _resultat(a, r: dict) -> None:
     journal = (o["journal"] + ("\n" if o["journal"] and r.get("journal") else "") + str(r.get("journal") or ""))[-100_000:]
     resultat = r.get("resultat")
     texte_resultat = json.dumps(resultat, ensure_ascii=False)[:300_000] if resultat is not None else o["resultat"]
+    if o["action"] == "chercher_maj":
+        texte_resultat = ""     # gardé dans agents.maj_dispo : inutile de l'écrire encore à chaque recherche (5 min)
     message = str(r.get("message") or "")[:500]
     db.execute("UPDATE ordres SET etat = ?, journal = ?, resultat = ?, message = ?, maj_le = datetime('now'), "
                "fini_le = CASE WHEN ? IN ('fini', 'echec') THEN datetime('now') END WHERE id = ?",
                (etat, journal, texte_resultat, message, etat, oid))
     if etat in ("fini", "echec"):
         _apres(a, o, etat, resultat if isinstance(resultat, (dict, list)) else {}, message)
+
+
+def _dispo(r: dict) -> dict:
+    """Ce qu'on garde d'une recherche : des listes et des textes bornés (un JSON coupé au milieu ne se relit plus)."""
+    from ..nouveautes import normaliser
+    commits = r.get("commits") if isinstance(r.get("commits"), list) else []
+    notes = r.get("notes") if isinstance(r.get("notes"), list) else []
+    try:
+        nombre = int(r.get("nombre") or 0)
+    except (TypeError, ValueError):
+        nombre = 0
+    notes = [n for n in map(normaliser, notes[:8]) if n and (n["version"] or n["titre"])]
+    return {"nombre": nombre, "version": str(r.get("version") or "")[:40],
+            "commits": [str(c)[:300] for c in commits[:31]], "notes": notes}
 
 
 def _apres(a, o, etat: str, resultat, message: str) -> None:
@@ -533,7 +547,7 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
                    (json.dumps(resultat, ensure_ascii=False)[:64_000], sid))
     elif action == "chercher_maj" and etat == "fini" and isinstance(resultat, dict):
         db.execute("UPDATE agents SET maj_dispo = ?, maj_cherchee_le = datetime('now') WHERE site_id = ?",
-                   (json.dumps(resultat, ensure_ascii=False)[:64_000], sid))
+                   (json.dumps(_dispo(resultat), ensure_ascii=False), sid))
     elif action == "lister_sauvegardes" and etat == "fini" and isinstance(resultat, list):
         db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?", (json.dumps(resultat)[:64_000], sid))
     elif action == "supprimer_sauvegarde" and etat == "fini":
@@ -549,7 +563,7 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
     elif action == "mettre_a_jour":
         if etat == "fini":
             # « Déjà à jour » aussi : la mise à jour annoncée n'en était pas une, on ne la propose plus.
-            db.execute("UPDATE agents SET maj_dispo = '{}' WHERE site_id = ?", (sid,))
+            db.execute("UPDATE agents SET maj_dispo = '{\"nombre\": 0}' WHERE site_id = ?", (sid,))
         if etat == "fini" and isinstance(resultat, dict) and resultat.get("demande"):
             # Logiciel PC : l'agent a passé la demande ; le logiciel se met à jour lui-même puis redémarre.
             journaliser(o["qui"] or "panel", f"{nom} : mise à jour demandée au logiciel")
@@ -712,14 +726,20 @@ def _surveiller_disque_du_hub() -> None:
         _alerte_disque(PASSERELLE, 100 * u.free / u.total)
 
 
+DISQUE_URGENT = 10      # % de place libre
+
+
 def _alerte_disque(site_id: int, libre: float) -> None:
-    if libre >= DISQUE_BAS_PCT:
+    from ..alertes import seuils
+    if libre >= int(seuils.lire()["disque"]):      # 20 % sans choix de Noë (Paramètres → Mes alertes)
         return
     db = get_db()
-    if db.execute("SELECT 1 FROM alertes WHERE type = 'disque_presque_plein' AND site_id = ? "
-                  "AND quand > datetime('now', '-1 day')", (site_id,)).fetchone():
+    # Sous 10 %, le site peut s'arrêter : c'est une urgence, même si « presque plein » est déjà parti aujourd'hui.
+    type_ = "disque_urgence" if libre < DISQUE_URGENT else "disque_presque_plein"
+    if db.execute("SELECT 1 FROM alertes WHERE type IN (?, 'disque_urgence') AND site_id = ? "
+                  "AND quand > datetime('now', '-1 day')", (type_, site_id)).fetchone():
         return
-    _alerter("disque_presque_plein", site_id, f"Il ne reste que {libre:.0f} % de place sur le disque.",
+    _alerter(type_, site_id, f"Il ne reste que {libre:.0f} % de place sur le disque.",
              libre=f"{libre:.0f} %")
 
 
@@ -747,6 +767,22 @@ def chercher_si_ancien(site_ids: list[int] | None = None, secondes: int = 60) ->
             db.commit()
         except sqlite3.OperationalError:
             db.rollback()
+
+
+def nouveautes_de(a) -> dict:
+    """Ce qui attend sur GitHub pour un site : {nombre, version, commits}. La version est vide quand c'est déjà celle en
+    place (un changement sans nouvelle version, ou le kit commun venu du hub) : « version 31.1.0 prête » sur un site en
+    31.1.0 ne voulait rien dire (24/12/2026)."""
+    maj = lire_json(a["maj_dispo"], {}) if a else {}
+    if maj.get("version") and maj["version"] == lire_json(a["etat"], {}).get("version"):
+        maj["version"] = ""
+    return maj
+
+
+def deja_a_jour(a) -> bool:
+    """La dernière recherche a répondu « rien de nouveau ». Pas encore cherché : on ne sait pas, donc non."""
+    maj = lire_json(a["maj_dispo"], {})
+    return "nombre" in maj and not int(maj["nombre"] or 0)
 
 
 def a_mettre_a_jour() -> list[str]:

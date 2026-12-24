@@ -90,13 +90,20 @@ def _categories() -> list[str]:
 def liste():
     lignes = get_db().execute("SELECT * FROM sites WHERE type != 'logiciel' "
                               "ORDER BY categorie = '', categorie, ordre, nom").fetchall()
-    etat, erreur = {}, ""
+    return render_template("sites/liste.html", sites=lignes, page="sites", rubrique="panel",
+                           sante=surveillance.etats(get_db()))
+
+
+@bp.get("/api/sites/etat")
+@admin
+def api_etat():
+    """Les sites en place dans Authentik. Demandé par la page une fois affichée : elle n'attend plus Authentik."""
     try:
         etat = synchro().etat()
     except AuthentikErreur as exc:
-        erreur = str(exc)
-    return render_template("sites/liste.html", sites=lignes, etat=etat, erreur_ak=erreur, page="sites", rubrique="panel",
-                           sante=surveillance.etats(get_db()))
+        return json_err(str(exc), 502)
+    return jsonify({"ok": True, "actifs": [s["id"] for s in get_db().execute(
+        "SELECT id, ak_provider FROM sites WHERE type = 'protege'") if etat.get(s["ak_provider"])]})
 
 
 @bp.get("/admin/sites/nouveau")

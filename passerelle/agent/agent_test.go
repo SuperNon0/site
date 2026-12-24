@@ -609,3 +609,28 @@ func TestTropLongArreteTout(t *testing.T) {
 		t.Fatal("un programme lancé par la commande a continué")
 	}
 }
+
+// « Quoi de neuf » avant d'installer : seulement les versions plus récentes que celle en place, avec leur texte.
+func TestNotesAVenir(t *testing.T) {
+	_, travail, site := depot(t, "")
+	cfg := &Config{Dossier: site, Branche: "main"}
+	pousser := func(contenu string) {
+		ecrire(t, filepath.Join(travail, "nouveautes.json"), contenu)
+		gitT(t, travail, "commit", "-qam", "suite")
+		gitT(t, travail, "push", "-q", "origin", "main")
+	}
+	pousser(`[{"version": "1.2.0", "titre": "Une carte", "points": ["Voir la carte"], "corrections": ["Le titre"]},
+		{"version": "1.1.0", "titre": "Un filtre"}, {"version": "1.0"}, {"version": "0.9"}]`)
+	n, err := chercherMaj(context.Background(), journalMuet{}, cfg, mustProjet(t, site))
+	if err != nil || len(n.Notes) != 2 || n.Notes[0].Titre != "Une carte" || n.Notes[0].Corrections[0] != "Le titre" || n.Notes[1].Version != "1.1.0" {
+		t.Fatalf("notes : %+v %v", n, err)
+	}
+	pousser(`[{"version": "3.0.0", "titre": "Courte"}, {"version": "2.0.0", "points": ["` + strings.Repeat("é", 40_000) + `"]}, {"version": "1.0"}]`)
+	if n, err = chercherMaj(context.Background(), journalMuet{}, cfg, mustProjet(t, site)); err != nil || len(n.Notes) != 1 {
+		t.Fatalf("notes trop longues : %d %v", len(n.Notes), err)
+	}
+	pousser(`pas du JSON`) // illisible : la mise à jour se propose quand même, avec les titres des changements
+	if n, err = chercherMaj(context.Background(), journalMuet{}, cfg, mustProjet(t, site)); err != nil || n.Nombre != 3 || len(n.Notes) != 0 {
+		t.Fatalf("notes illisibles : %+v %v", n, err)
+	}
+}
