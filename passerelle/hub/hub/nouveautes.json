@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.38.2",
+    "date": "2026-12-25",
+    "titre": "Un site sans agent n'est plus signalé",
+    "corrections": [
+      "Vérifier un site sans agent ne compte plus l'agent absent comme un problème"
+    ]
+  },
+  {
     "version": "1.38.1",
     "date": "2026-12-24",
     "titre": "Des pages plus légères, et un message quand la connexion expire",
