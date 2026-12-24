@@ -29,10 +29,10 @@ Paramètres, mises à jour depuis le hub. **Aucune donnée ni fonction de FuelLo
 - `panel/passerelle.py`, `panel/services/donnees.py` et `passerelle.json` du dépôt SuperNon0/Biblioth-que-de-filme
   (Ciné) : un vrai site à une seule page, comme FuelLog, déjà branché.
 
-**Deux questions à poser à Noë, une à la fois**, sans bloquer le reste :
-1. « Veux-tu piloter FuelLog depuis Claude ? » Par défaut : oui, lire et ajouter, rien supprimer (§6).
-2. « Veux-tu un rappel sur Discord ? » Par défaut : non. FuelLog n'a aucun rappel aujourd'hui ; ce serait une fonction
-   nouvelle, à décrire avec lui avant de la coder.
+**Décidé avec Noë (24/12)** : il pilote FuelLog depuis Claude, pour lire et ajouter, sans rien supprimer (§6).
+
+**Une question à lui poser**, sans bloquer le reste : « Veux-tu un rappel sur Discord ? » Par défaut : non. FuelLog n'a
+aucun rappel aujourd'hui ; ce serait une fonction nouvelle, à décrire avec lui avant de la coder.
 
 **Règles qui ne bougent pas.**
 - Ni page de connexion ni mot de passe dans FuelLog. L'identité se lit **seulement** par le kit, qui vérifie
@@ -147,7 +147,7 @@ en reprenant `settings.js`. Elles sont **propres à chaque compte** (ne les pass
 
 - Supprime `/api/maj` et tout ce qui va avec (`maj-btn`, `mettreAJour`) : c'est l'agent qui met à jour, avec une
   sauvegarde avant et un retour automatique si le site ne redémarre pas.
-- `passerelle.json` à la racine (retire `"mcp"` si Noë ne veut pas de Claude, ajoute `"botpanel"` s'il veut un rappel) :
+- `passerelle.json` à la racine (ajoute `"botpanel"` seulement si Noë veut un rappel) :
 
 ```json
 {
@@ -169,7 +169,7 @@ en reprenant `settings.js`. Elles sont **propres à chaque compte** (ne les pass
   Trois nombres. Chaque envoi suivant monte la version (+0.0.1 pour une correction) ; 1.0.0 quand Noë valide.
 - Crée `docs/IDEES.md`.
 
-## 6. Claude (sauf si Noë dit non)
+## 6. Claude
 
 Quelques outils courts avec `@kit.outil`, sur les données de la personne connectée à Claude :
 - lire : `voir_vehicules`, `voir_pleins`, `statistiques`, `voir_entretiens`, `prix_stations` ;
