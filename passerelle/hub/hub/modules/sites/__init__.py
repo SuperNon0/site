@@ -159,9 +159,10 @@ CHAMPS_APPLI = ("description", "categorie")
 CHAMPS_ACCES = ("acces", "groupes")
 
 
-def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
+def enregistrer(form: dict, site_id: int | None = None, essai: bool = False) -> tuple[dict, int]:
     """Crée ou modifie un site (base du hub + Authentik). Rend (réponse JSON, code HTTP).
-    Sert au formulaire « Ajouter un site » et à l'assistant « Nouveau site » du panel."""
+    Sert au formulaire « Ajouter un site », à l'assistant « Nouveau site » du panel et à Claude (mcp/gerer.py).
+    essai : tout est vérifié, rien n'est écrit (ni dans le hub, ni dans Authentik)."""
     def err(message, code, **extra):
         return {"ok": False, "message": message, **extra}, code
 
@@ -181,6 +182,8 @@ def enregistrer(form: dict, site_id: int | None = None) -> tuple[dict, int]:
             s.erreurs["sous_domaine"] = "Un autre site utilise déjà ce sous-domaine."
     if s.erreurs:
         return err("Il manque quelque chose dans le formulaire.", 422, erreurs=s.erreurs)
+    if essai:
+        return {"ok": True, "message": "Tout est bon.", "id": site_id, "lien": s.lien}, 200
     if isinstance(form.get("logo"), dict) and form["logo"].get("symbole") not in (None, "", "lettre"):
         from ... import logos
         s.icone = logos.icone_menu(form["logo"])     # l'icône du menu suit le symbole du logo

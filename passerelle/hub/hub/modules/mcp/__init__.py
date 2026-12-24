@@ -21,6 +21,7 @@ from pathlib import Path
 
 from flask import Response, jsonify, request
 
+from ...authentik import AuthentikErreur
 from ...db import get_db, journaliser
 from ...identite import admin, visiteur
 from ...outils import cfg
@@ -34,19 +35,28 @@ bp = blueprint("mcp", __name__)
 VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
 ACTIONS = ["liste", "etat", "erreurs", "verifier", "chercher_maj", "redemarrer", "mettre_a_jour",
-           "revenir", "maj_agent", "disque", "reparer"]
+           "revenir", "maj_agent", "disque", "reparer", "reglages", "creer", "modifier"]
 LOURDES = {"redemarrer", "mettre_a_jour", "revenir", "maj_agent"}
 OUTIL = {"name": "sites", "description": "Le panel de tous les sites : liste, etat, erreurs, verifier (charte), "
          "chercher_maj, redemarrer, mettre_a_jour, revenir, maj_agent. site = nom ou numéro ; "
          "0 ou « passerelle » = le hub lui-même (les agents se mettent à jour seuls après lui). redemarrer, "
          "mettre_a_jour, revenir, maj_agent : confirm=\"OUI\". disque = place sur le disque du hub et ce qui peut "
          "partir (ne change rien). reparer = faire ce ménage : montre d'abord disque à Noë, puis mesure, choix et "
-         "confirm=\"OUI\".",
+         "confirm=\"OUI\". reglages = les réglages d'un site (sans site : tous, liens compris). creer, modifier : "
+         "champs ; sans confirm, rien ne change et tu reçois un apercu à montrer à Noë ; après son oui, la même demande "
+         "avec apercu et confirm=\"OUI\". Beaucoup de sites n'ont pas besoin d'agent (type seul) : ne pas en réclamer.",
          "inputSchema": {"type": "object", "properties": {
              "action": {"type": "string", "enum": ACTIONS}, "site": {"type": "string"},
              "confirm": {"type": "string"},
              "mesure": {"type": "string", "description": "reparer : le numéro donné par disque"},
-             "choix": {"type": "array", "items": {"type": "string"}, "description": "reparer : les id à faire"}}, "required": ["action"]}}
+             "choix": {"type": "array", "items": {"type": "string"}, "description": "reparer : les id à faire"},
+             "apercu": {"type": "string", "description": "creer, modifier : le numéro reçu"},
+             "champs": {"type": "object", "description": "Seulement ce qui change. type : seul (protégé sans agent, par "
+                        "défaut), protege (avec agent), lien. nom, sous_domaine, cible (IP:port), lien (type lien), "
+                        "description, categorie, logo, ordre, personnes (noms ou e-mails ; [] = Noë seul), "
+                        "chemins_ouverts (liste complète des adresses sans connexion : risqué). creer avec agent : aussi "
+                        "langage (python, node), code (neuf, existant), depot, dossier, service, utilisateur, branche"}},
+             "required": ["action"]}}
 
 
 # Ce que Claude peut faire avec l'outil « sites », montré par Commun.claude (même écran que les sites).
@@ -55,8 +65,11 @@ CAPACITES = [
     {"titre": "Voir l'état d'un site", "genre": "lire"},
     {"titre": "Lire les erreurs d'un site", "genre": "lire"},
     {"titre": "Vérifier un site (charte)", "genre": "lire"},
+    {"titre": "Lire les réglages d'un site", "genre": "lire"},
     {"titre": "Chercher les mises à jour", "genre": "lire"},
     {"titre": "Voir ce qui remplit le disque de la Passerelle", "genre": "lire"},
+    {"titre": "Ajouter un site, avec ou sans agent, après ton accord", "genre": "modifier"},
+    {"titre": "Modifier les réglages d'un site, après ton accord", "genre": "modifier"},
     {"titre": "Réparer : faire le ménage du disque, après ton accord", "genre": "modifier"},
     {"titre": "Redémarrer un site, après ton accord", "genre": "modifier"},
     {"titre": "Mettre à jour un site, après ton accord", "genre": "modifier"},
@@ -128,6 +141,8 @@ def _etat(sid: int) -> dict:
             return json.loads(a[cle] or "") if a else defaut
         except ValueError:
             return defaut
+    if a is None and sid and get_db().execute("SELECT sans_agent FROM sites WHERE id = ?", (sid,)).fetchone()[0]:
+        return {"agent": "aucun, ce site n'en a pas besoin"}
     maj = nouveautes_de(a)
     sauv = lire("sauvegardes", [])
     err = get_db().execute("SELECT COUNT(*) FROM erreurs WHERE site_id = ? AND vu = 0", (sid,)).fetchone()[0]
@@ -215,12 +230,19 @@ def _reparer(mesure: str, choix, confirm: str) -> str:
             + ". Redemande l'action disque dans une minute pour le résultat.")
 
 
-def outil_sites(action: str = "", site: str = "", confirm: str = "", mesure: str = "", choix=None) -> object:
+def outil_sites(action: str = "", site: str = "", confirm: str = "", mesure: str = "", choix=None,
+                champs=None, apercu: str = "") -> object:
     from ..agents import LIBELLES, agent, ordonner
     if action in ("disque", "reparer"):
         if site and _site(site)["id"] != 0:
             raise ErreurOutil("Réparer ne marche que pour la Passerelle (le hub), pas pour les autres sites.")
         return _disque() if action == "disque" else _reparer(mesure, choix, confirm)
+    if action in ("reglages", "creer", "modifier"):
+        from . import gerer
+        try:
+            return gerer.reglages(site) if action == "reglages" else gerer.agir(action, site, champs, apercu, confirm)
+        except (gerer.Refus, AuthentikErreur) as e:
+            raise ErreurOutil(str(e)) from None
     if action == "liste":
         out = []
         if agent(0) is not None:
@@ -303,6 +325,7 @@ def mcp():
     from flask import g
     from ...identite import Visiteur
     g.visiteur = Visiteur(email=u.email, nom=u.nom, username=u.email, groupes=u.groupes, admin=True)
+    g.par_claude = True                          # le journal dit « Claude (…) »
     if request.method != "POST":
         return Response("", 405, {"Allow": "POST", **pa.CORS})
     corps = request.get_json(silent=True)
