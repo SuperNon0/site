@@ -3,6 +3,7 @@ maintenance, interface commune servie depuis la copie de l'agent."""
 
 from __future__ import annotations
 
+import gzip
 import importlib
 import json
 import sys
@@ -429,3 +430,88 @@ def test_menus_de_la_barre_commune(essai):
     admin = c.get("/api/commun/contrat", headers=personne()).get_json()
     assert "Secret" not in [x["nom"] for x in membre["menus"]]
     assert {"nom": "Secret", "adresse": "/secret/x", "icone": "lock", "page": "secret"} in admin["menus"]
+
+
+def test_nouvelle_interface_jamais_l_ancien_style(essai):
+    """L'agent remplace la copie : la page change d'adresse, et l'ancienne adresse n'est plus gardée."""
+    app, etat = essai
+    c, v1 = app.app.test_client(), etat / "commun" / "v1"
+    gz = {"Accept-Encoding": "gzip"}
+    page = c.get("/", headers=personne())
+    assert 'href="/commun/v1/commun.css?v=abc"' in page.text and "ETag" not in page.headers
+    avant = c.get("/commun/v1/commun.css?v=abc", headers=gz)
+    assert "immutable" in avant.headers["Cache-Control"]
+    assert c.get("/commun/v1/commun.css", headers={**gz, "If-None-Match": avant.headers["ETag"]}).status_code == 304
+    (v1 / "commun.css").write_text(":root{--essai:2}")
+    (v1 / "manifeste.json").write_text('{"empreinte": "abd"}')
+    assert 'href="/commun/v1/commun.css?v=abd"' in c.get("/", headers=personne()).text
+    apres = c.get("/commun/v1/commun.css?v=abc", headers={**gz, "If-None-Match": avant.headers["ETag"]})
+    assert apres.status_code == 200 and gzip.decompress(apres.data) == b":root{--essai:2}"
+    assert apres.headers["Cache-Control"] == "no-cache"
+    # Sans manifeste lisible : pages comme avant, rien n'est gardé.
+    (v1 / "manifeste.json").write_text("{cassé")
+    assert 'href="/commun/v1/commun.css"' in c.get("/", headers=personne()).text
+    assert c.get("/commun/v1/commun.css?v=abd").headers["Cache-Control"] == "no-cache"
+
+
+def test_page_que_le_navigateur_garde_sans_empreinte(essai):
+    app, _ = essai
+    html = '<link rel="stylesheet" href="/commun/v1/commun.css">'
+    app.app.add_url_rule("/gardee", "gardee", lambda: (html, 200, {"Cache-Control": "max-age=600"}))
+    assert app.app.test_client().get("/gardee", headers=personne()).text == html
+
+
+def test_verifier_voit_les_pages_fastapi(essai):
+    """Kit monté dans FastAPI (BotPanel) : l'action verifier ouvre aussi les pages du site, pas seulement celles du kit."""
+    pytest.importorskip("fastapi")
+    uvicorn = pytest.importorskip("uvicorn")
+    a2wsgi = pytest.importorskip("a2wsgi")
+    import socket
+    import threading
+    import urllib.request
+
+    from fastapi import FastAPI
+    app, _ = essai
+    kit = app.kit
+    kit.parcours = ["/statut", "/page-fastapi", "/page-absente"]
+    kit.app.add_url_rule("/essai-verifier", "essai_verifier", lambda: kit._parcourir())
+    api = FastAPI()
+    api.get("/page-fastapi")(lambda: "ok")
+    api.mount("/", a2wsgi.WSGIMiddleware(app.app))
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    serveur = uvicorn.Server(uvicorn.Config(api, log_level="error"))
+    fil = threading.Thread(target=serveur.run, kwargs={"sockets": [s]}, daemon=True)
+    fil.start()
+    try:
+        for _i in range(100):
+            if serveur.started:
+                break
+            time.sleep(0.05)
+        r = urllib.request.Request(f"http://127.0.0.1:{s.getsockname()[1]}/essai-verifier", headers=personne())
+        d = json.loads(urllib.request.urlopen(r, timeout=20).read())
+    finally:
+        serveur.should_exit = True
+        fil.join(5)
+    assert [p["statut"] for p in d["pages"]][:3] == [200, 200, 404], d
+
+
+def test_site_qui_compresse_deja_lui_meme(essai):
+    """Un site avec sa propre compression (Ciné) : une seule compression, et ses pages portent quand même l'empreinte."""
+    app, _ = essai
+
+    @app.app.after_request
+    def compresser(r):
+        if "gzip" in r.headers.get("Content-Encoding", ""):
+            return r
+        r.direct_passthrough = False
+        r.set_data(gzip.compress(r.get_data()))
+        r.headers["Content-Encoding"] = "gzip"
+        r.headers["Cache-Control"] = "public, max-age=600"
+        return r
+    c, gz = app.app.test_client(), {"Accept-Encoding": "gzip"}
+    css = c.get("/commun/v1/commun.css?v=abc", headers=gz)
+    assert css.headers["Content-Encoding"] == "gzip" and gzip.decompress(css.data) == b":root{--essai:1}"
+    page = c.get("/", headers={**personne(), **gz})
+    assert "/commun/v1/commun.css?v=abc" in gzip.decompress(page.data).decode()
+    assert page.headers["Cache-Control"] == "no-cache"

@@ -148,7 +148,9 @@ Hub.uneFois(() => {
     courante = cle(u);
     poser(recue);
     Hub.nouvellePage();
-    const cible = genre === "lien" && location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    let ancre = "";
+    try { ancre = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* adresse abîmée : pas d'endroit précis */ }
+    const cible = genre === "lien" && ancre ? document.getElementById(ancre) : null;
     if (cible) cible.scrollIntoView();
     else scrollTo({ top: genre === "lien" ? 0 : hauteurs[id] || 0, behavior: "instant" });
     if (genre === "lien") {

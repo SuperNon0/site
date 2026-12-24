@@ -9,12 +9,19 @@
 
   /* Appel à l'API du hub. L'en-tête X-Hub prouve que l'appel vient du hub. */
   async function api(methode, url, corps) {
-    const r = await fetch(url, {
-      method: methode,
-      headers: { "Content-Type": "application/json", "X-Hub": "1", Accept: "application/json" },
-      body: corps === undefined ? undefined : JSON.stringify(corps),
-      credentials: "same-origin",
-    });
+    let r;
+    try {
+      r = await fetch(url, {
+        method: methode,
+        headers: { "Content-Type": "application/json", "X-Hub": "1", Accept: "application/json" },
+        body: corps === undefined ? undefined : JSON.stringify(corps),
+        credentials: "same-origin",
+      });
+    } catch (e) {
+      // Connexion expirée ou plus de réseau : le navigateur dit la même chose dans les deux cas.
+      const perdue = window.Commun && (await Commun.connexion.verifier()).expiree;
+      throw new Error(perdue ? "Ta connexion a expiré : reconnecte-toi." : "Pas de réseau : réessaie dans un instant.");
+    }
     let data = {};
     try { data = await r.json(); } catch (e) { /* page HTML (session expirée…) */ }
     if (!r.ok || data.ok === false) {
@@ -108,6 +115,8 @@
   function veille() {
     const avant = document.documentElement.dataset.hubVersion;
     if (!avant) return;
+    if (!window.Commun) return;
+    Object.assign(Commun.connexion, { adresse: "/api/hub/version", vue: true });      // une page du hub = une personne connectée
     let propose = false;
     const occupe = () => {
       const a = document.activeElement;
@@ -118,15 +127,11 @@
     };
     const verifier = async () => {
       if (document.hidden || propose) return;
-      let v = "";
-      try {
-        const r = await fetch("/api/hub/version", { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" } });
-        if (r.ok) v = (await r.json()).version || "";
-      } catch (e) { return; }
+      const v = ((await Commun.connexion.verifier()).d || {}).version || "";       // montre aussi « Ta connexion a expiré »
       if (!v || v === avant) return;
       if (!occupe()) { location.reload(); return; }
       propose = true;
-      if (window.Commun) Commun.bandeau("recharger", { ton: "info", html: "<b>Le hub a été mis à jour.</b> Recharge quand tu as fini.",
+      Commun.bandeau("recharger", { ton: "info", html: "<b>Le hub a été mis à jour.</b> Recharge quand tu as fini.",
         action: { texte: "Recharger", fn: () => location.reload() } });
     };
     setInterval(verifier, 60000);

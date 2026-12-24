@@ -34,6 +34,18 @@ et sa page Paramètres un seul élément : `<div data-commun-parametres></div>`.
 3. La page ouverte sur le site relit `/commun/v1/manifeste.json` toutes les 15 s : elle se recharge toute
    seule si rien n'est en cours, sinon elle affiche « Recharger ».
 
+Vitesse (24/12/2026, kit 1.3.0) : chaque fichier est demandé avec son empreinte (`?v=…`) et gardé par le navigateur tant qu'elle
+est la bonne ; le hub pose celle de chaque police dans `commun.css` et `commun.js`, le kit celle de l'interface dans les pages.
+Une page qui porte une empreinte est toujours redemandée : jamais de vieux style. Détails : `kits/LISEZMOI.md`.
+
+## Connexion expirée
+
+`Commun.connexion` (`rendu.js`) : un seul bandeau, le même partout, « Ta connexion a expiré » et « Se reconnecter ». La
+veille le vérifie chaque minute et au retour sur la page, `Commun.api` quand un appel échoue. Un site l'appelle quand un de
+ses propres appels échoue : `Commun.connexion.verifier()` (rend `{ expiree }`). Jamais affiché hors ligne, ni à quelqu'un
+qui n'était pas connecté (page ouverte à tous). Un site qui a déjà son message évite le double : `preventDefault()` sur
+l'événement `commun:connexion-expiree` du document ; le mieux est qu'il retire le sien.
+
 ## La barre commune (charte 24)
 
 `rendu.js` : `Commun.barre(k)` dessine **toute** la barre d'un site à partir de `k.menus` (pages déclarées par

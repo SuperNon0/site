@@ -94,15 +94,21 @@ def _cle_sources(v: Version) -> tuple:
     return tuple(cle)
 
 
-def _construire(v: Version) -> tuple[dict, dict]:
+def _construire(version: Version) -> tuple[dict, dict]:
     contenus: dict[str, bytes] = {}
-    for chemin, sources in v.fichiers.items():
+    for chemin, sources in version.fichiers.items():
         morceaux = [s.read_bytes() if isinstance(s, Path) else s() for s in sources]
         sep = b"\n;\n" if chemin.endswith(".js") and len(morceaux) > 1 else b"\n"
         contenus[chemin] = sep.join(morceaux) if len(morceaux) > 1 else morceaux[0]
+    # Chaque police est demandée avec le début de son empreinte : le navigateur la garde tant qu'elle ne change pas.
+    for p in [c for c in contenus if c.endswith(".woff2")]:
+        v = f"?v={hashlib.sha256(contenus[p]).hexdigest()[:16]}".encode()
+        for dans, avant, apres in (("commun.css", b"url(", b")"), ("commun.js", f'"/commun/{version.nom}/'.encode(), b'"')):
+            cible = avant + p.encode()
+            contenus[dans] = contenus[dans].replace(cible + apres, cible + v + apres)
     fichiers = {c: {"sha256": hashlib.sha256(b).hexdigest(), "taille": len(b)} for c, b in sorted(contenus.items())}
     resume = "\n".join(f"{c}:{f['sha256']}" for c, f in fichiers.items())
-    return {"format": 1, "version": v.nom, "empreinte": hashlib.sha256(resume.encode()).hexdigest()[:16],
+    return {"format": 1, "version": version.nom, "empreinte": hashlib.sha256(resume.encode()).hexdigest()[:16],
             "fichiers": fichiers}, contenus
 
 
@@ -185,8 +191,9 @@ def servir(version, chemin):
     # Les pages du hub demandent « ?v=<empreinte du hub> » (l'empreinte compte commun/) : le fichier ne change
     # jamais pour cette adresse, donc cache long. Sans ça, chaque page revérifiait integre.js, rendu.css et
     # rendu.js à travers Authentik : très lent d'une page à l'autre dans l'appli « Mes sites » (Noë, 19/12/2026).
-    # Sans « ?v= » (les sites, l'agent) : toujours revérifier.
-    if request.args.get("v") == current_app.config.get("VERSION"):
+    # Pareil avec l'empreinte du fichier (les polices). Sans « ?v= » (l'agent) : toujours revérifier.
+    demande = request.args.get("v", "")
+    if demande == current_app.config.get("VERSION") or (len(demande) >= 12 and etiquette.startswith(demande)):
         rep.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     else:
         rep.headers["Cache-Control"] = "no-cache"

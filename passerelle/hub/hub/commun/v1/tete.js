@@ -19,7 +19,9 @@
     var morceaux = location.hostname.split(".");
     if (morceaux.length > 2 && !/^[0-9.]+$/.test(location.hostname)) d.encrePartage = morceaux.slice(-2).join(".");
   }
-  if (!d.encreSprite) d.encreSprite = "/commun/v1/icones.svg";
+  // L'empreinte mise par le kit sur l'adresse de ce script (?v=…) vaut aussi pour les icônes : gardées par le navigateur.
+  var v = /[?&]v=([0-9a-f]+)/.exec((document.currentScript || {}).src || "");
+  if (!d.encreSprite) d.encreSprite = "/commun/v1/icones.svg" + (v ? "?v=" + v[1] : "");
   if (!d.accentDefaut) d.accentDefaut = "lavande";
   if (!h.lang) h.lang = "fr";
 
@@ -56,5 +58,5 @@
   poser('meta[name="mobile-web-app-capable"]', "meta", { name: "mobile-web-app-capable", content: "yes" });
   poser('meta[name="apple-mobile-web-app-status-bar-style"]', "meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" });
   poser('meta[name="robots"]', "meta", { name: "robots", content: "noindex, nofollow" });
-  poser('link[href$="archivo-latin.woff2"]', "link", { rel: "preload", href: "/commun/v1/polices/archivo-latin.woff2", as: "font", type: "font/woff2", crossorigin: "" });
+  poser('link[href*="archivo-latin.woff2"]', "link", { rel: "preload", href: "/commun/v1/polices/archivo-latin.woff2", as: "font", type: "font/woff2", crossorigin: "" });
 })();
