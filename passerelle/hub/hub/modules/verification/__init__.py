@@ -238,6 +238,8 @@ class Verif:
     def agent_(self):
         from ..agents import version_agent_servie
         a = self.agent
+        if get_db().execute("SELECT 1 FROM sites WHERE id = ? AND sans_agent = 1", (self.site_id,)).fetchone():
+            return _r(None, "Ce site n'a pas besoin d'agent.")
         if not a or a["revoque"]:
             return _r(False, "Aucun agent branché : onglet Clé de la fiche du site.")
         if not a["connecte"]:

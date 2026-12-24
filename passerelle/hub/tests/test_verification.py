@@ -129,3 +129,13 @@ def test_faux_entetes(app, monkeypatch):
             avant, codes[chemin] = codes[chemin], code
             assert v.Verif(sid).entetes()["ok"] is False
             codes[chemin] = avant
+
+
+def test_site_sans_agent_pas_un_probleme(app):
+    from hub.db import get_db
+    from hub.modules import verification as v
+    sid = _site(app, "Pdf", branche=False)
+    with app.app_context():
+        assert v.Verif(sid).agent_()["ok"] is False
+        get_db().execute("UPDATE sites SET sans_agent = 1 WHERE id = ?", (sid,))
+        assert v.Verif(sid).agent_()["ok"] is None
