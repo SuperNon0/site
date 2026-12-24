@@ -87,3 +87,38 @@ def test_passerelle_par_son_agent(app, client, adm):
     with app.app_context():
         actions = [r["action"] for r in get_db().execute("SELECT action FROM ordres WHERE site_id = 0")]
     assert actions == ["mettre_a_jour", "chercher_maj"]
+
+
+def test_une_seule_mise_a_jour_a_la_fois(tmp_path):
+    """mettre-a-jour.sh lancé deux fois : le deuxième passage s'arrête sans rien toucher, le suivant repart."""
+    import fcntl
+    import os
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    racine = Path(__file__).resolve().parents[2]
+    (tmp_path / "maj").mkdir()
+    shutil.copy(racine / "mettre-a-jour.sh", tmp_path)
+    for nom in ("apres-git.sh", "installer-service.sh", "agent.sh"):
+        (tmp_path / "maj" / nom).write_text("#!/bin/sh\necho passage >> trace\n")
+        (tmp_path / "maj" / nom).chmod(0o755)
+    faux = tmp_path / "bin"
+    faux.mkdir()
+    (faux / "docker").write_text("#!/bin/sh\necho sauvegarde\n")
+    (faux / "docker").chmod(0o755)
+    verrou = tmp_path / "verrou"
+    env = {**os.environ, "VERROU_MAJ": str(verrou), "PATH": f"{faux}:{os.environ['PATH']}",
+           "GIT_CEILING_DIRECTORIES": str(tmp_path.parent)}
+
+    def lancer():
+        return subprocess.run(["bash", str(tmp_path / "mettre-a-jour.sh")], env=env, capture_output=True, text=True)
+
+    with open(verrou, "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        r = lancer()
+        assert r.returncode == 1 and "déjà en cours" in r.stdout
+        assert not (tmp_path / "trace").exists() and not (tmp_path / "data").exists()
+    r = lancer()
+    assert r.returncode == 0 and "À jour" in r.stdout, r.stdout + r.stderr
+    assert (tmp_path / "trace").exists()
