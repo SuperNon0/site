@@ -15,6 +15,11 @@ Les fichiers du kit sont copiés dans le code de chaque site (`passerelle_kit.py
 et les remplace par ceux du hub (`/kit/node/manifeste.json` : version + SHA-256), après le nouveau code et avant
 l'installation ; sauvegarde avant, retour automatique si le site ne redémarre pas. Un kit plus récent sur le hub
 apparaît donc comme une mise à jour proposée du site (« Kit commun x.y.z »). Plus jamais de prompt pour le kit.
+Interface commune (kit 1.3.0) : `/commun/v1/…?v=<empreinte>` est gardé par le navigateur seulement si l'empreinte est celle de
+la copie servie (ou du fichier lui-même, pour les polices) ; sinon, et sans « ?v= », toujours revérifié. Le kit ajoute
+l'empreinte aux pages tout seul, et une page qui la porte n'est jamais gardée : une mise à jour du hub se voit à la page
+suivante. css, js, svg et json partent compressés (gzip).
+
 Règles : ne jamais modifier ni renommer ces fichiers dans un site ; un changement du kit monte `VERSION_KIT`
 (les deux kits, même numéro).
 

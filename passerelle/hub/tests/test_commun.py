@@ -38,6 +38,20 @@ def test_manifeste_et_fichiers(client):
         assert client.get(mauvais).status_code == 404, mauvais
 
 
+def test_polices_demandees_avec_leur_empreinte(client):
+    """commun.css et commun.js demandent chaque police avec son empreinte : gardée tant qu'elle ne change pas."""
+    import re
+    m = client.get("/commun/v1/manifeste.json").get_json()["fichiers"]
+    css = client.get("/commun/v1/commun.css").text
+    demandes = re.findall(r"url\((polices/[^)?]+)(?:\?v=([0-9a-f]+))?\)", css)
+    assert demandes and all(v and m[p]["sha256"].startswith(v) for p, v in demandes)
+    p, v = next(d for d in demandes if d[0] == "polices/archivo-latin.woff2")
+    assert f'"/commun/v1/{p}?v={v}"' in client.get("/commun/v1/commun.js").text      # la même adresse, sinon prise deux fois
+    assert "immutable" in client.get(f"/commun/v1/{p}?v={v}").headers["Cache-Control"]
+    assert client.get(f"/commun/v1/{p}?v={'0' * 16}").headers["Cache-Control"] == "no-cache"
+    assert client.get(f"/commun/v1/{p}?v={v[:4]}").headers["Cache-Control"] == "no-cache"
+
+
 def test_changement_de_couleur_change_l_empreinte(client, monkeypatch, tmp_path):
     """Une couleur changée dans Encre → nouvelle empreinte → les agents copient (1.2)."""
     from hub.modules import commun
@@ -167,3 +181,10 @@ def test_manifeste_du_kit(client):
                                   "node/passerelle-kit.ts", "node/passerelle-auth.ts"}
     corps = client.get("/kit/node/passerelle-kit.ts").data
     assert m["fichiers"]["node/passerelle-kit.ts"] == hashlib.sha256(corps).hexdigest()
+
+
+def test_connexion_expiree_et_adresse_abimee(client):
+    """Un seul message « connexion expirée », commun ; un # abîmé n'arrête pas le script (Ciné, 24/12/2026)."""
+    js = client.get("/commun/v1/commun.js").text
+    assert js.count("Ta connexion a expiré.</b>") == 1 and "commun:connexion-expiree" in js
+    assert "decodeURIComponent(location.hash" in js and js.count("decodeURIComponent(location.hash") == 1

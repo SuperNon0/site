@@ -56,16 +56,16 @@
         const r = await fetch(`/commun/${VERSION_COMMUNE}/manifeste.json`, { cache: "no-store", credentials: "same-origin" });
         if (r.ok) e = (await r.json()).empreinte || null;
       } catch (x) { /* hors ligne */ }
-      try {
-        const r = await fetch("/api/commun/version", { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" } });
-        // La version du site, et l'empreinte de ses modules (un module allumé ou coupé recharge aussi la page).
-        if (r.ok) { const j = await r.json(); v = j.version ? `${j.version}|${j.etat || ""}` : null; }
-      } catch (x) { /* hors ligne */ }
-      return { e, v };
+      // La version du site, et l'empreinte de ses modules (un module allumé ou coupé recharge aussi la page).
+      // Le même appel dit si la connexion a expiré (bandeau commun « Se reconnecter »).
+      const { expiree, d } = await C.connexion.verifier();
+      if (d) v = d.version ? `${d.version}|${d.etat || ""}` : null;
+      return { e, v, expiree };
     },
     async verifier() {
       if (document.hidden || this.propose) return;
-      const { e, v } = await this.lire();
+      const { e, v, expiree } = await this.lire();
+      if (expiree) return;        // ne pas recharger tout seul vers la page de connexion
       if (this.empreinte === null) { this.empreinte = e; this.version = v; return; }
       const change = (e && this.empreinte && e !== this.empreinte) || (v && this.version && v !== this.version);
       if (!change) return;

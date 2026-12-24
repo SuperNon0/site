@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.38.1",
+    "date": "2026-12-24",
+    "titre": "Des pages plus légères, et un message quand la connexion expire",
+    "corrections": [
+      "Quand ta connexion a expiré, un bandeau le dit, avec « Se reconnecter », le même sur le hub et tous les sites ; avant, la page ne disait rien",
+      "Sur les sites, le style, les polices et les icônes sont gardés par le téléphone au lieu d'être revérifiés à chaque page ; une nouvelle version du style arrive toujours tout de suite",
+      "Le style et les scripts communs sont envoyés compressés : trois à quatre fois plus légers",
+      "Quand Claude vérifie un site, il ouvre aussi les pages de sa barre, y compris sur BotPanel",
+      "Une adresse abîmée après le # n'arrête plus la page"
+    ]
+  },
+  {
     "version": "1.38.0",
     "date": "2026-12-24",
     "titre": "Claude peut ajouter et modifier tes sites",

@@ -939,11 +939,13 @@
   };
 
   /* ============================================================ navigation */
+  /* Le texte après # ; une adresse abîmée (#%E0%A4%A) compte comme vide au lieu d'arrêter tout le script. */
+  const ancre = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (_) { return ""; } };
   const Nav = {
     /* Page courante : data-page sur <body> (site à plusieurs pages), sinon
        le début de l'adresse après # (#reglages/compte → « reglages »). */
     page() {
-      return document.body.dataset.page || decodeURIComponent(location.hash.slice(1).split("/")[0] || "");
+      return document.body.dataset.page || ancre().split("/")[0];
     },
     /* Allume l'onglet et l'entrée du menu de gauche de la page courante.
        « Plus » s'allume pour une page qui n'a pas d'onglet à elle. */
@@ -982,7 +984,7 @@
       reg._encre = true;
       const panneaux = $$(".reg-panneau", reg).map((s) => s.dataset.panneau);
       const montrer = () => {
-        const sous = decodeURIComponent(location.hash.slice(1));
+        const sous = ancre();
         const choisi = panneaux.includes(sous) ? sous : null;
         reg.classList.toggle("detail", !!choisi);
         const montre = choisi || panneaux[0];

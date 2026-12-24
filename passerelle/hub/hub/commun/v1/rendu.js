@@ -9,6 +9,7 @@
    Commun.lanceur.ouvrir(source)              liste « Mes sites » (2.6)
    Commun.lanceur.brancher(source)            le logo ouvre la liste
    Commun.bandeau(id, { html, ton, action })  bandeau en haut de page (maintenance, nouvelle version)
+   Commun.connexion.verifier()                dit si la connexion a expiré (et montre le bandeau commun)
    Commun.section(id, dessiner)               section dessinée par le site lui-même (1.3)
 
    Besoin d'Encre (encre.js) chargé avant. Aucune autre dépendance.
@@ -27,11 +28,54 @@
     if (methode !== "GET") { o.headers["X-Site"] = "1"; o.headers["X-Hub"] = "1"; }
     if (corps !== undefined) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(corps); }
     let r;
-    try { r = await fetch(url, o); } catch (e) { throw new Error("Pas de réseau : réessaie dans un instant."); }
+    // Connexion expirée : la redirection vers la page de connexion fait échouer l'appel comme une panne de réseau.
+    const expiree = async () => { if ((await C.connexion.verifier()).expiree) throw new Error("Ta connexion a expiré : reconnecte-toi."); };
+    try { r = await fetch(url, o); } catch (e) { await expiree(); throw new Error("Pas de réseau : réessaie dans un instant."); }
     let d = null;
     try { d = await r.json(); } catch (e) { /* page de connexion, panne */ }
+    if (r.status === 401 || (r.redirected && !d)) await expiree();
     if (!r.ok || !d || d.ok === false) throw new Error((d && (d.erreur || d.message)) || `Erreur ${r.status}`);
     return d;
+  };
+
+  /* ------------------------------------------------------------ connexion expirée (24/12/2026) */
+  /* Un seul message, le même partout : « Ta connexion a expiré », avec « Se reconnecter ». La veille regarde chaque minute et
+     au retour sur la page ; C.api regarde quand un appel échoue ; un site peut appeler Commun.connexion.verifier() quand un
+     de SES appels échoue. Un site qui montre déjà son propre message l'annonce : preventDefault() sur l'événement
+     « commun:connexion-expiree » du document, et le bandeau commun ne s'affiche pas. */
+  C.connexion = {
+    adresse: "/api/commun/version",        // une adresse fermée du site ; le hub met la sienne
+    vue: false, expiree: false,
+    /* Rend { expiree, d } : d = la réponse (JSON) si tout va bien, null hors ligne ou en panne. */
+    async verifier() {
+      let r, d = null;
+      try {
+        r = await fetch(this.adresse, { cache: "no-store", credentials: "same-origin", redirect: "manual", headers: { Accept: "application/json" } });
+        if (r.ok) d = await r.json();
+      } catch (e) { return { expiree: this.expiree, d: null }; }
+      if (d) { this.vue = true; this.montrer(false); }
+      // « vue » : quelqu'un qui n'a jamais été connecté (page ouverte à tous) n'a pas de connexion à perdre.
+      else if (this.vue && (r.type === "opaqueredirect" || r.status === 401)) this.montrer(true);
+      return { expiree: this.expiree, d };
+    },
+    montrer(oui) {
+      const avant = this.expiree;
+      this.expiree = oui;
+      if (!oui) { if (avant) C.bandeau("connexion"); return; }
+      if (document.getElementById("cm-b-connexion")) return;
+      if (!document.dispatchEvent(new CustomEvent("commun:connexion-expiree", { cancelable: true }))) return;
+      C.bandeau("connexion", { ton: "alerte", html: "<b>Ta connexion a expiré.</b>", action: { texte: "Se reconnecter", fn: () => this.reconnecter() } });
+    },
+    async reconnecter() {
+      // Dans l'appli « Mes sites », la page de connexion ne s'ouvre pas dans un cadre : c'est l'appli qui se reconnecte.
+      if (window.top !== window) {
+        try {
+          const m = await (await fetch("/commun/v1/marque.json", { credentials: "same-origin" })).json();
+          if (/^https:/.test(m.hub || "")) { window.top.location.href = `${m.hub}/telephone/?connexion=1`; return; }
+        } catch (e) { /* rechargement simple */ }
+      }
+      location.reload();
+    },
   };
 
   /* Les sources : d'où viennent le contrat et où partent les réglages. */

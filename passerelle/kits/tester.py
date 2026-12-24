@@ -10,6 +10,7 @@ dossier temporaire. Rien n'est envoyé ailleurs. Code de sortie 0 = tous les cas
 
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import shutil
@@ -100,6 +101,7 @@ def appeler(port: int, r: dict) -> tuple[int, dict, str]:
     h = {**entetes(r.get("qui", "aucun")), "Accept": "application/json"}
     if corps is not None:
         h["Content-Type"] = "application/json"
+    h.update(r.get("entetes") or {})
     if r.get("x_site"):
         h["X-Site"] = "1"
     req = urllib.request.Request(f"http://127.0.0.1:{port}{r['chemin']}", method=r.get("methode", "GET"),
@@ -107,7 +109,10 @@ def appeler(port: int, r: dict) -> tuple[int, dict, str]:
     ouvreur = urllib.request.build_opener(PasDeRedirection)
     try:
         with ouvreur.open(req, timeout=10) as rep:
-            return rep.status, dict(rep.headers.items()), rep.read().decode("utf-8", "replace")
+            brut = rep.read()
+            if rep.headers.get("Content-Encoding") == "gzip":
+                brut = gzip.decompress(brut)
+            return rep.status, dict(rep.headers.items()), brut.decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, dict(e.headers.items()), e.read().decode("utf-8", "replace")
 
@@ -251,7 +256,7 @@ def passer(langage: str, bavard: bool = True) -> list[tuple[str, list[str]]]:
     os.environ["PASSERELLE_MCP_FICHIER"] = str(dossier / "mcp-oauth.json")
     copie = dossier / "etat" / "commun" / "v1"
     copie.mkdir(parents=True)
-    (copie / "manifeste.json").write_text('{"empreinte": "abc"}')
+    (copie / "manifeste.json").write_text(json.dumps({"empreinte": "abc", "fichiers": {"commun.js": {"sha256": "f" * 64}}}))
     (copie / "commun.css").write_text(":root{--essai:1}")
     (copie / "commun.js").write_text("// commun")
     (copie / "sw.js").write_text("// sw")
