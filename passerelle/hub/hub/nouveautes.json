@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.37.2",
+    "date": "2026-12-24",
+    "titre": "Les urgences, seulement pour ce qui est urgent",
+    "corrections": [
+      "Urgence : un site ou la Passerelle à terre, ou un disque en danger (moins de 10 % de place, ou disque du serveur en mauvais état)",
+      "Alerte : disque qui se remplit ou s'use, site lent, erreurs en boucle, mise à jour ratée",
+      "Passif : console ouverte, avec les mises à jour faites et les sites rétablis"
+    ]
+  },
+  {
     "version": "1.37.1",
     "date": "2026-12-24",
     "titre": "Le logo des sites ne disparaît plus",

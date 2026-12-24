@@ -27,4 +27,5 @@ Menu : une seule entrée « Journal », avec trois onglets (Actions `/admin/jour
 Paramètres → Administration → Mes alertes (`seuils.py`, réglages `ALERTE_*`, `PUT /api/alertes/seuils`) : durée d'une panne avant
 l'alerte, place libre du disque, site lent (jamais, 3 ou 5 fois), silence la nuit. Sans choix, tout est comme avant.
 La nuit, une alerte qui n'est pas dans `GRAVES` est gardée avec la raison « Attend le matin » ; `renvoyer` l'envoie au matin,
-sauf si c'est déjà réglé (« Plus d'actualité »). Types ajoutés : `site_lent`, `disque_fatigue` (module `machines`).
+sauf si c'est déjà réglé (« Plus d'actualité »). Types ajoutés : `site_lent`, `disque_fatigue` (module `machines`),
+`disque_urgence` (moins de 10 % de place libre, ou disque du serveur en mauvais état).

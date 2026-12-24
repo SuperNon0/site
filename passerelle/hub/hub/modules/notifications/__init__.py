@@ -21,8 +21,10 @@ from ..alertes import seuils
 bp = blueprint("notifications", __name__)
 RE_SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,59}$")
 
-# Où ranger chaque message dans Discord (forums « passerelle » de Noë, un par priorité). Les trois ont le même nom :
-# BotPanel ne peut pas les retrouver par leur nom, il faut l'identifiant (rien de secret).
+# Où ranger chaque message dans Discord (forums « passerelle » de Noë, un par priorité). Règle de Noë (24/12/2026) :
+# HAUTE = urgence, seulement ce qu'il doit vraiment regarder (un site ou la Passerelle à terre, un disque qui va lâcher) ;
+# MOYENNE = il y a un problème, ou on attend sa réponse ; INFO = passif, comme un journal.
+# Les trois ont le même nom : BotPanel ne peut pas les retrouver par leur nom, il faut l'identifiant (rien de secret).
 HAUTE, MOYENNE, INFO = "1580611390815608994", "1580609201506623549", "1580613449350647859"
 ROUGE, JAUNE, BLEU = "#ef4444", "#e8c547", "#63b3ed"
 # slug → (forum, post du forum, couleur)
@@ -33,13 +35,14 @@ RANGEMENT = {
     "panne": (HAUTE, "Site en Panne 🚨", ROUGE),
     "retabli": (INFO, "Site rétabli 🟢", BLEU),
     "site_maj_reussie": (INFO, "Mise à jour", BLEU),
-    "site_maj_annulee": (INFO, "Mise à jour", ROUGE),
+    "site_maj_annulee": (MOYENNE, "Mise à jour ratée", JAUNE),
     "agent_deconnecte": (MOYENNE, "Agent", JAUNE),
-    "site_erreurs_en_boucle": (HAUTE, "Erreur", ROUGE),
-    "disque_presque_plein": (HAUTE, "Disque 💾", ROUGE),
-    "disque_fatigue": (HAUTE, "Disque 💾", ROUGE),
+    "site_erreurs_en_boucle": (MOYENNE, "Erreur", JAUNE),
+    "disque_urgence": (HAUTE, "Disque 💾", ROUGE),
+    "disque_presque_plein": (MOYENNE, "Disque 💾", JAUNE),
+    "disque_fatigue": (MOYENNE, "Disque 💾", JAUNE),
     "site_lent": (MOYENNE, "Site lent", JAUNE),
-    "console_ouverte": (MOYENNE, "Consoles", JAUNE),
+    "console_ouverte": (INFO, "Consoles", BLEU),
 }
 
 V_SITE = {"site": "Nom du site", "message": "Ce qui se passe, en une phrase"}
@@ -108,6 +111,9 @@ def fiches() -> list[dict]:
         f("site_erreurs_en_boucle", "Erreurs en boucle", "Quand un site note beaucoup d'erreurs en peu de temps.", {**V_SITE, "nombre": "Nombre d'erreurs", **V_BOUTONS},
           "⚠️ **{var:site}** : des erreurs en boucle", [lien("Voir les erreurs", f"{hub}/panel/erreurs"), fiche],
           champs=[("Erreurs", "{var:nombre}"), ("Où les voir", "Journal → Erreurs du site")]),
+        f("disque_urgence", "Disque : à regarder tout de suite", "Quand un site ou la Passerelle a moins de 10 % de place libre, ou quand un disque du serveur se dit lui-même en mauvais état.",
+          {**V_SITE, **V_BOUTONS}, "🚨 **{var:site}** : un disque est à regarder tout de suite", [fiche],
+          champs=[("Ce qui ne va pas", "{var:message}", False)]),
         f("disque_presque_plein", "Disque presque plein", f"Quand il reste moins de {seuils.lire()['disque']} % de place sur le disque d'un site (une fois par jour au plus). Le seuil se change dans Paramètres → Mes alertes.",
           {**V_SITE, "libre": "Place libre (en %)", **V_BOUTONS},
           "💾 **{var:site}** : le disque est presque plein", [fiche],
@@ -116,7 +122,7 @@ def fiches() -> list[dict]:
           {**V_SITE, "actuel": "Son temps de réponse", "habituel": "Son temps habituel", "depuis": "Depuis quand", **V_BOUTONS},
           "🐢 **{var:site}** est lent", [fiche],
           champs=[("Ce qui se passe", "{var:message}", False)]),
-        f("disque_fatigue", "Un disque du serveur fatigue", "Quand Proxmox voit un disque en mauvais état, de nouvelles erreurs, ou une usure avancée. Regardé une fois par jour.",
+        f("disque_fatigue", "Un disque du serveur fatigue", "Quand Proxmox voit de nouvelles erreurs sur un disque, ou une usure avancée. Regardé une fois par jour.",
           {"site": "Le serveur", "message": "Ce qui ne va pas, en une phrase", "disque": "Le modèle et l'emplacement du disque",
            "fiche": "La page Machines du hub", "lien": "Adresse du hub"},
           "💽 Un disque du serveur fatigue", [lien("Voir les disques", "{var:fiche}")],

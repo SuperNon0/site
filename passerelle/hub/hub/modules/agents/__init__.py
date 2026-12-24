@@ -726,15 +726,20 @@ def _surveiller_disque_du_hub() -> None:
         _alerte_disque(PASSERELLE, 100 * u.free / u.total)
 
 
+DISQUE_URGENT = 10      # % de place libre
+
+
 def _alerte_disque(site_id: int, libre: float) -> None:
     from ..alertes import seuils
     if libre >= int(seuils.lire()["disque"]):      # 20 % sans choix de Noë (Paramètres → Mes alertes)
         return
     db = get_db()
-    if db.execute("SELECT 1 FROM alertes WHERE type = 'disque_presque_plein' AND site_id = ? "
-                  "AND quand > datetime('now', '-1 day')", (site_id,)).fetchone():
+    # Sous 10 %, le site peut s'arrêter : c'est une urgence, même si « presque plein » est déjà parti aujourd'hui.
+    type_ = "disque_urgence" if libre < DISQUE_URGENT else "disque_presque_plein"
+    if db.execute("SELECT 1 FROM alertes WHERE type IN (?, 'disque_urgence') AND site_id = ? "
+                  "AND quand > datetime('now', '-1 day')", (type_, site_id)).fetchone():
         return
-    _alerter("disque_presque_plein", site_id, f"Il ne reste que {libre:.0f} % de place sur le disque.",
+    _alerter(type_, site_id, f"Il ne reste que {libre:.0f} % de place sur le disque.",
              libre=f"{libre:.0f} %")
 
 

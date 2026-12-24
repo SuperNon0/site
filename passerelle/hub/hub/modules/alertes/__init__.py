@@ -37,6 +37,7 @@ TYPES = {
     "site_maj_reussie": "Mise à jour réussie",
     "agent_deconnecte": "Agent déconnecté",
     "site_erreurs_en_boucle": "Erreurs en boucle",
+    "disque_urgence": "Disque à regarder tout de suite",
     "disque_presque_plein": "Disque presque plein",
     "disque_fatigue": "Disque qui fatigue",
     "site_lent": "Site lent",

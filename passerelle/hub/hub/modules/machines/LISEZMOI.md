@@ -12,7 +12,7 @@ Sites → Machines (`/panel/machines`) : le processeur et la mémoire de chaque 
   - erreurs : attributs SMART 5, 187, 197, 198 (SATA), « Media and Data Integrity Errors » (NVMe) : alerte à chaque hausse ;
   - santé SMART autre que PASSED / OK : alerte tout de suite.
   Jamais deux alertes pour la même chose (`signale`) ; un disque remplacé repart de zéro (clé = numéro de série).
-- Alerte : `disque_fatigue` (« Copier pour BotPanel » dans Paramètres → Notifications ; Noë la crée lui-même).
+- Alertes : `disque_fatigue` (usure, erreurs) ; `disque_urgence` si le disque se dit lui-même en mauvais état.
 - Les courbes se dessinent avec `Hub.courbe` (`static/hub.js`), aussi utilisé par la fiche d'un site (temps de réponse).
 
 Tests : `tests/test_choix_du_24.py` (réponses de Proxmox simulées ; pas essayé sur le vrai serveur).

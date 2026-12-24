@@ -133,7 +133,8 @@ def relever_disques(client: Client | None = None) -> None:
         if d["erreurs"] is None and ancien:
             d["erreurs"] = ancien["erreurs"]        # pas lu cette fois : on garde le dernier chiffre connu
         phrases = []
-        if d["sante"] not in SANTE_OK + SANTE_INCONNUE and signale.get("sante") != d["sante"]:
+        mourant = d["sante"] not in SANTE_OK + SANTE_INCONNUE and signale.get("sante") != d["sante"]
+        if mourant:
             phrases.append("Il se dit lui-même en mauvais état : à remplacer vite.")
         if _palier(d["reste"]) < signale.get("palier", 100):
             phrases.append(f"Il lui reste {d['reste']} % de vie.")
@@ -147,7 +148,7 @@ def relever_disques(client: Client | None = None) -> None:
                    "VALUES (:cle, :noeud, :chemin, :modele, :genre, :taille, :sante, :reste, :erreurs, :signale)",
                    {**d, "signale": json.dumps(signale)})
         if phrases:
-            a_dire.append((d, " ".join(phrases)))
+            a_dire.append((d, " ".join(phrases), "disque_urgence" if mourant else "disque_fatigue"))
     vus = {d["cle"] for d in lus}
     partis = [d for c, d in avant.items() if c not in vus and d["noeud"] in noeuds]
     for d in partis:
@@ -158,10 +159,10 @@ def relever_disques(client: Client | None = None) -> None:
     ecrire_reglage("DISQUES_ETAT", "")
     ecrire_reglage("DISQUES_LU_LE", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
     hub = cfg().HUB_URL.rstrip("/")
-    for d, message in a_dire:
+    for d, message, type_ in a_dire:
         nom = f"{d['modele'] or 'Disque'} ({d['chemin']}, {d['noeud']})"
         journaliser("panel", f"{nom} : {message}")
-        alerter("disque_fatigue", None, "Le serveur", f"{nom} : {message}", disque=nom, lien=hub, fiche=f"{hub}/panel/machines")
+        alerter(type_, None, "Le serveur", f"{nom} : {message}", disque=nom, lien=hub, fiche=f"{hub}/panel/machines")
 
 
 def _chaque_heure(_app=None) -> None:

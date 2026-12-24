@@ -181,7 +181,15 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - **24/12/2026, Noë : « Mes alertes »** (Paramètres → Administration) : durée de panne avant l'alerte, place libre du
   disque, site lent, silence la nuit. Sans réglage, rien ne change (2 min, 20 %). La nuit, seul ce qui n'est pas grave
   attend le matin ; un site en panne (et son retour), une demande d'accès et une console ouverte passent toujours.
-- Deux alertes de plus, à créer par Noë dans BotPanel : `site_lent` (bien plus lent que d'habitude depuis 10 minutes ;
+- **24/12/2026, Noë : bien choisir le forum de chaque notification.** Urgence : seulement ce qu'il doit vraiment regarder
+  (site à terre). Moyenne : il y a un problème. Passif : comme un journal, autant de messages qu'on veut. Appliqué aux
+  notifications du hub (1.37.2) : urgence = site en panne, Passerelle tombée, `disque_urgence` (moins de 10 % de place, ou
+  disque du serveur en mauvais état) ; moyenne = disque presque plein, disque qui fatigue, site lent, erreurs en boucle, mise
+  à jour ratée, agent muet, demande d'accès ; passif = site rétabli, mise à jour faite, console ouverte.
+- **24/12/2026, Noë : c'est le projet BotPanel qui crée les notifications du hub.** Claude lui envoie la fiche complète
+  (format `botpanel-notification/1`, variables, exemples) ; Noë n'a plus à les copier. Le hub et les sites, eux, n'en
+  créent toujours pas.
+- Deux alertes de plus : `site_lent` (bien plus lent que d'habitude depuis 10 minutes ;
   si 3 sites ou plus le sont ensemble, une seule alerte pour le serveur) et `disque_fatigue` (usure ou erreurs d'un disque
   de Proxmox). Processeur, mémoire et disques se voient dans Sites → Machines (`modules/machines/`). (24/12)
 - **« Corriger avec Claude »** sur une erreur copie un message tout écrit (site, version, erreur, ce qui s'est passé juste

@@ -22,8 +22,8 @@ CHOIX: dict[str, tuple[str, ...]] = {
 }
 DEFAUT = {"panne": "2", "disque": "20", "lent": "3", "nuit": "non", "nuit_de": "22", "nuit_a": "8"}
 
-# Ce qui réveille toujours : un site coupé (et son retour), quelqu'un qui attend une réponse, une console ouverte.
-GRAVES = ("site_en_panne", "site_retabli", "passerelle_en_panne", "demande_acces", "console_ouverte")
+# Ce qui réveille toujours : un site coupé (et son retour), un disque en danger, quelqu'un qui attend une réponse, une console ouverte.
+GRAVES = ("site_en_panne", "site_retabli", "passerelle_en_panne", "disque_urgence", "demande_acces", "console_ouverte")
 
 
 def lire() -> dict[str, str]:

@@ -245,6 +245,7 @@ def test_sante_des_disques(app, client, adm, db):
     M.relever_disques(px)
     px.d["health"] = "FAILED"
     M.relever_disques(px); M.relever_disques(px)  # noqa: E702
+    assert [r[0] for r in db.execute("SELECT type FROM alertes ORDER BY id")] == ["disque_fatigue", "disque_fatigue", "disque_urgence"]
     assert len(_alertes(db)) == 3                         # un palier, puis « mauvais état » : jamais deux fois
     px.d.update(wearout="N/A", health="UNKNOWN", serial="NEUF")
     px.erreurs = "0"
