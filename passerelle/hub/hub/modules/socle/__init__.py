@@ -9,6 +9,7 @@ from ... import marque
 from ...identite import admin, visiteur
 from ...outils import cfg, json_err
 from .. import Contrat, navigation, raccourcis, script
+from ..barre import onglets
 
 bp = Blueprint("socle", __name__)
 
@@ -23,7 +24,7 @@ def contexte():
     return {"v": v, "cfg": c, "version": current_app.config["VERSION"], "domaine": c.DOMAINE,
             "marque_v": marque.empreinte(c.NOM_SITE), "marque_lettre": marque.lettre(c.NOM_SITE),
             "marque_mots": marque.mots(c.NOM_SITE), "raccourcis": raccourcis(v) if v else [],
-            "nav": nav, "pastilles": _pastilles(v), "numero_version": _numero()}
+            "nav": nav, "onglets": onglets(nav, v) if v else [], "pastilles": _pastilles(v), "numero_version": _numero()}
 
 
 @bp.get("/static/modules.js")

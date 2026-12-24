@@ -1,0 +1,23 @@
+{% from "_macros.html" import ic %}
+<div class="sec-h mc-h"><h2 class="sec-t">Disques du serveur <button type="button" class="q" data-t="Disques du serveur" data-d="Lus une fois par jour dans Proxmox. Tu es prévenu si un disque se dit en mauvais état, note de nouvelles erreurs, ou n'a plus que 20, 10 puis 5 % de vie.{% if ds.lu_le %} Dernière lecture : {{ ds.lu_le|heure_fr }}.{% endif %}" aria-label="Aide">?</button></h2>
+  {% if ds.etat != "droit" %}<button type="button" class="btn sm gh" data-mc-relever>{{ ic("refresh", "s16") }}Relever</button>{% endif %}</div>
+{% if ds.etat == "droit" %}
+<div class="carte"><div class="vide">{{ ic("lock") }}<b>Il manque un droit au hub</b><span>Donne-lui la lecture des disques, une seule fois, dans Proxmox.</span>
+  <div class="ligne"><button type="button" class="btn pri sm" data-mc-copier="{{ ds.commandes }}">{{ ic("copy", "s16") }}Copier les 3 lignes</button>
+  <button type="button" class="q" data-t="Donner le droit" data-d="Dans Proxmox, ouvre ton nœud → Shell et colle ces 3 lignes. Le hub pourra lire l'état du serveur et de ses disques, jamais les changer. Touche ensuite « Réessayer »." data-k="Les 3 lignes" data-pre="{{ ds.commandes }}" aria-label="Comment faire">?</button>
+  <button type="button" class="btn sm" data-mc-relever>{{ ic("refresh", "s16") }}Réessayer</button></div></div></div>
+{% elif ds.disques %}
+{% if ds.etat %}<div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>{{ ds.etat }} Voici le dernier état connu.</span></div>{% endif %}
+<div class="liste-r">
+  {% for d in ds.disques %}
+  <div class="li"><span class="li-ic{{ ' err' if d.problemes }}">{{ ic("alert" if d.problemes else "layers") }}</span>
+    <span class="tx">{{ d.modele or d.chemin }}<small>{{ d.chemin }} · {{ {"ssd": "SSD", "nvme": "SSD NVMe", "hdd": "disque dur", "usb": "USB"}.get(d.genre, d.genre) }} · {% if d.taille >= 1000000000000 %}{{ (d.taille / 1000000000000)|round(1)|string|replace('.0', '')|replace('.', ',') }} To{% else %}{{ (d.taille / 1000000000)|round|int }} Go{% endif %}{% if ds.disques|map(attribute="noeud")|unique|list|length > 1 %} · {{ d.noeud }}{% endif %}</small>
+      {% for p in d.problemes %}<small class="mc-pb">{{ p }}</small>{% endfor %}</span>
+    <span class="v">{% if d.problemes %}<span class="statut err">À surveiller</span>{% elif d.sante in ("PASSED", "OK") %}<span class="statut ok">{% if d.reste is not none %}{{ d.reste }} % de vie{% else %}En bonne santé{% endif %}</span>{% else %}<span class="statut">État inconnu</span>{% endif %}</span></div>
+  {% endfor %}
+</div>
+{% elif ds.etat %}
+<div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>{{ ds.etat }}</span></div>
+{% else %}
+<div class="carte"><div class="vide">{{ ic("layers") }}<b>{{ "Aucun disque trouvé" if ds.lu_le else "Pas encore lus" }}</b><span>{% if not ds.lu_le %}Première lecture dans l'heure, ou maintenant avec « Relever ».{% else %}Proxmox n'annonce aucun disque.{% endif %}</span></div></div>
+{% endif %}

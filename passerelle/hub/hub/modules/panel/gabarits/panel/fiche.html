@@ -35,6 +35,7 @@
     <div class="tuile"><div class="k">{{ ic("zap", "s16") }}Temps moyen</div><div class="v">{% if dispo.ms is not none %}{{ dispo.ms }}<small>ms</small>{% else %}—{% endif %}</div><div class="s">sur 24 heures</div></div>
   </div>
   <div class="carte pn-graphe">{{ graphe|safe }}<div class="pn-legende"><span><i class="l"></i>En ligne</span><span><i class="c"></i>Panne</span></div></div>
+  <div class="carte pn-pad" data-pn-reponse="{{ s.id }}" style="margin-top: 12px"></div>
   {% if dispo.pannes %}
   <div class="liste-r" style="margin-top: 12px">
     {% for p in dispo.pannes %}

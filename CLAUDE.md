@@ -39,6 +39,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - **Barre commune** (16/12/2026) : un site déclare ses pages (`kit.menu`), le hub dessine toute la barre
   (`Commun.barre` dans `commun/v1/rendu.js`, même dessin que `templates/_base.html`). Mode d'emploi :
   `passerelle/docs/barre-commune.md`. Jamais de barre dessinée par un site.
+- Choix de Noë du 24/12/2026 : `modules/machines/` (processeur, mémoire, disques de Proxmox), `modules/barre/` (« Ma barre du
+  bas », hub et sites), « Mes alertes » (`modules/alertes/seuils.py`), lire le « Quoi de neuf » avant d'installer.
 - **Nouveau site** (17/12/2026) : plus d'onglet Modules ; Claude pose à Noë les questions de
   `passerelle/docs/modules-nouveau-site.md` (comptes, Claude, BotPanel, pages, réglages, données) avant de coder.
 - Appli iPhone « Mes sites » : `/telephone/` du hub (module `telephone`, LISEZMOI) ; les sites s'ouvrent dans des

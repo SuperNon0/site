@@ -32,10 +32,10 @@ from flask import Blueprint, Flask, current_app
 
 # L'ordre compte : il donne l'ordre des menus et des sections à égalité.
 MODULES = [
-    "socle", "statut", "ecran_accueil", "apparence", "compte", "accueil", "sites", "logos", "demandes", "membres",
+    "socle", "statut", "ecran_accueil", "apparence", "barre", "compte", "accueil", "sites", "logos", "demandes", "membres",
     "journal", "connexions", "notifications", "maj", "version", "aide", "parametres",
     # Étape 2 : le panel
-    "alertes", "agents", "maintenance", "disponibilite", "panel", "proxmox",
+    "alertes", "agents", "maintenance", "disponibilite", "panel", "proxmox", "machines",
     # Le bouton Réparer (place sur le disque de la Passerelle)
     "reparer",
     # Étape 3 : l'interface servie par le hub

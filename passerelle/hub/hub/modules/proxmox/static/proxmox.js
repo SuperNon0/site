@@ -9,6 +9,8 @@
     try {
       const { html } = await api("GET", zone.dataset.pxCharger + (liste ? "?liste=1" : ""));
       zone.innerHTML = html;
+      const c = $("[data-mc-fiche]", zone);
+      if (c && Hub.courbesMachine) Hub.courbesMachine(c, c.dataset.mcFiche, "");
     } catch (e) { zone.innerHTML = ""; Encre.toastErr(e); }
   }
 

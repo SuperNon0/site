@@ -21,6 +21,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **24/12/2026, Noë : 10 nouveautés choisies** parmi 29 propositions (hub 1.37.0, agent 1.6.0). Accueil : une phrase
+  « Tout va bien, 15 sites en ligne » ou ce qui ne va pas, puis ses préférés et les derniers sites ouverts.
+  Téléphone : **chacun range les 4 pages de sa barre du bas**, sur le hub et sur chaque site (`modules/barre/`), et
+  **tirer vers le bas actualise** dans une appli installée (posé par le hub partout ; Safari et Android ont déjà le leur).
+  Le reste est rangé plus bas : « Mises à jour » et « Notifications ». Ce qu'il n'a pas coché ne se fait pas.
 - **Une modification sur le hub change tous les sites, sans prompt par site.** Un site ne redéfinit jamais
   l'interface commune (classes d'Encre, jetons, flou) : il ajoute ses éléments par-dessus, avec ses propres
   classes. Vérification B17. (10/12)
@@ -104,6 +109,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Modules
 
+- **24/12/2026, Noë : pas de « bibliothèque de modules »** pour le moment. Son idée reste des modules qu'on ajoute et qui
+  communiquent entre eux, surtout pour un nouveau projet ; ce qui est déjà prêt pour un nouveau site (barre, style,
+  Claude, BotPanel) lui suffit. Ne pas la reproposer.
 - Les modules **de base** sont toujours là, sans interrupteur : Paramètres, Apparence, Identité, Mon compte, Écran
   d'accueil, Mes données, Mise à jour, Version, Journal, Statut, Aide, Maintenance. (9/12)
 - Seuls les modules utiles à certains sites sont **à la carte** : Claude (MCP), BotPanel ; « Moi seul » /
@@ -120,6 +128,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Mises à jour
 
+- **Lire avant d'installer** : « Mettre à jour » (hub, panel, sites, « Tout mettre à jour ») montre d'abord le vrai
+  « Quoi de neuf » des versions qui arrivent, lu par l'agent dans `nouveautes.json` ; sans ce texte, les titres des
+  changements. (24/12)
 - **Un seul endroit** pour mettre à jour la Passerelle : Paramètres → Mise à jour. Le panel sert aux autres
   sites. (9/12)
 - Un site se met à jour depuis ses propres Paramètres **et** depuis le panel ; la fenêtre de mise à jour se réduit
@@ -167,6 +178,14 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Notifications (BotPanel)
 
+- **24/12/2026, Noë : « Mes alertes »** (Paramètres → Administration) : durée de panne avant l'alerte, place libre du
+  disque, site lent, silence la nuit. Sans réglage, rien ne change (2 min, 20 %). La nuit, seul ce qui n'est pas grave
+  attend le matin ; un site en panne (et son retour), une demande d'accès et une console ouverte passent toujours.
+- Deux alertes de plus, à créer par Noë dans BotPanel : `site_lent` (bien plus lent que d'habitude depuis 10 minutes ;
+  si 3 sites ou plus le sont ensemble, une seule alerte pour le serveur) et `disque_fatigue` (usure ou erreurs d'un disque
+  de Proxmox). Processeur, mémoire et disques se voient dans Sites → Machines (`modules/machines/`). (24/12)
+- **« Corriger avec Claude »** sur une erreur copie un message tout écrit (site, version, erreur, ce qui s'est passé juste
+  avant), sans mot de passe ni jeton ; Noë le colle dans le projet du site. (24/12)
 - **Seul le hub parle à BotPanel**, avec une seule clé. Les sites envoient au hub, qui relaie ; les boutons
   Discord reviennent au hub (webhook signé), qui relaie au bon site. (10/12)
 - **Le hub et les sites ne créent jamais de notification dans BotPanel** : Noë les crée lui-même. Paramètres →

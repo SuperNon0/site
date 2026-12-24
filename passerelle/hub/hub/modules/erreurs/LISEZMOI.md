@@ -1,8 +1,12 @@
 # Module « Erreurs » (panel 2.4)
 
 Page `/panel/erreurs` : les dernières erreurs de tous les sites et du hub, regroupées (même message, même
-adresse : une seule ligne avec le nombre, la première et la dernière fois). Filtre par site, « Copier pour
-Claude » (site, version, adresse, dates, message, détail), « Marquer comme vu », « Tout marquer comme vu ».
+adresse : une seule ligne avec le nombre, la première et la dernière fois). Filtre par site, « Marquer comme vu »,
+« Tout marquer comme vu ».
+
+**« Corriger avec Claude »** (24/12/2026) copie un message tout écrit, à coller dans le projet du site (`_texte_claude`) :
+site, version, erreur, détail, et ce que le hub a noté dans la demi-heure d'avant (`_juste_avant` : ordres du panel, pannes,
+autres erreurs, Journal). `SECRET` cache ce qui ressemble à un mot de passe, un jeton ou une clé.
 
 - Relevé toutes les minutes : `GET /api/commun/erreurs` de chaque site branché (adresse locale + jeton du site),
   seulement les erreurs plus récentes que la dernière reçue (`erreurs_curseur`).

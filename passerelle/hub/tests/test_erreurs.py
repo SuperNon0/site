@@ -20,7 +20,7 @@ def test_regroupement_et_curseur(app, client, adm, membre, site):  # noqa: F811
     assert r.status_code == 200
     html = r.data.decode()
     assert html.count('data-err="') == 2              # deux erreurs différentes
-    assert "×2" in html and "Copier pour Claude" in html and "Erreur sur le site « Essai »" in html
+    assert "×2" in html and "Corriger avec Claude" in html and "Corrige cette erreur du site « Essai »" in html
     assert client.get("/panel/erreurs", headers=membre).status_code == 403
     # Marquer comme vu
     with app.app_context():

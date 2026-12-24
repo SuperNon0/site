@@ -11,6 +11,8 @@
 - Tous les sites sont relevés **en même temps** (`outils.en_parallele`, 25 s au plus) : un site muet ne retarde pas les autres.
 - `rafraichir(app)` : la page Sites est regardée → relevé rapide en arrière-plan (au plus toutes les 20 s, 4 s par site). Il ne
   remet à jour que les sites qui vont bien ; il ne décide jamais d'une panne et n'envoie aucune alerte.
+- Une panne est annoncée après la durée choisie dans « Mes alertes » (2 minutes sans réglage). `_lenteurs` suit les sites lents :
+  une alerte `site_lent` par épisode ; 3 sites lents ensemble = une seule alerte, « Le serveur ». (24/12/2026)
 - Table `surveillance` (créée par le module).
 
 Commun : oui (chaque site a son `/sante` et son `/statut`, voir `passerelle/charte/modeles/`).

@@ -39,8 +39,6 @@ MUET_S = 60             # agent sans nouvelles depuis 1 min → « Déconnecté 
 VU_S = 15               # « vu à » n'est réécrit que toutes les 15 s (un battement arrive toutes les 5 s)
 ALERTE_MUET_MIN = 10    # … mais l'alerte Discord attend 10 min de silence : chaque matin, la sauvegarde Proxmox ralentit tout
                         # et jusqu'à 9 agents se taisaient 1 ou 2 min, donc autant de fausses alertes (22/12/2026).
-DISQUE_BAS_PCT = 20     # moins de 20 % de disque libre (rempli à plus de 80 %) → alerte « disque presque plein » (une par jour
-                        # au plus). 10 % avant le 21/12/2026 : trop tard, la Passerelle est tombée (erreur 502, disque plein).
 DEMARRAGE_S = 45        # juste après le démarrage du hub, les agents reviennent : pas de fausse alerte
 ORDRE_MAX_MIN = 20      # ordre envoyé sans nouvelles depuis 20 min → échec
 ATTENTE_MAX_MIN = 10    # ordre jamais pris (agent absent) → annulé après 10 min
@@ -516,12 +514,28 @@ def _resultat(a, r: dict) -> None:
     journal = (o["journal"] + ("\n" if o["journal"] and r.get("journal") else "") + str(r.get("journal") or ""))[-100_000:]
     resultat = r.get("resultat")
     texte_resultat = json.dumps(resultat, ensure_ascii=False)[:300_000] if resultat is not None else o["resultat"]
+    if o["action"] == "chercher_maj":
+        texte_resultat = ""     # gardé dans agents.maj_dispo : inutile de l'écrire encore à chaque recherche (5 min)
     message = str(r.get("message") or "")[:500]
     db.execute("UPDATE ordres SET etat = ?, journal = ?, resultat = ?, message = ?, maj_le = datetime('now'), "
                "fini_le = CASE WHEN ? IN ('fini', 'echec') THEN datetime('now') END WHERE id = ?",
                (etat, journal, texte_resultat, message, etat, oid))
     if etat in ("fini", "echec"):
         _apres(a, o, etat, resultat if isinstance(resultat, (dict, list)) else {}, message)
+
+
+def _dispo(r: dict) -> dict:
+    """Ce qu'on garde d'une recherche : des listes et des textes bornés (un JSON coupé au milieu ne se relit plus)."""
+    from ..nouveautes import normaliser
+    commits = r.get("commits") if isinstance(r.get("commits"), list) else []
+    notes = r.get("notes") if isinstance(r.get("notes"), list) else []
+    try:
+        nombre = int(r.get("nombre") or 0)
+    except (TypeError, ValueError):
+        nombre = 0
+    notes = [n for n in map(normaliser, notes[:8]) if n and (n["version"] or n["titre"])]
+    return {"nombre": nombre, "version": str(r.get("version") or "")[:40],
+            "commits": [str(c)[:300] for c in commits[:31]], "notes": notes}
 
 
 def _apres(a, o, etat: str, resultat, message: str) -> None:
@@ -533,7 +547,7 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
                    (json.dumps(resultat, ensure_ascii=False)[:64_000], sid))
     elif action == "chercher_maj" and etat == "fini" and isinstance(resultat, dict):
         db.execute("UPDATE agents SET maj_dispo = ?, maj_cherchee_le = datetime('now') WHERE site_id = ?",
-                   (json.dumps(resultat, ensure_ascii=False)[:64_000], sid))
+                   (json.dumps(_dispo(resultat), ensure_ascii=False), sid))
     elif action == "lister_sauvegardes" and etat == "fini" and isinstance(resultat, list):
         db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?", (json.dumps(resultat)[:64_000], sid))
     elif action == "supprimer_sauvegarde" and etat == "fini":
@@ -713,7 +727,8 @@ def _surveiller_disque_du_hub() -> None:
 
 
 def _alerte_disque(site_id: int, libre: float) -> None:
-    if libre >= DISQUE_BAS_PCT:
+    from ..alertes import seuils
+    if libre >= int(seuils.lire()["disque"]):      # 20 % sans choix de Noë (Paramètres → Mes alertes)
         return
     db = get_db()
     if db.execute("SELECT 1 FROM alertes WHERE type = 'disque_presque_plein' AND site_id = ? "

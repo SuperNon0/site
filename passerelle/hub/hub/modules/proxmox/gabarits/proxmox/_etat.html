@@ -17,6 +17,7 @@
   {% if px.console and e.status == "running" %}<a class="btn pri" href="{{ px.console }}/#{{ px.vmid }}">{{ ic("hash", "s18") }}Ouvrir la console</a>{% endif %}
   <button type="button" class="btn" data-px-choisir="">{{ ic("refresh", "s18") }}Changer de conteneur</button>
 </div>
+{% if e.status == "running" %}<div class="carte pn-pad" style="margin-top: 12px" data-mc-fiche="{{ px.noeud }}/lxc/{{ px.vmid }}"></div>{% endif %}
 {% elif px.liste is defined %}
 <div class="carte pn-pad">
   <p class="intro-p" style="margin: 10px 0">Choisis le conteneur de ce site{% if px.ip %} (son IP : {{ px.ip }}){% endif %} :</p>

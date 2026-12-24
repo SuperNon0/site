@@ -248,16 +248,24 @@ def relais_mes_sites():
 
 @bp.get("/api/site/v1/apparence")
 def relais_apparence_lire():
-    _agent_appelant()
+    a = _agent_appelant()
     from ..apparence import lire_pour
-    return jsonify({"ok": True, "apparence": lire_pour(_personne().email)})
+    from ..barre import lire_pour as barre_de
+    email = _personne().email
+    return jsonify({"ok": True, "apparence": lire_pour(email), "barre": barre_de(email, a["site_id"])})
 
 
 @bp.put("/api/site/v1/apparence")
 def relais_apparence_ecrire():
-    _agent_appelant()
+    a = _agent_appelant()
+    d = request.get_json(silent=True)
+    d = d if isinstance(d, dict) else {}
+    if "barre" in d:        # « Ma barre du bas » de ce site : même relais du kit, rien à changer dans les sites
+        from ..barre import enregistrer_pour as garder_barre
+        err = garder_barre(_personne().email, a["site_id"], d["barre"])
+        return json_err(err, 422) if err else jsonify({"ok": True})
     from ..apparence import enregistrer_pour
-    err = enregistrer_pour(_personne().email, request.get_json(silent=True) or {})
+    err = enregistrer_pour(_personne().email, d)
     return json_err(err, 422) if err else jsonify({"ok": True})
 
 

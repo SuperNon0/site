@@ -29,7 +29,11 @@
     };
     document.addEventListener("encre:apparence", (e) => envoyer(e.detail));
     try {
-      const compte = (await C.api("GET", "/api/commun/apparence")).apparence;
+      const d = await C.api("GET", "/api/commun/apparence"), compte = d.apparence;
+      // « Ma barre du bas » de ce site : le choix le plus récent gagne (le compte, ou cet appareil).
+      const ici = C.monChoix.lire(), la = d.barre;
+      if (la && Array.isArray(la.pages) && (la.t || 0) > ((ici && ici.t) || 0)) C.monChoix.poser(la);
+      else if (ici && "barre" in d && (ici.t || 0) > ((la && la.t) || 0)) C.api("PUT", "/api/commun/apparence", { barre: ici }).catch(() => {});
       if (compte && (compte.t || 0) > (A.prefs.t || 0)) { envoye = compte.t; A.recevoir(compte); }
       else if ((A.prefs.t || 0) > ((compte && compte.t) || 0)) envoyer(A.prefs);
     } catch (e) { /* Passerelle injoignable : le choix de l'appareil reste */ }
@@ -128,6 +132,7 @@
     C.lanceur.brancher(C.sourceSite);
     C.tache.reprendre();   // une mise à jour suivie avant le rechargement : sa pastille revient
     Veille.demarrer();
+    C.tirer(() => new Promise(() => location.reload()));      // le rond tourne jusqu'à la nouvelle page
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }

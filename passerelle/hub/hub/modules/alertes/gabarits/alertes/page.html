@@ -19,7 +19,7 @@
   <div class="li{{ ' alerte-ratee' if not a.envoyee }}">
     <span class="li-ic{{ ' err' if not a.envoyee }}">{{ ic("bell" if a.envoyee else "alert") }}</span>
     <span class="tx">{{ a.site }} · {{ noms.get(a.type, a.type) }}<small>{{ a.message }}{% if a.message %} · {% endif %}{{ a.quand|date_fr(heure=true) }}</small></span>
-    {% if a.envoyee %}<span class="statut ok">Envoyée</span>{% else %}<span class="statut err">{{ a.raison or "Pas envoyée" }}</span>{% endif %}
+    {% if a.envoyee %}<span class="statut ok">Envoyée</span>{% else %}<span class="statut{{ ' err' if a.raison != 'Attend le matin' }}">{{ a.raison or "Pas envoyée" }}</span>{% endif %}
   </div>
   {% endfor %}
 </div>

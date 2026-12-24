@@ -5,6 +5,9 @@
 <div class="page-h">
   <h1 class="page-t">Bonjour {{ v.prenom }}</h1>
 </div>
+{% if general %}
+<a class="acc-etat {{ general.ton }}" href="{{ general.href }}">{{ ic("check" if general.ton == "ok" else "alert", "s18") }}<span>{{ general.texte }}</span>{{ ic("chev", "s18") }}</a>
+{% endif %}
 {% if v.admin and a_mettre_a_jour %}
 <a class="bandeau-c hub-bandeau" href="/panel">{{ ic("download", "s18") }}<span><b>Mise à jour prête</b> : {{ a_mettre_a_jour|join(", ") }}. Touche pour installer.</span>{{ ic("chev", "s18") }}</a>
 {% endif %}
@@ -14,13 +17,28 @@
 
 {% if nb_sites %}
 <label class="champ hub-filtre">{{ ic("search", "s18") }}<input type="search" id="filtre-sites" placeholder="Filtrer les sites…" aria-label="Filtrer les sites" autocomplete="off"></label>
+{%- macro raccourci(s) %}
+<a class="acc-s" href="{{ s.lien }}" data-ouvrir="{{ s.id }}"><span class="li-ic logo-ic">{{ logo_svg(logo_de(s)) | safe }}{% set sa = sante.get(s.id) %}{% if sa and sa.etat == "panne" %}<i class="acc-panne" title="En panne"></i>{% endif %}</span><span class="nom">{{ s.nom }}</span></a>
+{%- endmacro %}
+<div id="mes-sites" data-preferes="{{ preferes|map(attribute='id')|join(',') }}">
+  {% if preferes %}
+  <div class="sec-h acc-h"><h2 class="sec-t">Préférés</h2><button type="button" class="btn sm gh" data-acc-choisir>{{ ic("edit", "s16") }}Changer</button></div>
+  <div class="acc-g">{% for s in preferes %}{{ raccourci(s) }}{% endfor %}</div>
+  {% endif %}
+  {% if recents %}
+  <div class="sec-h acc-h"><h2 class="sec-t">Derniers ouverts</h2>{% if not preferes %}<button type="button" class="btn sm gh" data-acc-choisir>{{ ic("star", "s16") }}Mes préférés</button>{% endif %}</div>
+  <div class="acc-g">{% for s in recents %}{{ raccourci(s) }}{% endfor %}</div>
+  {% endif %}
+  {% if not preferes and not recents and nb_sites > 4 %}<button type="button" class="btn sm acc-premier" data-acc-choisir>{{ ic("star", "s16") }}Choisir mes préférés</button>{% endif %}
+  {% if (preferes or recents) and groupes|length == 1 and not groupes[0][0] %}<div class="sec-h acc-h"><h2 class="sec-t">Tous les sites</h2></div>{% endif %}
+</div>
 <div class="anim" id="liste-sites">
   {% for categorie, sites in groupes %}
   <section class="hub-groupe" data-groupe>
     {% if categorie or groupes|length > 1 %}<div class="sec-h"><h2 class="sec-t">{{ categorie or "Autres" }}</h2></div>{% endif %}
     <div class="hub-sites">
       {% for s in sites %}
-      <a class="hub-site" href="{{ s.lien }}" data-nom="{{ (s.nom ~ ' ' ~ s.description ~ ' ' ~ s.sous_domaine)|lower }}">
+      <a class="hub-site" href="{{ s.lien }}" data-ouvrir="{{ s.id }}" data-titre="{{ s.nom }}" data-nom="{{ (s.nom ~ ' ' ~ s.description ~ ' ' ~ s.sous_domaine)|lower }}">
         <span class="li-ic logo-ic">{{ logo_svg(logo_de(s)) | safe }}</span>
         <span class="tx"><b>{{ s.nom }}</b><small>{{ s.description or s.lien.split('//')[-1] }}</small></span>
         {% set sa = sante.get(s.id) %}{% if sa and sa.etat == "panne" %}<span class="statut err" title="{{ sa.detail }}">En panne</span>{% endif %}

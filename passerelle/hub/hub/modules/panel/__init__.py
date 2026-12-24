@@ -17,6 +17,7 @@ from ...outils import ecrire_reglage, json_err, lire_json, qui
 from .. import Contrat, Nav, Section, blueprint
 from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, deja_a_jour, en_maintenance,
                       est_logiciel, nouveautes_de, ordonner, site_info)
+from ..alertes import seuils
 from ..statut import surveillance
 
 bp = blueprint("panel", __name__)
@@ -78,7 +79,7 @@ def resume(site_id: int) -> dict | None:
     m = etat_maintenance(site_id)
     r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "sauvegardes": [],
          "en_ligne": None, "detail": "", "ms": None, "depuis": "", "ordre": None, "version": "", "date": "",
-         "disque": None, "releve": "", "releve_vieux": False, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
+         "disque": None, "disque_bas": False, "lent_depuis": "", "habituel": None, "releve": "", "releve_vieux": False, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
     if site_id != PASSERELLE:
         from ..verification import problemes_du_site
         r["problemes"] = len((problemes_du_site(site_id) or {}).get("problemes") or [])
@@ -86,6 +87,7 @@ def resume(site_id: int) -> dict | None:
         r["en_ligne"] = {"ok": True, "panne": False}.get(sa["etat"])
         r["detail"], r["ms"], r["depuis"] = sa["detail"], sa["ms"], sa["depuis"]
         r["releve"] = sa["releve_le"]
+        r["lent_depuis"], r["habituel"] = sa["lent_depuis"], sa["habituel"]
     if a is not None and not info.get("sans_agent"):
         e = lire_json(a["etat"], {})
         r["agent"] = ("revoque" if a["revoque"] else "connecte" if a["connecte"]
@@ -95,6 +97,7 @@ def resume(site_id: int) -> dict | None:
         r["version"] = e.get("version") or (e.get("commit") or "")[:7]
         r["date"] = e.get("commit_date") or ""
         r["disque"] = e.get("disque_libre_pct")
+        r["disque_bas"] = isinstance(r["disque"], (int, float)) and r["disque"] < int(seuils.lire()["disque"])
         r["maj"] = nouveautes_de(a)
         r["sauvegardes"] = lire_json(a["sauvegardes"], [])
         r["derniere"] = r["sauvegardes"][0] if r["sauvegardes"] else e.get("derniere_sauvegarde")
@@ -231,6 +234,22 @@ def api_resume(site_id):
 
 
 # ------------------------------------------------------------------ actions groupées
+@bp.get("/api/panel/tout")
+@admin
+def api_tout_lire():
+    """Ce que « Tout mettre à jour » installerait, site par site, à lire avant de dire oui."""
+    sites = []
+    for sid in ids_sites():
+        a = agent(sid)
+        if a is None or a["revoque"] or not a["connecte"] or deja_a_jour(a) or en_maintenance(sid):
+            continue
+        d = nouveautes_de(a)
+        if int(d.get("nombre") or 0):
+            sites.append({"nom": (site_info(sid) or {"nom": "?"})["nom"], "notes": d.get("notes") or [],
+                          "nouveautes": [{"titre": c} for c in (d.get("commits") or [])[:30]]})
+    return jsonify({"ok": True, "sites": sites})
+
+
 @bp.post("/api/panel/tout")
 @admin
 def api_tout():

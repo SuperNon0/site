@@ -16,3 +16,10 @@ branché sur la Passerelle (site 0), ce module passe par lui (ordres `chercher_m
 `revenir`, comme pour les sites : sauvegarde d'abord, retour tout seul si le hub ne revient pas).
 Le panel montre la carte de la Passerelle, mais son bouton « Mettre à jour » renvoie ici. Sans agent,
 l'ancien service systemd (`service.py`, `maj/agent.sh`) prend le relais.
+
+## Lire avant d'installer (24/12/2026, agent 1.6.0)
+
+La recherche de l'agent rend aussi `notes` : les entrées de `nouveautes.json` plus récentes que la version en place (8 versions
+et 24 Ko au plus, car le hub refuse un battement de plus de 64 Ko). `dispo.notes` les donne à l'interface commune :
+`Commun.notes` les dessine, `Commun.lireAvant` les montre avant « Mettre à jour » (hub, panel, chaque site).
+`GET /api/panel/tout` : la même chose pour « Tout mettre à jour ». Vieil agent ou fichier illisible : titres des changements.

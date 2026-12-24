@@ -16,6 +16,7 @@ from ...db import journaliser
 from ...identite import admin
 from ...outils import cfg, json_err, qui
 from .. import Contrat, Section, blueprint
+from ..alertes import seuils
 
 bp = blueprint("notifications", __name__)
 RE_SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,59}$")
@@ -36,6 +37,8 @@ RANGEMENT = {
     "agent_deconnecte": (MOYENNE, "Agent", JAUNE),
     "site_erreurs_en_boucle": (HAUTE, "Erreur", ROUGE),
     "disque_presque_plein": (HAUTE, "Disque 💾", ROUGE),
+    "disque_fatigue": (HAUTE, "Disque 💾", ROUGE),
+    "site_lent": (MOYENNE, "Site lent", JAUNE),
     "console_ouverte": (MOYENNE, "Consoles", JAUNE),
 }
 
@@ -105,10 +108,19 @@ def fiches() -> list[dict]:
         f("site_erreurs_en_boucle", "Erreurs en boucle", "Quand un site note beaucoup d'erreurs en peu de temps.", {**V_SITE, "nombre": "Nombre d'erreurs", **V_BOUTONS},
           "⚠️ **{var:site}** : des erreurs en boucle", [lien("Voir les erreurs", f"{hub}/panel/erreurs"), fiche],
           champs=[("Erreurs", "{var:nombre}"), ("Où les voir", "Journal → Erreurs du site")]),
-        f("disque_presque_plein", "Disque presque plein", "Quand il reste moins de 20 % de place (disque rempli à plus de 80 %) sur le disque d'un site (une fois par jour au plus).",
+        f("disque_presque_plein", "Disque presque plein", f"Quand il reste moins de {seuils.lire()['disque']} % de place sur le disque d'un site (une fois par jour au plus). Le seuil se change dans Paramètres → Mes alertes.",
           {**V_SITE, "libre": "Place libre (en %)", **V_BOUTONS},
           "💾 **{var:site}** : le disque est presque plein", [fiche],
           champs=[("Place libre", "{var:libre}")]),
+        f("site_lent", "Site lent", "Quand un site répond bien plus lentement que d'habitude pendant 10 minutes. Se règle dans Paramètres → Mes alertes.",
+          {**V_SITE, "actuel": "Son temps de réponse", "habituel": "Son temps habituel", "depuis": "Depuis quand", **V_BOUTONS},
+          "🐢 **{var:site}** est lent", [fiche],
+          champs=[("Ce qui se passe", "{var:message}", False)]),
+        f("disque_fatigue", "Un disque du serveur fatigue", "Quand Proxmox voit un disque en mauvais état, de nouvelles erreurs, ou une usure avancée. Regardé une fois par jour.",
+          {"site": "Le serveur", "message": "Ce qui ne va pas, en une phrase", "disque": "Le modèle et l'emplacement du disque",
+           "fiche": "La page Machines du hub", "lien": "Adresse du hub"},
+          "💽 Un disque du serveur fatigue", [lien("Voir les disques", "{var:fiche}")],
+          champs=[("Disque", "{var:disque}"), ("Ce qui ne va pas", "{var:message}", False)]),
         f("console_ouverte", "Console ouverte", "À chaque ouverture d'une console, et quand une clé d'accès des consoles change.",
           {"site": "Consoles", "adresse": "Adresse locale du service", "message": "Ce qui s'est passé, en une phrase", "machine": "La machine ouverte",
            "avec": "La clé d'accès (ou le code) utilisée", "qui": "Qui l'a fait", **V_BOUTONS},

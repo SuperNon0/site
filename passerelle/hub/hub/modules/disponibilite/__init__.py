@@ -5,11 +5,18 @@ Les minutes en maintenance ne comptent pas dans le pourcentage."""
 
 from __future__ import annotations
 
+import time
 from datetime import date, datetime, timedelta
+from statistics import median
+
+from flask import jsonify, request
 
 from ...db import get_db
-from ...outils import tache_unique
-from .. import Contrat
+from ...identite import admin
+from ...outils import cfg, json_err, tache_unique
+from .. import Contrat, blueprint
+
+bp = blueprint("disponibilite", __name__)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mesures (
@@ -92,6 +99,57 @@ def stats(site_id: int) -> dict:
             "ms": round(r["ms"] / r["ok"]) if r and r["ok"] else None, "pannes": pannes, "barres": barres}
 
 
+# ------------------------------------------------------------------ temps de réponse (24/12/2026)
+PERIODES = {"24h": ("-1 day", 600), "30j": ("-30 days", 7200)}      # depuis quand, taille d'un point (secondes)
+LENT_FENETRE_MIN, LENT_MESURES_MIN = 10, 6
+LENT_ECART_MS = 300         # 3 fois plus lent que 8 ms, ça ne se voit pas : il faut aussi un vrai écart
+HABITUEL_HEURES_MIN = 24    # pas d'« habitude » avant une journée de mesures
+_HABITUEL: dict[tuple, tuple[float, int | None]] = {}       # calculé une fois par heure et par site
+
+
+def reponse(site_id: int, periode: str) -> list[list]:
+    """La courbe du temps de réponse : [[instant, ms ou None], …], un point toutes les 10 min (24 h) ou 2 h (30 jours).
+    None = aucune réponse à ce moment (panne, hub arrêté) : la courbe s'interrompt."""
+    depuis, pas = PERIODES[periode]
+    lignes = {r["t"]: r["ms"] for r in get_db().execute(
+        "SELECT CAST(strftime('%s', quand) AS INTEGER) / ? AS t, SUM(ms_total) * 1.0 / NULLIF(SUM(ok_n), 0) AS ms "
+        "FROM mesures WHERE site_id = ? AND quand >= datetime('now', ?) GROUP BY t ORDER BY t", (pas, site_id, depuis))}
+    if not lignes:
+        return []
+    return [[t * pas, round(lignes[t]) if lignes.get(t) is not None else None] for t in range(min(lignes), max(lignes) + 1)]
+
+
+def habituel(site_id: int) -> int | None:
+    """Le temps de réponse habituel : la médiane des heures des 7 derniers jours (une mauvaise heure n'y change rien).
+    None tant qu'il n'y a pas une journée de mesures."""
+    cle = (cfg().DATA_DIR, site_id)
+    quand, valeur = _HABITUEL.get(cle, (0.0, None))
+    if quand and time.monotonic() - quand < 3600:
+        return valeur
+    heures = [r["ms"] for r in get_db().execute(
+        "SELECT SUM(ms_total) * 1.0 / SUM(ok_n) AS ms FROM mesures WHERE site_id = ? AND maintenance = 0 AND ok_n > 0 "
+        "AND quand >= datetime('now', '-7 days') AND quand < datetime('now', '-1 hour') "
+        "GROUP BY strftime('%Y-%m-%d %H', quand)", (site_id,))]
+    valeur = round(median(heures)) if len(heures) >= HABITUEL_HEURES_MIN else None
+    _HABITUEL[cle] = (time.monotonic(), valeur)
+    return valeur
+
+
+def lenteur(site_id: int, facteur: int, deja: bool = False) -> tuple[bool, int | None, int | None]:
+    """(lent ?, temps actuel, temps habituel). Le temps actuel est la médiane des 10 dernières minutes : une seule réponse
+    lente ne compte pas. « deja » : pour ne plus être lent, il faut être vraiment revenu à la normale (1,5 fois)."""
+    base = habituel(site_id)
+    recents = [r["ms_total"] for r in get_db().execute(
+        "SELECT ms_total FROM mesures WHERE site_id = ? AND heure = 0 AND ok_n = 1 AND maintenance = 0 "
+        "AND quand >= datetime('now', ?)", (site_id, f"-{LENT_FENETRE_MIN} minutes"))]
+    if base is None or len(recents) < LENT_MESURES_MIN:
+        return False, None, base
+    actuel = round(median(recents))
+    if deja:
+        return actuel > max(1.5 * base, base + LENT_ECART_MS / 2), actuel, base
+    return actuel >= facteur * base and actuel >= base + LENT_ECART_MS, actuel, base
+
+
 def dernier_ms(site_id: int) -> int | None:
     r = get_db().execute("SELECT ms_total FROM mesures WHERE site_id = ? AND heure = 0 AND ok_n = 1 "
                          "ORDER BY quand DESC LIMIT 1", (site_id,)).fetchone()
@@ -125,3 +183,12 @@ CONTRAT = Contrat(
     schema=SCHEMA,
     demarrer=lambda app: tache_unique(app, "disponibilite", 3600, compacter),
 )
+
+
+@bp.get("/api/panel/sites/<int:site_id>/reponse")
+@admin
+def api_reponse(site_id):
+    periode = request.args.get("p", "24h")
+    if periode not in PERIODES:
+        return json_err("Période inconnue.", 422)
+    return jsonify({"ok": True, "points": reponse(site_id, periode), "habituel": habituel(site_id)})

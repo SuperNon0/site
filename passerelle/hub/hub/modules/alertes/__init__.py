@@ -10,13 +10,14 @@ import re
 import threading
 from datetime import datetime
 
-from flask import current_app, render_template, request
+from flask import current_app, jsonify, render_template, request
 
 from ...botpanel import notifier, slugs_existants
-from ...db import get_db
+from ...db import get_db, journaliser
 from ...identite import admin
-from ...outils import cfg, tache_unique
-from .. import Contrat, blueprint
+from ...outils import cfg, json_err, qui, tache_unique
+from .. import Contrat, Section, blueprint
+from . import seuils
 
 bp = blueprint("alertes", __name__)
 log = logging.getLogger(__name__)
@@ -25,6 +26,7 @@ log = logging.getLogger(__name__)
 A_CREER = "À créer dans BotPanel"
 INJOIGNABLE = "BotPanel n'a pas répondu"
 PERIMEE = "Plus d'actualité"
+RETENUE = "Attend le matin"
 
 # type → phrase affichée. Le nom de la notification BotPanel est le type lui-même
 # (sauf panne / rétabli, réglables dans le .env pour les anciennes installations).
@@ -36,6 +38,8 @@ TYPES = {
     "agent_deconnecte": "Agent déconnecté",
     "site_erreurs_en_boucle": "Erreurs en boucle",
     "disque_presque_plein": "Disque presque plein",
+    "disque_fatigue": "Disque qui fatigue",
+    "site_lent": "Site lent",
     "console_ouverte": "Console ouverte",
     "demande_acces": "Demande d'accès",
     "passerelle_en_panne": "Passerelle en panne",
@@ -74,7 +78,7 @@ def slug(type_: str) -> str:
             "demande_acces": c.BOTPANEL_SLUG_DEMANDE}.get(type_, type_)
 
 
-def alerter(type_: str, site_id: int | None, site: str, message: str, **variables) -> bool:
+def alerter(type_: str, site_id: int | None, site: str, message: str, /, **variables) -> bool:
     """Envoie la notification BotPanel et la garde dans l'historique. Ne lève jamais."""
     variables = {"site": site, "message": message, **variables}
     # Les dates partent lisibles, à l'heure de Paris (« aujourd'hui à 15 h 41 »), jamais en UTC brut ;
@@ -124,6 +128,10 @@ def _envoyer(ident: int, essai: int = 0) -> bool:
     """Envoie une alerte gardée et note le résultat (« raison » : pourquoi elle n'est pas partie)."""
     db = get_db()
     a = db.execute("SELECT * FROM alertes WHERE id = ?", (ident,)).fetchone()
+    if seuils.silence(a["type"]):       # « Silence la nuit » : renvoyer() la fera partir le matin
+        db.execute("UPDATE alertes SET raison = ? WHERE id = ?", (RETENUE, ident))
+        db.commit()
+        return False
     nom, ok, raison = slug(a["type"]), False, ""
     try:
         existants, _ = slugs_existants()
@@ -149,6 +157,11 @@ def renvoyer(_app=None) -> int:
     db.execute("UPDATE alertes SET raison = ? WHERE envoyee = 0 AND type = 'site_en_panne' AND EXISTS "
                "(SELECT 1 FROM alertes r WHERE r.type = 'site_retabli' AND r.site_id = alertes.site_id AND r.id > alertes.id)",
                (PERIMEE,))
+    # Retenue pendant la nuit et déjà réglée le matin : inutile d'en parler, elle reste dans le Journal.
+    db.execute("UPDATE alertes SET raison = ? WHERE envoyee = 0 AND raison = ? AND ("
+               "(type = 'site_lent' AND EXISTS (SELECT 1 FROM surveillance s WHERE s.site_id = alertes.site_id AND s.lent_depuis = '')) "
+               "OR (type = 'agent_deconnecte' AND EXISTS (SELECT 1 FROM agents g WHERE g.site_id = alertes.site_id AND g.connecte = 1)))",
+               (PERIMEE, RETENUE))
     db.commit()
     # Moins d'une minute : le premier envoi est peut-être encore en cours (jamais deux fois la même alerte).
     return sum(_envoyer(a["id"], essai=1) for a in db.execute(
@@ -170,11 +183,21 @@ def panne_passerelle(debut: datetime, fin: datetime) -> bool:
     return True
 
 
+def _sous() -> str:
+    r = seuils.lire()
+    return f"Silence de {r['nuit_de']} h à {r['nuit_a']} h" if r["nuit"] == "oui" else "Quand me prévenir"
+
+
 CONTRAT = Contrat(
     id="alertes", titre="Alertes",
-    description="L'historique des notifications BotPanel du panel, et le renvoi des ratées.",
+    description="L'historique des notifications BotPanel du panel, le renvoi des ratées, et « Mes alertes ».", js=True,
+    sections=[Section("alertes", "Mes alertes", "filter", "administration", "alertes/seuils.html",
+                      sous=lambda v: _sous(), ordre=11, admin=True, contexte=lambda: {"r": seuils.lire()},
+                      aide="À partir de quand tu es prévenu. Tout s'enregistre dès que tu changes un réglage.")],
     raccourcis=lambda v: [{"titre": "Alertes", "sous": "Historique des notifications", "icone": "bell",
-                           "href": "/panel/alertes"}] if v.admin else [],
+                           "href": "/panel/alertes"},
+                          {"titre": "Mes alertes", "sous": "Quand me prévenir", "icone": "filter", "href": "/parametres#alertes",
+                           "mots": "seuil silence nuit disque panne lent notification"}] if v.admin else [],
     schema=SCHEMA, migrer=migrer,
     demarrer=lambda app: tache_unique(app, "alertes", 300, renvoyer),
 )
@@ -196,3 +219,14 @@ def page():
     sites = get_db().execute("SELECT DISTINCT site_id, site FROM alertes WHERE site_id IS NOT NULL ORDER BY site").fetchall()
     return render_template("alertes/page.html", lignes=lignes, types=TYPES, noms={**ANCIENS, **TYPES}, sites=sites, site=site, type_=type_,
                            page="alertes", rubrique="journal")
+
+
+@bp.put("/api/alertes/seuils")
+@admin
+def api_seuils():
+    d = request.get_json(silent=True)
+    err = seuils.ecrire(d if isinstance(d, dict) else {})
+    if err:
+        return json_err(err, 422)
+    journaliser(qui(), "Mes alertes : réglages changés")
+    return jsonify({"ok": True, "reglages": seuils.lire()})

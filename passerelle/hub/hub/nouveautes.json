@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.37.0",
+    "date": "2026-12-24",
+    "titre": "Tes 10 choix : accueil, alertes, machines, barre du bas",
+    "resume": "Les 10 nouveautés que tu as cochées, sur le hub, et sur tous les sites pour ce qui est commun.",
+    "ajouts": [
+      "Accueil : une phrase dit si tout va bien, ou quel site ne répond plus ; un appui montre pourquoi",
+      "Accueil : tes sites préférés en premier, puis les derniers ouverts",
+      "Paramètres → Ma barre du bas : choisis et range les 4 pages du téléphone, sur le hub et sur chaque site",
+      "Applis du téléphone : tire vers le bas pour actualiser",
+      "Sites → Machines : processeur et mémoire de chaque machine, sur 24 heures et 30 jours",
+      "Sites → Machines : santé des disques du serveur, lue une fois par jour, avec une alerte s'ils s'abîment",
+      "Fiche d'un site : la courbe du temps de réponse, et une alerte s'il devient bien plus lent que d'habitude",
+      "Paramètres → Mes alertes : durée d'une panne, place du disque, site lent, silence la nuit",
+      "Avant « Mettre à jour », tu lis le vrai « Quoi de neuf » de la nouvelle version",
+      "Journal → Erreurs : « Corriger avec Claude » copie un message tout écrit, à coller dans le projet du site"
+    ]
+  },
+  {
     "version": "1.35.0",
     "date": "2026-12-24",
     "titre": "Le hub plus rapide et plus compact sur le téléphone",

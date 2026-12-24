@@ -45,7 +45,9 @@ CREATE TABLE IF NOT EXISTS surveillance (
     depuis    TEXT NOT NULL DEFAULT '',     -- début de l'état actuel
     releve_le TEXT NOT NULL DEFAULT '',
     ms        INTEGER,                      -- dernier temps de réponse
-    alerte    INTEGER NOT NULL DEFAULT 0    -- 1 : l'alerte de panne est partie
+    alerte    INTEGER NOT NULL DEFAULT 0,   -- 1 : l'alerte de panne est partie
+    lent_depuis TEXT NOT NULL DEFAULT '',   -- bien plus lent que d'habitude depuis…
+    habituel  INTEGER                       -- son temps de réponse habituel, quand il est lent
 );
 """
 
@@ -57,6 +59,9 @@ def migrer(db) -> None:
     if "alerte" not in colonnes:
         db.execute("ALTER TABLE surveillance ADD COLUMN alerte INTEGER NOT NULL DEFAULT 0")
         db.execute("UPDATE surveillance SET alerte = 1 WHERE etat = 'panne'")
+    if "lent_depuis" not in colonnes:
+        db.execute("ALTER TABLE surveillance ADD COLUMN lent_depuis TEXT NOT NULL DEFAULT ''")
+        db.execute("ALTER TABLE surveillance ADD COLUMN habituel INTEGER")
 
 
 def _maintenant() -> str:
@@ -105,7 +110,7 @@ def relever_tout(app=None, session: requests.Session | None = None) -> None:
     from ...db import get_db, journaliser
     from ...outils import en_parallele
     from ...reglages_hub import appliquer, lire
-    from ..alertes import alerter
+    from ..alertes import alerter, seuils
     from ..disponibilite import debut_panne, fin_panne, noter
     db = get_db()
     cfg = (app or __import__("flask").current_app).config["HUB"]
@@ -118,6 +123,8 @@ def relever_tout(app=None, session: requests.Session | None = None) -> None:
     db.execute(f"DELETE FROM surveillance WHERE site_id NOT IN ({','.join('?' * len(avec)) or 'NULL'})",
                tuple(avec))
     db.commit()     # jamais d'écriture en cours pendant qu'on appelle les sites (sinon : « database is locked »)
+    regles = seuils.lire()
+    patience = max(ECHECS_AVANT_ALERTE, int(regles["panne"]))       # un relevé par minute : N ratés = N minutes
     for s, (ok, probleme, ms) in en_parallele(sites, lambda s: relever(s["cible"], session), DELAI_S, MUET):
         maint = _en_maintenance(s["id"])
         noter(s["id"], ok, ms, maint)
@@ -143,7 +150,7 @@ def relever_tout(app=None, session: requests.Session | None = None) -> None:
                     alerter("site_retabli", s["id"], s["nom"], "De nouveau en ligne.", adresse=s["cible"],
                             probleme="", depuis=ancien_depuis)
                 alerte = 0
-        if nouvel == "panne" and not alerte and not maint:
+        if nouvel == "panne" and not alerte and not maint and echecs >= patience:
             # Pas d'alerte pendant la maintenance ; elle part si la panne dure après.
             alerter("site_en_panne", s["id"], s["nom"], probleme, adresse=s["cible"], probleme=probleme, depuis=depuis)
             alerte = 1
@@ -154,6 +161,49 @@ def relever_tout(app=None, session: requests.Session | None = None) -> None:
                       ms = excluded.ms, alerte = excluded.alerte""",
                    (s["id"], nouvel, echecs, probleme, depuis, _maintenant(), ms if ok else None, alerte))
         db.commit()
+    _lenteurs(sites, regles["lent"])
+
+
+LENTS_ENSEMBLE = 3      # autant de sites lents en même temps : c'est le serveur (sauvegarde…), pas chaque site
+
+
+def _lenteurs(sites, reglage: str) -> None:
+    """Les sites bien plus lents que d'habitude depuis 10 minutes : une alerte par épisode (Mes alertes, 24/12/2026)."""
+    from ...db import get_db, journaliser
+    from ..alertes import alerter
+    from ...outils import cfg
+    from ..disponibilite import lenteur
+    db = get_db()
+    if reglage == "non":
+        db.execute("UPDATE surveillance SET lent_depuis = '', habituel = NULL WHERE lent_depuis != ''")
+        db.commit()
+        return
+    avant = etats(db)
+    nouveaux = []
+    for s in sites:
+        av = avant.get(s["id"])
+        deja = bool(av and av["lent_depuis"])
+        lent, actuel, base = lenteur(s["id"], int(reglage), deja) if av and av["etat"] == "ok" else (False, None, None)
+        if lent and not deja:
+            nouveaux.append((s, actuel, base))
+        if lent != deja:
+            db.execute("UPDATE surveillance SET lent_depuis = ?, habituel = ? WHERE site_id = ?",
+                       (_maintenant() if lent else "", base if lent else None, s["id"]))
+            journaliser("surveillance", f"{s['nom']} : " + (f"lent ({actuel} ms au lieu de {base} ms)" if lent
+                                                          else "temps de réponse redevenu normal" if av["etat"] == "ok" else "en panne, plus seulement lent"))
+    db.commit()
+    lents = [e for e in etats(db).values() if e["lent_depuis"]]
+    if nouveaux and len(lents) >= LENTS_ENSEMBLE:
+        # Une seule alerte pour tous, et seulement au moment où ça devient général.
+        if len(lents) - len(nouveaux) < LENTS_ENSEMBLE:
+            hub = cfg().HUB_URL.rstrip("/")
+            alerter("site_lent", None, "Le serveur", f"{len(lents)} sites sont lents en même temps : c'est sans doute le "
+                    "serveur (sauvegarde, disque), pas les sites.", actuel="", habituel="", depuis=_maintenant(),
+                    site_id="", lien=hub, fiche=f"{hub}/panel/machines")
+        return
+    for s, actuel, base in nouveaux:
+        alerter("site_lent", s["id"], s["nom"], f"Répond en {actuel} ms au lieu de {base} ms depuis 10 minutes.",
+                actuel=f"{actuel} ms", habituel=f"{base} ms", depuis=_maintenant())
 
 
 _RAPIDE = threading.Lock()

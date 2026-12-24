@@ -11,7 +11,7 @@ import hashlib
 import re
 import socket
 import ssl
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import requests
 from flask import abort, jsonify, render_template, request
@@ -36,11 +36,17 @@ RE_ADRESSE = re.compile(r"^https://[A-Za-z0-9.\-\[\]:]+:\d{1,5}$")
 RE_JETON_ID = re.compile(r"^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+![A-Za-z0-9._-]+$")
 RE_EMPREINTE = re.compile(r"^([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}$")
 RE_SECRET = re.compile(r"^[0-9a-fA-F-]{36}$")
+GENRES = ("lxc", "qemu")
+DROIT_DISQUES = "Le jeton ne peut pas encore lire les disques."
 RE_NOEUD = re.compile(r"^[A-Za-z0-9.-]{1,63}$")
 
 
 class ProxmoxErreur(Exception):
     pass
+
+
+class ProxmoxDroit(ProxmoxErreur):
+    """Il manque un droit au jeton (à donner par Noë dans Proxmox)."""
 
 
 def reglages() -> dict:
@@ -76,9 +82,9 @@ class Client:
         self.s.mount("https://", _Epingle(r["empreinte"]))
         self.s.headers["Authorization"] = f"PVEAPIToken={r['jeton_id']}={r['secret']}"
 
-    def _requete(self, methode: str, chemin: str):
+    def _requete(self, methode: str, chemin: str, delai: float = 8, droit: str = ""):
         try:
-            rep = self.s.request(methode, self.base + chemin, timeout=8, verify=False)
+            rep = self.s.request(methode, self.base + chemin, timeout=delai, verify=False)
         except requests.exceptions.SSLError:
             raise ProxmoxErreur("Le certificat de Proxmox ne correspond pas à l'empreinte enregistrée.") from None
         except requests.RequestException:
@@ -86,6 +92,8 @@ class Client:
         if rep.status_code == 401:
             raise ProxmoxErreur("Proxmox refuse le jeton (identifiant ou secret faux).")
         if rep.status_code == 403:
+            if droit:
+                raise ProxmoxDroit(droit)
             raise ProxmoxErreur("Le jeton n'a pas le droit de faire ça : il lui faut le rôle PasserelleHub "
                                 "(VM.Audit + VM.PowerMgmt) sur /vms, donné à l'utilisateur hub@pve et au jeton.")
         if rep.status_code >= 400:
@@ -97,6 +105,26 @@ class Client:
 
     def conteneurs(self) -> list[dict]:
         return [c for c in (self._requete("GET", "/cluster/resources?type=vm") or []) if c.get("type") == "lxc"]
+
+    def ressources(self) -> list[dict]:
+        """Toutes les machines (conteneurs et machines virtuelles), avec leur charge du moment."""
+        return [c for c in (self._requete("GET", "/cluster/resources?type=vm") or [])
+                if c.get("type") in GENRES and not c.get("template") and c.get("node") and c.get("vmid")]
+
+    def courbes(self, noeud: str, genre: str, vmid: int, periode: str) -> list[dict]:
+        """Processeur et mémoire dans le temps : Proxmox les garde lui-même (rien n'est copié dans le hub)."""
+        return self._requete("GET", f"/nodes/{noeud}/{genre}/{int(vmid)}/rrddata?timeframe={periode}&cf=AVERAGE") or []
+
+    def noeuds(self) -> list[str]:
+        return [n["node"] for n in (self._requete("GET", "/nodes") or [])
+                if RE_NOEUD.match(str(n.get("node") or "")) and n.get("status", "online") == "online"]
+
+    def disques(self, noeud: str) -> list[dict]:
+        """Les disques du serveur : état SMART et usure. Droit Sys.Audit nécessaire."""
+        return self._requete("GET", f"/nodes/{noeud}/disks/list", 30, DROIT_DISQUES) or []
+
+    def smart(self, noeud: str, disque: str) -> dict:
+        return self._requete("GET", f"/nodes/{noeud}/disks/smart?disk={quote(disque, safe='')}", 30, DROIT_DISQUES) or {}
 
     def config(self, noeud: str, vmid: int) -> dict:
         return self._requete("GET", f"/nodes/{noeud}/lxc/{int(vmid)}/config") or {}

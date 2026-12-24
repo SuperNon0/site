@@ -158,3 +158,37 @@ html.dans-telephone .feuille {
   padding-bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--cm-tel-bas, 0px)));
 }
 html.dans-telephone .toasts { bottom: calc(var(--tab-h) + 26px + max(env(safe-area-inset-bottom, 0px), var(--cm-tel-bas, 0px))); }
+
+/* ------------------------------------------------------------ « Ma barre du bas » (rendu.js C.choixBarre) */
+.cm-ap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; max-width: 520px; margin: 14px 0 16px; padding: 9px 6px; border: 1px solid var(--line2); border-radius: 22px; background: var(--creux); }
+.cm-ap-c { display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; padding: 5px 2px; color: var(--text); }
+.cm-ap-c small { max-width: 100%; font-size: calc(10.5px * var(--tt)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-ap-c.libre { color: var(--muted); border: 1px dashed var(--line2); border-radius: 14px; }
+.cm-ap-c.fixe { color: var(--muted); }
+.cm-ap-l .li { width: 100%; text-align: left; }
+.cm-ap-l .li.on { background: var(--acc-dim); }
+.cm-ap-n { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2); display: grid; place-items: center; font: 600 calc(12px * var(--tt))/1 var(--f-mono); }
+.on > .cm-ap-n { background: var(--accent); color: var(--ink); border-color: transparent; }
+.cm-ap-l + .cm-actions { margin-top: 12px; }
+
+/* ------------------------------------------------------------ tirer pour actualiser (rendu.js C.tirer) */
+.cm-tirer { position: fixed; z-index: 60; left: 50%; top: calc(max(env(safe-area-inset-top, 0px), var(--cm-tel-haut, 0px)) + 4px); width: 42px; height: 42px; margin-left: -21px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line2); box-shadow: var(--shadow); color: var(--muted); pointer-events: none; opacity: var(--p, 0); transform: translateY(calc(var(--p, 0) * 58px - 46px)) rotate(calc(var(--p, 0) * 270deg)); }
+.cm-tirer.pret { color: var(--accent); }
+.cm-tirer.tourne { opacity: 1; animation: cm-tirer 0.8s linear infinite; }
+.cm-tirer.part { opacity: 0; transform: translateY(-46px); transition: opacity .2s, transform .2s; animation: none; }
+@keyframes cm-tirer { from { transform: translateY(12px) rotate(0); } to { transform: translateY(12px) rotate(360deg); } }
+
+/* ------------------------------------------------------------ lire ce qui arrive avant de mettre à jour */
+.cm-lire .cm-nouv > .cm-n:first-child { padding-top: 0; }
+.cm-lire-b { position: sticky; bottom: 0; padding-top: 12px; background: linear-gradient(transparent, var(--pop) 12px); box-shadow: 0 60px 0 60px var(--pop); clip-path: inset(0 -60px -60px); }
+.cm-titres { margin: 0; padding-left: 18px; color: var(--soft); }
+.cm-titres li { margin: 5px 0; overflow-wrap: anywhere; }
+.cm-n-c { margin: 8px 0 0; font-weight: 600; font-size: calc(13px * var(--tt)); }
+.cm-arrive { border: 1px solid var(--line); border-radius: var(--r-md); margin: 10px 0; padding: 0 14px; }
+.cm-arrive summary { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; list-style: none; font-weight: 500; }
+.cm-arrive summary::-webkit-details-marker { display: none; }
+.cm-arrive summary span { flex: 1; min-width: 0; }
+.cm-arrive summary svg:first-child { color: var(--accent); }
+.cm-arrive summary svg:last-child { color: var(--muted); transition: transform .2s var(--ease); }
+.cm-arrive[open] summary svg:last-child { transform: rotate(90deg); }
+.cm-arrive[open] { padding-bottom: 14px; }

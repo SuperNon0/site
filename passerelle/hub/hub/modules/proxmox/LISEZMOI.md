@@ -9,4 +9,6 @@
 - Appels : `GET /cluster/resources?type=vm`, `GET /nodes/<n>/lxc/<id>/config`, `GET …/status/current`,
   `POST …/status/reboot`, `POST …/status/start`. Erreurs en clair (jeton refusé, droits manquants, injoignable).
 
+- Courbes et santé des disques : module `machines` (même client ; les disques demandent en plus `Sys.Audit` sur `/`).
+
 Tests : `tests/test_panel.py` (réponses de Proxmox simulées).
