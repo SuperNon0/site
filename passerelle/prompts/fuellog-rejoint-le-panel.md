@@ -15,10 +15,11 @@ Paramètres, mises à jour depuis le hub. **Aucune donnée ni fonction de FuelLo
 ## 0. Avant de commencer
 
 **Le point de départ.**
-- `main` est l'ancienne version, avec **sa propre connexion** (Cloudflare ou mot de passe). Noë dit que c'est elle qui
-  marche aujourd'hui. Tant qu'il n'a pas lancé le script du §7, elle continue telle quelle.
+- `main` est l'ancienne version, avec **sa propre connexion** (Cloudflare ou mot de passe). Noë veut la connexion de la
+  Passerelle, comme sur ses autres sites (24/12).
 - La branche `claude/project-thread-4b2p3e` (4/12, jamais fusionnée) contient déjà la moitié du travail : connexion par
   la passerelle, comptes par e-mail, style Encre 1.3. Elle est en avance de 4 commits sur `main` et contient tout `main`.
+- On ne sait pas laquelle des deux tourne dans le LXC : le script du §7 doit marcher **depuis l'une comme depuis l'autre**.
 - Crée **`panel-passerelle` à partir de cette branche**, pousse-la, ouvre une pull request en **brouillon** vers `main`.
   Ne fusionne jamais toi-même.
 
@@ -191,7 +192,7 @@ dépôt git : rien à déplacer. Usage : `BRANCHE=panel-passerelle bash passer-a
 4. Compléter `.env` sans doublon : `FUELLOG_COMPTE_PRINCIPAL`, `PASSERELLE_URL_SITE`. Mettre les anciens réglages de
    connexion en commentaire, ne rien effacer.
 5. `chown -R fuellog:fuellog /opt/fuellog`, redémarrer, attendre `/sante`.
-6. **En cas d'échec, tout remettre** : ancien commit, dépendances, `.env`, unité, base. L'ancienne connexion remarche.
+6. **En cas d'échec, tout remettre** : ancien commit, dépendances, `.env`, unité, base. Le site remarche comme avant.
 7. Relançable. À la fin, donner aussi la commande pour revenir en arrière à la main.
 
 Lis le port dans l'unité systemd. S'il n'est pas 8000, arrête-toi et dis-le : `passerelle.json` doit porter le même.
@@ -204,7 +205,7 @@ En local, avec `PASSERELLE_CLE` vide, `PASSERELLE_DEV_EMAIL=moi@exemple.fr` et `
   dans Paramètres marche ; `POST /api/mcp` sans jeton rend 401, pas 403 ;
 - avec une clé : de faux en-têtes `X-Authentik-*` sans la bonne clé sont refusés (401) ;
 - deux e-mails différents : chacun ne voit que ses véhicules, ses pleins et ses factures ;
-- **une base créée avec `main`**, remplie, puis ouverte avec la nouvelle version : même nombre de véhicules, pleins,
+- **une base créée avec `main`**, puis une créée avec la branche du 4/12, remplies, puis ouvertes avec la nouvelle version : même nombre de véhicules, pleins,
   entretiens, favoris et factures, tous sur le compte de Noë ;
 - export puis import, et import d'un ancien fichier `.json` ;
 - le script du §7 dans un conteneur d'essai : une fois, deux fois, puis avec un échec provoqué ;
@@ -214,6 +215,9 @@ Repasse ta liste du début. Mets à jour `README.md` et `CLAUDE.md` (kit, barre 
 pull request : captures et résumé en phrases simples. **Ne fusionne pas.**
 
 ## Pour Noë, après (Claude ne fait rien de tout ça)
+
+D'ici là, ne pas utiliser « Mettre à jour » dans les Réglages de FuelLog : le bouton remet la branche `main`, donc l'ancienne
+connexion si la version du 4/12 est installée.
 
 1. Dans le LXC de FuelLog, lancer le script du §7. La clé est la ligne `PASSERELLE_CLE=` du `.env` de la Passerelle.
 2. Hub → Sites → FuelLog → Modifier : vérifier l'IP et le port, choisir le logo (« Goutte » va bien), le type « Avec un
