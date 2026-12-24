@@ -84,7 +84,7 @@
 
   /* ------------------------------------------------ démarrage */
   /* Le logo de la Passerelle là où la page a mis [data-commun-marque] (marque.json, publié par le hub). */
-  let marqueJson = null;
+  let marqueJson = null, logoDemande = false;
   async function marque() {
     const zones = E.$$("[data-commun-marque]").filter((z) => !z.childElementCount);
     if (!zones.length) return;
@@ -99,7 +99,7 @@
       if (!surHub) {
         try { if (estLogo(localStorage.getItem("cm-logo-site"))) logo = localStorage.getItem("cm-logo-site"); } catch (e) { /* privé */ }
       }
-      const poser = (svg) => zones.forEach((z) => {
+      const poser = (svg, ou = zones) => ou.forEach((z) => {
         // Le logo dessiné par le hub (SVG aux couleurs d'Encre : il suit l'accent), sinon la lettre.
         const pastille = estLogo(svg)
           ? `<span class="marque logo-m" aria-hidden="true">${svg}</span>`
@@ -111,18 +111,21 @@
         z.setAttribute("aria-label", `${nomSite || m.nom} : mes sites`);
       });
       poser(logo);
-      if (!surHub && m.hub) {
+      if (!surHub && m.hub && !logoDemande) {
+        logoDemande = true;     // une fois par page : la barre peut être redessinée souvent (pastilles)
         fetch(`${m.hub}/commun/${VERSION_COMMUNE}/logo-site/${encodeURIComponent(location.hostname)}.svg`, { credentials: "omit" })
           .then((r) => (r.ok ? r.text() : ""))
           .then((svg) => {
             if (!estLogo(svg.trim())) return;
             svg = svg.trim();
             try { localStorage.setItem("cm-logo-site", svg); } catch (e) { /* privé */ }
-            if (svg !== logo) poser(svg);
-          }).catch(() => {});
+            if (svg !== logo) poser(svg, E.$$("[data-commun-marque]"));      // la barre a pu changer entre-temps
+          }).catch(() => { logoDemande = false; });
       }
     } catch (e) { marqueJson = null; /* le logo reste vide, le lanceur marche quand même */ }
   }
+
+  C.marque = marque;      // la barre l'appelle chaque fois qu'elle est redessinée (rendu.js)
 
   async function demarrer() {
     // Barre commune (charte 24) : la dernière connue tout de suite, sans attendre le réseau.
@@ -147,7 +150,6 @@
       else if (!(k.menus || []).length) C.barre.garder(null);
     }
     C.pied(k);        // bas de la barre : la personne, Paramètres, Aide, Se déconnecter
-    marque();         // logo de la barre, si elle vient d'être redessinée
     if (!k) return;
     C.contrat = k;
     document.documentElement.dataset.communSite = (k.site && k.site.id) || "";

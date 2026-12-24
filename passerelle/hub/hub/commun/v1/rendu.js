@@ -1500,6 +1500,7 @@ ${pareil(ids, origine) ? "" : `<div class="cm-actions"><button type="button" cla
     app.after(tabbar);
     tabbar.after(plus);
     if (C.telephone) C.telephone.poser();
+    if (C.marque) C.marque();       // le logo et le nom : la nouvelle barre arrive vide (pastille, groupe, « Ma barre du bas »)
     if (E().nav) {
       // Pas de data-page sur <body> ni d'ancre : on allume le menu dont l'adresse ressemble le plus à la page.
       const p = !document.body.dataset.page && !location.hash ? pageActive(menus) : "";

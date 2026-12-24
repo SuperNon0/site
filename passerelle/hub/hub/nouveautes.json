@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.37.1",
+    "date": "2026-12-24",
+    "titre": "Le logo des sites ne disparaît plus",
+    "corrections": [
+      "Sur un site, le logo et le nom restent en haut quand un nombre change dans la barre, ou quand tu ranges ta barre du bas"
+    ]
+  },
+  {
     "version": "1.37.0",
     "date": "2026-12-24",
     "titre": "Tes 10 choix : accueil, alertes, machines, barre du bas",
