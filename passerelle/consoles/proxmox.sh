@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installe le service des consoles : un petit conteneur à part, et un compte Proxmox qui ne peut QUE voir les
-# conteneurs et ouvrir leur console. La commande complète est donnée par le hub (Outils → Consoles), à coller dans
+# Installe le service des consoles : un petit conteneur à part, avec une clé SSH qui ne peut QUE voir les conteneurs
+# et entrer dedans (acces-proxmox.sh). La commande complète est donnée par le hub (Outils → Consoles), à coller dans
 # Proxmox → le nœud → Shell :
 #
 #   bash -c "$(curl -fsSL …/passerelle/consoles/proxmox.sh)" consoles --hub https://… --code …
@@ -11,7 +11,9 @@ set -eu
 
 DEPOT="${DEPOT:-https://github.com/SuperNon0/site.git}"
 BRANCHE="main"; HUB=""; CODE=""
-ROLE="PasserelleConsoles"; COMPTE="consoles@pve"
+ACCES=/usr/local/sbin/consoles-acces
+CLES=/root/.ssh/authorized_keys          # chez Proxmox, un lien vers /etc/pve/priv : on écrit dedans, sans le remplacer
+MARQUE="consoles-passerelle"             # la fin de notre ligne, pour la retrouver
 
 jaune() { printf '\033[33m%s\033[0m\n' "$*"; }
 rouge() { printf '\033[31m%s\033[0m\n' "$*" >&2; }
@@ -30,10 +32,17 @@ while [ $# -gt 0 ]; do
     *) rouge "Option inconnue : $1"; exit 1 ;;
   esac
 done
-[ "$(id -u)" -eq 0 ] && command -v pct >/dev/null 2>&1 && command -v pveum >/dev/null 2>&1 \
+[ "$(id -u)" -eq 0 ] && command -v pct >/dev/null 2>&1 && command -v sshd >/dev/null 2>&1 \
   || { rouge "À lancer en root dans le Shell du nœud Proxmox (pas dans un conteneur)."; exit 1; }
 [[ "$HUB" =~ ^https://[A-Za-z0-9.-]+$ ]] && [[ "$CODE" =~ ^[A-Za-z0-9_-]{20,}$ ]] && [[ "$BRANCHE" =~ ^[A-Za-z0-9._/-]+$ ]] \
   || { rouge "Commande incomplète : reprends-la dans le hub (Outils → Consoles)."; exit 1; }
+
+reglages_ssh="$(sshd -T 2>/dev/null)" || { rouge "Réglages SSH de Proxmox illisibles (sshd -T)."; exit 1; }
+port_ssh="$(awk '$1=="port" {print $2; exit}' <<<"$reglages_ssh")"
+if grep -qi '^permitrootlogin no$' <<<"$reglages_ssh"; then
+  rouge "Proxmox refuse toute connexion SSH en root. Dans /etc/ssh/sshd_config, mets : PermitRootLogin forced-commands-only"
+  exit 1
+fi
 
 printf '\n\033[1mInstaller les consoles\033[0m\n'
 echo "  Entrée = garder la valeur proposée entre crochets."
@@ -103,35 +112,50 @@ while :; do
   jaune "  Format attendu : 192.168.0.40."
 done
 
-# ------------------------------------------------------------------ Le compte Proxmox, limité
-etape "Compte Proxmox limité ($COMPTE)"
-if pveum role list --output-format json | grep -q "\"$ROLE\""; then
-  pveum role modify "$ROLE" --privs "VM.Audit VM.Console"
-else
-  pveum role add "$ROLE" --privs "VM.Audit VM.Console"
-fi
-mdp_pve="$(openssl rand -hex 24)"
-# Recréé à chaque installation : nouveau mot de passe, l'ancien ne vaut plus rien.
-pveum user delete "$COMPTE" >/dev/null 2>&1 || true
-pveum user add "$COMPTE" --password "$mdp_pve" --comment "Service des consoles (voir et ouvrir, rien d'autre)"
-pveum acl modify /vms --users "$COMPTE" --roles "$ROLE"
-empreinte="$(openssl s_client -connect 127.0.0.1:8006 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256 | cut -d= -f2)"
-[ -n "$empreinte" ] || { rouge "Certificat de Proxmox illisible (port 8006)."; exit 1; }
+# ------------------------------------------------------------------ Le code, dans le conteneur
+etape "Téléchargement"
+pct exec "$CTID" -- bash -c "set -e; export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq; apt-get install -y -qq git ca-certificates python3-venv openssh-client >/dev/null
+  if [ -d /opt/site/.git ]; then git -C /opt/site fetch -q --depth 1 origin '$BRANCHE'; git -C /opt/site checkout -q -B '$BRANCHE' FETCH_HEAD
+  else git clone -q --depth 1 --branch '$BRANCHE' '$DEPOT' /opt/site; fi"
+
+# ------------------------------------------------------------------ L'accès à Proxmox, limité
+etape "Accès aux machines"
 ip_pve="$(ip -4 route get "$ip_ct" | grep -oE 'src [0-9.]+' | awk '{print $2}')"
 [ -n "$ip_pve" ] || { rouge "Adresse du nœud introuvable depuis le conteneur ($ip_ct)."; exit 1; }
-echo "  Il voit les conteneurs et ouvre leur console. Rien d'autre, et pas la console de Proxmox."
+cle_hote="$(awk '{print $1, $2; exit}' /etc/ssh/ssh_host_ed25519_key.pub)"
+[[ "$cle_hote" =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+$ ]] || { rouge "Clé SSH de Proxmox illisible."; exit 1; }
+
+# La clé privée naît dans le conteneur et n'en sort pas. Une nouvelle à chaque installation : l'ancienne ne vaut plus rien.
+cle="$(pct exec "$CTID" -- /opt/site/passerelle/consoles/installer.sh --cle)"
+[[ "$cle" =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+$ ]] || { rouge "La clé du conteneur n'a pas pu être créée."; exit 1; }
+tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
+chmod 600 "$tmp"
+pct pull "$CTID" /opt/site/passerelle/consoles/acces-proxmox.sh "$tmp"
+bash -n "$tmp" && install -m 755 -o root -g root "$tmp" "$ACCES"
+mkdir -p -m 700 /root/.ssh
+autres=""
+[ -e "$CLES" ] && autres="$(grep -v " $MARQUE\$" "$CLES" || true)"
+printf '%s%s\n' "${autres:+$autres$'\n'}" "restrict,pty,from=\"$ip_ct\",command=\"$ACCES\" $cle $MARQUE" >"$CLES"
+
+# Essai pour de vrai, avant d'utiliser le code du hub : la clé donne la liste, et rien d'autre.
+essai() {
+  pct exec "$CTID" -- /opt/site/passerelle/consoles/installer.sh --essai "$ip_pve" "$port_ssh" "$cle_hote" "$1"
+}
+essai liste | grep -q "^$CTID " || { rouge "Le conteneur n'arrive pas à joindre Proxmox en SSH ($ip_pve, port $port_ssh)."; exit 1; }
+if essai id >/dev/null 2>&1; then
+  printf '%s\n' "$autres" >"$CLES"
+  rouge "Proxmox accepte n'importe quelle commande avec cette clé : je l'ai retirée, rien n'est installé."
+  exit 1
+fi
+echo "  La page peut voir tes conteneurs et entrer dedans. Pas de Shell de Proxmox, pas de machines virtuelles."
 
 # ------------------------------------------------------------------ Installation dans le conteneur
 etape "Installation"
-tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
-chmod 600 "$tmp"
-printf '{"hub":"%s","code":"%s","ip":"%s","pve_adresse":"https://%s:8006","pve_empreinte":"%s","pve_utilisateur":"%s","pve_mot_de_passe":"%s","passerelle_ip":"%s"}\n' \
-  "$HUB" "$CODE" "$ip_ct" "$ip_pve" "$empreinte" "$COMPTE" "$mdp_pve" "$IP_PASSERELLE" >"$tmp"
+printf '{"hub":"%s","code":"%s","ip":"%s","ssh_adresse":"%s","ssh_port":%s,"ssh_cle_hote":"%s","passerelle_ip":"%s"}\n' \
+  "$HUB" "$CODE" "$ip_ct" "$ip_pve" "$port_ssh" "$cle_hote" "$IP_PASSERELLE" >"$tmp"
 pct push "$CTID" "$tmp" /root/consoles-installation.json --perms 600
-pct exec "$CTID" -- bash -c "export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && apt-get install -y -qq git ca-certificates python3-venv >/dev/null
-  if [ -d /opt/site/.git ]; then git -C /opt/site fetch -q --depth 1 origin '$BRANCHE' && git -C /opt/site checkout -q -B '$BRANCHE' FETCH_HEAD
-  else git clone -q --depth 1 --branch '$BRANCHE' '$DEPOT' /opt/site; fi
-  /opt/site/passerelle/consoles/installer.sh /root/consoles-installation.json"
+pct exec "$CTID" -- /opt/site/passerelle/consoles/installer.sh /root/consoles-installation.json
 
 [ -n "${mdp_ct:-}" ] && printf '\n  Mot de passe root du CT %s : %s   (note-le, il ne sera plus affiché)\n' "$CTID" "$mdp_ct"
 exit 0

@@ -1,118 +1,106 @@
-"""Proxmox : la liste des conteneurs et leur console, avec un compte qui n'a QUE ces deux droits
-(VM.Audit + VM.Console sur /vms : ni la console de Proxmox lui-même, ni supprimer, ni changer).
+"""Proxmox : la liste des conteneurs et l'entrée dans l'un d'eux, comme « pct enter » (directement root, sans mot de passe).
 
-Un compte avec mot de passe et pas un jeton d'API : Proxmox refuse les jetons pour les consoles
-(« termproxy », https://bugzilla.proxmox.com/show_bug.cgi?id=6079). Le ticket est redemandé à chaque ouverture."""
+Le service a une clé SSH, acceptée par le nœud seulement depuis ce conteneur et seulement pour lancer
+« consoles-acces » (acces-proxmox.sh), qui ne connaît que deux demandes : « liste » et « entrer <numéro> ».
+Il n'a donc ni commande libre, ni le Shell de Proxmox, ni les machines virtuelles."""
 
 from __future__ import annotations
 
 import asyncio
 import re
-from urllib.parse import quote
 
-import aiohttp
+import asyncssh
 
 from .reglages import Reglages
 
-RE_NOEUD = re.compile(r"^[A-Za-z0-9.-]{1,63}$")
-DELAI = aiohttp.ClientTimeout(total=10)
+LIGNE = re.compile(r"^([1-9][0-9]{2,8}) (\S+) (\S+)$")
+DELAI_S = 15
 
 
 class ProxmoxErreur(Exception):
     """Message montré tel quel."""
 
 
+class Terminal:
+    """Une machine ouverte."""
+
+    def __init__(self, connexion: asyncssh.SSHClientConnection, processus: asyncssh.SSHClientProcess):
+        self._c, self._p = connexion, processus
+
+    async def lire(self) -> bytes:
+        """Ce qui s'affiche ; vide quand c'est fini."""
+        try:
+            return await self._p.stdout.read(32768)
+        except (asyncssh.Error, OSError):
+            return b""
+
+    async def taper(self, donnees: bytes) -> None:
+        try:
+            self._p.stdin.write(donnees)
+            await self._p.stdin.drain()
+        except (asyncssh.Error, OSError):
+            pass                        # terminée entre-temps : lire() le dira
+
+    def taille(self, colonnes: int, lignes: int) -> None:
+        try:
+            self._p.change_terminal_size(colonnes, lignes)
+        except (asyncssh.Error, OSError):
+            pass
+
+    async def fermer(self) -> None:
+        """Couper la connexion raccroche : la machine déconnecte la session."""
+        self._c.abort()
+
+
 class Proxmox:
     def __init__(self, r: Reglages):
         self.r = r
-        self.base = r.pve_adresse.rstrip("/") + "/api2/json"
-        # Certificat fait maison : accepté seulement s'il a l'empreinte enregistrée à l'installation.
-        self.ssl = aiohttp.Fingerprint(bytes.fromhex(r.pve_empreinte.replace(":", "")))
-        self.s: aiohttp.ClientSession | None = None
 
-    async def ouvrir(self) -> None:
-        self.s = aiohttp.ClientSession(cookie_jar=aiohttp.DummyCookieJar())
-
-    async def fermer(self) -> None:
-        if self.s:
-            await self.s.close()
-
-    async def _appel(self, methode: str, chemin: str, ticket: dict | None = None, data: dict | None = None):
-        entetes = {}
-        if ticket:
-            entetes = {"Cookie": f"PVEAuthCookie={quote(ticket['ticket'], safe='')}",
-                       "CSRFPreventionToken": ticket["CSRFPreventionToken"]}
+    async def _connecter(self) -> asyncssh.SSHClientConnection:
+        r = self.r
         try:
-            async with self.s.request(methode, self.base + chemin, data=data, headers=entetes, ssl=self.ssl,
-                                      timeout=DELAI, allow_redirects=False) as rep:
-                if rep.status == 401:
-                    raise ProxmoxErreur("Proxmox refuse le compte des consoles : relance l'installation.")
-                if rep.status == 403:
-                    raise ProxmoxErreur("Le compte des consoles n'a pas ce droit dans Proxmox.")
-                if rep.status >= 400:
-                    raise ProxmoxErreur(f"Proxmox a répondu {rep.status}.")
-                return (await rep.json(content_type=None)).get("data")
-        except aiohttp.ServerFingerprintMismatch:
-            raise ProxmoxErreur("Le certificat de Proxmox a changé : relance l'installation si c'est normal.") from None
-        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, AttributeError):
+            # La clé du nœud est celle notée à l'installation, rien d'autre n'est accepté.
+            nom = r.ssh_adresse if r.ssh_port == 22 else f"[{r.ssh_adresse}]:{r.ssh_port}"
+            connus = asyncssh.import_known_hosts(f"{nom} {r.ssh_cle_hote}\n")
+            return await asyncssh.connect(
+                r.ssh_adresse, r.ssh_port, username="root", client_keys=[r.ssh_cle], known_hosts=connus, config=None,
+                agent_path=None, preferred_auth="publickey", connect_timeout=DELAI_S, login_timeout=DELAI_S,
+                keepalive_interval=25)
+        except asyncssh.HostKeyNotVerifiable:
+            raise ProxmoxErreur("La clé de Proxmox a changé : relance l'installation si c'est normal.") from None
+        except asyncssh.PermissionDenied:
+            raise ProxmoxErreur("Proxmox refuse la clé des consoles : relance l'installation.") from None
+        except (asyncssh.Error, OSError, asyncio.TimeoutError):
             raise ProxmoxErreur("Proxmox est injoignable.") from None
 
-    async def _ticket(self) -> dict:
-        t = await self._appel("POST", "/access/ticket",
-                              data={"username": self.r.pve_utilisateur, "password": self.r.pve_mot_de_passe})
-        if not isinstance(t, dict) or not t.get("ticket") or not t.get("CSRFPreventionToken"):
-            raise ProxmoxErreur("Proxmox refuse le compte des consoles : relance l'installation.")
-        return t
-
     async def machines(self) -> list[dict]:
-        t = await self._ticket()
-        lignes = await self._appel("GET", "/cluster/resources?type=vm", t) or []
-        return sorted(({"vmid": int(m["vmid"]), "nom": str(m.get("name") or f"CT {m['vmid']}"), "noeud": m["node"],
-                        "allumee": m.get("status") == "running"}
-                       for m in lignes if m.get("type") == "lxc" and not m.get("template")
-                       and RE_NOEUD.match(str(m.get("node", "")))), key=lambda m: m["vmid"])
+        c = await self._connecter()
+        try:
+            rep = await c.run("liste", timeout=DELAI_S)
+        except (asyncssh.Error, OSError, asyncio.TimeoutError):
+            raise ProxmoxErreur("Proxmox n'a pas donné la liste des machines.") from None
+        finally:
+            c.abort()
+        if rep.exit_status != 0:
+            raise ProxmoxErreur("Proxmox n'a pas donné la liste des machines.")
+        lignes = [m for l in str(rep.stdout).splitlines() if (m := LIGNE.match(l))]
+        return sorted(({"vmid": int(m[1]), "nom": m[3], "allumee": m[2] == "running"} for m in lignes),
+                      key=lambda m: m["vmid"])
 
     async def machine(self, vmid: int) -> dict:
         m = next((m for m in await self.machines() if m["vmid"] == vmid), None)
         if m is None:
-            raise ProxmoxErreur("Cette machine n'existe pas, ou le compte des consoles ne la voit pas.")
+            raise ProxmoxErreur("Cette machine n'existe pas.")
         if not m["allumee"]:
             raise ProxmoxErreur(f"« {m['nom']} » est éteinte : allume-la d'abord.")
         return m
 
-    async def console(self, m: dict) -> aiohttp.ClientWebSocketResponse:
-        """La console du conteneur, déjà ouverte. Ce qu'on y envoie : voir taper(), taille(), PING."""
-        t = await self._ticket()
-        chemin = f"/nodes/{m['noeud']}/lxc/{m['vmid']}"
-        p = await self._appel("POST", chemin + "/termproxy", t, data={})
-        url = (self.base.replace("https://", "wss://", 1) +
-               f"{chemin}/vncwebsocket?port={int(p['port'])}&vncticket={quote(p['ticket'], safe='')}")
+    async def entrer(self, vmid: int, colonnes: int, lignes: int) -> Terminal:
+        c = await self._connecter()
         try:
-            ws = await asyncio.wait_for(self.s.ws_connect(
-                url, protocols=("binary",), ssl=self.ssl, max_msg_size=4 * 1024 * 1024,
-                headers={"Cookie": f"PVEAuthCookie={quote(t['ticket'], safe='')}"}), 10)
-        except (aiohttp.ClientError, asyncio.TimeoutError):
-            raise ProxmoxErreur("Proxmox n'a pas ouvert la console.") from None
-        try:
-            await ws.send_str(f"{p['user']}:{p['ticket']}\n")
-            r = await ws.receive(timeout=10)
-            recu = r.data.encode() if isinstance(r.data, str) else r.data
-            if not isinstance(recu, bytes) or not recu.startswith(b"OK"):
-                raise ProxmoxErreur("Proxmox n'a pas ouvert la console.")
-        except (asyncio.TimeoutError, ConnectionError, ProxmoxErreur):
-            await ws.close()
-            raise ProxmoxErreur("Proxmox n'a pas ouvert la console.") from None
-        ws.reste = recu[2:]       # ce qui suit « OK » dans le même message est déjà de l'affichage
-        return ws
-
-
-# Le petit langage de « termproxy » (le même que la page de Proxmox).
-PING = "2"
-
-
-def taper(donnees: bytes) -> bytes:
-    return b"0:%d:" % len(donnees) + donnees
-
-
-def taille(colonnes: int, lignes: int) -> str:
-    return f"1:{colonnes}:{lignes}:"
+            p = await asyncio.wait_for(c.create_process(f"entrer {int(vmid)}", term_type="xterm-256color",
+                                                        term_size=(colonnes, lignes), encoding=None), DELAI_S)
+        except (asyncssh.Error, OSError, asyncio.TimeoutError):
+            c.abort()
+            raise ProxmoxErreur("Proxmox n'a pas ouvert la machine.") from None
+        return Terminal(c, p)

@@ -102,8 +102,8 @@
       machines = (await api("/api/machines")).machines;
       zone.innerHTML = machines.length ? `<div class="cs-grille">${machines.map((m) => `
         <button type="button" class="cs-machine" data-vmid="${m.vmid}"${m.allumee ? "" : " disabled"}><span class="li-ic acc">${ic("hash")}</span>
-        <span class="tx">${esc(m.nom)}<small>${m.vmid} · ${m.allumee ? "allumée" : "éteinte"}</small></span>${ic("chev", "s18 muted")}</button>`).join("")}</div>`
-        : `<div class="carte"><div class="vide">${ic("cloud")}<b>Aucune machine</b><span>Proxmox ne montre aucun conteneur à ce compte.</span></div></div>`;
+        <span class="tx">${esc(m.nom)}<small>${m.vmid} · ${m.ouverte ? "ouverte, à reprendre" : m.allumee ? "allumée" : "éteinte"}</small></span>${ic("chev", "s18 muted")}</button>`).join("")}</div>`
+        : `<div class="carte"><div class="vide">${ic("cloud")}<b>Aucune machine</b><span>Proxmox n'a donné aucun conteneur.</span></div></div>`;
     } catch (e) {
       zone.innerHTML = `<div class="carte"><div class="vide">${ic("alert")}<b>${esc(e.message)}</b><button type="button" class="btn" data-recharger>${ic("refresh", "s18")}Réessayer</button></div></div>`;
     }
@@ -126,10 +126,18 @@
       brightCyan: clair ? "#1b7e9d" : "#b0e3f6", brightWhite: clair ? "#1b1e27" : "#ffffff" };
   }
 
-  async function ouvrir(m) {
-    if (ouverte) return;
-    const ticket = await autoriser({ vmid: m.vmid }, m.nom, "Ouvrir la console");
-    if (!ticket || ouverte) return;
+  /* Un appui sur une machine : la clé d'accès tout de suite, puis on est dedans. La feuille (avec le code de secours)
+     ne vient que si la clé n'a pas marché, ou sans appui (lien depuis le hub : le navigateur exige un geste). */
+  let enCours = false;
+  async function ouvrir(m, appui) {
+    if (ouverte || enCours) return;
+    enCours = true;
+    let ticket = null;
+    try {
+      if (appui) { try { ticket = await avecCle({ vmid: m.vmid }); } catch (e) { Encre.toastErr(e); } }
+      if (!ticket) ticket = await autoriser({ vmid: m.vmid }, m.nom, "Entrer dans la machine");
+    } finally { enCours = false; }
+    if (!ticket) return;
 
     $("#liste").hidden = true;
     $("#console").hidden = false;
@@ -151,7 +159,7 @@
     const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/console`);
     ws.binaryType = "arraybuffer";
     const encodeur = new TextEncoder();
-    const c = ouverte = { term, ws, ctrl: false, message: "" };
+    const c = ouverte = { term, ws, ctrl: false, message: "", muet: false };
     const taille = () => ({ colonnes: term.cols, lignes: term.rows });
     c.envoyer = (t) => {
       if (ws.readyState !== 1) return;
@@ -161,12 +169,14 @@
     };
     ws.onopen = () => ws.send(JSON.stringify({ ticket, ...taille() }));
     ws.onmessage = (e) => {
-      if (typeof e.data !== "string") { term.write(new Uint8Array(e.data)); return; }
+      if (typeof e.data !== "string") { term.write(new Uint8Array(e.data), () => { c.muet = false; }); return; }
       const d = JSON.parse(e.data);
+      // À la reprise, l'ancien écran est réaffiché : xterm ne doit pas répondre une 2e fois aux questions qu'il contient.
+      if (d.reprise) c.muet = true;
       if (d.fin) c.message = d.message;
     };
-    ws.onclose = () => terminer(c, c.message || "La console s'est fermée.");
-    term.onData(c.envoyer);
+    ws.onclose = () => terminer(c, c.message || "Connexion coupée. Touche la machine pour reprendre où tu en étais.");
+    term.onData((t) => { if (!c.muet) c.envoyer(t); });
     term.onResize(() => { if (ws.readyState === 1) ws.send(JSON.stringify(taille())); });
     addEventListener("resize", placer);
     if (vue) vue.addEventListener("resize", placer);
@@ -201,11 +211,32 @@
     const t = b.dataset.touche, c = ouverte;
     if (t === "ctrl") basculerCtrl(!c.ctrl);
     else if (t === "coller") {
-      try { c.term.paste(await navigator.clipboard.readText()); } catch (x) { Encre.toast("Le navigateur refuse le collage ici : appuie longuement dans la console.", { erreur: true }); }
+      let texteColle;
+      try { texteColle = await navigator.clipboard.readText(); } catch (x) { collerAMain(c); return; }
+      if (texteColle) c.term.paste(texteColle);
     } else c.envoyer(t === "esc" || t === "tab" ? TOUCHES[t] : (c.term.modes.applicationCursorKeysMode ? "\x1bO" : "\x1b[") + TOUCHES[t]);
     c.term.focus();
   });
-  $("#fermer").addEventListener("click", () => ouverte && terminer(ouverte, ""));
+  /* Le navigateur refuse de lire le presse-papiers (iPhone, appli « Mes sites »…) : un champ où coller marche toujours. */
+  function collerAMain(c) {
+    const f = Encre.feuille({ titre: "Coller", surFermer: () => { if (ouverte === c) c.term.focus(); },
+      html: `<form class="form"><label class="lbl" for="cs-colle">Appuie longuement ici, puis « Coller »</label>
+        <textarea class="input cs-colle" id="cs-colle" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+        <button type="submit" class="btn pri w" style="margin-top: 10px">Mettre dans la console</button></form>` });
+    $("form", f.el).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const t = $("#cs-colle", f.el).value;
+      await f.fermer();
+      if (t && ouverte === c) c.term.paste(t);
+    });
+    $("#cs-colle", f.el).focus();
+  }
+
+  $("#fermer").addEventListener("click", () => {
+    if (!ouverte) return;
+    if (ouverte.ws.readyState === 1) ouverte.ws.send(JSON.stringify({ fermer: true }));     // déconnecte vraiment la machine
+    terminer(ouverte, "");
+  });
   $("#copier").addEventListener("click", () => {
     if (!ouverte) return;
     const t = ouverte.term;
@@ -259,7 +290,7 @@
       <div class="liste-r">${etat.cles.map((c) => `<div class="li"><span class="li-ic">${ic("key")}</span><span class="tx">${esc(c.nom)}<small>${c.derniere ? "utilisée le " + quand(c.derniere) : "ajoutée le " + quand(c.cree)}</small></span>
         <button type="button" class="btn sm dn" data-retirer="${esc(c.id)}">Retirer</button></div>`).join("") || '<div class="li"><span class="tx">Aucune clé</span></div>'}</div>
       ${etat.cles.length ? `<div class="liste-r"><div class="li"><span class="li-ic">${ic("shield")}</span><span class="tx">Codes de secours<small>${etat.secours} restant${etat.secours > 1 ? "s" : ""}</small></span>
-        <button type="button" class="q" data-t="Codes de secours" data-d="Chaque code ouvre une console une seule fois, si ta clé d'accès ne marche pas (Vaultwarden en panne, téléphone perdu). En créer de nouveaux annule les anciens." aria-label="Aide">?</button>
+        <button type="button" class="q" data-t="Codes de secours" data-d="Chaque code ouvre une machine une seule fois, si ta clé d'accès ne marche pas (Vaultwarden en panne, téléphone perdu). En créer de nouveaux annule les anciens." aria-label="Aide">?</button>
         <button type="button" class="btn sm" data-codes>Nouveaux codes</button></div></div>` : ""}
       <div class="sec-h"><span class="sec-t">Ajouter à l'écran d'accueil</span><button type="button" class="btn sm" data-installer hidden>${ic("download", "s16")}Installer</button></div>
       <div class="liste-r">
@@ -291,14 +322,14 @@
   $("#reglages").addEventListener("click", reglages);
   $("#machines").addEventListener("click", (e) => {
     const b = e.target.closest("[data-vmid]");
-    if (b) ouvrir(machines.find((m) => m.vmid === Number(b.dataset.vmid)));
+    if (b) ouvrir(machines.find((m) => m.vmid === Number(b.dataset.vmid)), true);
     else if (e.target.closest("[data-ajouter]")) ajouter();
     else if (e.target.closest("[data-recharger]")) charger();
   });
   addEventListener("beforeunload", (e) => { if (ouverte) e.preventDefault(); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
-  // Depuis la fiche d'un site (…/#115) : la machine est déjà choisie, il reste à toucher « Ouvrir ».
+  // Depuis la fiche d'un site (…/#115) : la machine est déjà choisie, il reste à toucher « Entrer ».
   charger().then(() => {
     const m = machines.find((x) => `#${x.vmid}` === location.hash && x.allumee);
     if (location.hash) history.replaceState(null, "", location.pathname);

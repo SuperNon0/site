@@ -243,9 +243,14 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   « Consoles » liste ses conteneurs ; il en touche un et sa console s'ouvre, **de partout** (hub, téléphone,
   Multi-outils), avec sa **clé d'accès redemandée à chaque ouverture** (Face ID, Windows Hello). Hub 1.30.0,
   `consoles/LISEZMOI.md`.
-- Le service est **à part du hub** : son propre conteneur, son propre compte Proxmox limité, ses propres clés d'accès.
+- Le service est **à part du hub** : son propre conteneur, son propre accès limité à Proxmox, ses propres clés d'accès.
   C'est la seule page de Noë **sans agent ni interface commune** : sinon, du code venu du hub tournerait dans la
   console. Elle reprend quand même Encre et l'apparence partagée. Pas de console de Proxmox lui-même.
+- **25/12/2026, Noë : un bouton par machine, un appui et il est dedans**, sans mot de passe, comme `pct enter`. Le compte
+  Proxmox limité est remplacé par une clé SSH qui ne peut lancer que « liste » et « entrer <numéro> »
+  (`consoles/acces-proxmox.sh`). Consoles 0.2.0. La clé d'accès reste demandée à chaque ouverture : c'est la seule
+  barrière. Choix de Claude : le Shell de Proxmox n'est pas dans la page (il donnerait aussi les machines virtuelles et
+  les sauvegardes) ; à ajouter si Noë le demande. Une coupure (autre appli, réseau) laisse la commande en cours continuer.
 - À n'installer qu'**après la correction** des failles de la relecture du 22/12 (un site piraté pouvait agir dans le hub).
 
 ## Façon de travailler
