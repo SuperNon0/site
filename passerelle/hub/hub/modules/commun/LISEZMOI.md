@@ -46,6 +46,15 @@ ses propres appels échoue : `Commun.connexion.verifier()` (rend `{ expiree }`).
 qui n'était pas connecté (page ouverte à tous). Un site qui a déjà son message évite le double : `preventDefault()` sur
 l'événement `commun:connexion-expiree` du document ; le mieux est qu'il retire le sien.
 
+## Sites à la sécurité stricte (CSP)
+
+Un site peut interdire tout style écrit dans le HTML et tout appel vers une autre adresse (Multi Outils :
+`default-src 'self'`). C'est à l'interface commune de s'y plier, jamais au site d'ouvrir sa sécurité :
+- jamais `style="…"`, `onclick="…"`, `<style>` ni `<script>` dans le HTML dessiné par les fichiers communs. Une classe
+  (`.cm-…`), ou `element.style.width = …` posé par le script (permis). Contrôlé par `test_commun.py` ;
+- un appel direct au hub peut être refusé : il faut toujours une solution de repli. Le logo de la barre vient du hub ;
+  refusé, c'est `/icone-192.png`, l'icône du site dessinée par le hub et servie par le site lui-même.
+
 ## La barre commune (charte 24)
 
 `rendu.js` : `Commun.barre(k)` dessine **toute** la barre d'un site à partir de `k.menus` (pages déclarées par

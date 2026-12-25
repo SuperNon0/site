@@ -334,7 +334,7 @@ ${blocs}
     f.el.querySelector("[data-ex-tout]").addEventListener("click", (e) => E().copier(configBotpanel(n), e.currentTarget));
   }
   C.botpanel = async function (el, src) {
-    el.innerHTML = `<div class="liste-r"><div class="li"><span class="sk" style="height: 34px; width: 100%"></span></div></div>`;
+    el.innerHTML = `<div class="liste-r"><div class="li"><span class="sk cm-sk"></span></div></div>`;
     let d;
     try { d = await src.lire(); } catch (e) { el.innerHTML = `<p class="statut err">${esc(e.message)}</p>`; return; }
     const existe = Array.isArray(d.existe) ? new Set(d.existe) : null;
@@ -465,7 +465,7 @@ ${blocs}
         source.lire("evenements").then((e) => {
           const ev = (e && e.evenements) || [], zone = el.querySelector("[data-cm-evts]");
           if (!ev.length || !zone) return;
-          zone.innerHTML = `<div class="lbl-mono" style="margin-top: 18px">Ce qui s'est passé</div><div class="liste-r">${ev.slice(0, 30).map((x) => `<div class="li"><span class="li-ic">${ic("clock")}</span><span class="tx"><span class="mono">${esc(x.nom)}</span>${x.id !== undefined ? ` n° ${esc(x.id)}` : ""}${x.action ? ` · ${esc(x.action)}` : ""}<small>${esc(x.quand || "")} · ${esc(x.qui || "")}${x.via && x.via !== "site" ? ` · par ${esc(x.via)}` : ""}</small></span></div>`).join("")}</div>`;
+          zone.innerHTML = `<div class="lbl-mono cm-haut-l">Ce qui s'est passé</div><div class="liste-r">${ev.slice(0, 30).map((x) => `<div class="li"><span class="li-ic">${ic("clock")}</span><span class="tx"><span class="mono">${esc(x.nom)}</span>${x.id !== undefined ? ` n° ${esc(x.id)}` : ""}${x.action ? ` · ${esc(x.action)}` : ""}<small>${esc(x.quand || "")} · ${esc(x.qui || "")}${x.via && x.via !== "site" ? ` · par ${esc(x.via)}` : ""}</small></span></div>`).join("")}</div>`;
         }).catch(() => {});
       }
     } catch (e) { el.innerHTML = `<p class="statut err">${esc(e.message)}</p>`; }
@@ -750,12 +750,21 @@ ${blocs}
       vues.forEach((t) => {
         const v = t.vue || { pct: 5, texte: "Démarrage…", ton: "" };
         let b = pile.querySelector(`[data-t-id="${t.id}"]`);
-        if (!b) { b = document.createElement("button"); b.type = "button"; b.dataset.tId = t.id; pile.append(b); }
+        if (!b) {
+          b = document.createElement("button"); b.type = "button"; b.dataset.tId = t.id;
+          b.innerHTML = `<span class="cm-t-ic"></span><span class="tx"></span><span class="pg"><i></i></span>`;
+          pile.append(b);
+        }
         b.className = `cm-t-pastille ${v.ton || ""}`;
         b.setAttribute("aria-label", `${t.titre} : ${v.texte} Touche pour voir.`);
-        const html = `<span class="cm-t-ic">${icone(v)}</span><span class="tx"><b>${esc(t.titre)}</b><small>${v.ton === "err" ? "Échec" : v.ton === "ok" ? "Terminé" : `${v.pct} % · ${esc(v.texte.replace(/…$/, ""))}`}</small></span>`
-          + `<span class="pg ${classeBarre(v)}"><i style="width:${v.pct}%"></i></span>`;
-        if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
+        // Morceau par morceau : la barre reste la même et avance en glissant, le rond ne repart pas de zéro.
+        const [rond, tx, pg] = b.children;
+        if (b.dataset.ton !== (v.ton || "-")) { rond.innerHTML = icone(v); b.dataset.ton = v.ton || "-"; }
+        const html = `<b>${esc(t.titre)}</b><small>${v.ton === "err" ? "Échec" : v.ton === "ok" ? "Terminé" : `${v.pct} % · ${esc(v.texte.replace(/…$/, ""))}`}</small>`;
+        if (b.dataset.html !== html) { tx.innerHTML = html; b.dataset.html = html; }
+        pg.className = `pg ${classeBarre(v)}`;
+        // Jamais style="…" dans du HTML : un site à la sécurité stricte (CSP) l'ignore, la barre restait pleine.
+        pg.firstElementChild.style.width = `${v.pct}%`;
       });
     }
 
@@ -766,7 +775,7 @@ ${blocs}
       if (ouverte && !ouverte.f.ferme) ouverte.f.fermer();
       t.petit = false; retenirPetit(false);
       const f = E().feuille({ titre: esc(t.titre), classe: "cm-t-f", html: `<div class="cm-t-ligne"><span class="cm-t-ic" data-t-ic></span><b data-t-texte></b><span class="cm-t-pct mono" data-t-pct></span></div>
-<div class="pg epais acc"><i style="width:0%"></i></div>
+<div class="pg epais acc"><i></i></div>
 <ol class="cm-t-etapes" data-t-etapes></ol>
 <p class="statut err" data-t-msg hidden></p>
 <details class="cm-t-det" data-t-det hidden><summary>Voir le déroulé</summary><pre class="maj-journal" data-t-journal></pre></details>
@@ -1529,7 +1538,7 @@ ${pareil(ids, origine) ? "" : `<div class="cm-actions"><button type="button" cla
         ${enBas({ adresse: "/parametres" }) ? "" : `<a class="qt" href="/parametres" data-encre-parametres-lien>${ic("gear", "s22")}Paramètres</a>`}
         <a class="qt" href="/parametres#apparence">${ic("palette", "s22")}Apparence</a>
       </div>
-      <div class="liste-r" style="margin-top: 12px">
+      <div class="liste-r cm-haut">
         ${groupes.map((g) => g.menus.filter((m) => !enBas(m)).map((m) => `<a class="li" href="${esc(m.adresse)}"${/^https:/.test(m.adresse) ? ' target="_blank" rel="noopener"' : ""}><span class="li-ic">${ic(m.icone || "dot")}</span><span class="tx">${esc(m.nom)}<small>${esc(g.nom)}</small></span>${ic(/^https:/.test(m.adresse) ? "external" : "chev", "s18 muted")}</a>`).join("")).join("")}
         ${aide ? `<a class="li" href="${esc(aide.adresse)}"><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</a>`
           : `<button type="button" class="li" data-commun-aide><span class="li-ic">${ic("help")}</span><span class="tx">Aide</span>${ic("chev", "s18 muted")}</button>`}
@@ -1635,7 +1644,7 @@ ${pareil(ids, origine) ? "" : `<div class="cm-actions"><button type="button" cla
     E().feuille({ titre: "Aide", html: `<div class="liste-r">
       ${E().recherche && E().recherche.active ? t("Ctrl K", "Chercher une page") : ""}${t("Ctrl ,", "Ouvrir les Paramètres")}
       ${t("Ctrl S", "Enregistrer")}${t("Échap", "Fermer la bulle ou le menu ouvert")}</div>
-      <p class="muted petit" style="margin-top: 12px">Touche un ${'<span class="q" aria-hidden="true">?</span>'} pour savoir à quoi sert une chose.</p>` });
+      <p class="muted petit cm-haut">Touche un ${'<span class="q" aria-hidden="true">?</span>'} pour savoir à quoi sert une chose.</p>` });
   };
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-commun-aide]")) { e.preventDefault(); C.aide(); }

@@ -1,6 +1,10 @@
 /* Interface commune v1 — styles du dessin commun (Paramètres, lanceur, bandeaux).
    Tout le reste vient d'Encre (encre.css), mis devant dans commun.css. Aucun vert. */
 .cm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* Des classes, jamais style="…" dans le HTML des fichiers communs : bloqué sur un site à la sécurité stricte (CSP). */
+.cm-haut { margin-top: 12px; }
+.cm-haut-l { margin-top: 18px; }
+.cm-sk { height: 34px; width: 100%; }
 .reg-det .cm-champ .lbl { display: flex; align-items: center; gap: 6px; }
 .reg-det .cm-champ .input { width: 100%; max-width: 420px; }
 .reg-l .tx b .q, .lbl .q, .lbl-mono .q { margin-left: 6px; vertical-align: middle; }
@@ -42,6 +46,7 @@
 .cm-t-ic.err { background: var(--danger-dim); color: var(--danger); }
 .cm-t-f .pg.epais { height: 8px; }
 .pg.cm-t-err i { background: var(--danger); }
+.cm-t-f .pg i, .cm-t-pastille .pg i { width: 0; }      /* la largeur est posée par rendu.js */
 .cm-t-etapes { list-style: none; margin: 18px 0 4px; padding: 0; display: grid; gap: 0; }
 .cm-t-etapes li { position: relative; display: flex; align-items: center; gap: 12px; padding: 7px 0; color: var(--muted); font-size: calc(14px * var(--tt)); }
 .cm-t-etapes li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 34px; bottom: -8px; width: 2px; border-radius: 2px; background: var(--line2); }

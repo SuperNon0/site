@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.38.4",
+    "date": "2026-12-25",
+    "titre": "La barre des mises à jour avance aussi sur Multi Outils",
+    "corrections": [
+      "Sur un site à la sécurité stricte, comme Multi Outils, la petite barre d'une mise à jour réduite restait pleine ; elle avance maintenant",
+      "Sur ces sites, le logo en haut de la page est bien celui du site, plus celui de la Passerelle",
+      "Quelques espacements qui manquaient sur ces sites sont revenus (menu Plus, aide, erreurs)"
+    ]
+  },
+  {
     "version": "1.38.3",
     "date": "2026-12-25",
     "titre": "Consoles : un appui, et tu es dans la machine",

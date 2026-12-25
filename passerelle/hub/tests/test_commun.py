@@ -188,3 +188,14 @@ def test_connexion_expiree_et_adresse_abimee(client):
     js = client.get("/commun/v1/commun.js").text
     assert js.count("Ta connexion a expiré.</b>") == 1 and "commun:connexion-expiree" in js
     assert "decodeURIComponent(location.hash" in js and js.count("decodeURIComponent(location.hash") == 1
+
+
+def test_rien_en_ligne_dans_le_html_commun(client):
+    """Un site à la sécurité stricte (CSP, Multi Outils) ignore style="…" et onclick="…" : la barre d'une mise à jour y
+    restait pleine (25/12/2026). Des classes, ou element.style posé par le script."""
+    import re
+    js = client.get("/commun/v1/commun.js").text
+    code = re.sub(r"(?ms)^\s*/\*.*?\*/|^\s*//[^\n]*$", "", js)          # sans les commentaires
+    trouves = re.findall(r"""<[a-z][^<>]*?\s(?:style|on[a-z]+)=\\?["'][^\n]{0,60}|<style[\s>]|<script[\s>]""", code)
+    assert trouves == []
+    assert "/icone-192.png" in js and "cm-logo-image" in js       # le logo du site, si le hub ne peut pas être appelé
