@@ -85,6 +85,7 @@
   /* ------------------------------------------------ démarrage */
   /* Le logo de la Passerelle là où la page a mis [data-commun-marque] (marque.json, publié par le hub). */
   let marqueJson = null, logoDemande = false;
+  const gardeLogo = () => { try { return localStorage.getItem("cm-logo-site") || ""; } catch (e) { return ""; } };
   async function marque() {
     const zones = E.$$("[data-commun-marque]").filter((z) => !z.childElementCount);
     if (!zones.length) return;
@@ -94,14 +95,15 @@
       const estLogo = (t) => /^<svg class="logo"[^]*<\/svg>$/.test(t || "");
       // Sur un site, le logo du SITE (Noë, 22/12/2026) ; sur le hub, celui de la Passerelle. Gardé en mémoire pour
       // s'afficher tout de suite à la page suivante, puis rafraîchi auprès du hub.
-      let logo = m.logo;
+      let logo = m.logo, image = false;
       const surHub = m.hub && new URL(m.hub).hostname === location.hostname;
       if (!surHub) {
-        try { if (estLogo(localStorage.getItem("cm-logo-site"))) logo = localStorage.getItem("cm-logo-site"); } catch (e) { /* privé */ }
+        if (estLogo(gardeLogo())) logo = gardeLogo();
+        else try { image = localStorage.getItem("cm-logo-image") === "1"; } catch (e) { /* privé */ }
       }
-      const poser = (svg, ou = zones) => ou.forEach((z) => {
+      const poser = (svg, ou = zones, enImage = false) => ou.forEach((z) => {
         // Le logo dessiné par le hub (SVG aux couleurs d'Encre : il suit l'accent), sinon la lettre.
-        const pastille = estLogo(svg)
+        const pastille = enImage ? `<span class="marque logo-m" aria-hidden="true"><img src="/icone-192.png" alt=""></span>` : estLogo(svg)
           ? `<span class="marque logo-m" aria-hidden="true">${svg}</span>`
           : `<span class="marque" aria-hidden="true">${E.esc(m.lettre)}</span>`;
         // Sur un site : son nom à la place de « Passerelle » (donné par la barre, data-nom-site).
@@ -109,8 +111,10 @@
         z.innerHTML = nomSite ? `${pastille}<span class="wm cm-nom">${E.esc(nomSite)}</span>`
           : `${pastille}<span class="wm">${E.esc(m.mots[0])}${m.mots[1] ? `<b>${E.esc(m.mots[1])}</b>` : ""}</span>`;
         z.setAttribute("aria-label", `${nomSite || m.nom} : mes sites`);
+        // Pas d'icône sur ce site : le logo dessiné, comme avant.
+        if (enImage) z.querySelector(".logo-m img").addEventListener("error", () => poser(svg, [z]), { once: true });
       });
-      poser(logo);
+      poser(logo, zones, image);
       if (!surHub && m.hub && !logoDemande) {
         logoDemande = true;     // une fois par page : la barre peut être redessinée souvent (pastilles)
         fetch(`${m.hub}/commun/${VERSION_COMMUNE}/logo-site/${encodeURIComponent(location.hostname)}.svg`, { credentials: "omit" })
@@ -119,8 +123,15 @@
             if (!estLogo(svg.trim())) return;
             svg = svg.trim();
             try { localStorage.setItem("cm-logo-site", svg); } catch (e) { /* privé */ }
-            if (svg !== logo) poser(svg, E.$$("[data-commun-marque]"));      // la barre a pu changer entre-temps
-          }).catch(() => { logoDemande = false; });
+            if (svg !== logo || image) poser(svg, E.$$("[data-commun-marque]"));      // la barre a pu changer entre-temps
+          }).catch(() => {
+            logoDemande = false;
+            // Le hub ne répond pas, ou la sécurité du site (CSP) interdit de lui parler : l'icône du site, dessinée
+            // par le hub et servie par le site lui-même. On le retient, pour l'afficher tout de suite la prochaine fois.
+            if (image || estLogo(gardeLogo())) return;
+            try { localStorage.setItem("cm-logo-image", "1"); } catch (e) { /* privé */ }
+            poser(logo, E.$$("[data-commun-marque]"), true);
+          });
       }
     } catch (e) { marqueJson = null; /* le logo reste vide, le lanceur marche quand même */ }
   }

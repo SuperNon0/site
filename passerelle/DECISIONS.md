@@ -26,6 +26,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   Téléphone : **chacun range les 4 pages de sa barre du bas**, sur le hub et sur chaque site (`modules/barre/`), et
   **tirer vers le bas actualise** dans une appli installée (posé par le hub partout ; Safari et Android ont déjà le leur).
   Le reste est rangé plus bas : « Mises à jour » et « Notifications ». Ce qu'il n'a pas coché ne se fait pas.
+- **L'interface commune marche avec la sécurité de chaque site**, jamais l'inverse : sur Multi Outils, qui refuse les
+  styles écrits dans le HTML, la barre des mises à jour réduites restait pleine et le logo était celui de la Passerelle.
+  Corrigé dans le hub (1.38.4), aucun site à changer. Règle dans `modules/commun/LISEZMOI.md`. (25/12)
 - **Une modification sur le hub change tous les sites, sans prompt par site.** Un site ne redéfinit jamais
   l'interface commune (classes d'Encre, jetons, flou) : il ajoute ses éléments par-dessus, avec ses propres
   classes. Vérification B17. (10/12)

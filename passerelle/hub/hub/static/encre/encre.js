@@ -869,7 +869,7 @@
         }
         if (sel >= items.length) sel = 0;
         const q = champ.value.trim();
-        res.innerHTML = html || (q ? `<p class="muted petit" style="padding: 12px 10px">Rien trouvé pour « ${esc(q)} ».</p>` : "");
+        res.innerHTML = html || (q ? `<p class="muted petit pal-vide">Rien trouvé pour « ${esc(q)} ».</p>` : "");
       };
       const majSel = () => {
         $$(".pal-it", res).forEach((b) => b.classList.toggle("on", Number(b.dataset.i) === sel));

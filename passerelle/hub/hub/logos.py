@@ -236,7 +236,7 @@ def formes_svg(logo: dict, fond: str, encre: str, masque_url: str = "") -> str:
     if est_perso(l["symbole"]) and masque_url:
         x, y, c = CADRE_PERSO
         mid = "m-" + hashlib.sha1(masque_url.encode()).hexdigest()[:10]
-        return (f'<mask id="{mid}" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
+        return (f'<mask id="{mid}" mask-type="alpha" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">'
                 f'<image href="{_esc(masque_url)}" x="{x}" y="{y}" width="{c}" height="{c}" preserveAspectRatio="xMidYMid meet"/>'
                 f'</mask><rect x="{x}" y="{y}" width="{c}" height="{c}" fill="{encre}" mask="url(#{mid})"/>')
     if l["symbole"] == "lettre" or est_perso(l["symbole"]):   # icône perso disparue : la lettre
