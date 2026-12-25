@@ -28,7 +28,7 @@
 <div hidden>{{icones}}</div>
 <main class="cs-page" id="liste">
   <div class="page-h">
-    <h1 class="page-t">Consoles <button type="button" class="q" data-t="Consoles" data-d="Touche une machine pour ouvrir sa console. Ta clé d'accès (Face ID, Windows Hello) est redemandée à chaque fois. Avant de fermer, tape « exit » : sinon la machine te garde connecté pour la prochaine fois." aria-label="Aide">?</button></h1>
+    <h1 class="page-t">Consoles <button type="button" class="q" data-t="Consoles" data-d="Touche une machine : ta clé d'accès (Face ID, Windows Hello) est demandée, et tu es dedans, sans mot de passe. Si tu changes d'appli ou perds le réseau, la commande en cours continue : touche la machine pour reprendre. « Fermer » te déconnecte." aria-label="Aide">?</button></h1>
     <a class="btn sm gh" id="hub" target="_top" href="/"><svg class="i s16" aria-hidden="true"><use href="#i-home"/></svg>Hub</a>
     <button type="button" class="btn sm" id="reglages"><svg class="i s16" aria-hidden="true"><use href="#i-gear"/></svg>Paramètres</button>
   </div>
@@ -42,6 +42,7 @@
   </header>
   <div class="cs-ecran" id="ecran"></div>
   <div class="cs-touches" id="touches" role="toolbar" aria-label="Touches spéciales">
+    <button type="button" class="btn sm" data-touche="coller">Coller</button>
     <button type="button" class="btn sm" data-touche="esc">Échap</button>
     <button type="button" class="btn sm" data-touche="tab">Tab</button>
     <button type="button" class="btn sm" data-touche="ctrl" aria-pressed="false">Ctrl</button>
@@ -49,7 +50,6 @@
     <button type="button" class="btn sm ico" data-touche="haut" aria-label="Haut"><svg class="i s16" aria-hidden="true"><use href="#i-chevu"/></svg></button>
     <button type="button" class="btn sm ico" data-touche="bas" aria-label="Bas"><svg class="i s16" aria-hidden="true"><use href="#i-chevd"/></svg></button>
     <button type="button" class="btn sm ico" data-touche="droite" aria-label="Droite"><svg class="i s16" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" class="btn sm" data-touche="coller">Coller</button>
   </div>
 </section>
 </body>

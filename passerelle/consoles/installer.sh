@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Dans le conteneur « consoles » (lancé par proxmox.sh). installer.sh <fichier> : installe ; installer.sh --maj : met à jour.
+# Dans le conteneur « consoles » (lancé par proxmox.sh). installer.sh <fichier> : installe ; --maj : met à jour ;
+# --cle : une nouvelle clé SSH (affiche la clé publique) ; --essai : une demande à Proxmox avec cette clé.
 set -euo pipefail
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONF=/etc/passerelle-consoles DONNEES=/var/lib/passerelle-consoles VENV=/opt/consoles-venv
@@ -16,10 +17,26 @@ if [ "${1:-}" = "--maj" ]; then
   exit 0
 fi
 
-fichier="${1:?fichier de réglages manquant}"
-trap 'rm -f "$fichier"' EXIT          # il contient le mot de passe du compte Proxmox
 id consoles >/dev/null 2>&1 || useradd --system --home-dir "$DONNEES" --shell /usr/sbin/nologin consoles
 install -d -m 750 -o root -g consoles "$CONF"
+
+if [ "${1:-}" = "--cle" ]; then
+  rm -f "$CONF/cle_ssh" "$CONF/cle_ssh.pub"
+  ssh-keygen -q -t ed25519 -N "" -C "" -f "$CONF/cle_ssh"
+  chown consoles:consoles "$CONF/cle_ssh"
+  awk '{print $1, $2}' "$CONF/cle_ssh.pub"
+  exit 0
+fi
+if [ "${1:-}" = "--essai" ]; then          # adresse, port, clé du nœud, demande
+  connus="$(mktemp)"; trap 'rm -f "$connus"' EXIT
+  printf '%s %s\n[%s]:%s %s\n' "$2" "$4" "$2" "$3" "$4" >"$connus"
+  ssh -F /dev/null -T -i "$CONF/cle_ssh" -p "$3" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=10 \
+    -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$connus" "root@$2" "$5" </dev/null
+  exit
+fi
+
+fichier="${1:?fichier de réglages manquant}"
+trap 'rm -f "$fichier"' EXIT          # il contient le code d'installation du hub
 install -d -m 700 -o consoles -g consoles "$DONNEES"
 [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
 "$VENV/bin/pip" install -q --disable-pip-version-check -r "$ICI/service/requirements.txt"

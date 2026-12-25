@@ -27,10 +27,10 @@ class Reglages:
     cle: str                  # la clé d'en-tête propre à ce site (X-Passerelle-Cle)
     jeton: str                # pour prévenir le hub (alerte BotPanel)
     personnes: tuple[str, ...]  # les e-mails autorisés, et personne d'autre
-    pve_adresse: str          # https://192.168.0.10:8006
-    pve_empreinte: str        # SHA-256 du certificat de Proxmox
-    pve_utilisateur: str      # consoles@pve
-    pve_mot_de_passe: str
+    ssh_adresse: str          # le nœud Proxmox : 192.168.0.10
+    ssh_cle_hote: str         # sa clé publique (« ssh-ed25519 AAAA… »), notée à l'installation
+    ssh_port: int = 22
+    ssh_cle: str = "/etc/passerelle-consoles/cle_ssh"   # la clé privée du service
     passerelle_ip: str = ""   # seule cette machine peut parler au service ("" = pas de contrôle)
     port: int = 8200
     inactivite_s: int = 600
@@ -49,7 +49,7 @@ def lire(chemin: Path = CONFIG) -> Reglages:
     d = json.loads(chemin.read_text(encoding="utf-8"))
     d["personnes"] = tuple(p.strip().lower() for p in d["personnes"] if p.strip())
     r = Reglages(**{k: v for k, v in d.items() if k in Reglages.__dataclass_fields__ and k != "origines_essai"})
-    for champ in ("hote", "hub", "cle", "jeton", "personnes", "pve_adresse", "pve_empreinte", "pve_mot_de_passe"):
+    for champ in ("hote", "hub", "cle", "jeton", "personnes", "ssh_adresse", "ssh_cle_hote"):
         if not getattr(r, champ):
             raise ValueError(f"réglage manquant : {champ}")
     if len(r.cle) < 32:

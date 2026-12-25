@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.38.3",
+    "date": "2026-12-25",
+    "titre": "Consoles : un appui, et tu es dans la machine",
+    "resume": "La page Consoles entre directement dans chaque conteneur, sans mot de passe, après ta clé d'accès.",
+    "ajouts": [],
+    "corrections": [
+      "Outils → Consoles explique l'entrée directe, sans mot de passe"
+    ]
+  },
+  {
     "version": "1.38.2",
     "date": "2026-12-25",
     "titre": "Un site sans agent n'est plus signalé",

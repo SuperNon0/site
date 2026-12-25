@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.2.0",
+    "date": "2026-12-25",
+    "titre": "Un appui, et tu es dans la machine",
+    "resume": "Touche une machine : ta clé d'accès est demandée, et tu es dedans sans mot de passe, comme avec « pct enter ».",
+    "ajouts": [
+      "Entrée directe dans chaque conteneur, sans mot de passe",
+      "Si tu changes d'appli ou perds le réseau, la commande en cours continue et tu reprends où tu en étais",
+      "Bouton « Coller » en premier sous la console ; si le téléphone le refuse, un champ s'ouvre pour coller à la main"
+    ],
+    "corrections": [
+      "« Fermer » déconnecte vraiment la machine",
+      "L'installeur vérifie que la page peut seulement voir et ouvrir les conteneurs, sinon il s'arrête"
+    ]
+  },
+  {
     "version": "0.1.0",
     "date": "2026-12-22",
     "titre": "La console de tes machines, sans Proxmox",

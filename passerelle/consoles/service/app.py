@@ -2,7 +2,7 @@
 
 Ce qui protège, dans l'ordre : seule la Passerelle peut parler au service (IP) ; Authentik a connecté la personne
 (X-Passerelle-Cle propre à ce site) ; la personne est dans la liste ; sa clé d'accès est redemandée à CHAQUE
-ouverture et vérifiée ici ; un ticket à usage unique ouvre UNE console ; fermeture après 10 minutes sans rien taper."""
+ouverture et vérifiée ici ; un ticket à usage unique ouvre UNE machine ; coupure après 10 minutes sans rien taper."""
 
 from __future__ import annotations
 
@@ -19,20 +19,22 @@ import aiohttp
 from aiohttp import WSMsgType, web
 
 from .cles import Gardien, Refus
-from .proxmox import PING, Proxmox, ProxmoxErreur, taille, taper
+from .proxmox import Proxmox, ProxmoxErreur
 from .reglages import Etat, Reglages
+from .sessions import Session, Sessions
 
 log = logging.getLogger("consoles")
 ICI = Path(__file__).resolve().parent
 WEB = ICI / "web"
 ENCRE = ICI.parent.parent / "hub" / "hub" / "static" / "encre"
-MAX_CONSOLES = 6
 
 R = web.AppKey("reglages", Reglages)
 ETAT = web.AppKey("etat", Etat)
 GARDIEN = web.AppKey("gardien", Gardien)
 PVE = web.AppKey("proxmox", Proxmox)
-OUVERTES = web.AppKey("ouvertes", dict)
+SESSIONS = web.AppKey("sessions", Sessions)
+HTTP = web.AppKey("http", aiohttp.ClientSession)
+NAVIGATEURS = web.AppKey("navigateurs", set)
 TACHES = web.AppKey("taches", set)
 PAGE = web.AppKey("page", str)
 
@@ -165,7 +167,9 @@ async def api_etat(req):
 
 
 async def api_machines(req):
-    return web.json_response({"ok": True, "machines": await req.app[PVE].machines()})
+    ouvertes = req.app[SESSIONS].ouvertes
+    return web.json_response({"ok": True, "machines": [{**m, "ouverte": m["vmid"] in ouvertes}
+                                                       for m in await req.app[PVE].machines()]})
 
 
 async def api_defi(req):
@@ -221,9 +225,9 @@ def prevenir(app: web.Application, message: str, qui: str, machine: str = "", av
         for attente in (0, 5, 30):
             await asyncio.sleep(attente)
             try:
-                async with app[PVE].s.post(f"{r.hub}/api/consoles/evenement", timeout=aiohttp.ClientTimeout(total=10),
-                                           headers={"Authorization": f"Bearer {r.jeton}"}, allow_redirects=False,
-                                           json={"message": message, "machine": machine, "avec": avec, "qui": qui}) as rep:
+                async with app[HTTP].post(f"{r.hub}/api/consoles/evenement", timeout=aiohttp.ClientTimeout(total=10),
+                                          headers={"Authorization": f"Bearer {r.jeton}"}, allow_redirects=False,
+                                          json={"message": message, "machine": machine, "avec": avec, "qui": qui}) as rep:
                     if rep.status < 300:
                         return
                     log.warning("Le hub a répondu %s à l'alerte.", rep.status)
@@ -235,98 +239,112 @@ def prevenir(app: web.Application, message: str, qui: str, machine: str = "", av
 
 
 # ------------------------------------------------------------------ la console
-def _taille(d: dict) -> str | None:
-    c, l = d.get("colonnes"), d.get("lignes")
-    if isinstance(c, int) and isinstance(l, int) and 2 <= c <= 1000 and 2 <= l <= 1000:
-        return taille(c, l)
+def _taille(d) -> tuple[int, int] | None:
+    c, l = (d.get("colonnes"), d.get("lignes")) if isinstance(d, dict) else (None, None)
+    if type(c) is int and type(l) is int and 2 <= c <= 1000 and 2 <= l <= 1000:
+        return c, l
     return None
 
 
 async def console(req):
-    """1er message : {ticket, colonnes, lignes}. Ensuite : octets = ce qui est tapé, texte = {colonnes, lignes}."""
+    """1er message : {ticket, colonnes, lignes}. Ensuite : octets = ce qui est tapé, texte = {colonnes, lignes}
+    ou {fermer: true}. Une coupure sans « fermer » laisse la machine ouverte, à reprendre (sessions.py)."""
     app, r = req.app, req.app[R]
     nav = web.WebSocketResponse(heartbeat=25, max_msg_size=1024 * 1024)
     await nav.prepare(req)
 
     async def fin(message: str, code: str = "erreur"):
-        if not nav.closed:
+        try:
             await nav.send_json({"fin": code, "message": message})
-            await nav.close()
+        except (ConnectionError, RuntimeError):
+            pass                        # déjà parti
+        await nav.close()
         return nav
 
     try:
         d = json.loads(await nav.receive_str(timeout=10))
         action, avec = app[GARDIEN].passer(d.get("ticket"), "console:")
-        if len(app[OUVERTES]) >= MAX_CONSOLES:
-            raise Refus(f"Déjà {MAX_CONSOLES} consoles ouvertes : fermes-en une.")
     except Refus as exc:
         return await fin(str(exc))
     except (TypeError, ValueError, AttributeError, asyncio.TimeoutError):
         return await fin("Demande refusée.")
 
-    cle = object()
-    app[OUVERTES][cle] = nav
-    pve = None
+    app[NAVIGATEURS].add(nav)
+    s = None
     try:
-        m = await app[PVE].machine(int(action.split(":", 1)[1]))
-        pve = await app[PVE].console(m)
-        prevenir(app, f"La console de {m['nom']} a été ouverte.", req["email"], m["nom"], avec)
-        await nav.send_json({"ouverte": m["nom"]})
-        if t := _taille(d):
-            await pve.send_str(t)
-        if pve.reste:
-            await nav.send_bytes(pve.reste)
-        raison = await _relayer(nav, pve, r.inactivite_s)
-        await pve.close()               # d'abord la machine, ensuite seulement le navigateur (qui peut tarder)
-        log.info("Console de %s fermée (%s)", m["nom"], raison or "terminée")
+        taille = _taille(d) or (80, 24)
+        s, reprise = await app[SESSIONS].ouvrir(int(action.split(":", 1)[1]), *taille)
+        prevenir(app, f"La console de {s.nom} a été {'reprise' if reprise else 'ouverte'}.", req["email"], s.nom, avec)
+        await nav.send_json({"ouverte": s.nom, "reprise": reprise})
+        ancien = s.nav
+        await s.brancher(nav)
+        if ancien is not None:
+            await _dire(ancien, "Reprise sur un autre appareil.", "reprise")
+        if reprise:
+            s.terminal.taille(*taille)
+        raison = await _relayer(nav, s, r.inactivite_s)
+        if raison == "fermee":
+            await app[SESSIONS].fermer(s)
+        log.info("Console de %s : %s", s.nom, raison)
         if raison == "inactivite":
-            return await fin(f"Fermée après {r.inactivite_s // 60} minutes sans rien taper.", raison)
-        return await fin("La console s'est fermée.", "terminee")
+            s.debrancher(nav)
+            return await fin(f"Coupée après {r.inactivite_s // 60} minutes sans rien taper.", raison)
+        if raison == "terminee":
+            return await fin("La machine t'a déconnecté.", raison)
+        return nav
     except ProxmoxErreur as exc:
         return await fin(str(exc))
     except ConnectionError:
         return nav
     finally:
-        app[OUVERTES].pop(cle, None)
-        if pve is not None:
-            await pve.close()
+        app[NAVIGATEURS].discard(nav)
+        if s is not None:
+            s.debrancher(nav)
 
 
-async def _relayer(nav, pve, inactivite_s: int) -> str:
+async def _dire(nav: web.WebSocketResponse, message: str, code: str) -> None:
+    """Ferme l'ancien appareil sans attendre sa réponse : il dort peut-être."""
+    try:
+        await asyncio.wait_for(nav.send_json({"fin": code, "message": message}), 2)
+        await asyncio.wait_for(nav.close(), 2)
+    except (ConnectionError, RuntimeError, asyncio.TimeoutError):
+        pass
+
+
+async def _relayer(nav: web.WebSocketResponse, s: Session, inactivite_s: int) -> str:
+    """« coupee » (le navigateur est parti), « fermee » (bouton), « terminee » (exit) ou « inactivite »."""
     derniere = time.monotonic()
 
-    async def vers_proxmox():
+    async def ecouter():
         nonlocal derniere
         async for msg in nav:
             if msg.type == WSMsgType.BINARY and msg.data:
                 derniere = time.monotonic()
-                await pve.send_bytes(taper(msg.data))
+                await s.terminal.taper(msg.data)
             elif msg.type == WSMsgType.TEXT:
                 try:
-                    t = _taille(json.loads(msg.data))
-                except (ValueError, AttributeError):
-                    t = None
-                if t:
-                    await pve.send_str(t)
+                    d = json.loads(msg.data)
+                except ValueError:
+                    continue
+                if isinstance(d, dict) and d.get("fermer") is True:
+                    return "fermee"
+                if t := _taille(d):
+                    s.terminal.taille(*t)
+        return "coupee"
 
-    async def vers_navigateur():
-        async for msg in pve:
-            if msg.type in (WSMsgType.BINARY, WSMsgType.TEXT):
-                await nav.send_bytes(msg.data if isinstance(msg.data, bytes) else msg.data.encode())
+    async def finir():
+        await s.finie.wait()
+        return "terminee"
 
     async def veiller():
-        ping = time.monotonic()
         while (reste := derniere + inactivite_s - time.monotonic()) > 0:
-            await asyncio.sleep(min(reste, 5))
-            if time.monotonic() - ping >= 25:       # sans ça, Proxmox ferme la console
-                ping = time.monotonic()
-                await pve.send_str(PING)
+            await asyncio.sleep(reste)
         return "inactivite"
 
-    taches = [asyncio.create_task(f()) for f in (vers_proxmox, vers_navigateur, veiller)]
+    taches = [asyncio.create_task(f()) for f in (ecouter, finir, veiller)]
     try:
         finies, _ = await asyncio.wait(taches, return_when=asyncio.FIRST_COMPLETED)
-        return next((t.result() for t in finies if not t.exception() and t.result()), "")
+        return next((t.result() for t in taches if t in finies and not t.exception()), "coupee")
     finally:
         for t in taches:
             t.cancel()
@@ -338,23 +356,27 @@ def creer(r: Reglages, etat: Etat | None = None) -> web.Application:
     app = web.Application(middlewares=[garde], client_max_size=64 * 1024)
     app[R], app[ETAT] = r, etat or Etat()
     app[GARDIEN], app[PVE] = Gardien(r, app[ETAT]), Proxmox(r)
-    app[OUVERTES], app[TACHES] = {}, set()
+    app[SESSIONS] = Sessions(app[PVE], r.inactivite_s)
+    app[TACHES], app[NAVIGATEURS] = set(), set()
     app[PAGE] = ((WEB / "page.html").read_text(encoding="utf-8")
                  .replace("{{icones}}", (ENCRE / "icones.svg").read_text(encoding="utf-8"))
                  .replace("{{v}}", empreinte_fichiers()).replace("{{domaine}}", r.hub.split("://", 1)[1]))
     app.on_response_prepare.append(entetes)
 
     async def demarrer(a):
-        await a[PVE].ouvrir()
+        a[HTTP] = aiohttp.ClientSession(cookie_jar=aiohttp.DummyCookieJar())
+        a[TACHES].add(asyncio.get_running_loop().create_task(a[SESSIONS].menage()))
 
     async def arreter(a):
-        for ws in list(a[OUVERTES].values()):
+        await a[SESSIONS].tout_fermer()
+        for ws in list(a[NAVIGATEURS]):
             await ws.close()
 
     async def ranger(a):
         for t in list(a[TACHES]):
             t.cancel()
-        await a[PVE].fermer()
+        await asyncio.gather(*a[TACHES], return_exceptions=True)
+        await a[HTTP].close()
     app.on_startup.append(demarrer)
     app.on_shutdown.append(arreter)
     app.on_cleanup.append(ranger)

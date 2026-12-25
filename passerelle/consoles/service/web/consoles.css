@@ -20,3 +20,4 @@
 .cs-touches .btn { flex: none; }
 .cs-touches [aria-pressed="true"] { background: var(--accent); color: var(--ink); }
 @media (pointer: coarse) { .cs-touches { display: flex; } }
+.cs-colle { font-family: var(--f-mono); resize: vertical; }

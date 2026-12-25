@@ -2,7 +2,7 @@
 
 Le hub n'ouvre AUCUNE console : c'est un service à part (passerelle/consoles/), dans son propre conteneur, qui
 vérifie lui-même la clé d'accès. Le hub fait seulement trois choses : donner la commande d'installation, y envoyer
-Noë, et relayer ses alertes à BotPanel. Il n'a ni le compte Proxmox des consoles, ni les clés d'accès."""
+Noë, et relayer ses alertes à BotPanel. Il n'a ni la clé qui entre dans les machines, ni les clés d'accès."""
 
 from __future__ import annotations
 
