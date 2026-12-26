@@ -13,7 +13,8 @@ questions. Pose-les **une à la fois**, en français simple, sans jargon, et pro
 Le kit donne à chaque site, sans question et sans interrupteur : la page Paramètres commune, l'Apparence (partagée
 par tous les sites), Mon compte, l'Écran d'accueil (installer en appli), Mes données (export / import), la Mise à
 jour, Version et Quoi de neuf, le Journal des erreurs, le Statut (surveillé par le hub), les bulles d'aide « ? », la
-Maintenance, et la **barre** (dessinée par le hub : le site déclare seulement ses pages). Ne les recode jamais.
+Maintenance, les **animations** (boutons, menus, pages, chargements : [`animations.md`](animations.md) ; il en manque une ? on la
+demande au projet Hub), et la **barre** (dessinée par le hub : le site déclare seulement ses pages). Ne les recode jamais.
 
 Ce qui ne se règle pas dans le site :
 

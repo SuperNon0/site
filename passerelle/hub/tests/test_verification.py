@@ -139,3 +139,9 @@ def test_site_sans_agent_pas_un_probleme(app):
         assert v.Verif(sid).agent_()["ok"] is False
         get_db().execute("UPDATE sites SET sans_agent = 1 WHERE id = ?", (sid,))
         assert v.Verif(sid).agent_()["ok"] is None
+
+
+def test_animation_commune_refaite():
+    """Un site ne redéfinit pas un bloc d'animation du hub ; une classe à lui posée dessus reste permise."""
+    assert surcharges(".an-capsule { background: red } .an-sw.on::before { top: 0 }") == [".an-capsule", ".an-sw"]
+    assert surcharges(".an-capsule.cine-minuteur { top: 0 } .cine-an .x { top: 0 }") == []

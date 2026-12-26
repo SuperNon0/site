@@ -189,7 +189,6 @@ svg.i.s24 { width: 24px; height: 24px; }
   transition: transform .12s var(--ease), background-color .2s, border-color .2s, opacity .2s;
 }
 .btn:hover { text-decoration: none; border-color: color-mix(in srgb, var(--text) 22%, var(--line2)); }
-.btn:active:not(:disabled) { transform: scale(.97); }
 .btn:disabled { opacity: .55; }
 .btn.pri { background: var(--accent); color: var(--ink); border-color: transparent; }
 .btn.pri:hover { filter: brightness(1.06); }
@@ -214,12 +213,15 @@ svg.i.s24 { width: 24px; height: 24px; }
   animation: tourne .8s linear infinite;
 }
 .btn.pri.occupe::after { border-color: var(--ink) transparent var(--ink) var(--ink); }
+/* Réussi (1.7) : la coche se dessine, puis le bouton se rouvre (Encre.occupe). */
+.btn.an-fait { color: transparent !important; }
+.btn.an-fait::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 15px; margin: -10px 0 0 -4px; border: solid var(--text); border-width: 0 2.6px 2.6px 0; border-radius: 1.5px; transform: rotate(42deg); }
+.btn.pri.an-fait::after { border-color: var(--ink); }
 .ib {
   width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
   display: inline-grid; place-items: center; color: var(--soft); flex: none; transition: transform .12s var(--ease), color .2s;
 }
 .ib:hover { color: var(--text); }
-.ib:active { transform: scale(.94); }
 .ib.verre { background: var(--verre-img); border-color: var(--img-trait2); color: var(--on-img); }
 .ib.on { color: var(--accent); }
 .lien { color: var(--accent); font-weight: 600; font-size: calc(13px * var(--tt)); display: inline-flex; align-items: center; gap: 4px; }
@@ -247,7 +249,9 @@ svg.i.s24 { width: 24px; height: 24px; }
 .seg-tailles .t-a { font-family: var(--f-title); line-height: 1; }
 .seg-tailles .t1 { font-size: 14px; } .seg-tailles .t2 { font-size: 17px; }
 .seg-tailles .t3 { font-size: 20px; } .seg-tailles .t4 { font-size: 23px; }
-.seg button.on { background: var(--pop); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line2); }
+/* La pastille du choix (1.7) : dessinée par ::before, elle s'étire comme une goutte d'un choix à l'autre (gestes.js). */
+.seg button.on { color: var(--text); font-weight: 600; position: relative; z-index: 0; }
+.seg button.on::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent); }
 .seg.ico button { width: 38px; flex: none; padding: 0; }
 .champ {
   height: 42px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); display: flex; align-items: center; gap: 9px;
@@ -275,10 +279,15 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .statut.err { color: var(--danger); }
 
 /* Interrupteur (case à cocher habillée). */
-.sw { appearance: none; -webkit-appearance: none; width: 42px; height: 25px; border-radius: 99px; background: var(--line2); position: relative; flex: none; cursor: pointer; transition: background-color .2s; margin: 0; }
-.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--blanc); box-shadow: var(--sh-sw); transition: left .2s var(--ease); }
+.sw { appearance: none; -webkit-appearance: none; width: 50px; height: 28px; border-radius: 99px; background: var(--line2); position: relative; flex: none; cursor: pointer; transition: background-color .3s; margin: 0; }
+/* Le bouton (1.7) : une goutte ; tenue, elle gonfle et prend la couleur choisie. */
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 22px; border-radius: 99px; background: var(--blanc); box-shadow: var(--sh-sw);
+  transition: left .42s var(--an-ressort, var(--ease)), width .22s var(--ease), transform .3s var(--ease), background-color .25s, box-shadow .25s; }
 .sw:checked { background: var(--accent); }
-.sw:checked::after { left: 20px; }
+.sw:checked::after { left: 21px; }
+.sw:active:not(:disabled)::after { width: 32px; transform: scale(1.18); background-color: color-mix(in srgb, var(--accent) 52%, var(--blanc));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .34), inset 0 -7px 9px -5px color-mix(in srgb, var(--accent) 55%, #0b0f17), inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, var(--blanc)); }
+.sw:checked:active:not(:disabled)::after { left: 15px; }
 .sw:disabled { opacity: .5; cursor: default; }
 .ck {
   width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--line2); display: inline-grid; place-items: center; color: transparent; flex: none;
@@ -399,21 +408,9 @@ textarea.input { resize: vertical; line-height: 1.45; }
   position: fixed; z-index: 40; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
   bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: var(--tab-h); display: flex; align-items: stretch;
   background: var(--glass); border: 1px solid var(--line2); border-radius: 26px; box-shadow: var(--sh-tab);
-  transition: transform .3s var(--ease), opacity .3s;
+  transition: transform .3s var(--ease), opacity .3s, scale .45s var(--ease); transform-origin: 50% 100%;
 }
-/* Encre 1.6 (Noë, 10/12/2026) : la barre est LA chose jolie qui a le droit au flou. Fond un peu transparent
-   + flou derrière, comme Ciné. Fond plein si le flou n'existe pas, en contraste renforcé ou si l'appareil
-   demande moins de transparence. */
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .tabbar {
-    background: color-mix(in srgb, var(--pop) 76%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
-  }
-  :root[data-contraste="renforce"] .tabbar { background: var(--glass); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  @media (prefers-reduced-transparency: reduce) {
-    .tabbar { background: var(--glass); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  }
-}
+.tabbar.petite { scale: .84; }        /* on descend dans la page : elle se fait petite (gestes.js) */
 /* Le petit nombre posé sur un onglet ou au bout d'une ligne du menu (le même sur le hub et sur chaque site). */
 .hub-n { color: var(--accent) !important; font-weight: 600; }
 .ti { position: relative; }
@@ -423,18 +420,19 @@ textarea.input { resize: vertical; line-height: 1.45; }
   font: 600 10px/17px var(--f-mono); font-style: normal; text-align: center;
 }
 @media (min-width: 640px) { .tabbar { left: 50%; right: auto; width: 520px; transform: translateX(-50%); } }
-.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 500 calc(10.5px * min(var(--tt), 1.2))/1 var(--f-body); color: var(--muted); min-width: 0; }
+.tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 500 calc(10.5px * min(var(--tt), 1.2))/1 var(--f-body); color: var(--muted); min-width: 0; }
 .tab .ti { width: 46px; height: 28px; border-radius: 99px; display: grid; place-items: center; transition: background-color .2s, transform .12s var(--ease); }
-.tab:active .ti { transform: scale(.9); }
+.tab:active .ti { transform: scale(.88); }
 .tab.on { color: var(--accent); }
-.tab.on .ti { background: var(--acc-dim); }
+/* La bulle sous la page choisie : ::before, elle glisse et s'étire d'un onglet à l'autre (gestes.js). */
+.tab.on::before { content: ""; position: absolute; inset: 5px 3px; z-index: -1; border-radius: 21px; pointer-events: none; background: color-mix(in srgb, var(--accent) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent); }
 body.overlay-ouvert .tabbar { transform: translateY(150%); opacity: 0; }
 body.mode-sel .tabbar { transform: translateY(150%); opacity: 0; pointer-events: none; }
 @media (min-width: 640px) { body.overlay-ouvert .tabbar { transform: translate(-50%, 150%); } }
 @media (min-width: 640px) { body.mode-sel .tabbar { transform: translate(-50%, 150%); } }
 
 /* ----------------------- squelettes de chargement et barres de progression */
-.sk { background: linear-gradient(90deg, var(--card) 0%, var(--pop) 40%, var(--card) 80%); background-size: 300% 100%; animation: sk 1.5s linear infinite; border-radius: var(--r-po); }
+.sk { background: linear-gradient(90deg, var(--line) 0%, var(--line2) 40%, var(--line) 80%); background-size: 300% 100%; animation: sk 1.5s linear infinite; border-radius: var(--r-po); }
 @keyframes sk { from { background-position: 100% 0; } to { background-position: -200% 0; } }
 .sk.ln { height: 12px; border-radius: 6px; }
 .sk.ln.t { height: 18px; width: 40%; margin: 22px 0 12px; }
@@ -443,10 +441,12 @@ body.mode-sel .tabbar { transform: translateY(150%); opacity: 0; pointer-events:
 .sk-res { height: 150px; border-radius: var(--r-lg); margin-bottom: 6px; }
 .sk.sk-l { height: 64px; border-radius: 12px; margin-bottom: 8px; }
 .pg { height: 4px; border-radius: 99px; background: var(--line2); overflow: hidden; }
-.pg i { display: block; height: 100%; background: var(--prog); border-radius: inherit; transition: width .4s var(--ease); }
+.pg i { display: block; height: 100%; background: var(--prog); border-radius: inherit; transition: width .65s var(--an-ressort, var(--ease)); }
 .pg.ok i { background: var(--ok); }
 .pg.acc i { background: var(--accent); }
-.pg.epais { height: 6px; }
+.pg.epais { height: 9px; background: var(--creux); box-shadow: inset 0 0 0 1px var(--line2); }
+.pg.epais i { position: relative; }
+.pg.epais i::after { content: ""; position: absolute; inset: 2px 5px auto; height: 2px; border-radius: 99px; background: color-mix(in srgb, var(--blanc) 50%, transparent); }
 
 /* --------------------------------------- feuilles du bas, fenêtres, tuiles */
 .voile { position: fixed; inset: 0; z-index: 70; background: var(--scrim); animation: fondu .2s var(--ease); }
@@ -454,10 +454,12 @@ body.mode-sel .tabbar { transform: translateY(150%); opacity: 0; pointer-events:
   position: fixed; z-index: 71; left: 0; right: 0; bottom: 0; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
   background: var(--pop); border-radius: 24px 24px 0 0; border-top: 1px solid var(--line2);
   padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  box-shadow: var(--sh-feuille); animation: monte .32s var(--ease);
+  box-shadow: var(--sh-feuille), 0 80px 0 var(--pop); animation: monte .6s var(--an-ressort, var(--ease));
 }
+.feuille.tiree { animation: none; }      /* lâchée loin : elle part d'où elle est */
 .feuille.sort { animation: descend .22s ease-in forwards; }
 .voile.sort { animation: fondu-out .22s ease-in forwards; }
+.grab, .feuille-t { touch-action: none; }
 .grab { width: 40px; height: 5px; border-radius: 99px; background: var(--line2); margin: 2px auto 14px; }
 .feuille-t { font-family: var(--f-title); font-size: calc(21px * var(--t-scale)); line-height: 1.1; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
 .feuille-t .esp { flex: 1; }
@@ -483,7 +485,6 @@ body.mode-sel .tabbar { transform: translateY(150%); opacity: 0; pointer-events:
   justify-content: center; gap: 7px; font-size: calc(11.5px * var(--tt)); line-height: 1.15; color: var(--soft); text-align: center; padding: 8px 4px; transition: transform .12s var(--ease), background-color .2s;
 }
 .qt svg.i { color: var(--text); }
-.qt:active { transform: scale(.95); }
 .qt.on { border-color: var(--acc-line); background: var(--acc-dim); color: var(--text); }
 .qt.on svg.i { color: var(--accent); }
 .qt.occupe { opacity: .55; pointer-events: none; }
@@ -495,17 +496,41 @@ a.qt:hover { text-decoration: none; color: var(--text); }
 
 /* ------------------------------------------- menu flottant (clic droit, ⋯) */
 .pop {
-  position: fixed; z-index: 80; background: var(--pop); border: 1px solid var(--line2); border-radius: 14px; box-shadow: var(--shadow); padding: 6px;
-  min-width: 230px; max-width: calc(100vw - 16px); animation: fondu .12s var(--ease);
+  position: fixed; z-index: 80; background: var(--pop); border: 1px solid var(--line2); border-radius: 20px; box-shadow: var(--shadow); padding: 7px;
+  min-width: 230px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; animation: fondu .12s var(--ease);
 }
 .mi { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 9px; font-size: calc(13.5px * var(--tt)); color: var(--text); text-align: left; }
-.mi:hover, .mi.on { background: var(--card); }
+.mi { border-radius: 13px; }
+.mi:hover, .mi.on { background: color-mix(in srgb, var(--text) 10%, transparent); }
+@media (pointer: coarse) { .mi { min-height: 46px; font-size: calc(15px * var(--tt)); } }
 .mi svg.i { width: 18px; height: 18px; color: var(--soft); }
 .mi .k { margin-left: auto; font: 500 calc(11px * var(--tt)) var(--f-mono); color: var(--muted); border: 1px solid var(--line2); border-radius: 5px; padding: 0 5px; }
 .mi.dn, .mi.dn svg.i { color: var(--danger); }
 .mi .sub { display: block; font-size: calc(11.5px * var(--tt)); color: var(--muted); }
 .msep { height: 1px; background: var(--line); margin: 5px 4px; }
+.pop.bouge { overflow: hidden; }
 .pop-t { padding: 6px 10px 4px; font-size: calc(12px * var(--tt)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+
+/* Encre 1.7 (Noë, 26/12/2026) : le VERRE TEINTÉ. Un verre foncé de la couleur choisie, avec des reflets sombres.
+   Seulement pour la barre du bas, les menus et les petites choses tenues au doigt ; jamais pour une carte, une
+   page ou une fenêtre, et jamais écrit dans un site. Le même dessin pour un bloc à part : .an-verre (anim.css).
+   Fond plein en contraste renforcé, si l'appareil demande moins de transparence, ou sur un vieux navigateur. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (color: light-dark(#000, #fff)) {
+  .tabbar, .pop {
+    --v-fond: light-dark(color-mix(in srgb, var(--accent) 11%, var(--card)), color-mix(in srgb, var(--accent) 21%, var(--bg)));
+    --v-nuit: light-dark(color-mix(in srgb, var(--accent) 22%, transparent), rgba(3, 5, 12, .5));
+    isolation: isolate; border-color: transparent; background: color-mix(in srgb, var(--v-fond) 80%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
+  }
+  .tabbar::before, .pop::before { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(112deg, light-dark(color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent) 24%, transparent)), transparent 34%, var(--v-nuit) 66%, transparent 96%); }
+  .tabbar::after, .pop::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), inset 1px 1.5px 1px -.5px color-mix(in srgb, var(--accent) 75%, transparent), inset 0 -9px 14px -9px var(--v-nuit); }
+  :root[data-contraste="renforce"] :is(.tabbar, .pop) { background: var(--pop); border-color: var(--line2); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @media (prefers-reduced-transparency: reduce) {
+    .tabbar, .pop { background: var(--pop); border-color: var(--line2); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}
 
 /* ----------------------------------------------- messages avec « Annuler » */
 /* Messages (avec « Annuler » pendant 5 s : Q3). */

@@ -71,6 +71,8 @@ Guides complets : `passerelle/docs/brancher-un-projet.md` et `passerelle/docs/mc
 le hub dessine toute la barre (menu de gauche, onglets du téléphone, « Plus », bas de barre). Mode d'emploi :
 `passerelle/docs/barre-commune.md` du dépôt SuperNon0/site.
 
+**Animations** : elles sont toutes dans le hub (`Anim.…`, `data-anim`), la plupart se posent seules. Le site n'en écrit aucune (ni `@keyframes`, ni bibliothèque). S'il en manque une, il la **demande au projet Hub**, qui l'ajoute pour tous les sites (Noë, 26/12/2026). Mode d'emploi : `passerelle/docs/animations.md`.
+
 **Règle ferme de Noë (10/12/2026) : un site ne redéfinit JAMAIS l'interface commune.** Une modification faite
 sur le hub doit changer tous les sites, sans prompt par site. Le style commun (Encre, servi par `/commun/v1/`) est
 la base de chaque page ; le site ajoute **par-dessus**, jamais à la place :
@@ -78,7 +80,7 @@ la base de chaque page ; le site ajoute **par-dessus**, jamais à la place :
   `.feuille`, `.voile`, `.toasts`, `.toast`, `.q`, et les autres briques : `.btn`, `.carte`, `.liste-r`…) ;
 - aucun jeton d'Encre redéfini (`--bg`, `--card`, `--pop`, `--line`, `--text`, `--accent`, `--ok`, `--prog`,
   `--danger`, `--warn`, `--glass`, `--tab-h`, `--tt`, polices…) ;
-- aucun flou : le seul flou de la charte est celui de la barre du bas, réglé par Encre (pas de `backdrop-filter`
+- aucun flou : celui de la barre du bas et des menus est réglé par Encre (pas de `backdrop-filter`
   dans un site).
 Le site écrit ses propres composants avec ses propres classes (un préfixe à lui), avec les jetons d'Encre. Pour une
 variante d'un élément commun : une classe à soi posée sur l'élément (`.feuille.bp-aide`), jamais une règle sur la

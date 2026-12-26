@@ -314,8 +314,6 @@ svg.logo { display: block; width: 100%; height: 100%; }
 
 /* Changer de page sans recharger (naviguer.js) : un trait fin en haut, seulement si la page tarde. */
 main.pages:focus { outline: 0; }
-.hub-charge body::before { content: ""; position: fixed; z-index: 200; top: 0; left: 0; height: 2px; width: 40%; background: var(--accent); animation: hub-charge 1.1s ease-in-out infinite; }
-@keyframes hub-charge { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 /* ---------------------------------------------------------------- accueil : état, préférés, derniers ouverts */
 .acc-etat { display: flex; align-items: center; gap: 9px; margin: -4px 0 14px; padding: 6px 0; color: var(--text); font-weight: 500; font-size: calc(15px * var(--tt)); }

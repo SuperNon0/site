@@ -117,6 +117,13 @@ def surcharges(css: str) -> list[str]:
     for m in _RE_JETON.finditer(css):
         if "--" + m.group(1) not in trouve:
             trouve.append("--" + m.group(1))
+    # Les blocs d'animation du hub (anim.css) : même règle que les briques d'Encre.
+    for sel in re.findall(r"([^{}@;]+)\{", css):
+        for morceau in re.split(r"[\s>+~,]+", sel):
+            classes = re.findall(r"\.([\w-]+)", morceau)
+            for c in classes:
+                if c.startswith("an-") and all(x.startswith("an-") or x in ETATS for x in classes) and "." + c not in trouve:
+                    trouve.append("." + c)
     if "backdrop-filter" in css:
         trouve.append("flou maison (backdrop-filter)")
     return trouve

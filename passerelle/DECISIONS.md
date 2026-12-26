@@ -21,6 +21,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **26/12/2026, Noë : les animations sont des blocs de la base commune**, « pour que tous les sites utilisent ce style ». Il
+  les a essayées et gardées une par une (41, vitesse « calme », façon iPhone, sans bibliothèque). La plupart se posent
+  seules ; les autres s'appellent par `Anim.…` ou `data-anim`. Mode d'emploi : `docs/animations.md` (hub 1.40.0, Encre 1.7).
+- **26/12/2026, Noë : une animation qui manque à un site se demande au projet Hub**, qui la crée et l'ajoute au hub ; le
+  site l'utilise ensuite depuis là. Jamais d'animation faite dans un site.
 - **24/12/2026, Noë : 10 nouveautés choisies** parmi 29 propositions (hub 1.37.0, agent 1.6.0). Accueil : une phrase
   « Tout va bien, 15 sites en ligne » ou ce qui ne va pas, puis ses préférés et les derniers sites ouverts.
   Téléphone : **chacun range les 4 pages de sa barre du bas**, sur le hub et sur chaque site (`modules/barre/`), et
@@ -35,8 +40,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Charte Encre pour **tous** les sites, Ciné compris (remplace les anciens « ne change pas le style »). Fonds bleu
   nuit / crème, lavande par défaut, rose à la place de la menthe. (6/12)
 - **Aucun vert, nulle part**, jamais par défaut. La couleur « réussi » est bleu ciel depuis Encre 1.6. (10/12)
-- Pas d'effet verre. **Un seul flou** permis, pour une chose jolie : la barre du bas sur téléphone (flottante,
-  un peu transparente, comme Ciné). (8/12, barre : 10/12)
+- **Le verre teinté** (26/12, remplace « pas d'effet verre, un seul flou » du 8 et du 10/12) : un verre foncé de la
+  couleur choisie, avec des reflets sombres. Seulement la barre du bas, les menus et une petite chose tenue au doigt ;
+  jamais une carte, une page ou une fenêtre. Fait par le hub, jamais par un site.
 - L'apparence (thème, couleur, taille du texte, confort) choisie sur un site vaut pour tous les sites et tous les
   appareils. (6/12)
 - **Toute explication va dans une bulle « ? »**, jamais en texte affiché sous un élément. Écrans simples : un

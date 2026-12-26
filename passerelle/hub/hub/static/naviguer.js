@@ -42,7 +42,7 @@ Hub.uneFois(() => {
     addEventListener("pagehide", () => { noterHauteur(); history.scrollRestoration = "auto"; });
     addEventListener("pageshow", () => { history.scrollRestoration = "manual"; });
   }
-  addEventListener("pageshow", (e) => { if (e.persisted) { voyage = null; h.classList.remove("hub-charge"); marquerIci(); } });
+  addEventListener("pageshow", (e) => { if (e.persisted) { voyage = null; charge(false); marquerIci(); } });
 
   /* ---------------------------------------------------------------- aller chercher une page */
   function demander(u) {
@@ -87,9 +87,11 @@ Hub.uneFois(() => {
       const autre = $(`.${classe}[data-page="${a.dataset.page}"]`, doc);
       if (!zone || !autre) return;
       const avant = $(".hub-n, .hub-pastille", a), apres = $(".hub-n, .hub-pastille", autre);
+      const monte = apres && +apres.textContent > +((avant || {}).textContent || 0);
       if (avant && apres) { if (avant.outerHTML !== apres.outerHTML) avant.replaceWith(document.importNode(apres, true)); }
       else if (avant) avant.remove();
       else if (apres) zone.append(document.importNode(apres, true));
+      if (monte && window.Anim) Anim.nouveau(a);
     });
   }
 
@@ -109,13 +111,19 @@ Hub.uneFois(() => {
   }
 
   /* ---------------------------------------------------------------- changer de page */
+  /* Le trait fin en haut, seulement quand la page tarde. */
+  let finTrait = null;
+  function charge(oui) {
+    if (oui && !finTrait && window.Anim) finTrait = Anim.fil();
+    else if (!oui && finTrait) { finTrait(); finTrait = null; }
+  }
   const allumer = (u) => {
     // Le menu répond au clic tout de suite, avant même que la page arrive.
     const a = $$(".side-it[data-page], .tab[data-page]").find((x) => x.getAttribute("href") === u.pathname);
     if (a && Encre.nav) Encre.nav.marquer(a.dataset.page);
   };
   /* genre : « lien » (nouvelle étape de l'historique), « retour » (l'adresse a déjà changé), « meme » (recharger). */
-  async function changer(u, genre, etat = null) {
+  async function changer(u, genre, etat = null, effet = "approche") {
     if (voyage) { voyage.annule = true; voyage.arret.abort(); }
     const pris = avance && avance.cle === cle(u) && Date.now() - avance.quand < FRAICHE_MS && genre === "lien" ? avance : null;
     if (avance && !pris) avance.arret.abort();
@@ -124,7 +132,7 @@ Hub.uneFois(() => {
     moi.genre = genre;
     noterHauteur();
     if (genre !== "meme") allumer(u);
-    const lent = setTimeout(() => h.classList.add("hub-charge"), LENT_MS);
+    const lent = setTimeout(() => charge(true), LENT_MS);
     const html = await moi.reponse;
     clearTimeout(lent);
     if (moi.annule) return;               // un autre clic est passé devant
@@ -135,7 +143,7 @@ Hub.uneFois(() => {
       if (genre === "lien") location.assign(u.href); else location.reload();
       return;
     }
-    h.classList.remove("hub-charge");
+    charge(false);
     if (Encre.fermerBulle) Encre.fermerBulle();
     if (genre === "lien") {
       id = nouvelId();
@@ -146,13 +154,18 @@ Hub.uneFois(() => {
       etape = (etat && etat.i) || 0;
     }
     courante = cle(u);
-    poser(recue);
-    Hub.nouvellePage();
-    let ancre = "";
-    try { ancre = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* adresse abîmée : pas d'endroit précis */ }
-    const cible = genre === "lien" && ancre ? document.getElementById(ancre) : null;
-    if (cible) cible.scrollIntoView();
-    else scrollTo({ top: genre === "lien" ? 0 : hauteurs[id] || 0, behavior: "instant" });
+    const montrer = () => {
+      poser(recue);
+      Hub.nouvellePage(genre === "lien");
+      let ancre = "";
+      try { ancre = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* adresse abîmée : pas d'endroit précis */ }
+      const cible = genre === "lien" && ancre ? document.getElementById(ancre) : null;
+      if (cible) cible.scrollIntoView();
+      else scrollTo({ top: genre === "lien" ? 0 : hauteurs[id] || 0, behavior: "instant" });
+    };
+    // Une page qui se met à jour (« meme ») change sans mouvement ; les autres passent comme sur l'iPhone (gestes.js).
+    if (genre === "meme" || !window.Anim) montrer();
+    else await Anim.passer(montrer, genre === "retour" ? "retour" : effet);
     if (genre === "lien") {
       const principal = $("main.pages");  // lecteurs d'écran et clavier : on repart du début de la page
       principal.tabIndex = -1;
@@ -161,9 +174,9 @@ Hub.uneFois(() => {
   }
 
   const saisie = () => !!(Encre.saisie && Encre.saisie.modifiee());
-  function aller(adresse) {
+  function aller(adresse, effet = "approche") {
     let u;
-    if (Encre.Couches.ouvertes) { Encre.Couches.fermerTout().then(() => aller(adresse)); return; }
+    if (Encre.Couches.ouvertes) { Encre.Couches.fermerTout().then(() => aller(adresse, effet)); return; }
     try { u = new URL(adresse, location.href); } catch (e) { return; }
     // Une saisie pas enregistrée : chargement normal, le navigateur demande s'il faut quitter.
     if (!possible(u) || saisie()) { location.href = u.href; return; }
@@ -173,7 +186,7 @@ Hub.uneFois(() => {
       changer(u, "meme");
       return;
     }
-    changer(u, "lien");
+    changer(u, "lien", null, effet);
   }
   /* Après une action (« Enregistré »…) : la même page, à jour, sans éclair ni perte du défilement. */
   function recharger() {
@@ -191,13 +204,13 @@ Hub.uneFois(() => {
     const u = new URL(a.href, location.href);
     if (!possible(u) || saisie() || (cle(u) === courante && u.hash)) return;     // #… : la page s'en occupe
     e.preventDefault();
-    aller(u.href);
+    aller(u.href, window.Anim ? Anim.effetDe(a) : undefined);
   });
 
   addEventListener("popstate", (e) => {
     const u = new URL(location.href);
     if (cle(u) === courante) {            // fenêtre refermée, onglet : même page
-      if (voyage && voyage.genre === "retour") { voyage.annule = true; voyage.arret.abort(); voyage = null; h.classList.remove("hub-charge"); marquerIci(); }
+      if (voyage && voyage.genre === "retour") { voyage.annule = true; voyage.arret.abort(); voyage = null; charge(false); marquerIci(); }
       if (e.state && e.state.p) { id = e.state.p; etape = e.state.i || 0; }
       return;
     }

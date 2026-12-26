@@ -18,6 +18,7 @@
   "use strict";
   const C = (window.Commun = window.Commun || {});
   const E = () => window.Encre;
+  const An = () => window.Anim;             // les animations communes (anim.js) ; la page marche aussi sans
   const esc = (s) => E().esc(s);
   const ic = (n, c) => E().ic(n, c);
 
@@ -180,13 +181,14 @@
   <div class="pastilles" data-encre-accent role="radiogroup" aria-label="Couleur d'accent">
     <button type="button" class="past" data-v="or" role="radio"><i></i>Or</button><button type="button" class="past" data-v="ambre" role="radio"><i></i>Ambre</button><button type="button" class="past" data-v="corail" role="radio"><i></i>Corail</button><button type="button" class="past" data-v="rose" role="radio"><i></i>Rose</button><button type="button" class="past" data-v="lavande" role="radio"><i></i>Lavande</button>
   </div></div>
-<div class="reg-sec"><div class="lbl-mono">Thème</div>
+<div class="reg-sec"><div class="lbl-mono an-th">Thème<label class="an-sw nuit" title="Clair ou sombre"><input type="checkbox" data-an-nuit aria-label="Thème sombre"><span class="fond"><i></i><i></i><i></i></span><span class="rond-sw"></span></label></div>
   <div class="seg" data-encre-theme role="group" aria-label="Thème"><button type="button" data-v="auto">Automatique</button><button type="button" data-v="clair">Clair</button><button type="button" data-v="sombre">Sombre</button></div></div>
 <div class="reg-sec"><div class="lbl-mono">Taille du texte</div>
   <div class="seg seg-tailles" data-encre-taille role="group" aria-label="Taille du texte"><button type="button" data-v="normale" aria-label="Normale"><span class="t-a t1">A</span></button><button type="button" data-v="grande" aria-label="Grande"><span class="t-a t2">A</span></button><button type="button" data-v="plus-grande" aria-label="Plus grande"><span class="t-a t3">A</span></button><button type="button" data-v="tres-grande" aria-label="Très grande"><span class="t-a t4">A</span></button></div></div>
 <div class="reg-sec"><div class="lbl-mono">Confort</div>
   <label class="reg-l"><span class="tx"><b>Contraste renforcé <button type="button" class="q" data-t="Contraste renforcé" data-d="Textes et traits plus marqués." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-encre-interrupteur="contraste" data-oui="renforce" data-non="normal"></label>
-  <label class="reg-l"><span class="tx"><b>Moins d'animations <button type="button" class="q" data-t="Moins d'animations" data-d="Les pages et les fenêtres s'affichent sans mouvement." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-encre-interrupteur="mouvement" data-oui="reduit" data-non="normal"></label></div>`;
+  <label class="reg-l"><span class="tx"><b>Moins d'animations <button type="button" class="q" data-t="Moins d'animations" data-d="Les pages et les fenêtres s'affichent sans mouvement." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-encre-interrupteur="mouvement" data-oui="reduit" data-non="normal"></label>
+  <label class="reg-l"><span class="tx"><b>Ombres qui bougent <button type="button" class="q" data-t="Ombres qui bougent" data-d="Les ombres des cartes suivent le téléphone quand tu le penches, ou la souris sur ordinateur. L'iPhone demande la permission. Réglage de cet appareil seulement." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-an-ombres></label></div>`;
 
   function ecranAccueil(nom) {
     const n = esc(nom);
@@ -697,12 +699,15 @@ ${blocs}
       c.querySelector("[data-t-ic]").innerHTML = icone(v);
       c.querySelector("[data-t-ic]").className = `cm-t-ic ${v.ton}`;
       c.querySelector("[data-t-texte]").textContent = v.ton === "err" ? "Échec" : v.ton === "ok" ? "Terminé" : v.texte.replace(/…$/, "");
-      c.querySelector("[data-t-pct]").textContent = `${v.pct} %`;
+      const pct = c.querySelector("[data-t-pct]");
+      if (pct.dataset.pct !== String(v.pct)) { pct.dataset.pct = v.pct; if (An()) An().rouler(pct, `${v.pct} %`); else pct.textContent = `${v.pct} %`; }
       const pg = c.querySelector(".pg");
       pg.className = `pg epais ${classeBarre(v)}`;
       pg.firstElementChild.style.width = `${v.pct}%`;
       const etapes = v.etapes || ETAPES_MAJ;
-      c.querySelector("[data-t-etapes]").innerHTML = etapes.map((nom, i) => {
+      // Redessinées seulement quand elles changent (la roue ne repart pas de zéro) ; la coche d'une étape finie se dessine.
+      const zone = c.querySelector("[data-t-etapes]"), faites = zone.querySelectorAll("li.fait").length;
+      const html = etapes.map((nom, i) => {
         let etat = i < v.etape ? "fait" : i === v.etape ? "actuelle" : "";
         if (v.ton === "ok") etat = "fait";
         if (v.erreur && i === v.etape) etat = "rate";
@@ -710,6 +715,15 @@ ${blocs}
         const signe = etat === "fait" ? ic("check", "s16") : etat === "rate" ? ic("x", "s16") : etat === "actuelle" ? ic("spin", "s16 tourne") : `<span>${i + 1}</span>`;
         return `<li class="${etat}"><span class="cm-t-pt">${signe}</span><span>${esc(nom)}</span></li>`;
       }).join("") + (v.secours ? `<li class="actuelle"><span class="cm-t-pt">${ic("undo", "s16")}</span><span>Retour à la version d'avant</span></li>` : "");
+      if (zone._html !== html) {
+        const deja = !!zone._html;
+        zone.innerHTML = html;
+        zone._html = html;
+        if (deja && An()) [...zone.querySelectorAll("li.fait")].slice(faites).forEach((li) => {
+          An().outils.joue(li.firstElementChild, [{ transform: "scale(.6)" }, { transform: "none" }], 600, { courbe: An().outils.VIF });
+          An().outils.joue(li.querySelector("svg"), [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], 350, { delai: 80 });
+        });
+      }
       const msg = c.querySelector("[data-t-msg]");
       msg.hidden = v.ton !== "err";
       msg.textContent = v.ton === "err" ? v.texte : "";
@@ -754,6 +768,8 @@ ${blocs}
           b = document.createElement("button"); b.type = "button"; b.dataset.tId = t.id;
           b.innerHTML = `<span class="cm-t-ic"></span><span class="tx"></span><span class="pg"><i></i></span>`;
           pile.append(b);
+          // La fenêtre se réduit en capsule : elle s'étire hors du coin.
+          if (An()) An().outils.joue(b, [{ transform: "translateY(16px) scale(.3, .5)", opacity: 0 }, { transform: "none", opacity: 1 }], 600, { courbe: An().outils.DOUX });
         }
         b.className = `cm-t-pastille ${v.ton || ""}`;
         b.setAttribute("aria-label", `${t.titre} : ${v.texte} Touche pour voir.`);
@@ -853,7 +869,7 @@ ${blocs}
       reprendre() {
         try {
           const fin = sessionStorage.getItem(FIN);
-          if (fin) { sessionStorage.removeItem(FIN); E().toast(fin); }
+          if (fin) { sessionStorage.removeItem(FIN); E().toast(fin); if (An()) An().confettis(innerWidth / 2, innerHeight * .75); }
           // Ancienne place (avant 1.25.2) : reprise une fois, puis tout est dans localStorage.
           const ancien = sessionStorage.getItem(CLE);
           if (ancien && !localStorage.getItem(CLE)) localStorage.setItem(CLE, ancien);
@@ -969,6 +985,7 @@ ${attend && !enCours ? `<details class="cm-arrive"><summary>${ic("sparkle", "s18
   /* ------------------------------------------------------------ bandeaux */
   C.bandeau = function (id, { html = "", ton = "info", action = null } = {}) {
     let b = document.getElementById(`cm-b-${id}`);
+    const neuf = !b;
     if (!html) { if (b) b.remove(); return null; }
     if (!b) {
       b = document.createElement("div");
@@ -981,7 +998,22 @@ ${attend && !enCours ? `<details class="cm-arrive"><summary>${ic("sparkle", "s18
     b.innerHTML = `${ic(ton === "alerte" ? "alert" : ton === "maintenance" ? "wrench" : "sparkle", "s18")}<span>${html}</span>`
       + (action ? `<button type="button" class="btn sm pri">${esc(action.texte)}</button>` : "");
     if (action) b.querySelector("button").addEventListener("click", action.fn);
+    // Quelque chose à faire (nouvelle version prête…) : une lumière fait le tour du bandeau, une fois.
+    if (action && neuf && An()) An().reflet(b);
     return b;
+  };
+
+  /* L'attente (chargement long) : le logo du site se dessine sans fin ; sans logo connu, le logo général dont les
+     boutons glissent. Commun.attente(el) rend stop(). */
+  C.attente = function (el) {
+    let logo = "";
+    try { logo = localStorage.getItem("cm-logo-site") || ""; } catch (e) { /* privé */ }
+    if (!An()) { el.innerHTML = ic("spin", "s24 tourne"); return () => { el.innerHTML = ""; }; }
+    let stop = null, fini = false;
+    if (/^<svg class="logo"[^]*<\/svg>$/.test(logo)) stop = An().logo(el, logo);
+    else fetch("/commun/v1/marque.json", { credentials: "same-origin" }).then((r) => r.json())
+      .then((m) => { if (!fini && m.logo) stop = (m.logo.match(/<circle/g) || []).length === 6 ? An().reglages(el, m.logo) : An().logo(el, m.logo); }).catch(() => {});
+    return () => { fini = true; if (stop) stop(); el.innerHTML = ""; };
   };
 
   /* ------------------------------------------------------------ mode intégré (contrat « hôte » v1) */
@@ -1583,8 +1615,11 @@ ${pareil(ids, origine) ? "" : `<div class="cm-actions"><button type="button" cla
   };
   /* Un nombre sur un menu (ex. 3 messages en attente) : Commun.pastille("messages", 3) ; 0 l'enlève. */
   C.pastille = function (page, n) {
+    const avant = C.barre._pastilles[page] || 0;
     C.barre._pastilles[page] = +n || 0;
     if (C.contrat) { C.barre(C.contrat); C.pied(C.contrat); }
+    // Le nombre monte : la cloche balance et le nombre en sort.
+    if (+n > avant && An() && An().nouveau) document.querySelectorAll(".tab[data-page], .side-it[data-page]").forEach((a) => { if (a.dataset.page === String(page)) An().nouveau(a); });
   };
   /* La dernière barre, gardée sur l'appareil : dessinée tout de suite au chargement suivant. */
   C.barre.lire = () => { try { return JSON.parse(localStorage.getItem(CLE_BARRE) || "null"); } catch (e) { return null; } };

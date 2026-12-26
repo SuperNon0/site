@@ -274,8 +274,10 @@ elle rate). Les modules annoncés (garde-les tous ; Claude et BotPanel ne serven
 - Pas de page de connexion ni de mot de passe : c'est Authentik qui connecte. Qui ouvre le site se règle dans
   le hub (Personnes) ; Noë est administrateur. Le site ne garde aucune liste de personnes à lui.
 - Notifications : seulement par BotPanel, jamais par Discord en direct.
-- Style : le thème Encre tel quel (aucun vert, pas d'effet verre) ; un peu de flou ou de transparence est
-  permis pour rendre une seule chose jolie.
+- Style : le thème Encre tel quel (aucun vert ; ni verre ni flou fait par le site : ceux d'Encre suffisent).
+- Animations : toutes dans le hub (`Anim.…`, `data-anim`), la plupart se posent seules. Le site n'en écrit aucune ;
+  s'il en manque une, demande-la au projet Hub, qui l'ajoute pour tous les sites
+  (`passerelle/docs/animations.md` du dépôt SuperNon0/site).
 - Application sur l'écran d'accueil : manifeste complet (name, short_name, start_url, scope,
   display standalone, theme_color, background_color, icônes PNG 192 et 512 dont une « maskable » avec
   marge), apple-touch-icon 180×180 sans transparence, favicon, service worker ; dans Paramètres, la section

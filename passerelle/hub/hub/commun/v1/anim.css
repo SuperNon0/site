@@ -1,0 +1,213 @@
+/* Interface commune v1 : les formes des blocs d'animation (anim.js) et de ce qui bouge tout seul (gestes.js).
+   Couleurs : uniquement les jetons d'Encre. Classes en « an- » : aucune classe d'Encre n'est redéfinie ici. */
+.an-hote { position: relative; overflow: hidden; }
+.an-couche { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.an-couche svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.an-eclat { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; pointer-events: none; opacity: 0; }
+.an-mot { display: inline-block; }
+.an-lampe { position: absolute; width: 150px; height: 150px; margin: -75px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .35s; background: radial-gradient(circle, color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, var(--blanc)) 60%, transparent), transparent 66%); }
+.an-lampe.on { opacity: 1; transition-duration: .1s; }
+.an-eclat.an-cercle { width: 76px; height: 76px; margin: -38px; border: 3px solid var(--sw-rose); background: none; }
+.an-contour { position: absolute; inset: 0; border-radius: inherit; padding: 2.5px; overflow: hidden; pointer-events: none; opacity: 0;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.an-contour i { position: absolute; left: 50%; top: 50%; width: 1000px; height: 1000px; margin: -500px; background: conic-gradient(transparent 0 48%, color-mix(in srgb, var(--accent) 40%, transparent) 62%, var(--accent) 78%, var(--sw-rose) 88%, var(--blanc) 94%, transparent 96%); }
+.an-rouler { display: inline-flex; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: pre; }
+.an-rouler > span { display: grid; } .an-rouler i { grid-area: 1 / 1; font-style: normal; text-align: center; }
+.an-anneaux { display: block; width: 100%; height: 100%; transform: rotate(-90deg); } .an-anneaux circle { fill: none; stroke-width: 10.5; stroke-linecap: round; }
+.an-anneaux circle { stroke: color-mix(in srgb, var(--accent) 17%, transparent); } .an-anneaux .v0 { stroke: var(--accent); } .an-anneaux .v1 { stroke: color-mix(in srgb, var(--accent) 45%, var(--sw-rose)); } .an-anneaux .v2 { stroke: var(--sw-rose); }
+.an-suivi { position: relative; touch-action: pan-y; cursor: crosshair; }
+.an-regle, .an-valeur.an-verre { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; transition: opacity .2s, transform .22s var(--ease); }
+.an-regle { bottom: 0; width: 1.5px; margin-left: -.75px; background: color-mix(in srgb, var(--accent) 60%, transparent); }
+.an-valeur { width: 58px; height: 30px; border-radius: 99px; display: grid; place-items: center; font: 500 15px/1 var(--f-mono); color: var(--text); }
+.an-tenu .an-regle, .an-tenu .an-valeur { opacity: 1; }
+.an-ligne { position: relative; overflow: hidden; border-top: 1px solid var(--line); } .an-ligne:first-child { border-top: 0; } .an-ligne .li { position: relative; border-top: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.an-suppr { position: absolute; right: 0; top: 0; bottom: 0; width: 0; overflow: hidden; display: grid; place-items: center; background: var(--danger); color: light-dark(#fff, #2a0d05); } .an-suppr svg { width: 21px; height: 21px; transition: transform .3s var(--an-ressort, var(--ease)); }
+.an-ligne.loin .an-suppr svg { transform: scale(1.45); }
+.an-poignee { width: 44px; height: 44px; margin: -8px -10px -8px 0; display: grid; place-items: center; color: var(--muted); touch-action: none; cursor: grab; } .an-poignee svg { width: 20px; height: 20px; }
+.an-range { overflow: visible !important; } .li.an-leve { position: relative; z-index: 5; border-radius: 14px; border-top-color: transparent; box-shadow: 0 14px 30px rgba(0, 0, 0, .4), inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.an-anneau { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.an-anneau circle { fill: none; stroke-width: 9; stroke: var(--line2); }
+.an-anneau circle + circle { stroke: var(--accent); stroke-linecap: round; }
+.an-courbe { display: block; width: 100%; height: 100%; overflow: visible; }
+.an-courbe .t { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.an-courbe .a { fill: var(--acc-dim); }
+.an-courbe .b { fill: var(--accent); stroke: var(--card); stroke-width: 3; transform-box: fill-box; transform-origin: center; }
+.an-seg { position: relative; }
+.an-seg > button { position: relative; z-index: 1; }
+.an-seg > button.on { background: none; box-shadow: none; }
+.an-seg > .an-pilule { position: absolute; left: 0; top: 0; border-radius: 99px; background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent), inset 0 -7px 10px -7px light-dark(color-mix(in srgb, var(--accent) 30%, transparent), rgba(3, 5, 12, .55)); pointer-events: none; }
+.an-incline { position: relative; overflow: hidden; touch-action: pan-y; will-change: transform; }
+.an-incline > :not(.an-lueur) { transform: translate(calc(var(--an-px, 0) * 22px), calc(var(--an-py, 0) * 18px)); transition: transform .12s linear; }
+.an-lueur { position: absolute; width: 220px; height: 220px; margin: -110px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 46%, transparent), transparent 65%); }
+.an-points { display: inline-flex; gap: 8px; }
+.an-points i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.an-fete { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 90; pointer-events: none; }
+
+/* ------------------------------------------------------------- verre teinté
+   Un verre sombre de la couleur choisie (--accent) : reflets de cette couleur en haut, ombre en bas, aucun blanc.
+   Il change tout seul avec la couleur et le thème. Fond plein si l'appareil demande moins de transparence. */
+.an-verre { --an-v: light-dark(color-mix(in srgb, var(--accent) 11%, var(--card)), color-mix(in srgb, var(--accent) 21%, var(--bg)));
+  --an-nuit: light-dark(color-mix(in srgb, var(--accent) 22%, transparent), rgba(3, 5, 12, .5));
+  position: relative; isolation: isolate; background: var(--an-v); box-shadow: 0 10px 28px light-dark(color-mix(in srgb, var(--accent) 24%, transparent), rgba(0, 0, 0, .42)); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .an-verre { background: color-mix(in srgb, var(--an-v) 80%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: var(--an-lentille, blur(12px)) saturate(1.2); }
+  .an-verre.clair { background: color-mix(in srgb, var(--accent) 20%, transparent); -webkit-backdrop-filter: blur(1.5px); backdrop-filter: var(--an-lentille, blur(1.5px)); }
+}
+/* le reflet sombre, en biais, sous le contenu ; puis le bord */
+.an-verre::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(112deg, light-dark(color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent) 24%, transparent)), transparent 34%, var(--an-nuit) 66%, transparent 96%); }
+.an-verre::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), inset 1px 1.5px 1px -.5px color-mix(in srgb, var(--accent) 75%, transparent), inset 0 -9px 14px -9px var(--an-nuit); }
+.an-verre.clair::after { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), inset 2px 3px 3px -1px var(--accent), inset -3px -4px 8px -2px var(--an-nuit), inset 0 14px 20px -12px color-mix(in srgb, var(--accent) 70%, transparent); }
+@media (prefers-reduced-transparency: reduce) { .an-verre, .an-verre.clair { background: var(--an-v); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+:root[data-contraste="renforce"] .an-verre { background: var(--an-v); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Barre du bas en verre teinté : la bulle glisse, la barre se fait petite quand on descend. */
+.an-barre { display: flex; padding: 5px; border-radius: 99px; transition: transform .45s var(--ease); transform-origin: 50% 100%; touch-action: pan-y; }
+.an-barre button { position: relative; z-index: 2; flex: 1; height: 50px; min-width: 58px; display: grid; place-items: center; align-content: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--soft); }
+.an-barre button svg { width: 21px; height: 21px; }
+.an-barre button.on { color: var(--accent); }
+.an-barre .an-bulle { position: absolute; z-index: 1; left: 0; top: 5px; height: 50px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent); }
+.an-barre.petite { transform: scale(.8); }
+
+/* ------------------------------------------------------------ interrupteurs */
+.an-sw { position: relative; display: inline-block; width: 66px; height: 38px; flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.an-sw input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 3; }
+.an-sw .fond { position: absolute; inset: 0; border-radius: 99px; background: var(--line2); transition: background-color .3s; overflow: hidden; }
+.an-sw input:checked ~ .fond { background: var(--accent); }
+.an-sw input:focus-visible ~ .fond { outline: 2px solid var(--accent); outline-offset: 3px; }
+.an-sw .rond-sw { position: absolute; top: 4px; left: 4px; width: 30px; height: 30px; border-radius: 99px; background: var(--blanc); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); display: grid; place-items: center;
+  transition: left .42s var(--an-ressort, var(--ease)), width .22s var(--ease), transform .3s var(--ease), background-color .25s, box-shadow .25s; }
+.an-sw input:checked ~ .rond-sw { left: 32px; }
+.an-sw.liquide { width: 72px; }
+.an-sw.liquide .rond-sw { width: 38px; }
+.an-sw.liquide input:checked ~ .rond-sw { left: 30px; }
+/* Tenu : une goutte pleine, de la couleur choisie, avec un reflet sombre en bas. */
+.an-sw.liquide input:active ~ .rond-sw, .an-sw.liquide.montre .rond-sw { width: 46px; transform: scale(1.2); background-color: color-mix(in srgb, var(--accent) 52%, var(--blanc));
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .34), inset 0 -9px 12px -6px color-mix(in srgb, var(--accent) 55%, #0b0f17), inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, var(--blanc)); }
+.an-sw.liquide input:checked:active ~ .rond-sw, .an-sw.liquide.montre input:checked ~ .rond-sw { left: 22px; }
+/* Jour : le ciel de l'aube et un petit soleil dessiné. Nuit : la lune et les étoiles. */
+.an-sw.nuit .fond { background: #262a5c; }
+.an-sw.nuit input:checked ~ .fond { background: #262a5c; }
+.an-sw.nuit .fond::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #ffe3c2, #f7c3c4 55%, #c3b8fb); transition: opacity .45s; }
+.an-sw.nuit .fond::after { content: ""; position: absolute; right: 9px; top: 20px; width: 17px; height: 7px; border-radius: 9px; background: #fff; box-shadow: -4px -4px 0 -1px #fff, 3px -5px 0 0 #fff; opacity: .9; transition: opacity .3s, transform .5s var(--ease); }
+.an-sw.nuit input:checked ~ .fond::before { opacity: 0; } .an-sw.nuit input:checked ~ .fond::after { opacity: 0; transform: translateX(16px); }
+.an-sw.nuit .fond i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0; transition: opacity .3s, transform .5s var(--ease); transform: translateY(9px); }
+.an-sw.nuit .fond i:nth-child(1) { left: 13px; top: 10px; } .an-sw.nuit .fond i:nth-child(2) { left: 24px; top: 21px; transition-delay: .06s; } .an-sw.nuit .fond i:nth-child(3) { left: 11px; top: 25px; width: 2px; height: 2px; transition-delay: .12s; }
+.an-sw.nuit input:checked ~ .fond i { opacity: 1; transform: none; }
+.an-sw.nuit .rond-sw { background: #fffaf1; overflow: hidden; }
+.an-sw.nuit .rond-sw::before, .an-sw.nuit .rond-sw::after { grid-area: 1 / 1; }
+.an-sw.nuit .rond-sw::before { content: ""; width: 22px; height: 22px; border-radius: 50%; transition: transform .5s var(--ease), opacity .3s;
+  background: radial-gradient(circle, #ee9440 0 5px, #fffaf1 5.6px 7.4px, transparent 7.8px), repeating-conic-gradient(from -7deg, #ee9440 0 14deg, transparent 14deg 45deg); }
+.an-sw.nuit input:checked ~ .rond-sw::before { transform: rotate(120deg) scale(.3); opacity: 0; }
+.an-sw.nuit input:checked ~ .rond-sw { background: #eef0ff; }
+.an-sw.nuit .rond-sw::after { content: ""; width: 26px; height: 26px; border-radius: 50%; background: #262a5c; transform: translate(30px, -22px); transition: transform .45s var(--ease); }
+.an-sw.nuit input:checked ~ .rond-sw::after { transform: translate(9px, -6px); }
+
+/* Curseur : le bouton gonfle un peu et s'entoure de la couleur quand on le tient. */
+.an-curseur { position: relative; height: 44px; display: block; }
+.an-curseur input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 3; cursor: pointer; touch-action: pan-y; }
+.an-curseur .rail { position: absolute; left: 0; right: 0; top: 18px; height: 8px; border-radius: 99px; background: var(--line2); overflow: hidden; }
+.an-curseur .rail i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; }
+.an-curseur .bouton { position: absolute; left: 0; top: 9px; width: 40px; height: 26px; border-radius: 99px; background: var(--blanc); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.an-curseur .bouton::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; box-shadow: inherit; transition: transform .3s var(--an-ressort, var(--ease)), background-color .2s, box-shadow .2s; }
+.an-curseur .bouton { background: none; box-shadow: none; }
+.an-curseur .bouton::before { background: var(--blanc); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.an-curseur input:active ~ .bouton::before, .an-curseur.montre .bouton::before { transform: scale(1.16); box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 26%, transparent), 0 3px 10px rgba(0, 0, 0, .3); }
+.an-curseur input:focus-visible ~ .bouton::before { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ------------------------------------------------------------- chargements */
+.an-logo { width: 92px; height: 92px; } .an-logo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.an-logo svg * { stroke-linejoin: round; }
+.an-tube { position: relative; height: 22px; border-radius: 99px; background: var(--creux); box-shadow: inset 0 1px 4px rgba(0, 0, 0, .35), inset 0 0 0 1px var(--line2); overflow: hidden; }
+.an-tube > i { position: absolute; inset: 3px; border-radius: 99px; overflow: hidden; }
+.an-tube > i > b { position: absolute; inset: 0; border-radius: 99px; background: linear-gradient(180deg, color-mix(in srgb, var(--blanc) 38%, var(--accent)), var(--accent) 55%); transform: translateX(-101%); }
+.an-tube > i > b::after { content: ""; position: absolute; inset: 2px 8px auto; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--blanc) 55%, transparent); }
+/* Cadran : des petits traits qui s'allument l'un après l'autre. */
+.an-cadran { position: relative; width: 144px; height: 144px; } .an-cadran svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.an-cadran line { stroke: var(--line2); stroke-width: 3; stroke-linecap: round; transform-box: view-box; transform-origin: 50% 50%; transition: stroke .25s, stroke-width .3s; }
+.an-cadran line.on { stroke: var(--an-t, var(--accent)); } .an-cadran line.tete { stroke-width: 5; }
+.an-cadran > b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 29px/1 var(--f-mono); color: var(--text); }
+.an-etapes { list-style: none; margin: 0; padding: 0; display: flex; width: 100%; }
+.an-etapes li { flex: 1; position: relative; display: grid; justify-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.an-etapes li:not(:last-child)::before, .an-etapes li:not(:last-child)::after { content: ""; position: absolute; top: 16px; left: calc(50% + 20px); right: calc(-50% + 20px); height: 3px; border-radius: 9px; background: var(--line2); }
+.an-etapes li::after { background: var(--accent) !important; transform: scaleX(0); transform-origin: 0 50%; transition: transform .6s var(--ease); }
+.an-etapes li.fait::after { transform: none; }
+.an-etapes i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line2); color: transparent; transition: background-color .3s, border-color .3s; }
+.an-etapes i svg { width: 18px; height: 18px; stroke-width: 3; }
+.an-etapes .en-cours i { border-color: var(--accent); } .an-etapes .en-cours, .an-etapes .fait { color: var(--text); }
+.an-etapes .fait i { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.an-fil { position: absolute; z-index: 5; left: 0; right: 0; top: 0; height: 3px; pointer-events: none; }
+.an-fil i { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 10px var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.an-lancement { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; align-content: center; gap: 18px; background: var(--bg); }
+.an-lancement[hidden] { display: none; }
+.an-lancement .objet { position: relative; width: 84px; height: 84px; } .an-lancement .objet > svg { width: 100%; height: 100%; display: block; }
+.an-lancement .halo { position: absolute; inset: 0; border-radius: 24px; border: 2px solid var(--accent); opacity: 0; }
+.an-lancement b { font: 400 24px/1 var(--f-title); }
+
+/* ------------------------------------------------------------ menus, pages */
+.an-pages { position: relative; overflow: hidden; }
+.an-pages > * { position: absolute; inset: 0; background: var(--bg); }
+.an-pages > [hidden] { display: none; }
+.an-menu { position: absolute; z-index: 30; overflow: hidden; border-radius: 22px; }
+.an-menu[hidden] { display: none; }
+.an-menu > div { position: absolute; padding: 7px; }
+.an-menu button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 15px; font-size: 15px; font-weight: 500; color: var(--text); text-align: left; }
+.an-menu button svg { width: 19px; height: 19px; } .an-menu button.dn { color: var(--danger); }
+.an-menu button:active { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.an-feuille { position: absolute; z-index: 20; left: 8px; right: 8px; bottom: 8px; border-radius: 26px; background: var(--pop); border: 1px solid var(--line2); padding: 0 16px 16px; touch-action: none; }
+.an-feuille[hidden] { display: none; }
+.an-feuille::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 9px; background: var(--muted); margin: 9px auto 12px; }
+.an-capsule { position: absolute; z-index: 40; top: 10px; left: 50%; border-radius: 40px; overflow: hidden; background: #000; color: #fff; transform: translateX(-50%); }
+.an-capsule[hidden] { display: none; }
+.an-capsule > div { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 12px; padding: 11px 16px 11px 12px; white-space: nowrap; font-size: 14px; }
+.an-capsule .cercle-m { position: relative; width: 38px; height: 38px; flex: none; }
+/* Page fantôme : visible aussi en thème clair (le « sk » d'Encre y est blanc sur blanc). */
+.an-sk { background: linear-gradient(90deg, var(--line) 0%, var(--line2) 40%, var(--line) 80%); background-size: 300% 100%; animation: sk 1.5s linear infinite; border-radius: 9px; }
+
+/* ------------------------------------------------- ce qui bouge tout seul (gestes.js) */
+/* La lumière sous le doigt : un fond posé sur le bouton le temps de l'appui, rien n'est ajouté dedans. */
+@property --an-l { syntax: "<number>"; inherits: false; initial-value: 0; }
+.an-tenu-b { background-image: radial-gradient(circle 80px at var(--an-lx, 50%) var(--an-ly, 50%), color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, var(--blanc)) calc(var(--an-l) * 60%), transparent), transparent) !important; background-repeat: no-repeat !important; }
+.an-fil-page { position: fixed; z-index: 200; top: max(env(safe-area-inset-top, 0px), var(--cm-tel-haut, 0px)); }
+html.integre .an-fil-page { top: 0; }
+
+/* Curseurs du navigateur (input type="range" sans habit du site) : posé par gestes.js. */
+.an-range { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; --an-k: 50%; }
+.an-range::-webkit-slider-runnable-track { height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--an-k), var(--line2) var(--an-k)); }
+.an-range::-moz-range-track { height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--an-k), var(--line2) var(--an-k)); }
+.an-range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 40px; height: 26px; margin-top: -9px; border-radius: 99px; background: var(--blanc); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); transition: transform .3s var(--an-ressort, var(--ease)), box-shadow .2s; }
+.an-range::-moz-range-thumb { width: 40px; height: 26px; border: 0; border-radius: 99px; background: var(--blanc); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); transition: transform .3s var(--an-ressort, var(--ease)), box-shadow .2s; }
+.an-range:active::-webkit-slider-thumb { transform: scale(1.16); box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 26%, transparent), 0 3px 10px rgba(0, 0, 0, .3); }
+.an-range:active::-moz-range-thumb { transform: scale(1.16); box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 26%, transparent), 0 3px 10px rgba(0, 0, 0, .3); }
+.an-range:disabled { opacity: .5; cursor: default; }
+
+/* D'une page à l'autre (vrai changement de page, ou naviguer.js sur le hub). La barre, le menu et le haut ne bougent
+   pas. data-an-page sur <html> : approche (un onglet), glisse (on entre dans une page), retour, pile (par-dessus). */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+.tabbar { view-transition-name: an-bas; }
+.top { view-transition-name: an-haut; }
+.side { view-transition-name: an-cote; }
+::view-transition { pointer-events: none; background: var(--bg); }
+::view-transition-old(root), ::view-transition-new(root) { animation: .55s cubic-bezier(.3, .75, .15, 1) both an-approche-part; mix-blend-mode: normal; }
+::view-transition-new(root) { animation-name: an-approche-vient; }
+:root[data-an-page="glisse"]::view-transition-old(root) { animation-name: an-glisse-part; }
+:root[data-an-page="glisse"]::view-transition-new(root) { animation-name: an-glisse-vient; }
+:root[data-an-page="retour"]::view-transition-old(root) { animation-name: an-glisse-vient; animation-direction: reverse; animation-timing-function: cubic-bezier(.85, 0, .7, .25); z-index: 1; }
+:root[data-an-page="retour"]::view-transition-new(root) { animation-name: an-glisse-part; animation-direction: reverse; animation-timing-function: cubic-bezier(.85, 0, .7, .25); }
+:root[data-an-page="pile"]::view-transition-old(root) { animation-name: an-pile-part; }
+:root[data-an-page="pile"]::view-transition-new(root) { animation-name: an-pile-vient; }
+@keyframes an-approche-part { to { transform: scale(1.05); opacity: 0; } }
+@keyframes an-approche-vient { from { transform: scale(.94); opacity: 0; } }
+@keyframes an-glisse-part { to { transform: translateX(-28%); opacity: .45; } }
+@keyframes an-glisse-vient { from { transform: translateX(100%); } }
+@keyframes an-pile-part { to { transform: scale(.9) translateY(-2%); opacity: .35; } }
+@keyframes an-pile-vient { from { transform: translateY(100%); } }
+:root[data-mouvement="reduit"]::view-transition-group(*), :root[data-mouvement="reduit"]::view-transition-old(*), :root[data-mouvement="reduit"]::view-transition-new(*) { animation: none !important; }
+
+/* Clair ou sombre : l'interrupteur à côté de « Thème ». */
+.an-th { justify-content: space-between; min-height: 38px; }
+/* « Ombres qui bougent » (Paramètres → Apparence, sur cet appareil) : la lumière suit le téléphone penché, ou la souris. */
+:root[data-ombres] .page.on :is(.carte, .tuile) { box-shadow: calc(var(--an-x, 0) * -16px) calc(8px - var(--an-y, 0) * 12px) 22px -8px light-dark(rgba(70, 55, 25, .3), rgba(0, 0, 0, .65)); }
