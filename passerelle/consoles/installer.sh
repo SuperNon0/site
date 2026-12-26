@@ -83,7 +83,29 @@ for _ in $(seq 1 20); do systemctl is-active -q passerelle-consoles && (exec 3<>
 systemctl is-active -q passerelle-consoles || { journalctl -u passerelle-consoles -n 20 --no-pager; exit 1; }
 
 hote="$(python3 -c 'import json;print(json.load(open("/etc/passerelle-consoles/config.json"))["hote"])')"
+
+# Authentik met parfois une minute à connaître une nouvelle adresse. Avant ça, il renvoie vers sa propre bibliothèque.
+echo "  J'attends que https://$hote réponde (deux minutes au plus)…"
+python3 - "$hote" <<'PY' || echo "  Pas encore prête : si tu arrives sur la bibliothèque d'Authentik, attends un peu et réessaie."
+import sys, time, urllib.error, urllib.request
+class Sans(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a):
+        return None
+ouvrir = urllib.request.build_opener(Sans).open
+for _ in range(24):
+    try:
+        vers = ouvrir(urllib.request.Request(f"https://{sys.argv[1]}/", headers={
+            "Accept": "text/html", "User-Agent": "passerelle-consoles"}), timeout=10).headers.get("Location") or ""
+    except urllib.error.HTTPError as e:
+        vers = e.headers.get("Location") or ""
+    except OSError:
+        vers = ""
+    if "outpost.goauthentik.io" in vers or "/application/o/authorize" in vers:
+        sys.exit(0)
+    time.sleep(5)
+sys.exit(1)
+PY
 printf '\n\033[1mC\x27est installé.\033[0m\n'
-echo "  1. Ouvre https://$hote (compte une minute la première fois)"
+echo "  1. Ouvre https://$hote"
 echo "  2. Ajoute ta clé d'accès avec ce code (1 heure, une seule fois) :"
 printf '\n       \033[1m%s\033[0m\n\n' "$(/usr/local/bin/consoles-code)"
