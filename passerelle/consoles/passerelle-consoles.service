@@ -12,8 +12,8 @@ ExecStart=/opt/consoles-venv/bin/python -m service
 Restart=always
 RestartSec=3
 UMask=0077
-ReadWritePaths=/var/lib/passerelle-consoles
-ProtectSystem=strict
+# Pas de ProtectSystem : dans un conteneur sans « nesting », systemd refuse alors de lancer le service (226/NAMESPACE).
+# Le compte « consoles » ne peut de toute façon écrire que dans /var/lib/passerelle-consoles.
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

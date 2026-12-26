@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.2.1",
+    "date": "2026-12-26",
+    "titre": "L'installation va jusqu'au bout",
+    "resume": "Sur Debian 13, le service des consoles pouvait refuser de démarrer.",
+    "ajouts": [],
+    "corrections": [
+      "Le conteneur est créé avec l'option « nesting », et réparé en relançant l'installation",
+      "Le service démarre même sans cette option",
+      "L'installation attend que l'adresse de la page réponde avant de donner le code"
+    ]
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-25",
     "titre": "Un appui, et tu es dans la machine",

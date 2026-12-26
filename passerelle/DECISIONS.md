@@ -254,6 +254,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   (`consoles/acces-proxmox.sh`). Consoles 0.2.0. La clé d'accès reste demandée à chaque ouverture : c'est la seule
   barrière. Choix de Claude : le Shell de Proxmox n'est pas dans la page (il donnerait aussi les machines virtuelles et
   les sauvegardes) ; à ajouter si Noë le demande. Une coupure (autre appli, réseau) laisse la commande en cours continuer.
+- **26/12 : première installation chez Noë.** Le conteneur doit avoir l'option « nesting » (Debian 13), et Authentik met jusqu'à une
+  minute à connaître l'adresse : avant, on tombe sur sa bibliothèque. L'installeur gère les deux (consoles 0.2.1).
 - À n'installer qu'**après la correction** des failles de la relecture du 22/12 (un site piraté pouvait agir dans le hub).
 
 ## Façon de travailler
