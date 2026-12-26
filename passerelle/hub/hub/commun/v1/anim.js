@@ -102,8 +102,14 @@
 
   /* ---------------------------------------------------------------- arrivée */
   /* Les cartes arrivent floues et se posent une à une. */
-  Anim.cascade = (el) => [...el.children].filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; }).slice(0, 14).forEach((e, i) =>
-    joue(e, [{ opacity: 0, transform: "translateY(36px) scale(.88)", filter: "blur(7px)" }, { opacity: 1, filter: "blur(0px)", offset: .5 }, { opacity: 1, transform: "none", filter: "blur(0px)" }], 780, { delai: Math.min(i, 10) * 60, courbe: DOUX }));
+  /* Tout ce qui se voit arrive ensemble, dans l'ordre, sans oublier personne : plus il y en a, plus elles se suivent de
+     près (la dernière part toujours vite), et sans flou au-delà de 8. Jamais de trou dans la page. */
+  Anim.cascade = (el) => {
+    const vus = [...el.children].filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; });
+    const pas = Math.min(60, 260 / Math.max(1, vus.length - 1)), flou = (n) => (vus.length > 8 ? {} : { filter: `blur(${n}px)` });
+    vus.forEach((e, i) => joue(e, [{ opacity: 0, transform: "translateY(36px) scale(.88)", ...flou(7) }, { opacity: 1, ...flou(0), offset: .5 },
+      { opacity: 1, transform: "none", ...flou(0) }], 780, { delai: i * pas, courbe: DOUX }));
+  };
   Anim.mots = (el) => {
     if (!el.querySelector(".an-mot")) {
       const mots = el.textContent.trim().split(/\s+/);
