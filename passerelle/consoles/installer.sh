@@ -86,7 +86,7 @@ hote="$(python3 -c 'import json;print(json.load(open("/etc/passerelle-consoles/c
 
 # Authentik met parfois une minute à connaître une nouvelle adresse. Avant ça, il renvoie vers sa propre bibliothèque.
 echo "  J'attends que https://$hote réponde (deux minutes au plus)…"
-python3 - "$hote" <<'PY' || echo "  Pas encore prête : si tu arrives sur la bibliothèque d'Authentik, attends un peu et réessaie."
+python3 - "$hote" <<'PY' || echo "  Pas encore prête : si tu arrives encore sur la bibliothèque d'Authentik dans 5 minutes, redémarre Authentik (consoles/LISEZMOI.md)."
 import sys, time, urllib.error, urllib.request
 class Sans(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a):

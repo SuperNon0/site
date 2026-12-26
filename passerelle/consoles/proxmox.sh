@@ -55,10 +55,6 @@ demander CTID "Numéro du conteneur (CT ID)" "${existant:-$(pvesh get /cluster/n
 if pct status "$CTID" >/dev/null 2>&1; then
   [ "$CTID" = "$existant" ] || { rouge "Le CT $CTID existe déjà et n'est pas celui des consoles."; exit 1; }
   jaune "  Le CT $CTID existe déjà : réinstallation dedans, tes clés d'accès sont gardées."
-  if ! pct config "$CTID" | grep -q '^features:.*nesting=1'; then      # sans elle, Debian 13 bloque des services
-    pct set "$CTID" --features nesting=1
-    if pct status "$CTID" | grep -q running; then pct shutdown "$CTID" --forceStop 1 --timeout 30; fi
-  fi
   pct status "$CTID" | grep -q running || pct start "$CTID"
 else
   pont="$(ip -o link show | awk -F': ' '$2 ~ /^vmbr[0-9]+$/ {print $2; exit}')"
@@ -96,8 +92,8 @@ else
   etape "Création du CT $CTID"
   mdp_ct="$(openssl rand -hex 12)"
   pct create "$CTID" "$stock_modeles:vztmpl/$modele" --hostname consoles --cores 1 --memory 512 --swap 256 \
-    --rootfs "$STOCK:4" --net0 "name=eth0,bridge=$PONT,ip=$IP,gw=$GW" --unprivileged 1 --features nesting=1 \
-    --onboot 1 --ostype debian --password "$mdp_ct" --start 1 >/dev/null
+    --rootfs "$STOCK:4" --net0 "name=eth0,bridge=$PONT,ip=$IP,gw=$GW" --unprivileged 1 --onboot 1 \
+    --ostype debian --password "$mdp_ct" --start 1 >/dev/null
 fi
 for _ in $(seq 1 30); do pct exec "$CTID" -- getent hosts github.com >/dev/null 2>&1 && break; sleep 2; done
 pct exec "$CTID" -- getent hosts github.com >/dev/null 2>&1 || { rouge "Le conteneur n'accède pas à Internet (IP, box, pont)."; exit 1; }

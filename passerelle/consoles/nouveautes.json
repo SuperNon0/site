@@ -1,14 +1,13 @@
 [
   {
-    "version": "0.2.1",
+    "version": "0.2.2",
     "date": "2026-12-26",
-    "titre": "L'installation va jusqu'au bout",
-    "resume": "Sur Debian 13, le service des consoles pouvait refuser de démarrer.",
+    "titre": "L'installation attend que la page réponde",
+    "resume": "Avant, on pouvait arriver sur la bibliothèque d'Authentik au lieu des consoles.",
     "ajouts": [],
     "corrections": [
-      "Le conteneur est créé avec l'option « nesting », et réparé en relançant l'installation",
-      "Le service démarre même sans cette option",
-      "L'installation attend que l'adresse de la page réponde avant de donner le code"
+      "L'installation attend que l'adresse de la page réponde avant de donner le code",
+      "Le mode d'emploi donne la commande complète pour un nouveau code"
     ]
   },
   {

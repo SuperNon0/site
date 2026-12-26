@@ -14,7 +14,11 @@ Entrer dans un conteneur en un appui, sans mot de passe et sans passer par Proxm
 5. Dans BotPanel, créer la notification `console_ouverte` (exemple dans Paramètres → Notifications du hub).
 
 - **Mettre à jour** (dans le conteneur consoles) : `systemctl start passerelle-consoles-maj`. Jamais depuis le hub.
-- **Plus de clé ni de code** : `consoles-code` dans le conteneur (`pct enter <CT>` sur Proxmox) donne un nouveau code.
+- **Plus de clé ni de code** : sur le nœud, `pct exec <CT> -- /usr/local/bin/consoles-code` donne un nouveau code (le chemin
+  complet : `pct exec` ne cherche pas dans `/usr/local/bin`).
+- **La page renvoie à la bibliothèque d'Authentik** : il n'a pas encore pris la nouvelle adresse. S'il ne le fait pas en
+  quelques minutes, le redémarrer depuis le nœud, détaché, car le Shell ouvert par `proxmox.<domaine>` passe par lui :
+  `nohup pct exec <CT de la Passerelle> -- docker restart passerelle-server-1 >/root/authentik.log 2>&1 &`
 - **Réinstaller** : `/panel/consoles?installer`, même chemin ; les clés d'accès sont gardées. Se déconnecter puis se
   reconnecter au hub ensuite (Authentik garde l'ancienne clé d'en-tête le temps d'une connexion).
 - **Tout retirer** : supprimer le site dans le hub et le conteneur, puis, sur le nœud, la ligne
