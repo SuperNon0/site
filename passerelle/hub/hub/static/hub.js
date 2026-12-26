@@ -322,7 +322,7 @@
         history.back();
       }
     });
-    $$(".anim").forEach((el) => Encre.animerEntree(el));
+    if (!(window.Anim && Anim.dejaVue && Anim.dejaVue())) $$(".anim").forEach((el) => Encre.animerEntree(el));
     // Le logo ouvre « Mes sites » (2.6), avec le même dessin que sur chaque site (/commun/v1/rendu.js).
     if (window.Commun && document.body.dataset.compte === "1") {
       Commun.lanceur.brancher({ mesSites: () => api("GET", "/api/lanceur") });

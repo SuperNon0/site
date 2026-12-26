@@ -327,6 +327,11 @@
     const mots = [...el.children];
     dodo(780 + mots.length * 95).then(() => { if (mots.length && el.children[0] === mots[0]) el.textContent = texte; });
   }
+  /* Au chargement : une page déjà affichée depuis un moment ne se cache pas pour réapparaître. */
+  A.dejaVue = () => {
+    const vue = performance.getEntriesByName("first-contentful-paint")[0];
+    return !!vue && performance.now() - vue.startTime >= 180;
+  };
   /* À l'arrivée sur une page seulement, jamais quand elle se met à jour toute seule. */
   A.arrivee = (racine = document) => {
     if (A.reduit()) return;
@@ -379,9 +384,7 @@
     guetter();
     bulle();
     reprendreOmbres();
-    // Une page déjà affichée depuis un moment ne se cache pas pour réapparaître.
-    const vue = performance.getEntriesByName("first-contentful-paint")[0];
-    if (!vue || performance.now() - vue.startTime < 180) A.arrivee();
+    if (!A.dejaVue()) A.arrivee();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);
   else demarrer();

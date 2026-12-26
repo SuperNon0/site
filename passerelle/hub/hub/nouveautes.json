@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.40.1",
+    "date": "2026-12-27",
+    "titre": "Les cartes arrivent dans l'ordre",
+    "resume": "Au rechargement d'une page avec beaucoup de cartes, il n'y a plus de trou en haut.",
+    "ajouts": [],
+    "corrections": [
+      "Sites : les dernières cartes s'affichaient avant les premières ; elles arrivent maintenant toutes, dans l'ordre et plus vite",
+      "Une page déjà affichée ne disparaît plus pour rejouer son arrivée"
+    ]
+  },
+  {
     "version": "1.40.0",
     "date": "2026-12-26",
     "titre": "Tes animations, sur tous tes sites",

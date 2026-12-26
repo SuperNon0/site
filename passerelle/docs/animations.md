@@ -37,7 +37,7 @@ Posé par `hub/hub/commun/v1/gestes.js`, Encre et `rendu.js`, dès qu'un site ut
 | `<details>` | se déplie en douceur (`data-sans-anim` sur le `<details>` pour l'empêcher) |
 | D'une page à l'autre | un onglet s'approche, un lien dans la page glisse, Retour repart dans l'autre sens |
 | Page qui tarde | le trait fin en haut |
-| Arrivée sur une page | titre `.page-t` mot à mot, `.tuiles` et `Encre.animerEntree(el)` en cascade |
+| Arrivée sur une page | titre `.page-t` mot à mot, `.tuiles` et `Encre.animerEntree(el)` en cascade : tout ce qui se voit, dans l'ordre, vite même s'il y en a beaucoup |
 | `.sk`, `.pg` | page fantôme visible en clair aussi, barre à ressort |
 | `Commun.pastille(page, n)` | la cloche balance et le nombre en sort quand il monte |
 | Mise à jour (`Commun.tache`) | étapes qui se cochent, capsule, confettis à la fin |
