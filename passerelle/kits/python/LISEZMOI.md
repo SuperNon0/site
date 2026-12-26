@@ -18,6 +18,9 @@
   message=…, boutons=[("Marquer faite", "tache_faite")])`, `kit.notifier(slug, **variables)` (par le hub) et
   `@kit.action(nom, titre, donnees={…})` (lancée par BotPanel, par le hub qui vérifie la signature) ;
   Paramètres → BotPanel montre tout ce qu'il faut créer dans BotPanel ;
+- l'**IA par le hub** (1.4.0) : `r = kit.ia("Lis ce ticket.", texte, images=[octets], schema={…}, usage="lire un ticket")` rend
+  toujours un dictionnaire (`ok`, `texte`, `donnees` si `schema`, `raison`, `message`), jamais d'exception. Il faut un texte ou
+  une photo. La clé reste dans le hub ; sans agent, `ok` est faux. L'appel peut durer 100 s : montrer une attente ;
 - le **registre de données** (brique 2) : `taches = kit.type_donnees("tache", "Tâches", [Champ("titre", "texte", requis=True),
   Champ("pour", "compte"), Champ("pour_le", "date"), Champ("priorite", "liste", choix=[...]), Champ("faite", "oui_non")])`
   puis `taches.ajouter/lire/changer/supprimer/liste(**filtres)`. Types de champ : texte, nombre, date, oui_non, liste, compte.

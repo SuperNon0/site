@@ -63,6 +63,7 @@ class Config:
         self.BOTPANEL_WEBHOOK_SECRET = _s("BOTPANEL_WEBHOOK_SECRET")
         # Clé API de BotPanel (ou jeton SERVICE_JETONS) : voir quelles notifications existent, les créer.
         self.BOTPANEL_JETON = _s("BOTPANEL_JETON")
+        self.ANTHROPIC_CLE = ""      # seulement depuis le hub : Paramètres → Intelligence artificielle
 
         # Développement : faux visiteur sans Authentik (jamais en production).
         self.DEV = _b("HUB_DEV")

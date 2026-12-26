@@ -45,6 +45,8 @@ MODULES = [
     # Modules qui se parlent
     "comptes",
     "botpanel",
+    # Les petites demandes d'IA de tous les sites (une clé, un plafond)
+    "ia",
     # Appli téléphone (/telephone/) : écran d'accueil façon iPhone
     "telephone",
     # Lanceur MultiOutils : l'hôte d'essai du mode intégré

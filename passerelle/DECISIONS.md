@@ -239,6 +239,12 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Claude peut **mettre à jour le hub lui-même et les sites** par le connecteur du hub (outil `sites`, hub =
   numéro 0), et forcer la mise à jour d'un agent (`maj_agent`). Toujours après l'accord de Noë (`confirm="OUI"`).
   Les agents se mettent à jour seuls après le hub. (15/12)
+- **26/12, Noë : une seule IA pour les petites fonctions de tous les sites** (lire une photo, trier un texte). On reste
+  chez **Anthropic** (« on reste sur Anthropic », après comparaison avec une IA locale, Google et les IA chinoises) et
+  **c'est le hub qui reçoit les demandes de tous les sites** : une seule clé, dans Paramètres → Intelligence artificielle.
+  Choix de Claude, faciles à changer : modèle Claude Haiku 5.5 (le moins cher), plafond de 5 $ par mois. Un site n'a
+  jamais la clé et garde toujours une façon de faire à la main. Le développement reste avec Claude Code. RecipeLog
+  n'est pas concerné. Hub 1.39.0, kits 1.4.0, `modules/ia/LISEZMOI.md`.
 
 ## Consoles
 

@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS reglages (
 """
 
 # clé, libellé, secret ?, aide, groupe. Le groupe « botpanel » se règle dans Paramètres → Notifications
-# (tout BotPanel au même endroit), les autres dans Paramètres → Connexions.
+# (tout BotPanel au même endroit), le groupe « ia » dans Paramètres → Intelligence artificielle, les autres dans Paramètres → Connexions.
 CHAMPS = [
     ("NOM_SITE", "Nom affiché", False, "Le titre du hub et de la page de connexion.", "hub"),
     ("GOOGLE_CLIENT_ID", "ID client Google", False, "Finit par .apps.googleusercontent.com. Vide = pas de bouton Google.", "google"),
@@ -51,6 +51,9 @@ CHAMPS = [
      "Dans BotPanel : Paramètres → Intégrations → Secret des webhooks → copier. Quand tu touches un bouton dans "
      "Discord, BotPanel signe le clic avec ce secret ; le hub vérifie que le clic vient bien de BotPanel avant de "
      "le passer au bon site.", "botpanel"),
+    ("ANTHROPIC_CLE", "Clé Anthropic", True,
+     "Sur platform.claude.com : ajoute du crédit, puis Settings → API keys → Create key. Copie la clé (elle commence par "
+     "sk-ant- et n'est montrée qu'une fois) et colle-la ici. Pour l'effacer, tape « - ».", "ia"),
 ]
 CLES = [c[0] for c in CHAMPS]
 SECRETS = {c[0] for c in CHAMPS if c[2]}
@@ -112,6 +115,9 @@ def valider(form: dict, cfg) -> tuple[dict[str, str], dict[str, str]]:
         _, adresse = parseaddr(exp)
         if not re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+", adresse or ""):
             erreurs["SMTP_FROM"] = "Il faut une adresse, ex. Passerelle <noreply@super-nono.cc>."
+    ia = valeurs.get("ANTHROPIC_CLE")
+    if ia and not re.fullmatch(r"sk-ant-[A-Za-z0-9_-]{20,}", ia):
+        erreurs["ANTHROPIC_CLE"] = "Une clé Anthropic commence par sk-ant-. Copie-la en entier."
     url = valeurs.get("BOTPANEL_URL")
     if url and not re.match(r"^https?://[^\s/]+", url):
         erreurs["BOTPANEL_URL"] = "Commence par http:// (ex. http://192.168.0.170:8080)."

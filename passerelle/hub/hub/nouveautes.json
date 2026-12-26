@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.39.0",
+    "date": "2026-12-26",
+    "titre": "Une seule IA pour tous tes sites",
+    "resume": "Le hub garde la clé Anthropic et pose à Claude les petites demandes des sites : lire une photo, trier un texte.",
+    "ajouts": [
+      "Paramètres → Intelligence artificielle : la clé, un plafond par mois (5 $ au départ) et la dépense de chaque site",
+      "Un bouton « Essayer » pour vérifier que Claude répond",
+      "Les sites demandent au hub sans jamais voir la clé ; le hub ne garde ni les textes ni les photos"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.38.4",
     "date": "2026-12-25",
     "titre": "La barre des mises à jour avance aussi sur Multi Outils",

@@ -219,6 +219,8 @@ dans `passerelle/docs/modules-nouveau-site.md` du dépôt SuperNon0/site : lis-l
 5. **Des réglages que tu voudras changer toi-même ?** → `kit.section(...)` avec un `Reglage` par réglage.
 6. **Des données à partager avec d'autres sites ou à faire remplir par Claude ?** → registre (`kit.type_donnees`) et
    événements (`kit.sur`, `kit.emettre`).
+7. **L'IA doit-elle faire quelque chose dans ce site, comme lire une photo ou trier un texte ?** → `kit.ia(...)`, qui
+   demande au hub (jamais de clé d'IA dans le site ; il faut l'agent). Sinon, rien.
 
 Écris ses réponses en haut de `docs/IDEES.md` (section « Décidé avec Noë »), puis code.
 

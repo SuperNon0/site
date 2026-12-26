@@ -49,6 +49,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - Consoles (22/12/2026) : `passerelle/consoles/` (LISEZMOI), service à part pour entrer dans les conteneurs (« pct enter »), avec
   clé d'accès à chaque ouverture (`cd passerelle/consoles && pytest tests`). Exprès sans agent ni interface commune :
   jamais de code du hub dans cette page. Versions dans `consoles/nouveautes.json`.
+- IA des sites (26/12/2026) : `modules/ia/` ; le hub a la seule clé Anthropic, un site demande par `kit.ia(…)`. Jamais de clé d'IA
+  dans un site.
 - MCP : `passerelle/docs/mcp-oauth.md` (chaque site est son propre guichet OAuth).
 - Prompts à copier : `passerelle/prompts/`.
 

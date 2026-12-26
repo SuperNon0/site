@@ -515,3 +515,23 @@ def test_site_qui_compresse_deja_lui_meme(essai):
     page = c.get("/", headers={**personne(), **gz})
     assert "/commun/v1/commun.css?v=abc" in gzip.decompress(page.data).decode()
     assert page.headers["Cache-Control"] == "no-cache"
+
+
+def test_ia_par_le_hub(essai, monkeypatch):
+    app, _ = essai
+    kit = app.kit
+    appels, rendu = [], [(200, {"ok": True, "texte": "{}", "donnees": {"total": 3}})]
+    monkeypatch.setattr(kit, "_appeler_hub",
+                        lambda m, c, corps=None, u=None, delai=4: appels.append((m, c, corps, delai)) or rendu[0])
+    r = kit.ia("Lis.", images=[b"\xff\xd8\xff1", b"RIFF0000WEBP"], schema={"type": "object"}, usage="ticket")
+    assert r == {"ok": True, "texte": "{}", "donnees": {"total": 3}, "raison": "", "message": ""}
+    m, chemin, corps, delai = appels[0]
+    assert (m, chemin) == ("POST", "/api/site/v1/ia") and delai == 100 and corps["usage"] == "ticket"
+    assert [i["type"] for i in corps["images"]] == ["image/jpeg", "image/webp"]
+    rendu[0] = (402, {"ok": False, "raison": "plafond", "message": "Plafond atteint."})
+    r = kit.ia("Lis.", "texte")
+    assert not r["ok"] and r["raison"] == "plafond" and r["message"] == "Plafond atteint."
+    rendu[0] = (502, {"ok": False, "erreur": "La Passerelle ne répond pas."})
+    assert kit.ia("Lis.", "texte")["message"] == "La Passerelle ne répond pas."
+    with pytest.raises(ValueError):
+        kit.ia("Lis.", images=[b"%PDF-1.7"])
