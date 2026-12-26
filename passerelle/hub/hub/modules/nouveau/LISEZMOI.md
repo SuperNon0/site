@@ -7,7 +7,7 @@ existant, et « Qui peut l'ouvrir » (Moi seul / Moi et ces personnes, cases à 
 (description, icône, dossier, service, utilisateur, branche, second agent `--instance`) est replié dans « Plus de
 réglages », prérempli.
 
-Plus de cases de modules ni de dossiers à sauvegarder : le prompt commence par **six questions que Claude pose à Noë**
+Plus de cases de modules ni de dossiers à sauvegarder : le prompt commence par **sept questions que Claude pose à Noë**
 (un ou plusieurs comptes, Claude MCP, BotPanel, données…), avec le guide `passerelle/docs/modules-nouveau-site.md`.
 Le site annonce lui-même ses modules dans son `passerelle.json` ; le panel n'a plus d'interrupteur.
 

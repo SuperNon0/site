@@ -397,6 +397,7 @@ main.pages:focus { outline: 0; }
 .mc-pb { color: var(--danger) !important; white-space: normal !important; }
 
 /* ---------------------------------------------------------------- Mes alertes */
+.ia-valider { margin-top: 14px; }
 .al-heures { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .al-heures[hidden] { display: none; }
 .al-heures .input { flex: 0 1 96px; width: auto; min-width: 0; }

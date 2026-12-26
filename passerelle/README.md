@@ -62,6 +62,8 @@ Les petites idées en attente sont dans [`docs/IDEES.md`](docs/IDEES.md).
 - **Chemins ouverts sans connexion** par site : notifications, webhooks, MCP,
   pages publiques (salons de jeu par QR code, WebSockets compris).
 - **Paramètres dans le hub** : nom, Google, Brevo et BotPanel se changent dans **Paramètres → Connexions**, sans toucher au conteneur.
+- **Une seule IA pour tous les sites** : le hub garde la clé Anthropic, un plafond par mois et la dépense de chaque site
+  (**Paramètres → Intelligence artificielle**) ; un site demande avec `kit.ia(…)`.
 - **Kit pour les projets** : le code prêt à copier pour qu'un site lise
   l'identité, gère ses comptes, accepte des machines et un MCP par OAuth.
 

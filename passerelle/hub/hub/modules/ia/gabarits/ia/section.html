@@ -1,0 +1,22 @@
+{% from "_macros.html" import ic, champ %}
+<div class="reg-l"><div class="tx"><b>Clé Anthropic <button type="button" class="q" data-t="Clé Anthropic" data-d="Le modèle utilisé est {{ ctx.modele }}. La clé se crée sur platform.claude.com, avec du crédit payé d'avance (5 $ au moins), à part de ton abonnement Claude." aria-label="Aide">?</button></b></div>
+  {% if ctx.reglee %}<span class="statut ok">Réglée</span><button type="button" class="ib" data-ia-menu aria-label="Plus">{{ ic("dots") }}</button>
+  {% else %}<button type="button" class="btn sm pri" data-ia-regler>{{ ic("key", "s16") }}Régler</button>{% endif %}</div>
+<template data-ia-form>
+<form data-form-reglages novalidate>
+  {% for c in ctx.champs %}{{ champ(c.cle, c.libelle, "", type="password", aide=c.aide, placeholder=("déjà remplie : laisse vide pour garder" if c.rempli else "sk-ant-…"), attrs='autocomplete="off"') }}{% endfor %}
+  <div class="ligne ia-valider"><button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button></div>
+</form>
+</template>
+<div class="reg-sec">
+  <div class="lbl-mono">Plafond par mois <button type="button" class="q" data-t="Plafond par mois" data-d="Quand la dépense du mois atteint ce montant, le hub refuse les demandes jusqu'au mois suivant et les sites le disent. Mets aussi un plafond chez Anthropic, dans les réglages de la clé : c'est la deuxième sécurité." aria-label="Aide">?</button></div>
+  <div class="seg" data-ia-plafond role="group" aria-label="Plafond par mois">
+    {%- for v in ctx.plafonds %}<button type="button" data-v="{{ v }}"{% if ctx.plafond == v %} class="on" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ v }} $</button>{% endfor -%}
+  </div>
+</div>
+<div class="reg-sec">
+  <div class="lbl-mono">Dépense de ce mois <button type="button" class="q" data-t="Dépense de ce mois" data-d="Calculée par le hub avec les prix d'Anthropic, hors taxes. Le montant exact est sur platform.claude.com." aria-label="Aide">?</button></div>
+  <div class="reg-l"><div class="tx"><b>En tout</b></div><span class="statut{{ ' err' if ctx.atteint }}">{{ ctx.total }}{{ " · plafond atteint" if ctx.atteint }}</span></div>
+  {% for s in ctx.sites %}<div class="reg-l"><div class="tx"><b>{{ s.nom }}</b></div><span class="statut">{{ s.nombre }} demande{{ "s" if s.nombre > 1 }} · {{ s.cout }}</span></div>
+  {% endfor %}
+</div>

@@ -15,6 +15,8 @@ les deux (`python3 kits/tester.py node`).
   mêmes règles que le kit Python (journal `/api/commun/evenements`, 5 en chaîne au plus) ;
 - le module à la carte **BotPanel** : `kit.notification(slug, titre, { variables, sur, message, boutons })`,
   `kit.notifier(slug, variables)`, `kit.action(nom, titre, donnees, (d, qui, req) => texte)` ;
+- l'**IA par le hub** (1.4.0) : `const r = await kit.ia("Lis ce ticket.", { texte, images: [octets], schema, usage })` rend toujours
+  `{ ok, texte, donnees, raison, message }`, jamais d'exception ; mêmes règles que le kit Python ;
 - le **registre de données** (brique 2) : `const taches = kit.typeDonnees("tache", "Tâches", [champ("titre", "texte", { requis: true }),
   champ("pour", "compte"), champ("pour_le", "date"), champ("priorite", "liste", { choix: [...] }), champ("faite", "oui_non")])`
   puis `taches.ajouter(valeurs, req)`, `lire(id, req)`, `changer(id, valeurs, req)`, `supprimer(id, req)`, `liste(req, filtres)`.

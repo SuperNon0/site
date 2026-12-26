@@ -35,7 +35,7 @@ import * as pa from "./passerelle-auth.ts";
 
 const TYPES_INTERFACE: Record<string, string> = { ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml; charset=utf-8", ".json": "application/json" };
-export const VERSION_KIT = "1.3.0";   // même numéro que le kit Python
+export const VERSION_KIT = "1.4.0";   // même numéro que le kit Python
 export const VERSIONS_COMMUNES = ["v1"];
 const TYPES = ["texte", "nombre", "interrupteur", "liste"];
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
@@ -367,6 +367,16 @@ const pageDe = (adresse: string) => {
 };
 
 const maintenantIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+/** Le type d'une photo d'après ses premiers octets (jamais d'après son nom). */
+function typeImage(octets: Uint8Array): string {
+  const b = Buffer.from(octets.buffer, octets.byteOffset, octets.byteLength), debut = b.toString("latin1", 0, 12);
+  if (debut.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (debut.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
+  if (debut.startsWith("GIF8")) return "image/gif";
+  if (debut.startsWith("RIFF") && debut.slice(8) === "WEBP") return "image/webp";
+  throw new Error("Photo illisible : JPEG, PNG, WebP ou GIF seulement.");
+}
+
 function ecrireAtomique(chemin: string, contenu: string) {
   writeFileSync(chemin + ".tmp", contenu, "utf8");
   renameSync(chemin + ".tmp", chemin);
@@ -634,6 +644,24 @@ export class Kit {
       .then(([code, d]) => [code === 200, String(d?.message ?? d?.erreur ?? "")] as [boolean, string]);
     if (!o.attendre) envoi.catch(() => undefined);
     return envoi;
+  }
+
+  /** Une petite demande à Claude, par le hub (il garde la clé et compte la dépense) :
+   *    const r = await kit.ia("Donne le total et la date de ce ticket.", { images: [photo], usage: "lire un ticket",
+   *      schema: { type: "object", properties: { total: { type: "number" }, date: { type: "string" } },
+   *                required: ["total", "date"], additionalProperties: false } });
+   *    if (r.ok) r.donnees.total;      // sans schema : r.texte
+   *    else r.message;                 // à montrer à la personne ; r.raison pour le code
+   *  images : octets (Buffer) de photos JPEG, PNG, WebP ou GIF, 5 au plus, 3,5 Mo chacune. La réponse peut prendre
+   *  plus d'une minute : montre une attente. Ne lève pas d'erreur si l'IA ne répond pas. */
+  async ia(consigne: string, o: { texte?: string; images?: Uint8Array[]; schema?: Record<string, unknown>; usage?: string } = {}):
+    Promise<{ ok: boolean; texte: string; donnees: any; raison: string; message: string }> {
+    const images = (o.images ?? []).map((i) => ({ type: typeImage(i), donnees: Buffer.from(i).toString("base64") }));
+    const [code, d] = await this.appelerHub("POST", "/api/site/v1/ia",
+      { consigne, texte: o.texte ?? "", usage: o.usage ?? "", schema: o.schema ?? null, images }, null, 100_000);
+    const ok = code === 200 && !!d?.ok;
+    return { ok, texte: String(d?.texte ?? ""), donnees: d?.donnees ?? null, raison: ok ? "" : String(d?.raison || "erreur"),
+      message: ok ? "" : String(d?.message || d?.erreur || "L'IA n'a pas répondu.") };
   }
 
   /** Déclare une action que BotPanel peut lancer (bouton d'une notification, commande), par le hub :
@@ -940,7 +968,8 @@ export class Kit {
   }
 
   /** Le site parle au hub avec son jeton (site.json) ; u : la personne pour qui, si besoin. */
-  async appelerHub(methode: string, chemin: string, corps?: unknown, u?: pa.Utilisateur | null): Promise<[number, any]> {
+  async appelerHub(methode: string, chemin: string, corps?: unknown, u?: pa.Utilisateur | null,
+    delaiMs = 4000): Promise<[number, any]> {
     const sj = this.siteJson() ?? {};
     const hub = String(sj.hub ?? ""), jeton = String(sj.jeton ?? "");
     if (!/^(https:\/\/|http:\/\/127\.0\.0\.1|http:\/\/localhost)/.test(hub) || !jeton) {
@@ -951,7 +980,7 @@ export class Kit {
     if (u) { entetes["X-Passerelle-Pour"] = u.email; entetes["X-Passerelle-Groupes"] = u.groupes.join("|"); }
     try {
       const r = await fetch(hub.replace(/\/$/, "") + chemin, {
-        method: methode, body: corps !== undefined ? JSON.stringify(corps) : undefined, signal: AbortSignal.timeout(4000),
+        method: methode, body: corps !== undefined ? JSON.stringify(corps) : undefined, signal: AbortSignal.timeout(delaiMs),
         headers: entetes,
       });
       let d: any;

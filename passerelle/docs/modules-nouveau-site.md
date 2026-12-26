@@ -22,7 +22,7 @@ Ce qui ne se règle pas dans le site :
 - **Les sauvegardes** : Proxmox Backup Server et GitHub s'en chargent. Le site n'a pas de bouton Sauvegarder.
 - **La vérification** du site : le hub la fait seul une fois par jour et ne montre que les problèmes.
 
-## Les 6 questions
+## Les 7 questions
 
 ### 1. « Qui utilise ce site ? Toi seul, ou plusieurs personnes, chacune avec ses données ? »
 
@@ -126,6 +126,23 @@ kit.sur("tache.ajoute", lambda d: ...)
 ```ts
 const taches = kit.typeDonnees("tache", "Tâches", { titre: "texte", pour: "compte" });
 kit.sur("tache.ajoute", (d) => { /* … */ });
+```
+
+### 7. « L'IA doit-elle faire quelque chose dans ce site, comme lire une photo ou trier un texte ? »
+
+Défaut : **non**. Si oui, le site demande au hub, qui a la seule clé : jamais de clé d'IA dans un site. L'IA remplit,
+la personne vérifie avant d'enregistrer, et on peut toujours tout faire à la main (`r["message"]` dit pourquoi l'IA n'a
+pas répondu). Il faut l'agent.
+
+```python
+r = kit.ia("Lis ce ticket de caisse.", images=[photo], usage="lire un ticket",
+           schema={"type": "object", "properties": {"total": {"type": "number"}},
+                   "required": ["total"], "additionalProperties": False})
+total = r["donnees"]["total"] if r["ok"] else None
+```
+
+```ts
+const r = await kit.ia("Lis ce ticket de caisse.", { images: [photo], usage: "lire un ticket", schema: { /* … */ } });
 ```
 
 ## Après les questions
