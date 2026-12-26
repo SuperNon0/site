@@ -42,7 +42,7 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 - **B3** `<html lang="fr" data-accent-defaut="lavande" data-encre-partage="super-nono.cc">`.
 - **B4** Aucune couleur écrite en dur hors des jetons d'`encre.css` (chercher `#`, `rgb(`, `hsl(` dans `site.css` et les gabarits).
 - **B5** Aucun vert : ni accent menthe, ni thème vert, ni vert par défaut.
-- **B6** Aucun effet verre fait par le site : ni `backdrop-filter`, ni fond transparent sur barres, feuilles et messages, ni `verre.css`, ni `data-style` (le seul flou est celui de la barre du bas, dans Encre).
+- **B6** Aucun effet verre fait par le site : ni `backdrop-filter`, ni fond transparent sur barres, feuilles et messages, ni `verre.css`, ni `data-style` (le verre teinté de la barre du bas et des menus vient d'Encre).
 - **B7** Barre d'onglets flottante sur téléphone (4 pages + « Plus »), menu à gauche sur ordinateur : posées par le hub (G4), pas de recherche Ctrl K dans un site.
 - **B8** Aucun `alert(`, `confirm(` ni `prompt(` dans le code.
 - **B9** Icônes au trait du sprite, aucun emoji dans l'interface.
@@ -53,7 +53,8 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 - **B14** Fenêtres et feuilles : seulement `Encre.feuille`, `Encre.confirmer`, `Encre.demander` ; elles ne se ferment que par leur croix, leurs boutons ou le bouton retour du téléphone, jamais par un clic à côté ni par Échap. Aucune fenêtre faite maison.
 - **B15** Une liste vide montre `.vide` (icône, phrase, bouton d'action) ; un chargement montre des squelettes `.sk`, jamais une page blanche ni « Chargement… » seul.
 - **B16** Toute page qui modifie quelque chose utilise `Encre.saisie.suivre()` : barre Annuler / Enregistrer, Ctrl+S, alerte avant de quitter sans enregistrer.
-- **B17** Le site ne redéfinit aucun élément commun : aucune règle CSS sur une classe commune seule (`.tabbar`, `.tab`, `.side`, `.top`, `.pages`, `.feuille`, `.voile`, `.toast`, `.q`…), aucun jeton d'Encre redéfini (`--accent`, `--ok`, `--pop`…), aucun `backdrop-filter`. Ses composants ont ses propres classes, par-dessus Encre. (Vérifié tout seul par le hub.)
+- **B17** Le site ne redéfinit aucun élément commun : aucune règle CSS sur une classe commune seule (`.tabbar`, `.tab`, `.side`, `.top`, `.pages`, `.feuille`, `.voile`, `.toast`, `.q`…), aucun jeton d'Encre redéfini (`--accent`, `--ok`, `--pop`…), aucune classe `an-…` redéfinie, aucun `backdrop-filter`. Ses composants ont ses propres classes, par-dessus Encre. (Vérifié tout seul par le hub.)
+- **B18** Aucune animation faite par le site : ni `@keyframes`, ni `.animate(`, ni bibliothèque d'animation. Il se sert de `Anim.…` et `data-anim` ; une animation qui manque a été demandée au projet Hub (`docs/animations.md`).
 
 ## C. Page Paramètres
 

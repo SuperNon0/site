@@ -167,6 +167,17 @@ body.tel {
 .t-lancement { position: absolute; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 2; transition: opacity .25s; }
 .t-lancement .t-pic { --t-s: 92px; box-shadow: var(--shadow); }
 .t-lancement.fini { opacity: 0; pointer-events: none; }
+.t-lancement > * { grid-area: 1 / 1; }
+.t-lancement .t-pic { transition: transform .35s ease-in; }
+.t-lancement.fini .t-pic { transform: scale(1.8); }
+/* En attendant : un anneau respire autour du logo, puis le logo se dessine sans fin (Anim.logo). */
+.t-halo { width: 92px; height: 92px; border-radius: 21px; border: 2px solid var(--accent); animation: t-halo 1.9s ease-out .4s infinite backwards; }
+.t-lancement.fini .t-halo { animation: none; opacity: 0; }
+@keyframes t-halo { from { transform: none; opacity: .8; } to { transform: scale(1.9); opacity: 0; } }
+[data-mouvement="reduit"] .t-halo { display: none; }
+.t-pic.t-trace { overflow: visible; box-shadow: none !important; }
+.t-pic.t-trace .an-logo { width: 100%; height: 100%; }
+.t-pic.t-trace svg.logo { position: static; }
 
 /* La languette (Noë, 19/12/2026) : même couleur que la barre du bas, un peu transparente (sans flou : le seul flou
    reste la barre du bas), collée au bord de l'écran, on la glisse le long d'un côté ou de l'autre. Un appui

@@ -297,6 +297,7 @@
   const Couches = {
     pile: [],
     actif: false,
+    compte: 0,              // combien ont été ouvertes depuis le début
     _attente: [],
     _differes: [],
     apresPop: null,
@@ -317,6 +318,7 @@
     ouvrir(fermer, { url = null, el = null, vue = false, croixSeule = false } = {}) {
       const c = { n: null, fermer, url, el, vue, croixSeule, annule: false };
       this.pile.push(c);
+      this.compte += 1;
       if (this.actif) {
         const pousser = () => {
           if (c.annule) return;
@@ -398,6 +400,7 @@
       if (ferme) return;
       ferme = true;
       voile.classList.add("sort");
+      el.style.animation = "";
       el.classList.add("sort");
       setTimeout(() => { voile.remove(); el.remove(); }, 230);
       if (avant && avant.focus && document.contains(avant)) avant.focus({ preventScroll: true });
@@ -418,26 +421,35 @@
     return f;
   }
 
-  /* Tirer la feuille vers le bas (par sa poignée ou son titre) la referme. */
+  /* Tirer la feuille vers le bas (par sa poignée ou son titre) la referme : elle suit le doigt, résiste vers le haut,
+     revient comme un ressort, et part si on la lance (1.7). */
   function glisserPourFermer(el, fermer) {
-    let y0 = null, dy = 0;
+    let y0 = null, dy = 0, t0 = 0;
+    const poser = () => { el.style.transform = `translateY(${dy}px)`; };
     el.addEventListener("pointerdown", (e) => {
       if (ecranLarge() || !e.target.closest(".grab, .feuille-t")) return;
       if (e.target.closest("button")) return;
-      y0 = e.clientY; dy = 0;
+      y0 = e.clientY; dy = 0; t0 = e.timeStamp;
+      el.setPointerCapture(e.pointerId);
+      el.style.animation = "none";
       el.style.transition = "none";
     });
     el.addEventListener("pointermove", (e) => {
       if (y0 === null) return;
-      dy = Math.max(0, e.clientY - y0);
-      el.style.transform = `translateY(${dy}px)`;
+      const d = e.clientY - y0;
+      dy = d > 0 ? d : -Math.sqrt(-d) * 2;
+      poser();
     });
-    const fin = () => {
+    const fin = (e) => {
       if (y0 === null) return;
       y0 = null;
-      el.style.transition = "";
+      const vite = dy / Math.max(1, e.timeStamp - t0);
+      el.style.animation = "";
+      // Fermée : elle part de là où est le doigt (la position reste posée, « descend » la continue).
+      if (e.type === "pointerup" && (dy > 90 || (vite > 0.5 && dy > 24))) { el.classList.add("tiree"); fermer(); return; }
+      el.style.animation = "none";
+      el.style.transition = "transform .5s var(--an-ressort, var(--ease))";
       el.style.transform = "";
-      if (dy > 90) fermer();
     };
     el.addEventListener("pointerup", fin);
     el.addEventListener("pointercancel", fin);
@@ -494,9 +506,10 @@
     });
   }
 
-  /* Menu d'actions : menu flottant à côté du bouton sur ordinateur (souris),
-     feuille du bas sur téléphone. elements = [{icone, texte, touche, danger,
+  /* Menu d'actions : il sort du bouton touché et y retourne (1.7, le même sur téléphone et ordinateur). Une feuille du
+     bas seulement sur téléphone, pour une longue liste ou quand on ne sait pas d'où il part. elements = [{icone, texte, touche, danger,
      action}] ; null = séparateur. */
+  const MENU_MAX = 9;
   let popOuverte = null;
   function menu(ancre, elements, { titre = "" } = {}) {
     if (popOuverte) popOuverte.fermer();
@@ -506,7 +519,8 @@
       const it = items[i];
       if (it && typeof it.action === "function") it.action();
     };
-    if (!(ecranLarge() && pointeurFin())) {
+    const ici = ancre && ancre.isConnected && ancre.getClientRects().length > 0;
+    if (!ici || (!(ecranLarge() && pointeurFin()) && items.length > MENU_MAX)) {
       const f = feuille({
         titre: titre ? esc(titre) : "",
         html: elements.map((it) => it === null ? "" : `<button type="button" class="q-ext${it.danger ? " dn" : ""}" data-i="${items.indexOf(it)}">${ic(it.icone || "dot")}<span>${esc(it.texte)}</span></button>`).join(""),
@@ -521,20 +535,32 @@
     el.className = "pop";
     el.setAttribute("role", "menu");
     if (titre) el.setAttribute("aria-label", titre);
-    el.innerHTML = (titre ? `<div class="pop-t">${esc(titre)}</div>` : "") + elements.map((it) => it === null ? '<div class="msep"></div>'
-      : `<button type="button" class="mi${it.danger ? " dn" : ""}" role="menuitem" data-i="${items.indexOf(it)}">${ic(it.icone || "dot")}<span>${esc(it.texte)}</span>${it.touche ? `<span class="k">${esc(it.touche)}</span>` : ""}</button>`).join("");
+    el.innerHTML = `<div class="pop-d">${(titre ? `<div class="pop-t">${esc(titre)}</div>` : "") + elements.map((it) => it === null ? '<div class="msep"></div>'
+      : `<button type="button" class="mi${it.danger ? " dn" : ""}" role="menuitem" data-i="${items.indexOf(it)}">${ic(it.icone || "dot")}<span>${esc(it.texte)}</span>${it.touche ? `<span class="k">${esc(it.touche)}</span>` : ""}</button>`).join("")}</div>`;
     document.body.append(el);
     const r = ancre.getBoundingClientRect();
-    const x = r.right - el.offsetWidth, y = r.bottom + 6;
+    // Un petit bouton (les trois points) devient le menu ; une ligne ou une carte : le menu se met dessous.
+    const petit = !!(window.Anim && Anim.sortir) && r.width <= 72 && r.height <= 72, gauche = petit && r.left + r.width / 2 < innerWidth / 2;
+    const x = gauche ? r.left : r.right - el.offsetWidth, y = petit ? r.top : r.bottom + 6;
     el.style.left = `${Math.max(8, Math.min(x, innerWidth - el.offsetWidth - 8))}px`;
-    el.style.top = `${Math.max(8, y + el.offsetHeight > innerHeight - 8 ? r.top - el.offsetHeight - 6 : y)}px`;
+    el.style.top = `${Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, y + el.offsetHeight > innerHeight - 8 ? (petit ? r.bottom - el.offsetHeight : r.top - el.offsetHeight - 6) : y))}px`;
+    const mouvement = window.Anim && Anim.sortir ? Anim.sortir(el, ancre) : null;
     const avant = document.activeElement;
     let ferme = false;
-    const dehors = (e) => { if (!el.contains(e.target)) p.fermer(); };
+    const dehors = (e) => {
+      if (el.contains(e.target)) return;
+      // Au doigt, toucher à côté referme seulement : le clic qui suit ne va pas sur ce qui est dessous.
+      if (e.pointerType === "touch") {
+        const avaler = (c) => { c.preventDefault(); c.stopPropagation(); };
+        addEventListener("click", avaler, { capture: true, once: true });
+        setTimeout(() => removeEventListener("click", avaler, true), 500);
+      }
+      p.fermer();
+    };
     const retirer = () => {
       if (ferme) return;
       ferme = true;
-      el.remove();
+      if (mouvement) mouvement.rentrer().then(() => el.remove()); else el.remove();
       document.removeEventListener("pointerdown", dehors, true);
       if (popOuverte === p) popOuverte = null;
       if (avant && avant.focus && document.contains(avant)) avant.focus({ preventScroll: true });
@@ -576,6 +602,7 @@
   /* action = { texte: "Recharger", faire: () => … } : un bouton d'action (1.4) ;
      duree = Infinity le garde jusqu'au clic. */
   function toast(message, { annuler = null, erreur = false, apres = null, duree = 0, action = null } = {}) {
+    if (erreur) nbErreurs += 1;
     const zone = zoneToasts();
     const el = document.createElement("div");
     el.className = "toast" + (erreur ? " err" : "");
@@ -621,22 +648,24 @@
   }
   const toastErr = (e) => toast(e && e.message ? e.message : String(e), { erreur: true });
 
-  /* Un bouton à la fois : grisé + roue qui tourne jusqu'à la réponse ; un
-     double appui ne renvoie pas la requête. occupe(bouton, async () => …). */
+  /* Un bouton à la fois ; un double appui ne renvoie pas la requête. occupe(bouton, async () => …).
+     Il se resserre en rond et tourne jusqu'à la réponse, puis dessine sa coche et se rouvre (1.7). Pas de coche si une
+     erreur s'est affichée ou si une fenêtre s'est ouverte pendant ce temps : on ne dit « réussi » que si ça l'est. */
+  let nbErreurs = 0;
   async function occupe(btn, fn) {
     if (btn && btn.dataset.occupe) return undefined;
-    if (btn) {
-      btn.dataset.occupe = "1";
-      btn.classList.add("occupe");
-      btn.setAttribute("aria-busy", "true");
-    }
-    try { return await fn(); }
+    if (!btn) return fn();
+    btn.dataset.occupe = "1";
+    btn.classList.add("occupe");
+    btn.setAttribute("aria-busy", "true");
+    const bouge = window.Anim && Anim.resserrer ? Anim.resserrer(btn) : null, erreurs = nbErreurs, couches = Couches.compte;
+    let bon = false;
+    try { const r = await fn(); bon = erreurs === nbErreurs && couches === Couches.compte && r !== false; return r; }
     finally {
-      if (btn) {
-        delete btn.dataset.occupe;
-        btn.classList.remove("occupe");
-        btn.removeAttribute("aria-busy");
-      }
+      delete btn.dataset.occupe;
+      btn.classList.remove("occupe");
+      btn.removeAttribute("aria-busy");
+      if (bouge) bouge.fini(bon, erreurs !== nbErreurs);
     }
   }
 
@@ -767,6 +796,7 @@
   /* Rejoue l'apparition en cascade des enfants d'un conteneur. */
   function animerEntree(el) {
     if (!el) return;
+    if (window.Anim && Anim.cascade) { Anim.cascade(el); return; }
     el.classList.remove("anim-in");
     void el.offsetWidth;
     el.classList.add("anim-in");
@@ -957,6 +987,7 @@
       });
       const plus = $(".tab[data-encre-plus]");
       if (plus) plus.classList.toggle("on", !!page && !$$(".tab[data-page]").some((a) => a.dataset.page === page));
+      document.dispatchEvent(new CustomEvent("encre:onglet"));      // la bulle glisse (gestes.js)
     },
     /* Va vers #cible après avoir refermé feuilles et menus ouverts. */
     aller(cible) {
@@ -1133,7 +1164,7 @@
   }
 
   Object.assign(Encre, {
-    version: "1.6",
+    version: "1.7",
     sprite: Encre.sprite ?? (h.dataset.encreSprite || ""),
     $, $$, ic, esc, sansAccents, vibrer, ecranOrdi, ecranLarge, pointeurFin,
     apparence: Apparence, parametres: Parametres, nav: Nav, recherche: Recherche, Couches, saisie: Saisie,

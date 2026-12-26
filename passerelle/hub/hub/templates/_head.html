@@ -24,6 +24,7 @@
   <link rel="preload" href="{{ url_for('static', filename='encre/polices/archivo-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='encre/polices.css') }}?v={{ version }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='encre/encre.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="/commun/v1/anim.css?v={{ version }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='hub.css') }}?v={{ version }}">
   <link rel="stylesheet" href="/commun/v1/rendu.css?v={{ version }}">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -33,6 +34,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script defer src="{{ url_for('static', filename='encre/encre.js') }}?v={{ version }}"></script>
+  <script defer src="/commun/v1/anim.js?v={{ version }}"></script>
+  <script defer src="/commun/v1/gestes.js?v={{ version }}"></script>
   <script defer src="/commun/v1/rendu.js?v={{ version }}"></script>
   <script defer src="{{ url_for('static', filename='hub.js') }}?v={{ version }}"></script>
   <script defer src="{{ url_for('static', filename='naviguer.js') }}?v={{ version }}"></script>

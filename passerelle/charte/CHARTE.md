@@ -29,8 +29,8 @@ confort » ci-dessous.
 - Le kit `passerelle/hub/hub/static/encre/` (version 1.4) est copié **tel quel** dans
   `static/encre/` de chaque site. Il ne se retouche jamais dans un site.
 - Fonds bleu nuit (sombre) ou crème (clair), titres en DM Serif Display, accent **lavande** par
-  défaut partout. 5 couleurs : or, ambre, corail, rose, lavande. **Jamais de vert, jamais
-  d'effet verre** (ni flou, ni fond transparent).
+  défaut partout. 5 couleurs : or, ambre, corail, rose, lavande. **Jamais de vert**.
+  Le verre teinté (barre du bas, menus) est fait par le hub : **jamais de verre ni de flou fait par un site**.
 - **L'apparence est partagée** : une couleur ou un thème choisi sur un site s'applique à tous
   les sites et à tous les appareils (cookie du domaine + compte au hub).
 - Toutes les couleurs passent par les jetons d'`encre.css`. Les briques (boutons, cartes, listes,
@@ -44,12 +44,14 @@ confort » ci-dessous.
     `.feuille`, `.voile`, `.toasts`, `.toast`, `.q`, et les autres briques : `.btn`, `.carte`, `.liste-r`…) ;
   - aucun jeton d'Encre redéfini (`--bg`, `--card`, `--pop`, `--line`, `--text`, `--accent`, `--ok`, `--prog`,
     `--danger`, `--warn`, `--glass`, `--tab-h`, `--tt`, polices…) ;
-  - aucun flou : le seul flou de la charte est celui de la barre du bas, réglé par Encre (pas de `backdrop-filter`
-    dans un site).
+  - aucun flou : celui de la barre du bas et des menus est réglé par Encre (pas de `backdrop-filter` dans un site) ;
+  - aucune animation faite maison (voir ci-dessous).
   Le site écrit ses propres composants avec ses propres classes (un préfixe à lui), avec les jetons d'Encre. Pour une
   variante d'un élément commun : une classe à soi posée sur l'élément (`.feuille.bp-aide`), jamais une règle sur la
   classe commune seule. S'il manque quelque chose dans Encre, on le demande à Noë : c'est ajouté au hub, pour tous.
   Contrôlé tout seul par le hub : Vérification, point **B17**.
+
+- **Animations** : elles sont toutes dans le hub (`Anim.…`, `data-anim`), la plupart se posent seules. Le site n'en écrit aucune (ni `@keyframes`, ni bibliothèque). S'il en manque une, il la **demande au projet Hub**, qui l'ajoute pour tous les sites (Noë, 26/12/2026). Mode d'emploi : `passerelle/docs/animations.md`.
 
 Modèle : `modeles/appli/templates/_base.html`, `_head.html`.
 

@@ -28,6 +28,7 @@ L'aiguillage (`aiguillage/`, un petit nginx) renvoie toute page de connexion d'A
 | **Créer un nouveau site**, ou faire rejoindre le panel à un site existant | dans le hub : **Sites → Ajouter → Nouveau site** (l'assistant écrit le prompt complet à coller dans le projet du site) |
 | **Créer un site : les questions à poser à Noë** (un ou plusieurs comptes, Claude, BotPanel, pages, réglages, données) | [`docs/modules-nouveau-site.md`](docs/modules-nouveau-site.md) |
 | **Ajouter les pages d'un site dans la barre** (le hub dessine toute la barre, le site donne seulement ses pages) | [`docs/barre-commune.md`](docs/barre-commune.md) |
+| **Utiliser les animations communes**, ou en demander une qui manque | [`docs/animations.md`](docs/animations.md) |
 | Écrire le code d'un site (kits Python et Node, un seul comportement) | [`kits/LISEZMOI.md`](kits/LISEZMOI.md), exemples dans [`site-essai/`](site-essai/) |
 | Comprendre le panel (agent, modules, contrats) | [`panel/ARCHITECTURE.md`](panel/ARCHITECTURE.md) |
 | Les décisions de Noë, datées | [`DECISIONS.md`](DECISIONS.md) |

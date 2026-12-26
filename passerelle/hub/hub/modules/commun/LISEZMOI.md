@@ -9,9 +9,10 @@ le site marche donc aussi quand le hub est en panne, et dans l'appli iPhone.
 
 | Fichier | Fait de | Pour |
 |---|---|---|
-| `commun.css` | `static/encre/polices.css` + `encre.css` + `commun/v1/rendu.css` | la 1re ligne d'en-tête d'un site |
-| `commun.js` | `commun/v1/tete.js` + `integre.js` + `static/encre/encre.js` + `rendu.js` + `demarrage.js` | la 2e ligne |
+| `commun.css` | `static/encre/polices.css` + `encre.css` + `commun/v1/anim.css` + `rendu.css` | la 1re ligne d'en-tête d'un site |
+| `commun.js` | `commun/v1/tete.js` + `integre.js` + `static/encre/encre.js` + `anim.js` + `gestes.js` + `rendu.js` + `demarrage.js` | la 2e ligne |
 | `integre.js` | le début du mode intégré seul (avant l'affichage) | le hub, dans `_head.html` |
+| `anim.js`, `anim.css`, `gestes.js` | les animations communes et ce qui bouge tout seul ([`docs/animations.md`](../../../../docs/animations.md)) | le hub et « Mes sites » |
 | `rendu.js`, `rendu.css` | le dessin commun seul | le hub (qui a déjà Encre) : fiche → Paramètres, lanceur |
 | `icones.svg`, `polices/*`, `sw.js`, `marque.json` | Encre, service worker, logo de la Passerelle | |
 | `manifeste.json` | empreinte SHA-256 de chaque fichier + empreinte globale | l'agent vérifie chaque fichier avant de le garder |

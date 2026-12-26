@@ -58,11 +58,15 @@ def _v1() -> Version:
     d = SOURCES / "v1"
     f = {
         # Les deux lignes d'en-tête d'une page de site : commun.css et commun.js.
-        "commun.css": [ENCRE / "polices.css", ENCRE / "encre.css", d / "rendu.css"],
-        "commun.js": [d / "tete.js", d / "integre.js", ENCRE / "encre.js", d / "rendu.js", d / "demarrage.js"],
+        "commun.css": [ENCRE / "polices.css", ENCRE / "encre.css", d / "anim.css", d / "rendu.css"],
+        "commun.js": [d / "tete.js", d / "integre.js", ENCRE / "encre.js", d / "anim.js", d / "gestes.js", d / "rendu.js",
+                      d / "demarrage.js"],
         # Séparés aussi : le hub, qui a déjà Encre, ne charge que le dessin commun.
         "rendu.css": [d / "rendu.css"],
         "rendu.js": [d / "rendu.js"],
+        "anim.css": [d / "anim.css"],
+        "anim.js": [d / "anim.js"],
+        "gestes.js": [d / "gestes.js"],
         "integre.js": [d / "integre.js"],
         "icones.svg": [ENCRE / "icones.svg"],
         "marque.json": [_marque_json],

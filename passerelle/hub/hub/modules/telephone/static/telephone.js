@@ -132,11 +132,16 @@
       const cadre = document.createElement("iframe");
       cadre.className = "t-cadre";
       cadre.title = s.nom;
-      cadre.allow = "clipboard-read; clipboard-write; fullscreen; camera; microphone; geolocation; publickey-credentials-get *; publickey-credentials-create *";
+      cadre.allow = "clipboard-read; clipboard-write; fullscreen; camera; microphone; geolocation; publickey-credentials-get *; publickey-credentials-create *; gyroscope *; accelerometer *";
       cadre.src = s.url;
       const lancement = document.createElement("div");
       lancement.className = "t-lancement";
-      lancement.innerHTML = pic(s);
+      lancement.innerHTML = `<span class="t-halo"></span>${pic(s)}`;
+      // Long à répondre : le logo du site se dessine sans fin au lieu de rester figé.
+      if (s.logo && window.Anim) setTimeout(() => {
+        const zone = lancement.querySelector(".t-pic");
+        if (zone && !lancement.classList.contains("fini")) { zone.classList.add("t-trace"); Anim.logo(zone, s.logo); }
+      }, 900);
       o = { id, cadre, lancement, vu: Date.now() };
       if (sansCommun(id)) cadre.classList.add("marge");
       cadre.addEventListener("load", () => {
@@ -167,33 +172,47 @@
     $("#accueil").classList.add("recule");
     $("#fond").classList.add("repos");     // le fond ne bouge plus derrière un site (batterie)
     majBulle();
-    if (depuis && document.body.animate && h.dataset.mouvement !== "reduit") {
-      // Le zoom depuis l'icône : un voile qui grandit puis s'efface (le site, lui, ne bouge pas).
-      const r = depuis.getBoundingClientRect(), W = innerWidth, H = innerHeight;
-      const z = document.createElement("div");
-      z.className = "t-zoom";
-      z.innerHTML = pic(s);
-      document.body.append(z);
-      const de = `inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round 22px)`;
-      z.animate([{ clipPath: de }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" })
-        .onfinish = () => {
-          const fin = z.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: o.lancement.classList.contains("fini") ? 0 : 250 });
-          fin.onfinish = () => z.remove();
-        };
-    }
+    const z = depuis && voile(s, depuis, true);
+    if (z) z.fini.then(() => {
+      const fin = z.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: o.lancement.classList.contains("fini") ? 0 : 250 });
+      fin.onfinish = () => z.el.remove();
+    });
     marquerOuverts();
+  }
+  /* L'icône grandit et devient le site, ou le site redevient son icône : un voile à la couleur de la page, avec le logo
+     qui grandit avec lui (le site, lui, ne bouge pas : Safari dessine mal un cadre qui change de taille). */
+  let dernierVoile = null;
+  function voile(s, icone, ouvre) {
+    const cible = icone.querySelector(".t-pic") || icone;
+    if (!document.body.animate || !cible.getClientRects().length || (window.Anim ? Anim.reduit() : h.dataset.mouvement === "reduit")) return null;
+    if (dernierVoile) dernierVoile.remove();
+    const r = cible.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    const el = dernierVoile = document.createElement("div");
+    el.className = "t-zoom";
+    el.innerHTML = pic(s);
+    document.body.append(el);
+    const petit = { clipPath: `inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round ${r.width * .225}px)` };
+    const grand = { clipPath: "inset(0px 0px 0px 0px round 0px)" };
+    const l = el.firstElementChild, q = l.getBoundingClientRect();
+    const la = { transform: `translate(${r.left + r.width / 2 - q.left - q.width / 2}px, ${r.top + r.height / 2 - q.top - q.height / 2}px) scale(${r.width / q.width})` }, ici = { transform: "none" };
+    const o = { duration: ouvre ? 460 : 380, easing: "cubic-bezier(.32, .72, 0, 1)", fill: "both" };
+    l.animate(ouvre ? [la, ici] : [ici, la], o);
+    return { el, fini: el.animate(ouvre ? [petit, grand] : [grand, petit], o).finished.catch(() => {}) };
   }
 
   function accueil() {
     if (actif === null) return;
     const ecrans = $("#ecrans");
     const fin = () => { if (actif === null) ecrans.classList.add("ferme"); };
+    const s = parId(actif), icone = s && document.querySelector(`.t-app[data-id="${CSS.escape(s.id)}"]`);
     actif = null;
     $("#accueil").classList.remove("recule");
     $("#fond").classList.remove("repos");
     $("#bulle").hidden = true;
     menuLanguette(false);
     fin();
+    const z = icone && voile(s, icone, false);
+    if (z) z.fini.then(() => z.el.remove());
     marquerOuverts();
   }
 

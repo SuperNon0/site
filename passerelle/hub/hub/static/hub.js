@@ -218,6 +218,9 @@
         <span class="crb-max">${esc(texte(plafond))}</span><i class="crb-x" hidden></i><i class="crb-p" hidden></i></div>
       <div class="crb-t"><span>${esc(quand(t0))}</span><span>${esc(quand((t0 + t1) / 2))}</span><span>${esc(quand(t1))}</span></div>
       ${repere ? `<div class="crb-n"><i></i>${esc(`${repere.nom} : ${texte(repere.valeur)}`)}</div>` : ""}</div>`;
+    // La courbe se dessine de gauche à droite la première fois, pas à chaque mise à jour des mesures.
+    if (window.Anim && !el.dataset.crbVue) Anim.outils.joue($("svg", el), [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], 1000, { courbe: "ease-in-out" });
+    el.dataset.crbVue = "1";
     const zone = $(".crb-z", el), v = $(".crb-v", el), croix = $(".crb-x", el), point = $(".crb-p", el);
     let ou = -1;
     const montrer = (i) => {
@@ -264,7 +267,7 @@
     vie.signal.addEventListener("abort", () => clearInterval(t));
   }
   /* Le contenu vient d'être remplacé : l'ancienne page s'arrête, la nouvelle se met en route. */
-  function nouvellePage() {
+  function nouvellePage(arrivee = false) {
     vie.abort();
     vie = new AbortController();
     if (Encre.saisie) { Encre.saisie.forms.forEach((_e, f) => { if (!f.isConnected) Encre.saisie.forms.delete(f); }); }
@@ -272,6 +275,12 @@
     Encre.parametres.brancher();
     page();
     aChaquePage.forEach(lancer);
+    if (arrivee) arriver();
+  }
+  /* On arrive sur la page (jamais quand elle se met à jour toute seule) : titre mot à mot, cartes l'une après l'autre. */
+  function arriver() {
+    $$(".anim").forEach((el) => Encre.animerEntree(el));
+    if (window.Anim) Anim.arrivee();
   }
   function lancer(fn) { try { const r = fn(); if (r && r.catch) r.catch((e) => console.error(e)); } catch (e) { console.error(e); } }
   window.Hub = {

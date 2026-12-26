@@ -1,5 +1,22 @@
 [
   {
+    "version": "1.40.0",
+    "date": "2026-12-26",
+    "titre": "Tes animations, sur tous tes sites",
+    "resume": "Les 41 animations que tu as gardées sont dans la base commune. Tous les sites les ont, sans rien changer chez eux.",
+    "ajouts": [
+      "Barre du bas et menus en verre teinté de ta couleur ; la bulle glisse d'un onglet à l'autre et la barre se fait petite quand tu descends",
+      "Les boutons gonflent sous le doigt, se resserrent pendant l'attente et dessinent leur coche",
+      "Le menu sort de son bouton, les fenêtres suivent le doigt, les pages glissent comme sur iPhone",
+      "« Mes sites » : l'icône devient le site, et le site redevient son icône",
+      "Paramètres → Apparence : un interrupteur jour et nuit, et « Ombres qui bougent » (coupé au départ)",
+      "Une animation qui manque à un site se demande au projet Hub, qui l'ajoute pour tous"
+    ],
+    "corrections": [
+      "Les pages fantômes pendant un chargement se voient aussi en thème clair"
+    ]
+  },
+  {
     "version": "1.39.0",
     "date": "2026-12-26",
     "titre": "Une seule IA pour tous tes sites",

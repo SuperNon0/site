@@ -29,6 +29,7 @@
         else if (ids.length < MAX) ids.push(id);
         else Encre.toast(`${MAX} préférés au plus.`);
         peindre();
+        if (ids.includes(id) && window.Anim) Anim.gonfler($(".acc-n", b));
         return;
       }
       const ok = e.target.closest("[data-ok]");

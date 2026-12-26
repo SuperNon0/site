@@ -199,3 +199,14 @@ def test_rien_en_ligne_dans_le_html_commun(client):
     trouves = re.findall(r"""<[a-z][^<>]*?\s(?:style|on[a-z]+)=\\?["'][^\n]{0,60}|<style[\s>]|<script[\s>]""", code)
     assert trouves == []
     assert "/icone-192.png" in js and "cm-logo-image" in js       # le logo du site, si le hub ne peut pas être appelé
+
+
+def test_animations_dans_la_base_commune(client):
+    """Noë, 26/12/2026 : les animations sont des blocs communs, envoyés à tous les sites, dans le bon ordre."""
+    fichiers = client.get("/commun/v1/manifeste.json").get_json()["fichiers"]
+    for f in ("anim.js", "anim.css", "gestes.js"):
+        assert f in fichiers
+    js, css = client.get("/commun/v1/commun.js").text, client.get("/commun/v1/commun.css").text
+    places = [js.index(client.get(f"/commun/v1/{f}").text[:200]) for f in ("anim.js", "gestes.js", "rendu.js")]
+    assert places == sorted(places)      # rendu.js se sert des blocs
+    assert client.get("/commun/v1/anim.css").text[:200] in css

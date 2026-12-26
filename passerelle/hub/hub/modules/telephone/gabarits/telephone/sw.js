@@ -6,6 +6,7 @@ const VERSION = "tel-{{ version }}";
 const PAGE = "/telephone/";
 const FICHIERS = [
   "/static/encre/encre.css?v={{ version }}", "/static/encre/encre.js?v={{ version }}",
+  "/commun/v1/anim.css?v={{ version }}", "/commun/v1/anim.js?v={{ version }}", "/commun/v1/gestes.js?v={{ version }}",
   "/static/encre/polices.css?v={{ version }}", "/static/m/telephone/telephone.css?v={{ version }}",
   "/static/m/telephone/telephone.js?v={{ version }}", "/static/encre/polices/archivo-latin.woff2",
 ];
@@ -39,7 +40,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match(PAGE).then((garde) => garde || frais));
     return;
   }
-  if (url.pathname.startsWith("/static/")) {
+  if (url.pathname.startsWith("/static/") || (url.pathname.startsWith("/commun/v1/") && url.searchParams.has("v"))) {
     // Le style et les polices : gardés, avec leur numéro de version dans l'adresse.
     e.respondWith(caches.match(e.request).then((garde) => garde || fetch(e.request).then((r) => {
       if (r.ok && url.searchParams.has("v")) { const copie = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copie)); }
