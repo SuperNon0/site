@@ -30,7 +30,7 @@
   const VIF = ressort(.45), DOUX = ressort(.7), SORTIE = "cubic-bezier(.2, .8, .2, 1)";
 
   function joue(el, images, duree, o = {}) {
-    if (Anim.reduit()) return { finished: Promise.resolve(), cancel() {} };
+    if (!el || Anim.reduit()) return { finished: Promise.resolve(), cancel() {} };
     const a = el.animate(images, { duration: duree * Anim.vitesse, delay: (o.delai || 0) * Anim.vitesse, easing: o.courbe || SORTIE,
       fill: o.garder ? "both" : "backwards", iterations: o.fois || 1, direction: o.sens || "normal" });
     a.finished.catch(() => {});       // une animation annulée n'est pas une erreur
@@ -460,10 +460,17 @@
     await sortie[2].finished.catch(() => {});
     ecran.hidden = true; sortie.forEach((a) => a.cancel());
   };
+  /* La pastille et sa coche sont ajoutées si le site ne les a pas mises. */
   Anim.etape = (li, etat) => {
     li.className = etat;
+    let p = li.querySelector("i path");
+    if (!p) {
+      const i = li.querySelector("i") || document.createElement("i");
+      i.setAttribute("aria-hidden", "true"); i.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>';
+      li.prepend(i); p = i.querySelector("path");
+    }
     if (etat !== "fait") return;
-    const p = li.querySelector("path"); trait(p);
+    trait(p);
     joue(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 350); joue(li.querySelector("i"), [{ transform: "scale(.7)" }, { transform: "none" }], 600, { courbe: VIF });
   };
 
@@ -502,7 +509,9 @@
     const f = () => {
       ouvert = !ouvert; plus.setAttribute("aria-expanded", ouvert);
       const t = (o) => `rotate(${o ? 135 : 0}deg)`;
-      plus.firstElementChild.style.transform = t(ouvert); joue(plus.firstElementChild, [{ transform: t(!ouvert) }, { transform: t(ouvert) }], 450, { courbe: DOUX });
+      const signe = plus.firstElementChild;        // l'icône tourne ; un « + » écrit en texte reste droit
+      if (signe) signe.style.transform = t(ouvert);
+      joue(signe, [{ transform: t(!ouvert) }, { transform: t(ouvert) }], 450, { courbe: DOUX });
       actions.forEach((e, i) => {
         const a = Math.PI + (i + .5) * Math.PI / actions.length, la = `translate(${Math.cos(a) * 88}px, ${Math.sin(a) * 88}px)`, ici = "scale(.2)";
         e.tabIndex = ouvert ? 0 : -1; Object.assign(e.style, { transform: ouvert ? la : ici, opacity: ouvert ? "1" : "0", pointerEvents: ouvert ? "" : "none" });

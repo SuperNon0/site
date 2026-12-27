@@ -133,7 +133,7 @@ def relever(_app=None) -> None:
     db.execute("DELETE FROM erreurs WHERE vu = 1 AND derniere < datetime('now', ?)", (f"-{GARDEES_JOURS} days",))
     db.commit()
     for site_id, d in demander_a_tous(ids, lambda i: "/api/commun/erreurs"
-                                      + (f"?depuis={curseurs[i]:.6f}" if curseurs.get(i) else "")):
+                                      + (f"?depuis={float(curseurs[i])!r}" if curseurs.get(i) else "")):
         if isinstance(d.get("erreurs"), list):
             recevoir(site_id, d["erreurs"])
 

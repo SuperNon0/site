@@ -8,7 +8,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const h = document.documentElement;
   const MAX_OUVERTS = 6;          // au-delà, le site le plus ancien est refermé (mémoire du téléphone)
-  const CLE_SITES = "tel-sites", CLE_REG = "tel-reglages", CLE_SANS = "tel-sans-commun";
+  const CLE_SITES = "tel-sites", CLE_REG = "tel-reglages", CLE_PHOTO = "tel-photo-envoyee", CLE_SANS = "tel-sans-commun";
 
   const FONDS = [
     ["nuit", "Nuit"], ["aurore", "Aurore"], ["crepuscule", "Crépuscule"], ["ocean", "Océan"],
@@ -43,11 +43,25 @@
   }
   /* Vers le compte. Refusé ou pas de réseau : rien n'est perdu, le téléphone garde ses réglages et les renvoie à la
      prochaine ouverture (voir charger). */
-  function envoyer() {
+  function envoyer(entiere = false) {
+    // La photo (jusqu'à 3 Mo) ne repart que si elle a changé : sinon on envoie seulement son empreinte, et le compte
+    // garde la sienne. S'il ne l'a pas (409), on renvoie tout.
+    const photo = reg.photo ? empreinte(reg.photo) : "", seule = !entiere && photo && lire(CLE_PHOTO, "") === photo;
+    const corps = seule ? { ...reg, photo: null, photo_pareille: photo } : { ...reg, photo_empreinte: photo };
     return fetch("/api/telephone/reglages", { method: "PUT", credentials: "include",
-      headers: { "Content-Type": "application/json", "X-Hub": "1" }, body: JSON.stringify(reg) })
-      .then((r) => { if (r.status === 413) E().toastErr?.("Cette photo est trop lourde : elle reste sur ce téléphone seulement."); })
+      headers: { "Content-Type": "application/json", "X-Hub": "1" }, body: JSON.stringify(corps) })
+      .then((r) => {
+        if (r.status === 409 && seule) return envoyer(true);
+        if (r.status === 413) E().toastErr?.("Cette photo est trop lourde : elle reste sur ce téléphone seulement.");
+        if (r.ok) try { localStorage.setItem(CLE_PHOTO, JSON.stringify(photo)); } catch (e) { /* plein : on renverra tout */ }
+      })
       .catch(() => {});
+  }
+  /* Une empreinte courte d'un long texte : sa longueur et un calcul simple (FNV-1a). */
+  function empreinte(t) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0;
+    return `${t.length}-${h.toString(16)}`;
   }
 
   function rangement() {

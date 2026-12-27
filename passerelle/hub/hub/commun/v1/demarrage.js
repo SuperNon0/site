@@ -17,6 +17,17 @@
   const CLES = ["accent", "theme", "taille", "contraste", "mouvement"];
 
   /* ------------------------------------------------ apparence sur le compte */
+  /* Le compte vient d'être relu dans cet onglet et on passe d'une page à l'autre du même site : inutile de le
+     redemander au hub à chaque page. Un rechargement, ou un retour depuis un autre site, redemande toujours. */
+  const CLE_LU = "cm-apparence-lue", FRAIS_MS = 120000;
+  const dejaLue = () => {
+    try {
+      const nav = performance.getEntriesByType("navigation")[0];
+      return !!nav && nav.type === "navigate" && document.referrer.startsWith(location.origin + "/")
+        && Date.now() - (+sessionStorage.getItem(CLE_LU) || 0) < FRAIS_MS;
+    } catch (e) { return false; }
+  };
+  const noterLue = (oui) => { try { if (oui) sessionStorage.setItem(CLE_LU, Date.now()); else sessionStorage.removeItem(CLE_LU); } catch (e) { /* privé */ } };
   async function apparence(k) {
     const A = E.apparence;
     if (!A || !A.prefs || !k.moi || !k.moi.email || !(k.modules.apparence || {}).actif) return;
@@ -25,9 +36,10 @@
     const envoyer = async (p) => {
       if (!p.t || p.t <= envoye) return;
       envoye = p.t;
-      try { await C.api("PUT", "/api/commun/apparence", { ...garder(p), t: p.t }); } catch (e) { /* l'appareil garde le choix */ }
+      try { await C.api("PUT", "/api/commun/apparence", { ...garder(p), t: p.t }); } catch (e) { noterLue(false); /* l'appareil garde le choix, renvoyé à la page suivante */ }
     };
     document.addEventListener("encre:apparence", (e) => envoyer(e.detail));
+    if (dejaLue()) return;
     try {
       const d = await C.api("GET", "/api/commun/apparence"), compte = d.apparence;
       // « Ma barre du bas » de ce site : le choix le plus récent gagne (le compte, ou cet appareil).
@@ -36,6 +48,7 @@
       else if (ici && "barre" in d && (ici.t || 0) > ((la && la.t) || 0)) C.api("PUT", "/api/commun/apparence", { barre: ici }).catch(() => {});
       if (compte && (compte.t || 0) > (A.prefs.t || 0)) { envoye = compte.t; A.recevoir(compte); }
       else if ((A.prefs.t || 0) > ((compte && compte.t) || 0)) envoyer(A.prefs);
+      noterLue(true);
     } catch (e) { /* Passerelle injoignable : le choix de l'appareil reste */ }
   }
 

@@ -165,6 +165,13 @@ def sauver():
     if not isinstance(donnees, dict):
         return json_err("Réglages illisibles.")
     db = get_db()
+    # Le téléphone n'envoie sa photo que si elle a changé ; sinon son empreinte, et on garde celle du compte.
+    pareille = donnees.pop("photo_pareille", None)
+    if pareille:
+        avant = _reglages(visiteur().email)
+        if not avant.get("photo") or avant.get("photo_empreinte") != pareille:
+            return json_err("Renvoie la photo.", 409)
+        donnees["photo"], donnees["photo_empreinte"] = avant["photo"], pareille
     db.execute("INSERT INTO telephone_reglages (email, donnees, maj_le) VALUES (?, ?, datetime('now')) "
                "ON CONFLICT(email) DO UPDATE SET donnees = excluded.donnees, maj_le = excluded.maj_le",
                (visiteur().email, json.dumps(donnees, ensure_ascii=False)))

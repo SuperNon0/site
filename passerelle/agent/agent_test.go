@@ -296,6 +296,31 @@ func TestMiseAJourReussie(t *testing.T) {
 	}
 }
 
+// La pull request du site a été fusionnée en un seul commit : le code installé n'est pas dans l'histoire de main.
+func TestMiseAJourApresUneFusionEnUnCommit(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	_, travail, site := depot(t, srv.URL)
+	ecrire(t, filepath.Join(site, "nouveautes.json"), `[{"version": "1.0.5"}]`)
+	gitT(t, site, "commit", "-qam", "installé à la main")
+	ancien := gitT(t, site, "rev-parse", "HEAD")
+	publier(t, travail, "1.1", "true")
+	cfg := &Config{Dossier: site, Branche: "main"}
+	r, err := mettreAJour(context.Background(), &journalTest{}, cfg, 10)
+	if err != nil || r.Version != "1.1" || r.Revenu {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if gitT(t, site, "rev-parse", brancheGardee) != ancien || lire(t, filepath.Join(site, ".env")) != "SECRET=garde-moi" {
+		t.Fatal("l'ancien code ou le .env est perdu")
+	}
+	if r, err := revenir(context.Background(), journalMuet{}, cfg, 10); err != nil || r.Version != "1.0.5" {
+		t.Fatalf("revenir : %+v %v", r, err)
+	}
+	if r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10); err != nil || r.Version != "1.1" {
+		t.Fatalf("et de nouveau : %+v %v", r, err)
+	}
+}
+
 func TestMiseAJourQuiNeDemarrePasRevientEnArriere(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
 	defer srv.Close()

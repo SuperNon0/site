@@ -85,3 +85,17 @@ def test_reglages_par_personne(client, adm, membre):
     gros = {"photo": "x" * (4 * 1024 * 1024)}
     assert client.put("/api/telephone/reglages", data=json.dumps(gros), headers=h).status_code == 413
     assert client.put("/api/telephone/reglages", data="[1]", headers=h).status_code == 400
+
+
+def test_photo_renvoyee_seulement_si_elle_change(client, adm):
+    """Déplacer une icône ne renvoie plus la photo de fond (jusqu'à 3 Mo) : le téléphone envoie son empreinte."""
+    h = {**adm, "X-Hub": "1", "Content-Type": "application/json"}
+    envoyer = lambda r: client.put("/api/telephone/reglages", data=json.dumps(r), headers=h)  # noqa: E731
+    lire = lambda: client.get("/api/telephone/etat", headers=adm).get_json()["reglages"]  # noqa: E731
+    legere = {"ordre": ["3"], "photo": None, "photo_pareille": "5-abc", "t": 2}
+    assert envoyer(legere).status_code == 409           # le compte n'a pas de photo : à renvoyer
+    assert envoyer({"photo": "image", "photo_empreinte": "5-abc", "t": 1}).status_code == 200
+    assert envoyer(legere).status_code == 200
+    assert lire() == {"ordre": ["3"], "photo": "image", "photo_empreinte": "5-abc", "t": 2}
+    assert envoyer({**legere, "photo_pareille": "5-autre"}).status_code == 409 and lire()["photo"] == "image"
+    assert envoyer({"photo": "", "photo_empreinte": "", "t": 3}).status_code == 200 and lire()["photo"] == ""

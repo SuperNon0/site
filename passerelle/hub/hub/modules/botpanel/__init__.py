@@ -41,6 +41,13 @@ CREATE TABLE IF NOT EXISTS botpanel_attente (
     variables TEXT NOT NULL DEFAULT '{}',
     quand     TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Clés des notifications déjà reçues (kit 1.5.0) : un site qui n'a pas eu la réponse renvoie la même, elle ne part qu'une fois.
+CREATE TABLE IF NOT EXISTS botpanel_recues (
+    site_id INTEGER NOT NULL,
+    cle     TEXT NOT NULL,
+    quand   TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (site_id, cle)
+);
 """
 ATTENTE_MAX = 200                    # par site : au-delà, les plus anciennes partent
 ATTENTE_HEURES = 24                  # plus vieille, une notification n'apprend plus rien (comme les alertes du hub)
@@ -88,6 +95,8 @@ def relais_notifier():
         return json_err("BotPanel n'est pas réglé dans la Passerelle (Paramètres → Notifications).", 409)
     if _trop(site_id):
         return json_err("Trop de notifications d'un coup : réessaie dans une minute.", 429)
+    if _deja_recue(site_id, str(c.get("cle") or "")[:64]):
+        return jsonify({"ok": True, "message": "Déjà reçue."})
     vars_ = {str(k)[:40]: str(v)[:1000] for k, v in list(variables.items())[:30]}
     # Une autre attend déjà : celle-ci se met derrière, pour que tout arrive dans l'ordre.
     attend = get_db().execute("SELECT 1 FROM botpanel_attente WHERE site_id = ?", (site_id,)).fetchone()
@@ -96,8 +105,18 @@ def relais_notifier():
         garder(site_id, slug, vars_)
         return jsonify({"ok": True, "attente": True, "message": "BotPanel ne répond pas : elle partira toute seule dès son retour."})
     if resultat != ENVOYEE:
-        return json_err(f"BotPanel n'a pas envoyé « {slug} » : vérifie qu'elle existe dans BotPanel.", 502)
+        return json_err(f"BotPanel n'a pas envoyé « {slug} » : vérifie qu'elle existe dans BotPanel.", 422)     # pas 502 : le kit renverrait pour rien
     return jsonify({"ok": True, "message": "Envoyée."})
+
+
+def _deja_recue(site_id: int, cle: str) -> bool:
+    if not cle:
+        return False                 # kit d'avant 1.5.0 : il n'envoie qu'une fois
+    db = get_db()
+    db.execute("DELETE FROM botpanel_recues WHERE quand < datetime('now', '-1 day')")
+    nouvelle = db.execute("INSERT OR IGNORE INTO botpanel_recues (site_id, cle) VALUES (?, ?)", (site_id, cle)).rowcount
+    db.commit()
+    return not nouvelle
 
 
 def garder(site_id: int, slug: str, variables: dict) -> None:

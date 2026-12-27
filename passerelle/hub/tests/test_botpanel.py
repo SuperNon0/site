@@ -208,6 +208,11 @@ def test_botpanel_arrete_la_notification_attend(app, client, adm, site, bp, monk
         assert recus == [("essai_a", {"n": "1"}), ("essai_b", {"n": "2"})]      # dans l'ordre
         assert M.renvoyer() == 0 and get_db().execute("SELECT COUNT(*) FROM botpanel_attente").fetchone()[0] == 0
     assert "attente" not in envoi("essai_a").get_json()
+    # Kit 1.5.0 : la même notification renvoyée (réponse perdue en route) ne part qu'une fois.
+    recus.clear()
+    for _ in range(2):
+        assert client.post("/api/site/v1/botpanel/notifier", json={"slug": "essai_c", "cle": "abc"}, headers=site_h(jeton)).status_code == 200
+    assert len(recus) == 1
 
 
 def test_botpanel_refuse_ou_trop_vieux(app, client, adm, site, bp, monkeypatch):  # noqa: F811
@@ -216,7 +221,7 @@ def test_botpanel_refuse_ou_trop_vieux(app, client, adm, site, bp, monkeypatch):
     jeton = brancher(client, adm, site)
     monkeypatch.setattr(M, "envoyer", lambda slug, **v: "refusee")
     r = client.post("/api/site/v1/botpanel/notifier", json={"slug": "essai_a", "vars": {}}, headers=site_h(jeton))
-    assert r.status_code == 502                 # elle n'existe pas dans BotPanel : le site le sait tout de suite
+    assert r.status_code == 422                 # elle n'existe pas dans BotPanel : le site le sait tout de suite
     with app.app_context():
         M.garder(site, "essai_a", {})
         M.garder(site, "essai_b", {})

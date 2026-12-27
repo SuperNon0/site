@@ -219,9 +219,22 @@ func allerA(ctx context.Context, j Journal, cfg *Config, p *Projet) error {
 		_, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "checkout", "-B", cfg.Branche, cible)
 		return err
 	}
+	if _, err := git(ctx, nil, cfg.Dossier, p.Utilisateur, "merge-base", "--is-ancestor", "HEAD", cible); err != nil {
+		// Le code installé n'est pas dans l'histoire de GitHub (pull request fusionnée en un seul commit, commit fait sur
+		// place) : « avancer » est impossible. On prend le code de GitHub et on garde l'ancien sous un nom, rien n'est perdu.
+		if _, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "branch", "--force", brancheGardee, "HEAD"); err != nil {
+			return err
+		}
+		j.Ecrire("Histoire du code différente de GitHub : l'ancien code reste sous le nom « %s »", brancheGardee)
+		_, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "checkout", "-B", cfg.Branche, cible)
+		return err
+	}
 	_, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "merge", "--ff-only", cible)
 	return err
 }
+
+// brancheGardee : le code d'avant, quand GitHub a une autre histoire (voir allerA).
+const brancheGardee = "avant-passerelle"
 
 func mettreAJour(ctx context.Context, j Journal, cfg *Config, garder int) (*ResultatMaj, error) {
 	p, err := lireProjet(cfg.Dossier)

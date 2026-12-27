@@ -540,7 +540,13 @@ ${blocs}
       if (E().apparence && E().apparence.marquer) E().apparence.marquer(reg);
     }
     brancherReglages(reg, source, k.sections || [], valeurs);
-    E().$$("[data-cm-charger]", reg).forEach((x) => chargerListe(x, source, x.dataset.cmCharger, k));
+    // Un panneau fermé ne demande rien au site : sa liste se charge la première fois qu'on l'ouvre.
+    E().$$("[data-cm-charger]", reg).forEach((x) => {
+      const p = x.closest("[data-panneau]"), aller = () => chargerListe(x, source, x.dataset.cmCharger, k);
+      if (!p || !p.hidden) return aller();
+      const guet = new MutationObserver(() => { if (!p.hidden) { guet.disconnect(); aller(); } });
+      guet.observe(p, { attributes: true, attributeFilter: ["hidden"] });
+    });
     E().$$("[data-cm-libre]", reg).forEach((x) => {
       const f = LIBRES[x.dataset.cmLibre];
       if (!f) return;
