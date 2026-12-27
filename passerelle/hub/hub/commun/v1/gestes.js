@@ -297,12 +297,100 @@
     addEventListener("click", () => A.lumiere.demarrer(), { once: true });
   }
 
+  /* ------------------------------------------------ nombres et graphiques */
+  /* Les grands nombres (chiffres clés) comptent tout seuls : à l'arrivée sur la page ou quand ils apparaissent en
+     descendant, depuis 0 ; quand le site les change, depuis l'ancien. Le site écrit son texte comme d'habitude
+     (« 1 248,50 », « 12 h 30 ») : à la fin, c'est exactement le sien. data-sans-anim l'empêche. */
+  const NOMBRES = ".tuile .v, .hist .v, .fl-jauge-t b, .fl-veh-total b, [data-nombre]";
+  const BARRES = ".hb, .vb";                               // graphiques en barres faits de blocs : couchées, debout
+  const RE_NOMBRE = /^(\D{0,4}?)(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:([.,])(\d+))?(?![\d.,:/-]*\d)(.*)$/s;
+  function lireNombre(t) {
+    const m = RE_NOMBRE.exec(t);
+    if (!m || /\d{4}|\d[/:.]\d/.test(m[5])) return null;             // une date, une heure, une version : on n'y touche pas
+    const sep = (/[ \u00a0\u202f]/.exec(m[2]) || [""])[0], dec = (m[4] || "").length;
+    return { v: +(m[2].replace(/\D/g, "") + "." + (m[4] || "0")),
+      dire: (x) => { const [e, d] = x.toFixed(dec).split("."); return m[1] + (sep ? e.replace(/\B(?=(\d{3})+$)/g, sep) : e) + (d ? m[3] + d : "") + m[5]; } };
+  }
+  /* Le texte du nombre dans l'élément (pas l'unité en <small>, ni une bulle « ? »). */
+  function noeudNombre(el) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) if (/\S/.test(w.currentNode.data) && !w.currentNode.parentElement.closest("small, button, svg, select, input")) return w.currentNode;
+    return null;
+  }
+  const aLEcran = (el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight && r.bottom > 0; };
+  /* Ce que la page a déjà montré, à la même place : un bloc redessiné pareil ne recompte pas. */
+  const montres = new WeakMap();
+  const memoire = (el) => {
+    const page = el.closest(".page") || document.body;
+    if (!montres.has(page)) montres.set(page, new Map());
+    return { m: montres.get(page), cle: [...page.querySelectorAll(NOMBRES)].indexOf(el) };
+  };
+  function compter(el) {
+    const n = noeudNombre(el);
+    if (!n || el.closest("[data-sans-anim]")) return;
+    const e = el._anN || (el._anN = {});
+    if (e.court && (n.data === e.ecrit || n.data === e.cible)) return;       // le site a réécrit la même chose
+    const lu = lireNombre(n.data), { m, cle } = memoire(el), avant = e.court ? e.vu : m.get(cle);
+    e.tour = (e.tour || 0) + 1; e.court = false;
+    if (!lu) return;
+    if (!aLEcran(el)) { m.delete(cle); return; }            // il comptera quand on le verra
+    m.set(cle, lu.v);
+    if (A.reduit() || document.hidden || avant === lu.v) return;
+    const de = avant === undefined ? 0 : avant, moi = e.tour, duree = 750 * A.vitesse, t0 = performance.now();
+    e.court = true; e.cible = n.data;
+    const poser = (k) => { const x = noeudNombre(el); if (!x) return false; e.vu = de + (lu.v - de) * (1 - (1 - k) ** 4); x.data = e.ecrit = k < 1 ? lu.dire(e.vu) : e.cible; return true; };
+    const pas = (t) => {
+      if (e.tour !== moi) return;
+      const x = noeudNombre(el);
+      if (!el.isConnected || !x || (x.data !== e.ecrit && x.data !== e.cible)) { e.court = false; if (el.isConnected) compter(el); return; }
+      const k = Math.min(1, Math.max(0, t - t0) / duree);
+      poser(k);
+      if (k < 1) requestAnimationFrame(pas); else e.court = false;
+    };
+    poser(0); requestAnimationFrame(pas);
+    // Page cachée en route : le vrai nombre tout de suite.
+    setTimeout(() => { if (e.tour === moi && e.court && document.hidden) { poser(1); e.court = false; e.tour++; } }, duree + 100);
+  }
+  /* Ce qu'on découvre en descendant : le nombre compte, le graphique (<canvas>) se dessine de gauche à droite. */
+  const oeil = window.IntersectionObserver && new IntersectionObserver((l) => l.forEach((x) => {
+    const el = x.target;
+    if (!x.isIntersecting) { if (!x.boundingClientRect.height) el._anVu = false; return; }
+    if (el.matches(BARRES)) {
+      if (el._anVu || el.closest("[data-sans-anim]")) return;
+      el._anVu = true;
+      const debout = el.matches(".vb");
+      [...el.querySelectorAll(debout ? "i" : ".b")].forEach((b, i) => {
+        b.style.transformOrigin = debout ? "50% 100%" : "0 50%";
+        joue(b, [{ transform: debout ? "scaleY(0)" : "scaleX(0)" }, { transform: "none" }], 520, { delai: Math.min(i * 25, 300) });
+      });
+      return;
+    }
+    if (el.localName !== "canvas") { if (memoire(el).m.get(memoire(el).cle) === undefined) compter(el); return; }
+    if (el._anVu) return;
+    el._anVu = true;
+    if (!el.closest("[data-sans-anim]") && scrollY > 0) joue(el, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], 650, { courbe: "ease-out" });
+  }), { rootMargin: "0px 0px -8% 0px" });
+  const regarder = (el) => { if (oeil && !el._anOeil && !el.closest(".leaflet-container")) { el._anOeil = true; oeil.observe(el); } };
+  /* On arrive sur la page : tout recompte. */
+  function recompter(page) {
+    montres.delete(page);
+    page.querySelectorAll(NOMBRES).forEach((el) => { if (el._anN) { el._anN.tour++; if (el._anN.court) { const n = noeudNombre(el); if (n) n.data = el._anN.cible; el._anN.court = false; } } compter(el); });
+  }
+  /* Un site à plusieurs écrans dans la même page (#…) : l'écran qui s'allume (.page.on) arrive comme une page. */
+  const ecrans = new MutationObserver((l) => l.forEach((m) => {
+    if (m.target.classList.contains("on") && !/(^|\s)on(\s|$)/.test(m.oldValue || "")) A.arrivee(m.target);
+  }));
+  const surveiller = (p) => { if (!p._anEcran) { p._anEcran = true; ecrans.observe(p, { attributes: true, attributeFilter: ["class"], attributeOldValue: true }); } };
+
   /* ------------------------------------------------ ce qui arrive dans la page */
   function preparer(racine) {
     if (racine.nodeType !== 1) return;
     const tous = (sel, fn) => { if (racine.matches(sel)) fn(racine); racine.querySelectorAll(sel).forEach(fn); };
     tous("input[type=range]", habiller);
     tous("[data-anim]", poser);
+    tous(".page", surveiller);
+    tous(NOMBRES, (el) => { regarder(el); compter(el); });
+    tous(".page canvas, " + BARRES, regarder);
     tous("[data-an-nuit]", nuit);
     tous("[data-an-ombres]", (c) => { c.checked = ombresVoulues(); });
   }
@@ -311,6 +399,8 @@
     new MutationObserver((l) => l.forEach((m) => {
       if (m.type === "attributes") { if (m.target._anBloc) m.target._anBloc(); return; }
       m.addedNodes.forEach(preparer);
+      const n = m.target.closest && m.target.closest(NOMBRES);       // le site a changé le nombre
+      if (n) compter(n);
     })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-v"] });
   };
 
@@ -331,7 +421,8 @@
   A.arrivee = (racine = document) => {
     if (A.reduit()) return;
     titre(racine.querySelector(".page.on .page-t, .page-t"));
-    racine.querySelectorAll(".page.on .tuiles").forEach((t) => A.cascade(t));
+    const pages = racine.localName ? [racine] : [...racine.querySelectorAll(".page.on")];
+    pages.forEach((p) => { p.querySelectorAll(".tuiles").forEach((t) => A.cascade(t)); recompter(p); });
   };
 
   /* ------------------------------------------------ d'une page à l'autre */

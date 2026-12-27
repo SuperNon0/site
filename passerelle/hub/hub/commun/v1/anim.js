@@ -107,8 +107,12 @@
   Anim.cascade = (el) => {
     const vus = [...el.children].filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; });
     const pas = Math.min(40, 200 / Math.max(1, vus.length - 1)), flou = (n) => (vus.length > 8 ? {} : { filter: `blur(${n}px)` });
-    vus.forEach((e, i) => joue(e, [{ opacity: 0, transform: "translateY(20px) scale(.95)", ...flou(5) }, { opacity: 1, ...flou(0), offset: .5 },
-      { opacity: 1, transform: "none", ...flou(0) }], 460, { delai: i * pas, courbe: DOUX }));
+    vus.forEach((e, i) => {
+      if (e._anCascade > performance.now() - 700) return;       // le site et le hub l'ont demandée ensemble : une seule fois
+      e._anCascade = performance.now();
+      joue(e, [{ opacity: 0, transform: "translateY(20px) scale(.95)", ...flou(5) }, { opacity: 1, ...flou(0), offset: .5 },
+      { opacity: 1, transform: "none", ...flou(0) }], 460, { delai: i * pas, courbe: DOUX });
+    });
   };
   Anim.mots = (el) => {
     if (!el.querySelector(".an-mot")) {

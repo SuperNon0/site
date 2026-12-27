@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.41.0",
+    "date": "2026-12-27",
+    "titre": "Les nombres et les statistiques s'animent",
+    "resume": "Sur tous tes sites, les grands chiffres comptent et les graphiques se dessinent, sans rien changer chez eux.",
+    "ajouts": [
+      "Les grands nombres comptent quand tu arrives sur la page, quand tu les découvres en descendant et quand ils changent",
+      "Les graphiques se dessinent quand tu descends jusqu'à eux",
+      "FuelLog et Ciné : changer d'écran joue l'arrivée de la page (titre, cartes, nombres), comme sur le hub"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.40.3",
     "date": "2026-12-27",
     "titre": "Multi-outils montre les pages plus tôt",

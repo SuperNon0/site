@@ -35,6 +35,9 @@ Posé par `hub/hub/commun/v1/gestes.js`, Encre et `rendu.js`, dès qu'un site ut
 | Barre du bas | verre teinté, bulle qui glisse, plus petite quand on descend dans la page |
 | `Encre.feuille` | elle suit le doigt, résiste vers le haut, part si on la lance |
 | `<details>` | se déplie vite, et suit ce qui arrive dedans (courbes, listes) (`data-sans-anim` sur le `<details>` pour l'empêcher) |
+| Grands nombres : `.tuile .v`, ou `data-nombre` sur n'importe quel élément | ils comptent à l'arrivée, quand on les découvre en descendant, et quand le site les change ; le site écrit son texte comme d'habitude (`data-sans-anim` pour l'empêcher) |
+| Graphiques : `<canvas>` dans une `.page`, barres `.hb` et `.vb` | ils se dessinent quand on les découvre |
+| Site à plusieurs écrans dans la même page | un écran `.page` qui reçoit `on` arrive comme une vraie page (titre, tuiles, nombres) |
 | D'une page à l'autre | un onglet s'approche, un lien dans la page glisse, Retour repart dans l'autre sens ; jamais dans le logiciel Multi-outils (il cache la page pendant qu'elle charge, l'effet attendrait), et jamais plus d'une seconde |
 | Page qui tarde | le trait fin en haut |
 | Arrivée sur une page | titre `.page-t` mot à mot, `.tuiles` et `Encre.animerEntree(el)` en cascade : tout ce qui se voit, dans l'ordre, vite même s'il y en a beaucoup |
