@@ -7,10 +7,58 @@
 # (Google ne connaît que https://${AUTH_HOTE}/source/oauth/callback/google/).
 # Ici, ces adresses sont renvoyées vers ${AUTH_HOTE}. Tout le reste passe tel quel.
 # « authentik-server » et pas « server » : sur le réseau du tunnel, « server » c'est l'aiguillage lui-même.
+#
+# Aussi (27/12/2026) : ce qui ne doit PAS faire travailler Authentik ne passe plus par lui. Une demande qui porte un
+# jeton « Authorization: Bearer … » (l'agent de chaque site, les connecteurs Claude, un logiciel PC) n'est pas une
+# connexion de personne, mais Authentik 2026.8 cherche quand même ce jeton dans sa base, à chaque fois, même sur une
+# adresse ouverte. Des milliers de recherches par heure pour rien, et tous les sites attendent quand il y en a beaucoup.
+#   1. Le hub : agents, relais des sites, fichiers communs, connecteur Claude → directement au hub.
+#   2. Un site : sur ses adresses ouvertes seulement (le hub le dit, module « aiguillage ») → directement au site.
+#   Le moindre doute, ou le hub qui ne répond pas → par Authentik, comme avant.
+# Ces demandes arrivent toujours SANS identité : les en-têtes X-Authentik-* et la clé X-Passerelle-Cle sont effacés.
+
+# Les adresses des conteneurs sont relues : sans ça, nginx gardait celle du démarrage, et tout tombait en 502 quand
+# Authentik ou le hub revenait avec une autre adresse.
+resolver 127.0.0.11 valid=10s ipv6=off;
+resolver_timeout 3s;
+upstream authentik {
+    zone authentik 64k;
+    server authentik-server:9000 resolve;
+}
+upstream hub {
+    zone hub 64k;
+    server hub:8000 resolve;
+}
 
 map $http_upgrade $connexion_upgrade {
     default upgrade;
     ''      '';
+}
+
+map $host $est_hub {
+    default     0;
+    ${DOMAINE}  1;
+}
+
+# 1. Ce qui va directement au hub. « /sante » reste derrière Authentik, exprès : BotPanel s'en sert pour savoir si
+# toute la Passerelle marche, Authentik compris.
+map "$est_hub$uri" $vers {
+    default                                                     authentik;
+    "~^1/(api/agent/v1|api/site/v1|commun|static|kit|agent)/"   hub;
+    "1/api/mcp"                                                 hub;
+}
+
+# 2. Un jeton, sans connexion ouverte dans un navigateur, vers un site : on demande au hub où l'envoyer.
+map "$est_hub:$http_cookie:$http_authorization" $jeton_de_site {
+    default                  0;
+    "~*authentik_proxy_"     0;
+    "~*^0:[^:]*:Bearer ."    1;
+}
+
+# Un battement d'agent réussi ne remplit pas le journal.
+map "$status$uri" $a_noter {
+    default                              1;
+    "~^2../api/agent/v1/battement$"      0;
 }
 
 map $http_x_forwarded_proto $proto_origine {
@@ -32,6 +80,18 @@ server {
     server_name _;
 
     client_max_body_size 0;
+    access_log /var/log/nginx/access.log main if=$a_noter;
+
+    # Les pages voyagent compressées jusqu'à Cloudflare : 4 à 5 fois moins à envoyer par la connexion de la maison.
+    # Un site qui compresse déjà lui-même n'est pas touché. Images, polices, vidéos et flux en direct : tels quels.
+    gzip on;
+    gzip_proxied any;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1000;
+    gzip_types text/css text/plain text/javascript application/javascript application/json application/manifest+json
+               application/xml image/svg+xml;
+
     proxy_http_version 1.1;
     proxy_buffering off;
     proxy_request_buffering off;
@@ -43,6 +103,8 @@ server {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $connexion_upgrade;
+    # Personne n'envoie cette clé depuis Internet : seul Authentik l'ajoute, après l'aiguillage.
+    proxy_set_header X-Passerelle-Cle "";
 
     # Appli « Mes sites » (/telephone/ du hub) : les sites et les pages de connexion d'Authentik
     # s'affichent dans l'appli, dans un cadre. Authentik (et parfois un site) l'interdit avec
@@ -58,14 +120,14 @@ server {
         if ($host != "${AUTH_HOTE}") {
             return 302 https://${AUTH_HOTE}$request_uri;
         }
-        proxy_pass http://authentik-server:9000;
+        proxy_pass http://authentik;
     }
 
     # Lanceur MultiOutils (liste des sites, hub) : quand la connexion a expiré, Authentik répond par une
     # redirection vers sa page de connexion. Le logiciel attend du JSON : on la remplace par un 401 en JSON,
     # pour qu'il affiche « Se reconnecter » au lieu d'une erreur.
     location ^~ /api/lanceur/ {
-        proxy_pass http://authentik-server:9000;
+        proxy_pass http://authentik;
         proxy_intercept_errors on;
         error_page 301 302 303 307 = @connexion_json;
     }
@@ -78,6 +140,49 @@ server {
     }
 
     location / {
-        proxy_pass http://authentik-server:9000;
+        recursive_error_pages on;
+        error_page 418 = @jeton;
+        if ($jeton_de_site) {
+            return 418;
+        }
+        proxy_pass http://$vers;
+    }
+
+    location @jeton {
+        auth_request /.aiguillage/cible;
+        auth_request_set $cible_du_site $upstream_http_x_cible;
+        error_page 401 403 500 = @authentik;
+        proxy_pass $cible_du_site;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $proto_origine;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connexion_upgrade;
+        proxy_set_header X-Passerelle-Cle "";
+        proxy_set_header X-Authentik-Username "";
+        proxy_set_header X-Authentik-Groups "";
+        proxy_set_header X-Authentik-Entitlements "";
+        proxy_set_header X-Authentik-Email "";
+        proxy_set_header X-Authentik-Name "";
+        proxy_set_header X-Authentik-Uid "";
+        proxy_set_header X-Authentik-Jwt "";
+    }
+
+    location @authentik {
+        proxy_pass http://authentik;
+    }
+
+    # Où envoyer cette demande ? Le hub répond 204 et « X-Cible » (adresse ouverte d'un site), ou 403.
+    location = /.aiguillage/cible {
+        internal;
+        proxy_pass http://hub/api/interne/aiguillage;
+        proxy_pass_request_body off;
+        proxy_pass_request_headers off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Adresse $request_uri;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 3s;
     }
 }

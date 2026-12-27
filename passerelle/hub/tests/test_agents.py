@@ -505,3 +505,42 @@ def test_changer_le_type_debranche_l_agent(client, adm, faux_authentik, sans_aut
     assert client.put(f"/api/sites/{sid}", json=site, headers={**adm, **X}).status_code == 200
     with client.application.app_context():
         assert get_db().execute("SELECT sans_agent FROM sites WHERE id=?", (sid,)).fetchone()[0] == 0
+
+
+# ------------------------------------------------------------------ battements calmes (27/12/2026)
+def test_battement_calme_ou_vif(app, client, monkeypatch, tmp_path):
+    """15 s en temps calme, 5 s dès que quelqu'un regarde le panel ou qu'un ordre attend."""
+    from hub.modules import agents
+    from hub.db import get_db
+    monkeypatch.setattr(agents, "_marque_regard", lambda: tmp_path / "regard")
+    monkeypatch.setattr(agents, "_REGARDE_NOTE", [0.0])
+    with app.app_context():
+        jeton = agents.brancher(0, "/opt/site")
+    def attente():
+        r = client.post("/api/agent/v1/battement", json={"agent": "1.7.0"}, headers={"Authorization": f"Bearer {jeton}"})
+        assert r.status_code == 200
+        return r.get_json()["attente"]
+    assert attente() == 15
+    assert not (tmp_path / "regard").exists()          # un battement n'est pas quelqu'un qui regarde
+    with app.app_context():
+        oid = agents.ordonner(0, "chercher_maj", par="panel")
+    assert attente() == 5
+    client.post("/api/agent/v1/battement", json={"agent": "1.7.0", "resultats": [{"ordre": oid, "etat": "fini", "resultat": {"nombre": 0}}]},
+                headers={"Authorization": f"Bearer {jeton}"})
+    assert attente() == 15
+    with app.app_context():
+        agents.noter_regard()
+    assert attente() == 5
+    import os, time
+    os.utime(tmp_path / "regard", (time.time() - 600,) * 2)
+    assert attente() == 15
+
+
+def test_regarder_le_panel_reveille_les_agents(app, client, adm, monkeypatch, tmp_path):
+    from hub.modules import agents
+    monkeypatch.setattr(agents, "_marque_regard", lambda: tmp_path / "regard")
+    monkeypatch.setattr(agents, "_REGARDE_NOTE", [0.0])
+    client.get("/panel")                               # sans connexion : rien
+    assert not (tmp_path / "regard").exists()
+    assert client.get("/panel", headers=adm).status_code == 200
+    assert (tmp_path / "regard").exists()

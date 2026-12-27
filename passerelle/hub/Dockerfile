@@ -29,5 +29,4 @@ COPY --from=kits . /app/kits
 USER hub
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/sante', timeout=4)"
-# 8 fils par processus : un appel lent (Authentik, BotPanel) n'arrête pas les autres pages.
-CMD ["gunicorn", "-b", "0.0.0.0:8000", "-w", "2", "--threads", "8", "--access-logfile", "-", "hub:create_app()"]
+CMD ["gunicorn", "-c", "hub/gunicorn_conf.py", "hub:create_app()"]

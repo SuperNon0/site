@@ -1,6 +1,7 @@
 """Agents (panel 1.4 et 1.6) : le hub parle à l'agent installé dans chaque LXC.
 
-L'agent appelle le hub (jamais l'inverse) toutes les 5 s : POST /api/agent/v1/battement.
+L'agent appelle le hub (jamais l'inverse) : POST /api/agent/v1/battement, toutes les 5 s quand quelqu'un regarde le
+panel ou qu'un ordre attend, toutes les 15 s sinon (c'est le hub qui le dit, « attente »).
 Le hub lui répond les ordres en attente ; l'agent renvoie l'avancement au battement suivant.
 Chaque site a deux secrets (ARCHITECTURE §3) : le jeton (agent et kit → hub) et la clé d'en-tête
 (Authentik → site). Voir LISEZMOI.md.
@@ -36,7 +37,10 @@ log = logging.getLogger(__name__)
 PASSERELLE = 0          # le numéro de « site » de la passerelle elle-même (le hub a son agent)
 MUET_S = 60             # agent sans nouvelles depuis 1 min → « Déconnecté ». 20 s était trop court : un seul battement
                         # raté (l'agent attend alors 10 s de plus) suffisait à tout mettre « Déconnecté » (17/12/2026).
-VU_S = 15               # « vu à » n'est réécrit que toutes les 15 s (un battement arrive toutes les 5 s)
+VU_S = 10               # « vu à » n'est réécrit que toutes les 10 s au plus (un battement arrive toutes les 5 à 15 s)
+ATTENTE_VIVE_S = 5      # prochain battement quand un ordre attend, ou que quelqu'un regarde le panel (Noë ou Claude)
+ATTENTE_CALME_S = 15    # … et le reste du temps : 3 fois moins d'allers-retours par Internet, pour rien (27/12/2026)
+REGARDE_S = 180         # combien de temps le panel compte comme « regardé » après la dernière page ouverte
 ALERTE_MUET_MIN = 10    # … mais l'alerte Discord attend 10 min de silence : chaque matin, la sauvegarde Proxmox ralentit tout
                         # et jusqu'à 9 agents se taisaient 1 ou 2 min, donc autant de fausses alertes (22/12/2026).
 DEMARRAGE_S = 45        # juste après le démarrage du hub, les agents reviennent : pas de fausse alerte
@@ -835,6 +839,47 @@ CONTRAT = Contrat(
 )
 
 
+# ------------------------------------------------------------------ quand les agents doivent-ils répondre vite ?
+PAGES_REGARDEES = ("/panel", "/api/panel", "/api/mcp", "/nouveau", "/telephone")      # et l'accueil
+_REGARDE_NOTE = [0.0]
+
+
+def _marque_regard() -> Path:
+    return Path(cfg().DATA_DIR) / "panel-regarde"
+
+
+def noter_regard() -> None:
+    """Quelqu'un est sur le panel : les agents répondent toutes les 5 s pendant 3 min. Un fichier vide, dont seule la
+    date compte (les deux processus de gunicorn la voient) : rien n'est écrit dans la base."""
+    if time.monotonic() - _REGARDE_NOTE[0] < 20:
+        return
+    _REGARDE_NOTE[0] = time.monotonic()
+    try:
+        _marque_regard().touch()
+    except OSError:
+        log.warning("« panel-regarde » impossible à écrire : les agents répondent toutes les %s s", ATTENTE_CALME_S)
+
+
+def attente(site_id: int) -> int:
+    """Dans combien de secondes l'agent doit revenir."""
+    try:
+        if time.time() - _marque_regard().stat().st_mtime < REGARDE_S:
+            return ATTENTE_VIVE_S
+    except OSError:
+        pass
+    if get_db().execute("SELECT 1 FROM ordres WHERE site_id = ? AND etat IN ('attente', 'envoye', 'en_cours')",
+                        (site_id,)).fetchone():
+        return ATTENTE_VIVE_S
+    return ATTENTE_CALME_S
+
+
+@bp.after_app_request
+def _regard(rep):
+    if (request.path == "/" or request.path.startswith(PAGES_REGARDEES)) and rep.status_code < 300:
+        noter_regard()
+    return rep
+
+
 # ------------------------------------------------------------------ API de l'agent (jeton)
 @bp.before_request
 def _taille():
@@ -857,14 +902,14 @@ def battement():
         with attente_courte(3):
             ordres = _recevoir_battement(a, corps)
     except sqlite3.OperationalError as exc:
-        # Base occupée : l'agent garde ses résultats et revient dans 5 s. On ne retient pas un fil du hub 15 s.
+        # Base occupée : l'agent garde ses résultats et revient dans quelques secondes. On ne retient pas un fil du hub 15 s.
         db.rollback()
         log.warning("Battement du site %s remis au suivant : %s", sid, exc)
         return json_err("Le hub est occupé, réessaie.", 503)
     return jsonify({"ordres": ordres, "config": config_site(sid)["empreinte"],
                     "agent_voulu": version_agent_servie(), "branche": a["branche"] or branche_suivie(),
                     "branche_hub": branche_hub(),
-                    "garder": sauvegardes_gardees()})
+                    "garder": sauvegardes_gardees(), "attente": attente(sid)})
 
 
 def _recevoir_battement(a, corps: dict) -> list[dict]:

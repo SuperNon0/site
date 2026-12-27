@@ -634,3 +634,55 @@ func TestNotesAVenir(t *testing.T) {
 		t.Fatalf("notes illisibles : %+v %v", n, err)
 	}
 }
+
+func TestAttenteDemandeeParLeHub(t *testing.T) {
+	for s, veut := range map[int]time.Duration{0: 5 * time.Second, -3: 5 * time.Second, 1: 2 * time.Second,
+		5: 5 * time.Second, 15: 15 * time.Second, 3600: 30 * time.Second} {
+		if d := attenteVoulue(s); d != veut {
+			t.Errorf("attente %d : %v, attendu %v", s, d, veut)
+		}
+	}
+	a := &Agent{execs: map[int64]*Execution{}}
+	if a.prochain() != 5*time.Second {
+		t.Error("avant la première réponse du hub : 5 s")
+	}
+	a.attente = 15 * time.Second
+	if a.prochain() != 15*time.Second {
+		t.Error("temps calme : ce que dit le hub")
+	}
+	a.execs[1] = &Execution{}
+	if a.prochain() != 2*time.Second {
+		t.Error("pendant une action, l'avancement part vite")
+	}
+}
+
+func TestOublierVieux(t *testing.T) {
+	vus := map[int64]bool{}
+	for i := range int64(5000) {
+		vus[i] = true
+		oublierVieux(vus)
+	}
+	if len(vus) > 2*vusGardes || !vus[4999] || !vus[4999-vusGardes+1] || vus[0] {
+		t.Errorf("%d numéros gardés", len(vus))
+	}
+}
+
+// Le même commit : git n'est lancé qu'une fois pour sa date et sa version.
+func TestEtatSansRelancerGit(t *testing.T) {
+	ctx := context.Background()
+	dossierEtat = t.TempDir()
+	_, _, d := depot(t, "")
+	a := nouvelAgent(&Config{Dossier: d, Branche: "main"})
+	premier := a.etat(ctx)
+	if premier["version"] != "1.0" || premier["commit_date"] == nil {
+		t.Fatalf("état incomplet : %v", premier)
+	}
+	a.git.version, a.git.date = "gardée", "gardée"
+	if e := a.etat(ctx); e["version"] != "gardée" || e["commit_date"] != "gardée" {
+		t.Error("le même commit ne doit pas relancer git")
+	}
+	a.git.commit = "un autre"
+	if e := a.etat(ctx); e["version"] != "1.0" {
+		t.Error("un autre commit : git relu")
+	}
+}

@@ -186,8 +186,9 @@ def servir(version, chemin):
         abort(404)
     m, contenus = r
     etiquette = m["fichiers"][chemin]["sha256"][:32]
-    if request.headers.get("If-None-Match", "").strip('"') == etiquette:
-        return Response(status=304)
+    # « W/ » devant l'étiquette : une réponse compressée en route (aiguillage, Cloudflare). C'est le même fichier.
+    if request.if_none_match.contains_weak(etiquette):
+        return Response(status=304, headers={"ETag": f'"{etiquette}"'})
     ext = Path(chemin).suffix
     rep = Response(contenus[chemin], mimetype=None,
                    content_type=TYPES.get(ext) or mimetypes.guess_type(chemin)[0] or "application/octet-stream")
@@ -424,12 +425,12 @@ def appeler_site(site_id: int, methode: str, chemin: str, corps=None, delai: flo
     return r.status_code, d
 
 
-def demander_a_tous(site_ids: list[int], chemin: str, delai: float = 5):
-    """GET chemin chez plusieurs sites en même temps : rend (site_id, json) à mesure des réponses. Un site qui ne
-    répond pas (ou mal) est sauté et ne retarde pas les autres."""
+def demander_a_tous(site_ids: list[int], chemin, delai: float = 5):
+    """GET chemin (texte, ou fonction(site_id)) chez plusieurs sites en même temps : rend (site_id, json) à mesure des
+    réponses. Un site qui ne répond pas (ou mal) est sauté et ne retarde pas les autres."""
     def un(site_id):
         try:
-            return appeler_site(site_id, "GET", chemin, delai=delai)
+            return appeler_site(site_id, "GET", chemin(site_id) if callable(chemin) else chemin, delai=delai)
         except RuntimeError:
             return 0, {}
     for site_id, (code, d) in en_parallele(site_ids, un, delai * 2, (0, {})):

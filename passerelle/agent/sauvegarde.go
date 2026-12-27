@@ -64,6 +64,12 @@ func sauvegarder(ctx context.Context, j Journal, dossier string, p *Projet, rais
 	h := sha256.New()
 	gz := gzip.NewWriter(io.MultiWriter(f, h))
 	tw := tar.NewWriter(gz)
+	bases, err := nouvellesBases()
+	if err != nil {
+		f.Close()
+		return "", err
+	}
+	defer bases.fermer()
 	n := 0
 	for _, chemin := range p.Sauvegarde.Chemins {
 		racine := filepath.Join(dossier, filepath.Clean(chemin))
@@ -96,6 +102,23 @@ func sauvegarder(ctx context.Context, j Journal, dossier string, p *Projet, rais
 			if !(info.Mode().IsRegular() || info.IsDir() || info.Mode()&fs.ModeSymlink != 0) {
 				return nil // sockets, tubes : rien à garder
 			}
+			source := abs
+			if info.Mode().IsRegular() {
+				copie, garder, err := bases.source(j, abs)
+				if err != nil {
+					return err
+				}
+				if !garder {
+					return nil // fichier de travail de SQLite (-shm), refait tout seul à l'ouverture
+				}
+				if copie != "" { // une base SQLite : sa copie propre, avec les droits du vrai fichier
+					ic, err := os.Stat(copie)
+					if err != nil {
+						return err
+					}
+					source, info = copie, tailleDe{info, ic.Size()}
+				}
+			}
 			lien := ""
 			if info.Mode()&fs.ModeSymlink != 0 {
 				lien, _ = os.Readlink(abs)
@@ -113,7 +136,7 @@ func sauvegarder(ctx context.Context, j Journal, dossier string, p *Projet, rais
 				return err
 			}
 			if info.Mode().IsRegular() {
-				if err := copierFige(tw, abs, hd.Size); err != nil {
+				if err := copierFige(tw, source, hd.Size); err != nil {
 					return err
 				}
 				n++

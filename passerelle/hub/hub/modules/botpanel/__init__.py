@@ -4,6 +4,7 @@ que chaque site déclare avec son kit (kit.notification, kit.action).
 Le hub est le seul à parler à BotPanel : aucun site n'a d'adresse ni de secret BotPanel.
   - envoyer   : le site → POST /api/site/v1/botpanel/notifier (jeton du site) → BotPanel /api/notify.
                 Le slug doit commencer par le préfixe du site (« essai_ ») : un site ne parle que pour lui.
+                BotPanel arrêté : la notification attend ici et repart toute seule, dans l'ordre (24 h au plus).
   - existe    : GET /api/site/v1/botpanel/existe → les slugs du site qui existent déjà dans BotPanel.
   - créer     : jamais par le hub (décision de Noë) : Noë crée chaque notification lui-même dans BotPanel, avec
                 le nom, le message et les variables montrés dans la bulle « ? ».
@@ -23,15 +24,26 @@ from datetime import datetime, timedelta, timezone
 
 from flask import jsonify, request
 
-from ...botpanel import notifier, signature_valide, slugs_existants
+from ...botpanel import ENVOYEE, INJOIGNABLE, envoyer, notifier, signature_valide, slugs_existants
 from ...db import get_db, journaliser
 from ...identite import admin
-from ...outils import cfg, json_err, qui
+from ...outils import cfg, json_err, qui, tache_unique
 from .. import Contrat, blueprint
 
 bp = blueprint("botpanel", __name__)
-CONTRAT = Contrat(id="botpanel", titre="BotPanel des sites",
-                  description="Notifications et actions BotPanel déclarées par chaque site (module à la carte).")
+
+SCHEMA = """
+-- Notifications des sites que BotPanel n'a pas pu recevoir (arrêté, en mise à jour) : renvoyées chaque minute.
+CREATE TABLE IF NOT EXISTS botpanel_attente (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id   INTEGER NOT NULL,
+    slug      TEXT NOT NULL,
+    variables TEXT NOT NULL DEFAULT '{}',
+    quand     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+"""
+ATTENTE_MAX = 200                    # par site : au-delà, les plus anciennes partent
+ATTENTE_HEURES = 24                  # plus vieille, une notification n'apprend plus rien (comme les alertes du hub)
 
 RE_NOM = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
 PAR_MINUTE = 30                      # au plus 30 notifications par minute et par site
@@ -77,9 +89,55 @@ def relais_notifier():
     if _trop(site_id):
         return json_err("Trop de notifications d'un coup : réessaie dans une minute.", 429)
     vars_ = {str(k)[:40]: str(v)[:1000] for k, v in list(variables.items())[:30]}
-    if not notifier(slug, **vars_):
+    # Une autre attend déjà : celle-ci se met derrière, pour que tout arrive dans l'ordre.
+    attend = get_db().execute("SELECT 1 FROM botpanel_attente WHERE site_id = ?", (site_id,)).fetchone()
+    resultat = INJOIGNABLE if attend else envoyer(slug, **vars_)
+    if resultat == INJOIGNABLE:
+        garder(site_id, slug, vars_)
+        return jsonify({"ok": True, "attente": True, "message": "BotPanel ne répond pas : elle partira toute seule dès son retour."})
+    if resultat != ENVOYEE:
         return json_err(f"BotPanel n'a pas envoyé « {slug} » : vérifie qu'elle existe dans BotPanel.", 502)
     return jsonify({"ok": True, "message": "Envoyée."})
+
+
+def garder(site_id: int, slug: str, variables: dict) -> None:
+    db = get_db()
+    db.execute("INSERT INTO botpanel_attente (site_id, slug, variables) VALUES (?, ?, ?)",
+               (site_id, slug, json.dumps(variables, ensure_ascii=False)))
+    db.execute("DELETE FROM botpanel_attente WHERE site_id = ? AND id NOT IN "
+               "(SELECT id FROM botpanel_attente WHERE site_id = ? ORDER BY id DESC LIMIT ?)", (site_id, site_id, ATTENTE_MAX))
+    db.commit()
+
+
+def renvoyer(_app=None) -> int:
+    """Chaque minute : ce qui attendait repart, dans l'ordre. BotPanel ne répond toujours pas : on arrête au premier essai."""
+    db = get_db()
+    if not db.execute("SELECT 1 FROM botpanel_attente LIMIT 1").fetchone():
+        return 0
+    perdues = db.execute("SELECT COUNT(*) FROM botpanel_attente WHERE quand < datetime('now', ?)",
+                         (f"-{ATTENTE_HEURES} hours",)).fetchone()[0]
+    if perdues:
+        db.execute("DELETE FROM botpanel_attente WHERE quand < datetime('now', ?)", (f"-{ATTENTE_HEURES} hours",))
+        db.commit()
+        journaliser("panel", f"{perdues} notification(s) des sites pas envoyée(s) : BotPanel n'a pas répondu pendant {ATTENTE_HEURES} h")
+    parties = 0
+    for n in db.execute("SELECT * FROM botpanel_attente ORDER BY id LIMIT 60").fetchall():
+        resultat = envoyer(n["slug"], **json.loads(n["variables"]))
+        if resultat == INJOIGNABLE:
+            break
+        parties += resultat == ENVOYEE
+        db.execute("DELETE FROM botpanel_attente WHERE id = ?", (n["id"],))
+        db.commit()         # une par une : jamais deux fois la même si le hub s'arrête au milieu
+        if resultat != ENVOYEE:
+            journaliser("panel", f"Notification « {n['slug']} » refusée par BotPanel")
+    if parties:
+        journaliser("panel", f"{parties} notification(s) des sites parties au retour de BotPanel")
+    return parties
+
+
+CONTRAT = Contrat(id="botpanel", titre="BotPanel des sites",
+                  description="Notifications et actions BotPanel déclarées par chaque site (module à la carte).",
+                  schema=SCHEMA, demarrer=lambda app: tache_unique(app, "botpanel", 60, renvoyer))
 
 
 @bp.get("/api/site/v1/botpanel/existe")

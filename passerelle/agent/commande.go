@@ -45,7 +45,7 @@ func lancer(ctx context.Context, j Journal, dossier, utilisateur string, duree t
 	texte := strings.TrimSpace(sortie.String())
 	if j != nil && texte != "" {
 		if len(texte) > 4000 {
-			texte = "…" + texte[len(texte)-4000:]
+			texte = "…" + strings.ToValidUTF8(texte[len(texte)-4000:], "") // jamais un « é » coupé en deux
 		}
 		j.Ecrire("%s", texte)
 	}

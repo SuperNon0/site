@@ -23,11 +23,16 @@ log = logging.getLogger(__name__)
 TOLERANCE_S = 300  # une signature de plus de 5 minutes est refusée
 
 
-def notifier(slug: str, **variables) -> bool:
+ENVOYEE, REFUSEE, INJOIGNABLE = "envoyee", "refusee", "injoignable"
+
+
+def envoyer(slug: str, **variables) -> str:
+    """Envoie une notification. ENVOYEE ; REFUSEE : BotPanel a répondu non (elle n'existe pas, mauvaise clé…), inutile de
+    réessayer ; INJOIGNABLE : BotPanel est arrêté, redémarre ou est surchargé, on peut réessayer plus tard."""
     cfg = current_app.config["HUB"]
     if not cfg.BOTPANEL_URL or not slug:
         log.info("BotPanel non configuré : notification %s ignorée", slug)
-        return False
+        return REFUSEE
     try:
         r = requests.post(
             f"{cfg.BOTPANEL_URL}/api/notify",
@@ -35,13 +40,17 @@ def notifier(slug: str, **variables) -> bool:
             headers=_cle(cfg.BOTPANEL_JETON),
             timeout=8,
         )
-        if r.status_code >= 300:
-            log.warning("BotPanel %s → HTTP %s : %s", slug, r.status_code, r.text[:200])
-            return False
-        return True
     except requests.RequestException as exc:
         log.warning("BotPanel injoignable (%s) : %s", slug, exc)
-        return False
+        return INJOIGNABLE
+    if r.status_code < 300:
+        return ENVOYEE
+    log.warning("BotPanel %s → HTTP %s : %s", slug, r.status_code, r.text[:200])
+    return INJOIGNABLE if r.status_code in (429, 502, 503, 504) else REFUSEE
+
+
+def notifier(slug: str, **variables) -> bool:
+    return envoyer(slug, **variables) == ENVOYEE
 
 
 def _cle(cle: str) -> dict:
