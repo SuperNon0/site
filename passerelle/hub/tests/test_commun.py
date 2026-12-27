@@ -225,3 +225,9 @@ def test_pret_sans_attendre_le_contrat(client):
     """Noë, 27/12/2026 : latence dans Multi-outils. Un site déjà connu dit « pret » tout de suite, avec son dernier nom."""
     js = client.get("/commun/v1/rendu.js").text
     assert js.index("pret({ site: connu }, false)") < js.index('addEventListener("commun:pret", (e) => pret(e.detail)')
+
+
+def test_les_nombres_comptent_tout_seuls(client):
+    """Noë, 27/12/2026 : FuelLog n'animait aucun nombre. C'est le hub qui le fait, sur tous les sites."""
+    js = client.get("/commun/v1/gestes.js").text
+    assert ".tuile .v" in js and "[data-nombre]" in js and "surveiller" in js

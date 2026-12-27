@@ -21,6 +21,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **27/12/2026, Noë : les nombres et les statistiques bougent aussi**, sur tous les sites, sans rien écrire chez eux (FuelLog
+  n'avait aucune animation sur ses chiffres : le bloc existait, mais aucun site ne l'appelait). Posé par `gestes.js`. Hub 1.41.0.
 - **27/12/2026, Noë : les menus reviennent comme avant** (« je les trouve vraiment pas beaux ») : fond plein, petite
   fenêtre à côté du bouton sur ordinateur, feuille du bas sur téléphone ; plus de verre teinté ni de bouton qui devient
   le menu. **Et moins d'attente** : vitesse normale au lieu de « calme », blocs dépliés en 0,2 s. L'effet de changement
