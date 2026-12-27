@@ -2,7 +2,7 @@
 
 Le style de cinéthèque (version 29), rangé dans un dossier pour le réutiliser
 sur n'importe quel site. Version du dossier : **1.7** (26 décembre 2026) : le verre teinté de la couleur
-choisie (barre du bas et menus seulement), et les briques prêtes pour les animations communes
+choisie (barre du bas seulement), et les briques prêtes pour les animations communes
 (`docs/animations.md`). En 1.6 : la barre du bas
 sur téléphone redevient légèrement transparente, avec un flou derrière (la seule chose floue, comme Ciné) ;
 la couleur « réussi » (`--ok`) passe du turquoise au bleu ciel : plus aucun vert.
@@ -279,7 +279,7 @@ la base de chaque page ; le site ajoute **par-dessus**, jamais à la place :
   `.feuille`, `.voile`, `.toasts`, `.toast`, `.q`, et les autres briques : `.btn`, `.carte`, `.liste-r`…) ;
 - aucun jeton d'Encre redéfini (`--bg`, `--card`, `--pop`, `--line`, `--text`, `--accent`, `--ok`, `--prog`,
   `--danger`, `--warn`, `--glass`, `--tab-h`, `--tt`, polices…) ;
-- aucun flou : celui de la barre du bas et des menus est réglé par Encre (pas de `backdrop-filter`
+- aucun flou : celui de la barre du bas est réglé par Encre (pas de `backdrop-filter`
   dans un site).
 Le site écrit ses propres composants avec ses propres classes (un préfixe à lui), avec les jetons d'Encre. Pour une
 variante d'un élément commun : une classe à soi posée sur l'élément (`.feuille.bp-aide`), jamais une règle sur la
@@ -328,7 +328,7 @@ La recette de l'effet (déjà dans `encre.css`, montrée ici pour comprendre) :
   height: var(--tab-h);                                  /* 62 px */
   border: 1px solid var(--line2); border-radius: 26px;
   box-shadow: var(--sh-tab);
-  /* fond : verre teinté de la couleur choisie (1.7), écrit une seule fois dans encre.css avec celui de .pop */
+  /* fond : verre teinté de la couleur choisie (1.7), écrit une seule fois dans encre.css */
 }
 .tab.on { color: var(--accent); }                        /* onglet actif */
 .tab.on .ti { background: var(--acc-dim); }              /* + pilule teintée derrière l'icône */
@@ -352,14 +352,14 @@ Ce qui va avec :
 - **Les messages** se posent juste au-dessus de la barre ; la **barre d'actions**
   de la sélection (`.barre-act`) prend sa place, avec le même fond plein.
 - **Pas de flou** : n'ajoute jamais de `backdrop-filter` ni de fond transparent
-  sur une barre, une feuille ou un message (le verre teinté est réservé à la barre du bas et aux menus).
+  sur une barre, une feuille ou un message (le verre teinté est réservé à la barre du bas).
 
 ---
 
 ## 6 bis. Plus d'effet verre : style « Verre » retiré en 1.2, flou retiré en 1.3
 
 > Depuis la 1.7 (Noë, 26/12/2026), un seul verre est permis : le **verre teinté** de la couleur choisie, sur la barre du bas
-> et les menus, écrit dans `encre.css`. Fond plein si la transparence est réduite ou le contraste renforcé. Le reste de
+> (plus sur les menus depuis le 27/12), écrit dans `encre.css`. Fond plein si la transparence est réduite ou le contraste renforcé. Le reste de
 > cette section ne change pas.
 
 Noë ne veut plus du style « Verre » (verre dépoli, reflets, pastilles rondes),

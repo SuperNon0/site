@@ -21,8 +21,13 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **27/12/2026, Noë : les menus reviennent comme avant** (« je les trouve vraiment pas beaux ») : fond plein, petite
+  fenêtre à côté du bouton sur ordinateur, feuille du bas sur téléphone ; plus de verre teinté ni de bouton qui devient
+  le menu. **Et moins d'attente** : vitesse normale au lieu de « calme », blocs dépliés en 0,2 s. L'effet de changement
+  de page est coupé dans le logiciel Multi-outils : il cache la page pendant qu'elle charge, et l'effet l'y retenait
+  jusqu'à 2 s (surtout BotPanel). Hub 1.40.2.
 - **26/12/2026, Noë : les animations sont des blocs de la base commune**, « pour que tous les sites utilisent ce style ». Il
-  les a essayées et gardées une par une (41, vitesse « calme », façon iPhone, sans bibliothèque). La plupart se posent
+  les a essayées et gardées une par une (41, façon iPhone, sans bibliothèque). La plupart se posent
   seules ; les autres s'appellent par `Anim.…` ou `data-anim`. Mode d'emploi : `docs/animations.md` (hub 1.40.0, Encre 1.7).
 - **26/12/2026, Noë : une animation qui manque à un site se demande au projet Hub**, qui la crée et l'ajoute au hub ; le
   site l'utilise ensuite depuis là. Jamais d'animation faite dans un site.
@@ -41,8 +46,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   nuit / crème, lavande par défaut, rose à la place de la menthe. (6/12)
 - **Aucun vert, nulle part**, jamais par défaut. La couleur « réussi » est bleu ciel depuis Encre 1.6. (10/12)
 - **Le verre teinté** (26/12, remplace « pas d'effet verre, un seul flou » du 8 et du 10/12) : un verre foncé de la
-  couleur choisie, avec des reflets sombres. Seulement la barre du bas, les menus et une petite chose tenue au doigt ;
-  jamais une carte, une page ou une fenêtre. Fait par le hub, jamais par un site.
+  couleur choisie, avec des reflets sombres. Seulement la barre du bas et une petite chose tenue au doigt ;
+  jamais un menu (27/12), une carte, une page ou une fenêtre. Fait par le hub, jamais par un site.
 - L'apparence (thème, couleur, taille du texte, confort) choisie sur un site vaut pour tous les sites et tous les
   appareils. (6/12)
 - **Toute explication va dans une bulle « ? »**, jamais en texte affiché sous un élément. Écrans simples : un

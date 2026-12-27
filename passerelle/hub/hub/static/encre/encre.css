@@ -454,7 +454,7 @@ body.mode-sel .tabbar { transform: translateY(150%); opacity: 0; pointer-events:
   position: fixed; z-index: 71; left: 0; right: 0; bottom: 0; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
   background: var(--pop); border-radius: 24px 24px 0 0; border-top: 1px solid var(--line2);
   padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  box-shadow: var(--sh-feuille), 0 80px 0 var(--pop); animation: monte .6s var(--an-ressort, var(--ease));
+  box-shadow: var(--sh-feuille), 0 80px 0 var(--pop); animation: monte .42s var(--an-ressort, var(--ease));
 }
 .feuille.tiree { animation: none; }      /* lâchée loin : elle part d'où elle est */
 .feuille.sort { animation: descend .22s ease-in forwards; }
@@ -496,39 +496,36 @@ a.qt:hover { text-decoration: none; color: var(--text); }
 
 /* ------------------------------------------- menu flottant (clic droit, ⋯) */
 .pop {
-  position: fixed; z-index: 80; background: var(--pop); border: 1px solid var(--line2); border-radius: 20px; box-shadow: var(--shadow); padding: 7px;
-  min-width: 230px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; animation: fondu .12s var(--ease);
+  position: fixed; z-index: 80; background: var(--pop); border: 1px solid var(--line2); border-radius: 14px; box-shadow: var(--shadow); padding: 6px;
+  min-width: 230px; max-width: calc(100vw - 16px); animation: fondu .12s var(--ease);
 }
 .mi { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 9px; font-size: calc(13.5px * var(--tt)); color: var(--text); text-align: left; }
-.mi { border-radius: 13px; }
-.mi:hover, .mi.on { background: color-mix(in srgb, var(--text) 10%, transparent); }
-@media (pointer: coarse) { .mi { min-height: 46px; font-size: calc(15px * var(--tt)); } }
+.mi:hover, .mi.on { background: var(--card); }
 .mi svg.i { width: 18px; height: 18px; color: var(--soft); }
 .mi .k { margin-left: auto; font: 500 calc(11px * var(--tt)) var(--f-mono); color: var(--muted); border: 1px solid var(--line2); border-radius: 5px; padding: 0 5px; }
 .mi.dn, .mi.dn svg.i { color: var(--danger); }
 .mi .sub { display: block; font-size: calc(11.5px * var(--tt)); color: var(--muted); }
 .msep { height: 1px; background: var(--line); margin: 5px 4px; }
-.pop.bouge { overflow: hidden; }
 .pop-t { padding: 6px 10px 4px; font-size: calc(12px * var(--tt)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
 
 /* Encre 1.7 (Noë, 26/12/2026) : le VERRE TEINTÉ. Un verre foncé de la couleur choisie, avec des reflets sombres.
-   Seulement pour la barre du bas, les menus et les petites choses tenues au doigt ; jamais pour une carte, une
-   page ou une fenêtre, et jamais écrit dans un site. Le même dessin pour un bloc à part : .an-verre (anim.css).
+   Seulement pour la barre du bas et les petites choses tenues au doigt ; jamais pour un menu (Noë, 27/12/2026), une
+   carte, une page ou une fenêtre, et jamais écrit dans un site. Le même dessin pour un bloc à part : .an-verre (anim.css).
    Fond plein en contraste renforcé, si l'appareil demande moins de transparence, ou sur un vieux navigateur. */
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (color: light-dark(#000, #fff)) {
-  .tabbar, .pop {
+  .tabbar {
     --v-fond: light-dark(color-mix(in srgb, var(--accent) 11%, var(--card)), color-mix(in srgb, var(--accent) 21%, var(--bg)));
     --v-nuit: light-dark(color-mix(in srgb, var(--accent) 22%, transparent), rgba(3, 5, 12, .5));
     isolation: isolate; border-color: transparent; background: color-mix(in srgb, var(--v-fond) 80%, transparent);
     -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
   }
-  .tabbar::before, .pop::before { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: inherit; pointer-events: none;
+  .tabbar::before { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: inherit; pointer-events: none;
     background: linear-gradient(112deg, light-dark(color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent) 24%, transparent)), transparent 34%, var(--v-nuit) 66%, transparent 96%); }
-  .tabbar::after, .pop::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  .tabbar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), inset 1px 1.5px 1px -.5px color-mix(in srgb, var(--accent) 75%, transparent), inset 0 -9px 14px -9px var(--v-nuit); }
-  :root[data-contraste="renforce"] :is(.tabbar, .pop) { background: var(--pop); border-color: var(--line2); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-contraste="renforce"] .tabbar { background: var(--pop); border-color: var(--line2); -webkit-backdrop-filter: none; backdrop-filter: none; }
   @media (prefers-reduced-transparency: reduce) {
-    .tabbar, .pop { background: var(--pop); border-color: var(--line2); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .tabbar { background: var(--pop); border-color: var(--line2); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 }
 

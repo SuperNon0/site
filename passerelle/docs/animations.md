@@ -2,7 +2,8 @@
 
 **En une phrase :** toutes les animations sont dans le hub, tous les sites les ont ; un site n'en écrit jamais.
 
-Choisies une par une par Noë le 26/12/2026 (41 animations, vitesse « calme »). Pour les voir bouger :
+Choisies une par une par Noë le 26/12/2026 (41 animations). Vitesse normale depuis le
+27/12 (`Anim.vitesse = 1`) : la vitesse « calme » donnait l'impression d'attendre. Pour les voir bouger :
 <https://claude.ai/artifact/Dvw8rms7mrDSbHoQYW2Pqe>.
 
 ## Il manque une animation ? On la demande au Hub
@@ -32,10 +33,9 @@ Posé par `hub/hub/commun/v1/gestes.js`, Encre et `rendu.js`, dès qu'un site ut
 | `.seg` | la pastille s'étire jusqu'au choix ; on peut glisser le doigt dessus |
 | `.sw`, `input type="range"` | l'interrupteur en goutte ; le curseur qui gonfle (sauf curseur déjà habillé par le site) |
 | Barre du bas | verre teinté, bulle qui glisse, plus petite quand on descend dans la page |
-| `Encre.menu(bouton, …)` | le bouton devient le menu, sur téléphone aussi ; feuille du bas au-delà de 9 lignes |
 | `Encre.feuille` | elle suit le doigt, résiste vers le haut, part si on la lance |
-| `<details>` | se déplie en douceur (`data-sans-anim` sur le `<details>` pour l'empêcher) |
-| D'une page à l'autre | un onglet s'approche, un lien dans la page glisse, Retour repart dans l'autre sens |
+| `<details>` | se déplie vite, et suit ce qui arrive dedans (courbes, listes) (`data-sans-anim` sur le `<details>` pour l'empêcher) |
+| D'une page à l'autre | un onglet s'approche, un lien dans la page glisse, Retour repart dans l'autre sens ; jamais dans le logiciel Multi-outils (il cache la page pendant qu'elle charge, l'effet attendrait), et jamais plus d'une seconde |
 | Page qui tarde | le trait fin en haut |
 | Arrivée sur une page | titre `.page-t` mot à mot, `.tuiles` et `Encre.animerEntree(el)` en cascade : tout ce qui se voit, dans l'ordre, vite même s'il y en a beaucoup |
 | `.sk`, `.pg` | page fantôme visible en clair aussi, barre à ressort |
@@ -95,8 +95,8 @@ la courbe, pour les lecteurs d'écran.
 
 ## Les règles
 
-- **Le verre teinté** (Encre 1.7) : un verre foncé de la couleur choisie, reflets sombres. Seulement la barre du bas, les
-  menus et une petite chose tenue au doigt ; jamais une carte, une page ni une fenêtre. Il est fait par le hub : un site
+- **Le verre teinté** (Encre 1.7) : un verre foncé de la couleur choisie, reflets sombres. Seulement la barre du bas et
+  une petite chose tenue au doigt ; jamais un menu (Noë, 27/12), une carte, une page ni une fenêtre. Il est fait par le hub : un site
   n'écrit toujours aucun `backdrop-filter`.
 - **« Moins d'animations »** (Paramètres, ou réglage de l'appareil) coupe tout : les blocs le font seuls.
 - Une animation montre quelque chose (ça a marché, ça vient d'ici) ; pas de mouvement sans fin, sauf pendant une attente.

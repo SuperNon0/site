@@ -12,7 +12,7 @@
 (() => {
   "use strict";
   const SVG = "http://www.w3.org/2000/svg";
-  const Anim = { vitesse: 1.5, forcer: false };    // 1.5 = « calme », le choix de Noë (1 = normale)
+  const Anim = { vitesse: 1, forcer: false };      // 1.5 (« calme ») le 26/12 ; 1 depuis le 27/12 : Noë sentait une attente
   Anim.reduit = () => !Anim.forcer && (document.documentElement.dataset.mouvement === "reduit"
     || matchMedia("(prefers-reduced-motion: reduce)").matches);
 
@@ -106,9 +106,9 @@
      près (la dernière part toujours vite), et sans flou au-delà de 8. Jamais de trou dans la page. */
   Anim.cascade = (el) => {
     const vus = [...el.children].filter((e) => { const r = e.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; });
-    const pas = Math.min(60, 260 / Math.max(1, vus.length - 1)), flou = (n) => (vus.length > 8 ? {} : { filter: `blur(${n}px)` });
-    vus.forEach((e, i) => joue(e, [{ opacity: 0, transform: "translateY(36px) scale(.88)", ...flou(7) }, { opacity: 1, ...flou(0), offset: .5 },
-      { opacity: 1, transform: "none", ...flou(0) }], 780, { delai: i * pas, courbe: DOUX }));
+    const pas = Math.min(40, 200 / Math.max(1, vus.length - 1)), flou = (n) => (vus.length > 8 ? {} : { filter: `blur(${n}px)` });
+    vus.forEach((e, i) => joue(e, [{ opacity: 0, transform: "translateY(20px) scale(.95)", ...flou(5) }, { opacity: 1, ...flou(0), offset: .5 },
+      { opacity: 1, transform: "none", ...flou(0) }], 460, { delai: i * pas, courbe: DOUX }));
   };
   Anim.mots = (el) => {
     if (!el.querySelector(".an-mot")) {
@@ -116,7 +116,7 @@
       el.textContent = "";
       mots.forEach((m, i) => { if (i) el.append(" "); const s = document.createElement("span"); s.className = "an-mot"; s.textContent = m; el.append(s); });
     }
-    [...el.children].forEach((s, i) => joue(s, [{ opacity: 0, transform: "translateY(.35em) scale(.96)", filter: "blur(11px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], 760, { delai: i * 95 }));
+    [...el.children].forEach((s, i) => joue(s, [{ opacity: 0, transform: "translateY(.35em) scale(.96)", filter: "blur(11px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], 460, { delai: i * 50 }));
   };
   Anim.dessiner = (svg) => [...svg.querySelectorAll("path, circle, rect, line")].forEach((p, i) => {
     trait(p); joue(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 900, { delai: i * 180, courbe: "ease-in-out" }).finished.then(() => { p.style.strokeDasharray = ""; }, () => {});
@@ -182,9 +182,9 @@
     el.innerHTML = `<svg class="an-courbe" viewBox="0 0 ${l} ${h}" aria-hidden="true"><path class="a" d="${d}V${h}H${m}Z"/><path class="t" d="${d}"/><circle class="b" cx="${fx}" cy="${fy}" r="6"/></svg>`;
     const [a, t, p] = el.firstChild.children;
     trait(t);
-    joue(t, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 1100, { courbe: "ease-in-out" });
-    joue(a, [{ opacity: 0 }, { opacity: 1 }], 600, { delai: 700 });
-    joue(p, [{ transform: "scale(0)" }, { transform: "none" }], 600, { delai: 1000, courbe: VIF });
+    joue(t, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 520, { courbe: "ease-out" });
+    joue(a, [{ opacity: 0 }, { opacity: 1 }], 300, { delai: 300 });
+    joue(p, [{ transform: "scale(0)" }, { transform: "none" }], 400, { delai: 420, courbe: VIF });
     /* le doigt suit la courbe : un trait et la valeur dans une bulle */
     const regle = creer("an-regle", el), bulle = creer("an-valeur an-verre", el); let tient = false, rang = -1;
     const voir = (x) => {
@@ -216,8 +216,8 @@
       avant = x;
     };
     seg.addEventListener("pointerdown", () => { tient = true; });
-    seg.addEventListener("pointermove", (e) => { if (!tient) return; const b = [...seg.querySelectorAll("button")].find((x) => { const r = x.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; }); if (b && !b.classList.contains("on")) b.click(); });
-    for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { tient = false; });
+    seg.addEventListener("pointermove", (e) => { if (!e.buttons) tient = false; if (!tient) return; const b = [...seg.querySelectorAll("button")].find((x) => { const r = x.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; }); if (b && !b.classList.contains("on")) b.click(); });
+    for (const n of ["pointerup", "pointercancel"]) seg.addEventListener(n, () => { tient = false; });
     placer(); new ResizeObserver(() => placer()).observe(seg);
     return () => placer(true);
   };
@@ -256,7 +256,7 @@
   /* Ranger une liste au doigt : on prend la ligne par sa poignée, elle se soulève, les autres font la place. */
   Anim.deplacer = (liste, poignee = ".an-poignee", fini = () => {}) => {
     let el = null, y0 = 0, y = 0;
-    liste.addEventListener("pointerdown", (e) => { const p = e.target.closest(poignee); if (!p || el) return; e.preventDefault(); el = p.closest(".li"); y0 = e.clientY; y = 0; liste.classList.add("an-range"); el.classList.add("an-leve"); p.setPointerCapture(e.pointerId); });
+    liste.addEventListener("pointerdown", (e) => { const p = e.target.closest(poignee); if (!p || el) return; e.preventDefault(); el = p.closest(".li"); y0 = e.clientY; y = 0; liste.classList.add("an-tri"); el.classList.add("an-leve"); p.setPointerCapture(e.pointerId); });
     liste.addEventListener("pointermove", (e) => {
       if (!el) return;
       y = e.clientY - y0;
@@ -270,7 +270,7 @@
       }
       el.style.transform = `translateY(${y}px) scale(1.03)`;
     });
-    const lache = () => { if (!el) return; const e = el; el = null; e.style.transform = ""; e.classList.remove("an-leve"); joue(e, [{ transform: `translateY(${y}px) scale(1.03)` }, { transform: "none" }], 520, { courbe: DOUX }).finished.then(() => { if (!el) liste.classList.remove("an-range"); }, () => {}); fini(); };
+    const lache = () => { if (!el) return; const e = el; el = null; e.style.transform = ""; e.classList.remove("an-leve"); joue(e, [{ transform: `translateY(${y}px) scale(1.03)` }, { transform: "none" }], 520, { courbe: DOUX }).finished.then(() => { if (!el) liste.classList.remove("an-tri"); }, () => {}); fini(); };
     for (const n of ["pointerup", "pointercancel"]) liste.addEventListener(n, lache);
   };
   Anim.plier = (el, ouvrir) => {

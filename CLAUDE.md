@@ -14,7 +14,7 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
   relançable : `passerelle/hub/hub/configurer.py`.
 - Kit pour les sites : `passerelle/hub/hub/static/kit/` (règles pour Claude dans
   `CLAUDE-passerelle.md`).
-- Design « Encre » 1.7 (verre teinté de la couleur choisie : barre du bas et menus seulement ; rose à la place de la menthe, apparence partagée par tous les sites, taille du texte et confort ; aucun vert, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
+- Design « Encre » 1.7 (verre teinté de la couleur choisie : barre du bas seulement ; rose à la place de la menthe, apparence partagée par tous les sites, taille du texte et confort ; aucun vert, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
 - **Charte des sites** (commune à TOUS les sites de Noë, décidée le 6/12/2026 ; ce n'est pas un site à installer, c'est un référentiel) : `passerelle/charte/` (`CHARTE.md`, règles `CLAUDE-charte.md`, liste `VERIFICATION.md`, code de référence `modeles/`). Ce qui est commun arrive seul sur les sites par le hub ; un prompt par site seulement pour ce que le hub ne peut pas faire.
 - Surveillance : le hub relève `/statut` de chaque site et prévient par BotPanel (`passerelle/hub/hub/modules/statut/`).
 - Agent du panel (Go, un binaire par LXC) : `passerelle/agent/` (`go test ./...` ; après tout changement,
@@ -70,7 +70,7 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - Les notifications passent par BotPanel, jamais par Discord en direct. **Seul le hub parle à BotPanel** (les sites
   passent par le hub), et **ni le hub ni un site ne crée de notification dans BotPanel** : celles du hub sont créées par le projet BotPanel, à qui Claude envoie la fiche (Noë, 24/12/2026) ; Noë peut aussi les créer, à
   partir de « Copier pour BotPanel » (à coller dans BotPanel → « Coller une config ») ou de l'« Exemple » (aperçu, nom, message, champs, boutons, variables). Heures à l'heure de Paris, lisibles. Forum urgence = seulement ce que Noë doit vraiment regarder ; moyenne = un problème ; passif = comme un journal.
-- Aucun vert nulle part ; verre teinté seulement sur la barre du bas et les menus, fait par Encre ; toute explication dans une bulle « ? » ;
+- Aucun vert nulle part ; verre teinté seulement sur la barre du bas, fait par Encre ; toute explication dans une bulle « ? » ;
   pages sur toute la largeur de l'écran ; un site s'affiche toujours, même sans agent.
 - Une chose commune (barre, menus, style, Paramètres communs) se change dans le hub et arrive seule sur tous les
   sites : jamais de prompt par site pour ça (Noë, 16/12/2026). Pour le reste, Claude ne met pas les autres sites à
