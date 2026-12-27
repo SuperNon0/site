@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.42.0",
+    "date": "2026-12-27",
+    "titre": "Des sites plus rapides, et plus rien qui se perd",
+    "resume": "Grande relecture du hub, des kits et de l'agent : moins d'attente partout, et plusieurs pertes de données réparées.",
+    "ajouts": [
+      "Les agents et Claude ne passent plus par la page de connexion : elle était interrogée plus de 100 000 fois par jour pour rien, et ralentissait tous les sites",
+      "Les pages quittent ta maison compressées, trois à quatre fois plus légères : elles arrivent plus vite",
+      "Les agents se font discrets quand tu ne regardes pas le panel, et répondent tout de suite quand tu le regardes",
+      "Une notification envoyée pendant que BotPanel est arrêté attend, puis part toute seule",
+      "Paramètres d'un site : une rubrique ne charge sa liste que quand tu l'ouvres"
+    ],
+    "corrections": [
+      "La sauvegarde faite avant une mise à jour pouvait être illisible si le site écrivait au même moment",
+      "« Exporter mes données » s'arrêtait à 5000 lignes : le reste était perdu à l'import",
+      "Des erreurs et des événements disparaissaient du journal d'un site",
+      "Appli téléphone : déplacer une icône renvoyait à chaque fois ta photo de fond",
+      "Un site dont la mise à jour a été fusionnée en un seul bloc sur GitHub pouvait refuser de se mettre à jour",
+      "Un titre avec une bulle « ? » et un graphique en haut de page ne s'animaient pas",
+      "Une page restait en erreur après un redémarrage d'Authentik ou du hub",
+      "Après une mise à jour du hub, une icône pouvait manquer si deux appareils la demandaient au même moment"
+    ]
+  },
+  {
     "version": "1.41.0",
     "date": "2026-12-27",
     "titre": "Les nombres et les statistiques s'animent",

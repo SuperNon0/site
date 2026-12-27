@@ -18,6 +18,8 @@
   message=…, boutons=[("Marquer faite", "tache_faite")])`, `kit.notifier(slug, **variables)` (par le hub) et
   `@kit.action(nom, titre, donnees={…})` (lancée par BotPanel, par le hub qui vérifie la signature) ;
   Paramètres → BotPanel montre tout ce qu'il faut créer dans BotPanel ;
+- **rien ne se perd** (1.5.0) : export complet, erreurs et événements ajoutés à la fin d'un fichier (plusieurs processus peuvent
+  écrire), notification renvoyée toute seule quand le hub redevient joignable ; rien à changer dans le site ;
 - l'**IA par le hub** (1.4.0) : `r = kit.ia("Lis ce ticket.", texte, images=[octets], schema={…}, usage="lire un ticket")` rend
   toujours un dictionnaire (`ok`, `texte`, `donnees` si `schema`, `raison`, `message`), jamais d'exception. Il faut un texte ou
   une photo. La clé reste dans le hub ; sans agent, `ok` est faux. L'appel peut durer 100 s : montrer une attente ;

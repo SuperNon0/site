@@ -277,6 +277,23 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Façon de travailler
 
+- **27/12/2026, Noë : « surtout partir sur de l'optimisation, éviter des pertes de données un peu de partout pour rien ».**
+  Relecture complète du hub, des kits, de l'agent et des fichiers communs (hub 1.42.0, kits 1.5.0, agent 1.7.0) :
+  - **Un jeton ne passe plus par Authentik** (choix de Claude) : Authentik 2026.8 cherche dans sa base chaque jeton « Bearer »
+    qu'il voit, même sur une adresse ouverte, sans retenir la réponse. Les agents et Claude lui en envoyaient plus de 100 000
+    par jour, et tous les sites attendaient. L'aiguillage les envoie droit au hub ou au site, **sans identité**, seulement sur
+    les adresses déjà ouvertes ; au moindre doute, Authentik comme avant (`modules/aiguillage/LISEZMOI.md`).
+  - **Tout se compresse dans l'aiguillage**, une fois pour tous les sites ; un site n'a rien à faire.
+  - **Battement des agents : 15 s au calme, 5 s quand on regarde le panel** (avant : toujours 5 s).
+  - **La sauvegarde d'avant mise à jour copie les bases SQLite proprement** : l'ancienne pouvait être illisible si le site
+    écrivait au même moment (prouvé par un essai).
+  - **Rien ne se perd en route** : notification gardée si BotPanel ou le hub ne répond pas, export sans limite, journaux où
+    plusieurs processus ajoutent sans s'effacer.
+  - Le code installé d'un site qui n'est plus dans l'histoire de GitHub (fusion en un seul commit) ne bloque plus sa mise à
+    jour : il reste dans la branche `avant-passerelle`.
+- **27/12/2026, Noë : pages de propositions à cocher** : toujours un **commentaire enregistré par proposition**, et une
+  **petite démonstration** dans la page quand c'est un peu compliqué. Une page par projet.
+- **27/12/2026, Noë : « Serveurs de jeux, je pense on va le fermer »** : aucune nouveauté dessus.
 - Le travail du panel se fait sur une branche à part ; on fusionne **seulement quand Noë dit « fusionne »**. (8/12)
 - Le panel est fusionné dans `main` le 15/12, une fois BotPanel et Ciné passés dessus. Le hub, les agents et les
   sites suivent `main` ; une autre branche ne sert qu'à essayer un nouveau travail. (15/12)

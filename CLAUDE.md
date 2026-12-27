@@ -16,6 +16,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
   `CLAUDE-passerelle.md`).
 - Design « Encre » 1.7 (verre teinté de la couleur choisie : barre du bas seulement ; rose à la place de la menthe, apparence partagée par tous les sites, taille du texte et confort ; aucun vert, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
 - **Charte des sites** (commune à TOUS les sites de Noë, décidée le 6/12/2026 ; ce n'est pas un site à installer, c'est un référentiel) : `passerelle/charte/` (`CHARTE.md`, règles `CLAUDE-charte.md`, liste `VERIFICATION.md`, code de référence `modeles/`). Ce qui est commun arrive seul sur les sites par le hub ; un prompt par site seulement pour ce que le hub ne peut pas faire.
+- Entrée (`passerelle/aiguillage/`, nginx) : les demandes à jeton (agents, Claude) vont droit au hub ou au site, sans Authentik ;
+  le module `modules/aiguillage/` dit où (LISEZMOI). Tout se compresse là, pas dans les sites.
 - Surveillance : le hub relève `/statut` de chaque site et prévient par BotPanel (`passerelle/hub/hub/modules/statut/`).
 - Agent du panel (Go, un binaire par LXC) : `passerelle/agent/` (`go test ./...` ; après tout changement,
   `./construire.sh` avec Go 1.24.7 puis committer `SHA256SUMS`, sinon les agents refusent la mise à jour).

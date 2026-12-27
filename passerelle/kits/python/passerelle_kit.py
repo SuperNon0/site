@@ -481,7 +481,7 @@ def _type_image(octets: bytes) -> str:
 
 
 def _ecrire_atomique(chemin: Path, contenu: str) -> None:
-    tmp = chemin.with_name(f"{chemin.name}.{os.getpid()}.tmp")     # un fichier par processus : jamais mélangés
+    tmp = chemin.with_name(f"{chemin.name}.{os.getpid()}-{threading.get_ident()}.tmp")   # un par fil : jamais mélangés
     tmp.write_text(contenu, encoding="utf-8")
     os.replace(tmp, chemin)
 
@@ -1906,7 +1906,7 @@ class Kit:
             if len(b) > 1 << 20 or not b.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise ValueError("ce n'est pas une image PNG")
             p.parent.mkdir(parents=True, exist_ok=True)
-            tmp = p.with_suffix(f".{os.getpid()}.tmp")
+            tmp = p.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
             tmp.write_bytes(b)
             os.replace(tmp, p)
             # Les anciens logos (autre couleur, autre symbole) ne servent plus.

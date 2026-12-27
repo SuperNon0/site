@@ -9,7 +9,9 @@ site, version, erreur, détail, et ce que le hub a noté dans la demi-heure d'av
 autres erreurs, Journal). `SECRET` cache ce qui ressemble à un mot de passe, un jeton ou une clé.
 
 - Relevé toutes les minutes : `GET /api/commun/erreurs` de chaque site branché (adresse locale + jeton du site),
-  seulement les erreurs plus récentes que la dernière reçue (`erreurs_curseur`).
+  seulement les erreurs plus récentes que la dernière reçue (`erreurs_curseur`, envoyé en `?depuis=` : le kit 1.5.0 ne renvoie
+  que celles-là).
+- Une erreur déjà vue et plus revenue depuis 90 jours s'efface (`GARDEES_JOURS`).
 - Plus de 20 erreurs en 10 minutes sur un site : alerte BotPanel `site_erreurs_en_boucle` (une par heure au plus).
 - Les erreurs du hub lui-même (exceptions Flask) sont notées ici (site 0).
 - Le journal du service d'un site se lit depuis sa fiche (onglet Journal, action de l'agent).

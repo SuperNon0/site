@@ -85,10 +85,10 @@ la courbe, pour les lecteurs d'écran.
 | Carte qui devient page | `const o = Anim.deployer(grand, petit); await o.fermer()` |
 | Page dans une page (site sans changement d'adresse) | `Anim.page(ancienne, nouvelle, "glisse", retour)` dans `.an-pages` |
 | Changer un contenu avec l'effet des pages | `Anim.passer(() => { … }, "approche")` |
-| « + » en éventail | `Anim.eventail(plus, [boutons])` |
+| « + » en éventail | `Anim.eventail(plus, [boutons])` ; le « + » est une icône (`<svg class="i">`) pour tourner |
 | Capsule | `const taille = Anim.capsule(el); taille(240, 56)` dans `.an-capsule` |
-| Étapes en ligne | `Anim.etape(li, "fait")` dans `.an-etapes` |
-| Écran de lancement | `Anim.lancement(ecran, promesse)` dans `.an-lancement` |
+| Étapes en ligne | `Anim.etape(li, "fait")` (ou `"en-cours"`) dans `<ol class="an-etapes"><li>Payé</li>…</ol>` ; la pastille et sa coche se posent seules |
+| Écran de lancement | `Anim.lancement(ecran, promesse)` ; `<div class="an-lancement" hidden><div class="objet"><span class="halo"></span>logo</div><b>Nom</b></div>` |
 | Confettis | `Anim.confettis(x, y)`, rarement |
 | Attente | `const stop = Commun.attente(el)` |
 | Interrupteur jour et nuit | `.an-sw.nuit` (le même que dans Paramètres → Apparence) |
