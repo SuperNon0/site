@@ -210,3 +210,12 @@ def test_animations_dans_la_base_commune(client):
     places = [js.index(client.get(f"/commun/v1/{f}").text[:200]) for f in ("anim.js", "gestes.js", "rendu.js")]
     assert places == sorted(places)      # rendu.js se sert des blocs
     assert client.get("/commun/v1/anim.css").text[:200] in css
+
+
+def test_animations_ne_retiennent_pas(client):
+    """Noë, 27/12/2026 : menus comme avant (sans verre) ; aucun effet de page dans le logiciel, qui cache la page."""
+    css = client.get("/static/encre/encre.css").text
+    assert ".tabbar, .pop" not in css and "backdrop-filter" not in css.split(".pop {")[1].split("}")[0]
+    assert "@view-transition { navigation: none; }" in client.get("/commun/v1/integre.js").text
+    js = client.get("/commun/v1/gestes.js").text
+    assert "limiter(e.viewTransition)" in js and "passerelleHote" in js

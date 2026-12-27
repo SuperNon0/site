@@ -32,7 +32,7 @@ la base de chaque page ; le site ajoute **par-dessus**, jamais à la place :
   `.feuille`, `.voile`, `.toasts`, `.toast`, `.q`, et les autres briques : `.btn`, `.carte`, `.liste-r`…) ;
 - aucun jeton d'Encre redéfini (`--bg`, `--card`, `--pop`, `--line`, `--text`, `--accent`, `--ok`, `--prog`,
   `--danger`, `--warn`, `--glass`, `--tab-h`, `--tt`, polices…) ;
-- aucun flou : celui de la barre du bas et des menus est réglé par Encre (pas de `backdrop-filter` dans un site) ;
+- aucun flou : celui de la barre du bas est réglé par Encre (pas de `backdrop-filter` dans un site) ;
 - aucune animation faite maison (point 8).
 Le site écrit ses propres composants avec ses propres classes (un préfixe à lui), avec les jetons d'Encre. Pour une
 variante d'un élément commun : une classe à soi posée sur l'élément (`.feuille.bp-aide`), jamais une règle sur la
@@ -40,7 +40,7 @@ classe commune seule. S'il manque quelque chose dans Encre, on le demande à No�
 Contrôlé tout seul par le hub : Vérification, point **B17**.
 
 1. Tout passe par les jetons d'`encre.css` (`var(--accent)`, `var(--text)`…) : aucune couleur écrite en dur.
-2. Jamais de vert, jamais d'effet verre fait par le site (aucun `backdrop-filter` : le verre teinté de la barre du bas et des menus vient d'Encre), lavande par défaut.
+2. Jamais de vert, jamais d'effet verre fait par le site (aucun `backdrop-filter` : le verre teinté de la barre du bas vient d'Encre), lavande par défaut.
 3. Mêmes briques et mêmes noms de classes que le kit (`btn pri`, `carte`, `liste-r`, `tabbar`, `feuille`…). Avant de créer un composant, chercher dans `static/encre/demo.html` : il existe sûrement.
 4. Navigation : **le site ne dessine aucune barre** (charte 24). Il déclare ses pages dans l'ordre avec `kit.menu(nom, adresse, icone=…)` (options `groupe`, `onglet`, `page`, `admin`) ; le hub dessine le menu de gauche, les onglets flottants + « Plus » du téléphone et le bas de barre. Chaque page garde seulement `<body data-page="…"><div class="app"><div class="main"><main class="pages">…`. Pas de recherche Ctrl K dans les sites. Mode d'emploi : `passerelle/docs/barre-commune.md`.
 5. Jamais `alert()`, `confirm()`, `prompt()` : `Encre.toast`, `Encre.confirmer`, `Encre.demander`, `Encre.feuille`.

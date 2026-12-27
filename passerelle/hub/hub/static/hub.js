@@ -219,7 +219,7 @@
       <div class="crb-t"><span>${esc(quand(t0))}</span><span>${esc(quand((t0 + t1) / 2))}</span><span>${esc(quand(t1))}</span></div>
       ${repere ? `<div class="crb-n"><i></i>${esc(`${repere.nom} : ${texte(repere.valeur)}`)}</div>` : ""}</div>`;
     // La courbe se dessine de gauche à droite la première fois, pas à chaque mise à jour des mesures.
-    if (window.Anim && !el.dataset.crbVue) Anim.outils.joue($("svg", el), [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], 1000, { courbe: "ease-in-out" });
+    if (window.Anim && !el.dataset.crbVue) Anim.outils.joue($("svg", el), [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], 420, { courbe: "ease-out" });
     el.dataset.crbVue = "1";
     const zone = $(".crb-z", el), v = $(".crb-v", el), croix = $(".crb-x", el), point = $(".crb-p", el);
     let ou = -1;

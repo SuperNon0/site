@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.40.2",
+    "date": "2026-12-27",
+    "titre": "Moins d'attente, et tes menus d'avant",
+    "resume": "Les animations vont plus vite, ne retiennent plus une page, et les menus ont retrouvé leur apparence d'avant.",
+    "ajouts": [],
+    "corrections": [
+      "Dans le logiciel Multi-outils, un changement de page pouvait rester bloqué jusqu'à 2 secondes, surtout sur BotPanel",
+      "Les menus sont redevenus comme avant",
+      "Machines : une carte se déplie tout de suite et sans saut, les courbes se dessinent plus vite",
+      "Un bloc refermé juste après l'avoir ouvert pouvait se rouvrir tout seul",
+      "Un choix pouvait changer au simple passage de la souris, ou prendre la mauvaise ligne quand il y en a deux",
+      "Une liste qu'on range au doigt pouvait s'écraser"
+    ]
+  },
+  {
     "version": "1.40.1",
     "date": "2026-12-27",
     "titre": "Les cartes arrivent dans l'ordre",

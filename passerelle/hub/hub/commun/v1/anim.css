@@ -24,7 +24,7 @@
 .an-suppr { position: absolute; right: 0; top: 0; bottom: 0; width: 0; overflow: hidden; display: grid; place-items: center; background: var(--danger); color: light-dark(#fff, #2a0d05); } .an-suppr svg { width: 21px; height: 21px; transition: transform .3s var(--an-ressort, var(--ease)); }
 .an-ligne.loin .an-suppr svg { transform: scale(1.45); }
 .an-poignee { width: 44px; height: 44px; margin: -8px -10px -8px 0; display: grid; place-items: center; color: var(--muted); touch-action: none; cursor: grab; } .an-poignee svg { width: 20px; height: 20px; }
-.an-range { overflow: visible !important; } .li.an-leve { position: relative; z-index: 5; border-radius: 14px; border-top-color: transparent; box-shadow: 0 14px 30px rgba(0, 0, 0, .4), inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.an-tri { overflow: visible !important; } .li.an-leve { position: relative; z-index: 5; border-radius: 14px; border-top-color: transparent; box-shadow: 0 14px 30px rgba(0, 0, 0, .4), inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
 .an-anneau { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
 .an-anneau circle { fill: none; stroke-width: 9; stroke: var(--line2); }
 .an-anneau circle + circle { stroke: var(--accent); stroke-linecap: round; }
@@ -191,7 +191,7 @@ html.integre .an-fil-page { top: 0; }
 .top { view-transition-name: an-haut; }
 .side { view-transition-name: an-cote; }
 ::view-transition { pointer-events: none; background: var(--bg); }
-::view-transition-old(root), ::view-transition-new(root) { animation: .55s cubic-bezier(.3, .75, .15, 1) both an-approche-part; mix-blend-mode: normal; }
+::view-transition-old(root), ::view-transition-new(root) { animation: .28s cubic-bezier(.3, .75, .15, 1) both an-approche-part; mix-blend-mode: normal; }
 ::view-transition-new(root) { animation-name: an-approche-vient; }
 :root[data-an-page="glisse"]::view-transition-old(root) { animation-name: an-glisse-part; }
 :root[data-an-page="glisse"]::view-transition-new(root) { animation-name: an-glisse-vient; }

@@ -506,10 +506,9 @@
     });
   }
 
-  /* Menu d'actions : il sort du bouton touché et y retourne (1.7, le même sur téléphone et ordinateur). Une feuille du
-     bas seulement sur téléphone, pour une longue liste ou quand on ne sait pas d'où il part. elements = [{icone, texte, touche, danger,
+  /* Menu d'actions : menu flottant à côté du bouton sur ordinateur (souris),
+     feuille du bas sur téléphone. elements = [{icone, texte, touche, danger,
      action}] ; null = séparateur. */
-  const MENU_MAX = 9;
   let popOuverte = null;
   function menu(ancre, elements, { titre = "" } = {}) {
     if (popOuverte) popOuverte.fermer();
@@ -519,8 +518,7 @@
       const it = items[i];
       if (it && typeof it.action === "function") it.action();
     };
-    const ici = ancre && ancre.isConnected && ancre.getClientRects().length > 0;
-    if (!ici || (!(ecranLarge() && pointeurFin()) && items.length > MENU_MAX)) {
+    if (!(ecranLarge() && pointeurFin())) {
       const f = feuille({
         titre: titre ? esc(titre) : "",
         html: elements.map((it) => it === null ? "" : `<button type="button" class="q-ext${it.danger ? " dn" : ""}" data-i="${items.indexOf(it)}">${ic(it.icone || "dot")}<span>${esc(it.texte)}</span></button>`).join(""),
@@ -535,32 +533,20 @@
     el.className = "pop";
     el.setAttribute("role", "menu");
     if (titre) el.setAttribute("aria-label", titre);
-    el.innerHTML = `<div class="pop-d">${(titre ? `<div class="pop-t">${esc(titre)}</div>` : "") + elements.map((it) => it === null ? '<div class="msep"></div>'
-      : `<button type="button" class="mi${it.danger ? " dn" : ""}" role="menuitem" data-i="${items.indexOf(it)}">${ic(it.icone || "dot")}<span>${esc(it.texte)}</span>${it.touche ? `<span class="k">${esc(it.touche)}</span>` : ""}</button>`).join("")}</div>`;
+    el.innerHTML = (titre ? `<div class="pop-t">${esc(titre)}</div>` : "") + elements.map((it) => it === null ? '<div class="msep"></div>'
+      : `<button type="button" class="mi${it.danger ? " dn" : ""}" role="menuitem" data-i="${items.indexOf(it)}">${ic(it.icone || "dot")}<span>${esc(it.texte)}</span>${it.touche ? `<span class="k">${esc(it.touche)}</span>` : ""}</button>`).join("");
     document.body.append(el);
     const r = ancre.getBoundingClientRect();
-    // Un petit bouton (les trois points) devient le menu ; une ligne ou une carte : le menu se met dessous.
-    const petit = !!(window.Anim && Anim.sortir) && r.width <= 72 && r.height <= 72, gauche = petit && r.left + r.width / 2 < innerWidth / 2;
-    const x = gauche ? r.left : r.right - el.offsetWidth, y = petit ? r.top : r.bottom + 6;
+    const x = r.right - el.offsetWidth, y = r.bottom + 6;
     el.style.left = `${Math.max(8, Math.min(x, innerWidth - el.offsetWidth - 8))}px`;
-    el.style.top = `${Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, y + el.offsetHeight > innerHeight - 8 ? (petit ? r.bottom - el.offsetHeight : r.top - el.offsetHeight - 6) : y))}px`;
-    const mouvement = window.Anim && Anim.sortir ? Anim.sortir(el, ancre) : null;
+    el.style.top = `${Math.max(8, y + el.offsetHeight > innerHeight - 8 ? r.top - el.offsetHeight - 6 : y)}px`;
     const avant = document.activeElement;
     let ferme = false;
-    const dehors = (e) => {
-      if (el.contains(e.target)) return;
-      // Au doigt, toucher à côté referme seulement : le clic qui suit ne va pas sur ce qui est dessous.
-      if (e.pointerType === "touch") {
-        const avaler = (c) => { c.preventDefault(); c.stopPropagation(); };
-        addEventListener("click", avaler, { capture: true, once: true });
-        setTimeout(() => removeEventListener("click", avaler, true), 500);
-      }
-      p.fermer();
-    };
+    const dehors = (e) => { if (!el.contains(e.target)) p.fermer(); };
     const retirer = () => {
       if (ferme) return;
       ferme = true;
-      if (mouvement) mouvement.rentrer().then(() => el.remove()); else el.remove();
+      el.remove();
       document.removeEventListener("pointerdown", dehors, true);
       if (popOuverte === p) popOuverte = null;
       if (avant && avant.focus && document.contains(avant)) avant.focus({ preventScroll: true });

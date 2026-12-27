@@ -1,7 +1,6 @@
 /* =========================================================================
    Interface commune v1 : ce qui bouge TOUT SEUL sur chaque site (Noë, 26/12/2026), avec les blocs d'anim.js.
-   Aucun site n'a rien à écrire : boutons sous le doigt, choix qui glisse, bulle et taille de la barre du bas, menus
-   qui sortent de leur bouton, blocs qu'on déplie, curseurs, trait de chargement, passage d'une page à l'autre, titre
+   Aucun site n'a rien à écrire : boutons sous le doigt, choix qui glisse, bulle et taille de la barre du bas, blocs qu'on déplie, curseurs, trait de chargement, passage d'une page à l'autre, titre
    et tuiles à l'arrivée. Et data-anim="…" dans le HTML pour poser un bloc sans script (docs/animations.md).
 
    Règle : rien n'est ajouté dans les éléments du site (il peut les redessiner ou les relire à tout moment) ; on joue
@@ -55,6 +54,7 @@
   }, { passive: true });
   document.addEventListener("pointermove", (e) => {
     if (!tenu) return;
+    if (!e.buttons) { lacher(); return; }              // relâché hors de la fenêtre : on ne l'a pas su
     const { el, r, x, y, g, lumiere } = tenu, dx = e.clientX - x, dy = e.clientY - y;
     if (e.clientX < r.left - 30 || e.clientX > r.right + 30 || e.clientY < r.top - 30 || e.clientY > r.bottom + 30) { lacher(); return; }
     if (lumiere) lampe(e);
@@ -95,6 +95,7 @@
   /* el::before est la pastille du nouveau choix ; de = { l, w } la place de l'ancien, dans le même repère. */
   function glisser(el, de, icone = null) {
     if (A.reduit() || !el.offsetWidth) return;
+    if (de.h !== undefined && Math.abs(de.h - el.offsetTop) > 4) return;       // des choix sur deux lignes : pas de glissade
     const v = { l: el.offsetLeft, w: el.offsetWidth }, bords = getComputedStyle(el, "::before");
     const g0 = parseFloat(bords.left) || 0, d0 = parseFloat(bords.right) || 0;
     const g = de.l - v.l, d = v.l + v.w - de.l - de.w, long = Math.abs(g) * .06;
@@ -107,7 +108,7 @@
 
   /* Segments : au clic, au doigt qui glisse dessus, ou quand la page change le choix elle-même après un clic. */
   const choix = (seg) => seg.querySelector("button.on");
-  const place = (el) => ({ l: el.offsetLeft, w: el.offsetWidth });
+  const place = (el) => ({ l: el.offsetLeft, w: el.offsetWidth, h: el.offsetTop });
   function suivreChoix(seg) {
     const avant = choix(seg);
     if (!avant || seg._anSuivi) return;
@@ -126,7 +127,8 @@
   document.addEventListener("pointerdown", (e) => { const b = e.target.closest && e.target.closest(".seg button.on"); segTenu = b ? b.closest(".seg") : null; }, { passive: true });
   document.addEventListener("pointermove", (e) => {
     if (!segTenu) return;
-    const b = [...segTenu.querySelectorAll("button")].find((x) => { const r = x.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; });
+    if (!e.buttons) { segTenu = null; return; }        // relâché hors de la fenêtre : ne rien choisir au survol
+    const b = [...segTenu.querySelectorAll("button")].find((x) => { const r = x.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top - 24 && e.clientY < r.bottom + 24; });
     if (b && !b.disabled && !b.classList.contains("on") && !segTenu._anSuivi) b.click();
   }, { passive: true });
   for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { segTenu = null; }, { passive: true });
@@ -165,60 +167,53 @@
     if (n) joue(n, [{ transform: "translate(-12px, 12px) scale(0)" }, { transform: "translate(2px, -3px) scale(.85, 1.3)", offset: .3 }, { transform: "none" }], 800, { delai: 160, courbe: VIF });
   };
 
-  /* ------------------------------------------------ menus (Encre.menu) */
-  /* Un petit bouton devient le menu, et le menu redevient le bouton ; sinon il grandit depuis l'endroit touché. */
-  A.sortir = (el, ancre) => {
-    const dedans = el.firstElementChild, R = el.getBoundingClientRect(), b = ancre.getBoundingClientRect();
-    const petit = b.width <= 72 && b.height <= 72, px = (r, arrondi) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, minWidth: "0px", borderRadius: arrondi });
-    const opacite = ancre.style.opacity;
-    const origine = `${Math.max(0, Math.min(R.width, b.left + b.width / 2 - R.left))}px ${b.top < R.top ? 0 : R.height}px`;
-    let ouvre = null;
-    if (petit) {
-      dedans.style.width = `${dedans.offsetWidth}px`;
-      el.classList.add("bouge");
-      if (!A.reduit()) ancre.style.opacity = "0";
-      ouvre = joue(el, [px(b, `${b.height / 2}px`), px(R, "20px")], 440, { courbe: DOUX });
-      const fini = () => { el.classList.remove("bouge"); };
-      ouvre.finished.then(fini, fini);
-    } else {
-      el.style.transformOrigin = origine;
-      ouvre = joue(el, [{ transform: "scale(.55)", opacity: 0 }, { transform: "none", opacity: 1 }], 420, { courbe: DOUX });
-    }
-    [...dedans.children].forEach((x, i) => joue(x, [{ opacity: 0, transform: "translateY(-10px) scale(.94)" }, { opacity: 1, transform: "none" }], 340, { delai: 40 + i * 28, courbe: DOUX }));
-    return { rentrer: async () => {
-      const de = el.getBoundingClientRect(), la = ancre.getBoundingClientRect();
-      ouvre.cancel();
-      el.style.pointerEvents = "none";
-      el.classList.add("bouge");
-      joue(dedans, [{ opacity: 1 }, { opacity: 0 }], 130, { garder: true });
-      const f = petit && ancre.isConnected && la.width
-        ? joue(el, [px(de, "20px"), px(la, `${la.height / 2}px`)], 220, { garder: true })
-        : joue(el, [{ transform: "none", opacity: 1 }, { transform: "scale(.7)", opacity: 0 }], 160, { garder: true });
-      await f.finished.catch(() => {});
-      ancre.style.opacity = opacite;
-      if (petit) joue(ancre, [{ scale: ".85" }, { scale: "1" }], 380, { courbe: VIF });
-    } };
-  };
-
   /* ------------------------------------------------ blocs qu'on déplie (<details>) */
+  /* La hauteur glisse vers sa vraie valeur, et la suit si le contenu arrive pendant ce temps (courbes, listes). */
   function deplier(d, ouvrir) {
-    const s = d.querySelector("summary"), de = d.getBoundingClientRect().height;
-    if (d._anPli) d._anPli.cancel();
-    d.open = ouvrir;
-    const vers = d.offsetHeight;
-    d.open = true;                     // on replie sous les yeux, puis on ferme vraiment à la fin
+    const s = d.querySelector("summary"), etat = d._anPli || (d._anPli = {});
+    let haut = d.getBoundingClientRect().height;
+    const finir = () => {
+      if (etat.a) etat.a.cancel();
+      if (etat.guet) etat.guet.disconnect();
+      clearTimeout(etat.t);
+      d.style.overflow = "";
+      if (!d.getAttribute("style")) d.removeAttribute("style");
+      d._anPli = null;
+    };
+    const viser = (vers, duree, fin) => {
+      const a = etat.a = joue(d, [{ height: `${haut}px` }, { height: `${vers}px` }], duree, { garder: true, courbe: DOUX });
+      a.finished.then(() => { if (etat.a === a) fin(); }, () => {});
+    };
+    if (etat.a) { etat.a.cancel(); etat.a = null; }
+    if (etat.guet) etat.guet.disconnect();
+    clearTimeout(etat.t);              // sinon la fin de l'ouverture tomberait pendant la fermeture et rouvrirait le bloc
+    etat.vers = ouvrir;
     d.style.overflow = "hidden";
-    const flou = { opacity: 0, transform: "translateY(-10px) scale(.98)", filter: "blur(6px)" }, net = { opacity: 1, transform: "none", filter: "blur(0px)" };
-    [...d.children].forEach((x) => { if (x !== s) joue(x, ouvrir ? [flou, net] : [net, flou], ouvrir ? 420 : 180, { garder: !ouvrir }); });
-    const a = d._anPli = joue(d, [{ height: `${de}px` }, { height: `${vers}px` }], ouvrir ? 480 : 260, { garder: true, courbe: ouvrir ? DOUX : SORTIE });
-    d._anVers = ouvrir;
-    a.finished.then(() => {
-      if (d._anPli !== a) return;
-      if (!ouvrir) d.open = false;
-      d._anPli = null; d.style.overflow = "";
-      a.cancel();
-      [...d.children].forEach((x) => x.getAnimations().forEach((y) => y.cancel()));
-    }, () => {});
+    if (!ouvrir) {
+      // On replie sous les yeux jusqu'au titre seul, puis on ferme vraiment (sans fermer et rouvrir : le site le verrait).
+      const c = getComputedStyle(d), px = (v) => parseFloat(v) || 0;
+      const ferme = s.getBoundingClientRect().bottom - d.getBoundingClientRect().top + px(getComputedStyle(s).marginBottom) + px(c.paddingBottom) + px(c.borderBottomWidth);
+      viser(ferme, 180, () => { d.open = false; finir(); });
+      return;
+    }
+    d.open = true;
+    const pose = () => { etat.a = null; d.style.overflow = ""; };
+    viser(d.offsetHeight, 220, pose);
+    [...d.children].forEach((x) => { if (x !== s) joue(x, [{ opacity: 0 }, { opacity: 1 }], 200); });
+    let dernier = d.offsetHeight;
+    etat.guet = new MutationObserver(() => {
+      haut = etat.a ? Math.max(s.offsetHeight, etat.haut || 0) : dernier;
+      if (etat.a) { const b = etat.a; etat.a = null; b.cancel(); }
+      const vers = dernier = d.offsetHeight;
+      if (Math.abs(vers - haut) < 2) { d.style.overflow = ""; return; }
+      d.style.overflow = "hidden";
+      viser(vers, 200, pose);
+    });
+    // La hauteur affichée, image par image : c'est de là qu'on repart si le contenu change.
+    const suivre = () => { if (d._anPli !== etat) return; if (etat.a) etat.haut = d.getBoundingClientRect().height; requestAnimationFrame(suivre); };
+    requestAnimationFrame(suivre);
+    etat.guet.observe(d, { childList: true, subtree: true });
+    etat.t = setTimeout(finir, 1500);
   }
   // Sur window : après les gestes du site, qui peut garder le clic pour lui.
   addEventListener("click", (e) => {
@@ -227,7 +222,7 @@
     const d = s.parentElement;
     if (!d || d.localName !== "details" || "sansAnim" in d.dataset) return;
     e.preventDefault();
-    deplier(d, !(d._anPli ? d._anVers : d.open));
+    deplier(d, !(d._anPli ? d._anPli.vers : d.open));
   });
 
   /* ------------------------------------------------ curseurs */
@@ -325,7 +320,7 @@
     const texte = el.textContent;
     A.mots(el);
     const mots = [...el.children];
-    dodo(780 + mots.length * 95).then(() => { if (mots.length && el.children[0] === mots[0]) el.textContent = texte; });
+    dodo(480 + mots.length * 50).then(() => { if (mots.length && el.children[0] === mots[0]) el.textContent = texte; });
   }
   /* Au chargement : une page déjà affichée depuis un moment ne se cache pas pour réapparaître. */
   A.dejaVue = () => {
@@ -343,14 +338,23 @@
   const CLE_PAGE = "an-page";
   /* L'effet d'un lien : un onglet ou une page du menu s'approche ; un lien dans la page fait glisser. */
   A.effetDe = (a) => (a && a.dataset.anPage) || (a && a.closest(".tabbar, .side, .q-tuiles, .palette, .top") ? "approche" : "glisse");
+  /* Garde-fou : un effet de page ne retient jamais la page plus d'une seconde (fenêtre cachée, appareil lent). */
+  const limiter = (t) => { const m = setTimeout(() => t.skipTransition(), 1000), f = () => clearTimeout(m); t.finished.then(f, f); };
   /* Change de page sur place : changer() pose le nouveau contenu. effet : approche, glisse, retour, pile. */
   A.passer = (changer, effet = "approche") => {
     if (A.reduit() || !document.startViewTransition || document.hidden) { changer(); return Promise.resolve(); }
+    if (window.passerelleHote) {            // dans le logiciel : jamais d'image à attendre (integre.js), un simple fondu
+      changer();
+      const page = document.querySelector("main.pages > .page");
+      if (page) joue(page, [{ opacity: 0 }, { opacity: 1 }], 160);
+      return Promise.resolve();
+    }
     h.dataset.anPage = effet;
     const t = document.startViewTransition(changer);
     t.ready.catch(() => {});
     const fin = () => { if (h.dataset.anPage === effet) delete h.dataset.anPage; };
     t.finished.then(fin, fin);
+    limiter(t);
     return t.updateCallbackDone;
   };
   /* Vrai changement de page (les sites) : le navigateur garde l'ancienne image et la fait partir. */
@@ -363,6 +367,7 @@
     h.dataset.anPage = retour ? "retour" : (n && n.navigationType === "reload") ? "approche" : lire(CLE_PAGE) || "approche";
     const fin = () => { delete h.dataset.anPage; };
     e.viewTransition.finished.then(fin, fin);
+    limiter(e.viewTransition);
   });
 
   /* Le trait fin en haut : un lien du site a été touché, la page suivante arrive. */

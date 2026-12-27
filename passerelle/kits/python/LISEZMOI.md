@@ -65,7 +65,7 @@ la base de chaque page ; le site ajoute **par-dessus**, jamais à la place :
   `.feuille`, `.voile`, `.toasts`, `.toast`, `.q`, et les autres briques : `.btn`, `.carte`, `.liste-r`…) ;
 - aucun jeton d'Encre redéfini (`--bg`, `--card`, `--pop`, `--line`, `--text`, `--accent`, `--ok`, `--prog`,
   `--danger`, `--warn`, `--glass`, `--tab-h`, `--tt`, polices…) ;
-- aucun flou : celui de la barre du bas et des menus est réglé par Encre (pas de `backdrop-filter`
+- aucun flou : celui de la barre du bas est réglé par Encre (pas de `backdrop-filter`
   dans un site).
 Le site écrit ses propres composants avec ses propres classes (un préfixe à lui), avec les jetons d'Encre. Pour une
 variante d'un élément commun : une classe à soi posée sur l'élément (`.feuille.bp-aide`), jamais une règle sur la

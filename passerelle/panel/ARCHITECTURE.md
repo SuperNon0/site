@@ -27,7 +27,7 @@ référence : `charte/modeles/` renvoie vers lui, jamais deux façons de faire l
 Règle de Noë : **suivre Encre 1.4 tel quel**, c'est suffisant (fonds bleu nuit ou crème, DM Serif Display, Archivo,
 lavande par défaut, 5 couleurs or / ambre / corail / rose / lavande, icônes du sprite, bulles « ? », fenêtres à croix,
 jamais `alert()`). Aucun vert. Le seul verre est le verre
-teinté de la barre du bas et des menus, dans Encre 1.7 (Noë, 26 déc. 2026) : on n'en ajoute pas ailleurs. Les animations
+teinté de la barre du bas, dans Encre 1.7 (Noë, 26 déc. 2026) : on n'en ajoute pas ailleurs. Les animations
 sont celles de `docs/animations.md`.
 Pour un graphique : lavande pour « en ligne », corail pour une panne.
 

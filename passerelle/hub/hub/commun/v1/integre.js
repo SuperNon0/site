@@ -24,5 +24,12 @@
       } else hote = sessionStorage.getItem("passerelle-integre") || "";
     }
     if (hote) { h.classList.add("integre"); h.dataset.hote = hote; }
+    // Le logiciel cache la page pendant qu'elle change et montre sa photo : l'effet de page du navigateur attendrait une
+    // image d'une page cachée (de 1 à 2 s de blocage, mesuré le 27/12/2026). On le coupe là-bas.
+    if (ph && window.CSSStyleSheet && "adoptedStyleSheets" in document) {
+      var f = new CSSStyleSheet();
+      f.replaceSync("@view-transition { navigation: none; }");
+      document.adoptedStyleSheets = document.adoptedStyleSheets.concat([f]);
+    }
   } catch (e) { /* sans stockage : le site s'affiche normalement, l'hôte peut encore envoyer « integre » */ }
 })();
