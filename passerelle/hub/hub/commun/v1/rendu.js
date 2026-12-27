@@ -1218,10 +1218,15 @@ ${attend && !enCours ? `<details class="cm-arrive"><summary>${ic("sparkle", "s18
       // Tout de suite (sans attendre le contrat ni « load ») : l'appli « Mes sites » retire son écran de lancement
       // et redit au site qu'il est dans l'appli (« telephone »). Un hôte qui ne le connaît pas l'ignore.
       if (!logiciel()) envoyer({ passerelle: "affiche" });
-      let fait = false;
-      const pret = (k) => {
-        if (fait) return;
-        fait = true;
+      let fait = null;
+      const CLE_SITE = "cm-site-pret";
+      const pret = (k, sur = true) => {
+        const cle = JSON.stringify(((k && k.site) || {}).version || "");
+        if (fait !== null && (fait === cle || !k)) return;      // déjà dit, et la version n'a pas changé
+        fait = cle;
+        if (sur && k && k.site) {
+          try { localStorage.setItem(CLE_SITE, JSON.stringify({ nom: k.site.nom || "", hub: k.site.hub || "", version: k.site.version || "" })); } catch (err) { /* rien */ }
+        }
         const meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
         const site = (k && k.site) || {};
         if (site.hub && !logiciel()) {
@@ -1232,9 +1237,14 @@ ${attend && !enCours ? `<details class="cm-arrive"><summary>${ic("sparkle", "s18
           version: site.version || h.dataset.hubNumero || "" } });
         signaler(true);
       };
-      // Un site attend son contrat (nom, version) ; le hub les a déjà dans la page.
+      // Le hub a son nom et sa version dans la page. Un site les lit dans son contrat : l'hôte montre l'ancienne page en
+      // attendant « pret », alors on le dit tout de suite avec ce qu'on savait la dernière fois (Noë, 27/12/2026 :
+      // latence dans Multi-outils), et on le redit seulement si la version a changé.
       if (h.dataset.hubVersion || C.contrat) pret(C.contrat);
       else {
+        let connu = null;
+        try { connu = JSON.parse(localStorage.getItem(CLE_SITE) || "null"); } catch (err) { /* rien */ }
+        if (connu && typeof connu === "object") pret({ site: connu }, false);
         document.addEventListener("commun:pret", (e) => pret(e.detail), { once: true });
         setTimeout(() => pret(C.contrat), 2000);
       }

@@ -219,3 +219,9 @@ def test_animations_ne_retiennent_pas(client):
     assert "@view-transition { navigation: none; }" in client.get("/commun/v1/integre.js").text
     js = client.get("/commun/v1/gestes.js").text
     assert "limiter(e.viewTransition)" in js and "passerelleHote" in js
+
+
+def test_pret_sans_attendre_le_contrat(client):
+    """Noë, 27/12/2026 : latence dans Multi-outils. Un site déjà connu dit « pret » tout de suite, avec son dernier nom."""
+    js = client.get("/commun/v1/rendu.js").text
+    assert js.index("pret({ site: connu }, false)") < js.index('addEventListener("commun:pret", (e) => pret(e.detail)')

@@ -97,7 +97,7 @@ suivantes, retiré de l'adresse).
 | hôte → site | `{passerelle: "retour"}` | page précédente |
 | hôte → site | `{passerelle: "chercher", texte: "dune"}` | ouvre la recherche du site sur ce texte (du texte, jamais du HTML ; 200 signes au plus) |
 | site → hôte | `{passerelle: "affiche"}` | tout de suite au chargement de la page (avant le contrat et « load ») : l'appli « Mes sites » retire son écran de lancement et renvoie « telephone » à l'adresse qui a parlé |
-| site → hôte | `{passerelle: "pret", site: {nom, version}}` | le site est chargé (le hub tout de suite, un site après son contrat, 2 s au plus) |
+| site → hôte | `{passerelle: "pret", site: {nom, version}}` | le site est chargé (le hub tout de suite, un site déjà ouvert sur cet appareil aussi, avec son dernier nom, et il le redit si sa version a changé ; la première fois, après son contrat, 2 s au plus) |
 | site → hôte | `{passerelle: "menus", menus: [{nom, icone, adresse, groupe?}], actif, parametres}` | au chargement et à chaque changement de page (seulement s'ils ont changé) |
 | site → hôte | `{passerelle: "titre", titre: "Bibliothèque"}` | le titre de la page (`.page-t`, sinon `<title>`) |
 | site → hôte | `{passerelle: "touche", touche: "ctrl+k" \| "ctrl+,"}` | en mode intégré, ces raccourcis vont à l'hôte : une seule recherche, un seul Paramètres |

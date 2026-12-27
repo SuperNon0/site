@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.40.3",
+    "date": "2026-12-27",
+    "titre": "Multi-outils montre les pages plus tôt",
+    "resume": "Dans le logiciel, une page s'affiche dès qu'elle est prête, sans attendre une réponse de plus du serveur.",
+    "ajouts": [],
+    "corrections": [
+      "Dans Multi-outils, l'ancienne page restait figée un moment de trop à chaque changement de page d'un site"
+    ]
+  },
+  {
     "version": "1.40.2",
     "date": "2026-12-27",
     "titre": "Moins d'attente, et tes menus d'avant",
