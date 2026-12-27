@@ -6,7 +6,8 @@ les deux (`python3 kits/tester.py node`).
 
 - vérification de la personne (clé du site dans `site.json`, sinon `PASSERELLE_CLE`), module Identité ;
 - interface commune servie depuis la copie de l'agent (`/commun/v1/…`), manifeste, icônes, `/sw.js` ;
-- page Paramètres commune : le site déclare ses sections et réglages (`reglage(...)`) ;
+- page Paramètres commune : le site déclare ses sections et réglages (`reglage(...)`), type `secret` pour une clé (1.5.0 :
+  la valeur ne ressort jamais du site) ;
 - `/sante`, `/statut`, `/api/commun/contrat|version|reglages|apparence|mes-sites|comptes|erreurs|nouveautes`,
   `/api/commun/donnees/export|import`, `/reglages` → `/parametres` ;
 - les **comptes du site** (modules qui se parlent, brique 1) : `kit.comptes(groupe?)`, `kit.compte(id)` rendent les personnes qui peuvent

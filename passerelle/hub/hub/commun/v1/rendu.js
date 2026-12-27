@@ -104,6 +104,7 @@
   const aide = (r) => (r.aide ? ` <button type="button" class="q" data-t="${esc(r.phrase)}" data-d="${esc(r.aide)}" aria-label="Aide">?</button>` : "");
   const idChamp = (r) => `cm-r-${esc(r.cle)}`;
 
+  const DEFINI = "•••••••• (enregistré, écris pour changer)";
   function dessinerReglage(r, v) {
     const val = v === undefined || v === null ? r.defaut : v;
     if (r.type === "interrupteur") {
@@ -122,6 +123,12 @@
         + `<select class="input" id="${idChamp(r)}" data-cle="${esc(r.cle)}">`
         + choix.map(([cv, cl]) => `<option value="${esc(cv)}"${String(cv) === String(val) ? " selected" : ""}>${esc(cl)}</option>`).join("")
         + `</select></div>`;
+    }
+    if (r.type === "secret") {
+      // Une clé ou un mot de passe : la valeur ne vient jamais du site, on sait seulement s'il y en a une.
+      return `<div class="reg-sec cm-champ"><label class="lbl" for="${idChamp(r)}">${esc(r.phrase)}${aide(r)}</label>`
+        + `<input class="input" id="${idChamp(r)}" data-cle="${esc(r.cle)}" type="password" value="" autocomplete="new-password" spellcheck="false"`
+        + ` placeholder="${r.defini ? DEFINI : "Pas encore donné"}"></div>`;
     }
     const nombre = r.type === "nombre";
     return `<div class="reg-sec cm-champ"><label class="lbl" for="${idChamp(r)}">${esc(r.phrase)}${aide(r)}</label>`
@@ -147,6 +154,11 @@
       if (!el || !types[el.dataset.cle] || el.classList.contains("seg")) return;
       const r = types[el.dataset.cle], avant = valeurs[r.cle] ?? r.defaut;
       let v = el.type === "checkbox" ? el.checked : el.value;
+      if (r.type === "secret") {
+        if (!v.trim()) return;                   // vide : on garde celui d'avant
+        el.value = "";
+        return envoyer(r.cle, v, () => { el.value = v; }).then(() => { if (!el.value) el.placeholder = DEFINI; });
+      }
       if (r.type === "nombre") {
         v = Number(v);
         if (!Number.isFinite(v)) { el.value = avant; return E().toastErr(new Error("Un nombre, s'il te plaît.")); }

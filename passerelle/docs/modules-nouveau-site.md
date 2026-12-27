@@ -100,8 +100,10 @@ kit.menu({ nom: "Accueil", adresse: "/", icone: "home" });
 
 ### 5. « Y a-t-il des réglages que tu voudras changer toi-même ? »
 
-Chaque réglage est une ligne dans une section des Paramètres (texte, nombre, interrupteur, liste), avec son
+Chaque réglage est une ligne dans une section des Paramètres (texte, nombre, interrupteur, liste, secret), avec son
 explication dans la bulle « ? » (`aide=`), jamais en texte sur la page.
+Une clé ou un mot de passe : toujours `secret` (kit 1.5.0). Enregistré, il ne ressort plus du site (ni la page, ni le hub) ;
+`kit.reglage("ma_cle")` donne le vrai au code du site.
 
 ```python
 kit.section("general", "Général", icone="gear", reglages=[

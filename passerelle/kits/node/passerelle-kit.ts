@@ -37,7 +37,7 @@ const TYPES_INTERFACE: Record<string, string> = { ".css": "text/css; charset=utf
   ".svg": "image/svg+xml; charset=utf-8", ".json": "application/json" };
 export const VERSION_KIT = "1.5.0";   // même numéro que le kit Python
 export const VERSIONS_COMMUNES = ["v1"];
-const TYPES = ["texte", "nombre", "interrupteur", "liste"];
+const TYPES = ["texte", "nombre", "interrupteur", "liste", "secret"];   // secret : une clé, un mot de passe ; ne ressort jamais du site
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
   "journal", "statut", "aide", "maintenance", "mcp", "botpanel"];
 /** Les seuls modules que le hub peut couper (onglet Modules) ; les autres sont la base, toujours là. */
@@ -990,9 +990,10 @@ export class Kit {
     return r.defaut;
   }
 
+  /** Les valeurs montrées dans Paramètres. Un réglage « secret » y est toujours vide (kit.reglage donne le vrai). */
   valeurs(admin = true): Record<string, unknown> {
     const out: Record<string, unknown> = {};
-    for (const s of this.sections) if (admin || !s.admin) for (const r of s.reglages ?? []) out[r.cle] = this.reglage(r.cle);
+    for (const s of this.sections) if (admin || !s.admin) for (const r of s.reglages ?? []) out[r.cle] = r.type === "secret" ? "" : this.reglage(r.cle);
     return out;
   }
 
@@ -1005,7 +1006,11 @@ export class Kit {
       if (!r) throw new Refus(`Réglage inconnu : ${cle}`);
       try { propres[cle] = verifier(r, v); } catch (e) { throw new Refus(`${r.phrase} : ${(e as Error).message}`); }
     }
-    ecrireAtomique(this.fichierReglages(), JSON.stringify({ ...this.enregistres(), ...propres }, null, 1));
+    const enr: Record<string, unknown> = { ...this.enregistres(), ...propres };
+    for (const [cle, v] of Object.entries(propres)) {
+      if (v === "" && tous.get(cle)?.type === "secret") delete enr[cle];      // effacé : le .env reprend, s'il en a un
+    }
+    ecrireAtomique(this.fichierReglages(), JSON.stringify(enr, null, 1));
     return propres;
   }
 
@@ -1067,7 +1072,7 @@ export class Kit {
       ...s, reglages: (s.reglages ?? []).map((r) => {
         const d: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(r)) if (!(v === null || v === "" || (Array.isArray(v) && !v.length))) d[k] = v;
-        return { ...d, defaut: r.defaut };
+        return r.type === "secret" ? { ...d, defaut: "", defini: !!this.reglage(r.cle) } : { ...d, defaut: r.defaut };
       }),
     }));
     const modules: Record<string, unknown> = {};

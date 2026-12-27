@@ -9,7 +9,8 @@
       "Les pages quittent ta maison compressées, trois à quatre fois plus légères : elles arrivent plus vite",
       "Les agents se font discrets quand tu ne regardes pas le panel, et répondent tout de suite quand tu le regardes",
       "Une notification envoyée pendant que BotPanel est arrêté attend, puis part toute seule",
-      "Paramètres d'un site : une rubrique ne charge sa liste que quand tu l'ouvres"
+      "Paramètres d'un site : une rubrique ne charge sa liste que quand tu l'ouvres",
+      "Paramètres d'un site : une clé enregistrée peut maintenant rester cachée pour toujours (type « secret »)"
     ],
     "corrections": [
       "La sauvegarde faite avant une mise à jour pouvait être illisible si le site écrivait au même moment",
@@ -19,7 +20,8 @@
       "Un site dont la mise à jour a été fusionnée en un seul bloc sur GitHub pouvait refuser de se mettre à jour",
       "Un titre avec une bulle « ? » et un graphique en haut de page ne s'animaient pas",
       "Une page restait en erreur après un redémarrage d'Authentik ou du hub",
-      "Après une mise à jour du hub, une icône pouvait manquer si deux appareils la demandaient au même moment"
+      "Après une mise à jour du hub, une icône pouvait manquer si deux appareils la demandaient au même moment",
+      "Téléphone : un petit message comme « Annulé » pouvait cacher la question suivante"
     ]
   },
   {

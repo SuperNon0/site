@@ -5,7 +5,8 @@
 - la vérification de la personne (clé du site dans `site.json`, sinon `PASSERELLE_CLE`) ; le module Identité
   (« Moi seul » / « Plusieurs personnes ») ;
 - l'interface commune servie depuis la copie de l'agent (`/commun/v1/…`), le manifeste, les icônes, `/sw.js` ;
-- la page Paramètres commune : le site déclare ses sections et ses réglages en une ligne (`Reglage(...)`) ;
+- la page Paramètres commune : le site déclare ses sections et ses réglages en une ligne (`Reglage(...)`), type `secret` pour une clé (1.5.0 :
+  la valeur ne ressort jamais du site) ;
 - `/sante`, `/statut`, `/api/commun/contrat|version|reglages|apparence|mes-sites|comptes|erreurs|nouveautes`,
   `/api/commun/donnees/export|import` ;
 - les **comptes du site** (modules qui se parlent, brique 1) : `kit.comptes(groupe=None)`, `kit.compte(id)` rendent les personnes qui peuvent

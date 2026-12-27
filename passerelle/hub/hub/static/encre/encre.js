@@ -319,6 +319,11 @@
       const c = { n: null, fermer, url, el, vue, croixSeule, annule: false };
       this.pile.push(c);
       this.compte += 1;
+      if (!vue) $$("#toasts .toast:not(.err)").forEach((t) => {      // un « Annulé » encore là ne couvre pas la question
+        if (t.querySelector("button")) return;
+        t.classList.add("sort");
+        setTimeout(() => t.remove(), 220);
+      });
       if (this.actif) {
         const pousser = () => {
           if (c.annule) return;

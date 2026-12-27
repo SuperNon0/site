@@ -620,6 +620,7 @@ body.overlay-ouvert .toasts, body.mode-sel .toasts { bottom: calc(96px + env(saf
 .tuile.big .v { font-size: calc(40px * var(--t-scale)); }
 @media (min-width: 760px) { .tuile.big { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; justify-content: center; } .tuile.big .v { font-size: calc(52px * var(--t-scale)); } }
 .tuile .split { margin-top: 12px; }
+.tuile .split i { margin: 0; }      /* pas la marge du texte « .s » */
 .tuile .leg { display: flex; justify-content: space-between; gap: 8px; font-size: calc(12px * var(--tt)); color: var(--soft); margin-top: 6px; flex-wrap: wrap; }
 .tuile .leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 5px 0 0; vertical-align: middle; }
 .tuile .leg i.f { background: var(--accent); }

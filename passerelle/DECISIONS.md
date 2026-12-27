@@ -289,6 +289,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
     écrivait au même moment (prouvé par un essai).
   - **Rien ne se perd en route** : notification gardée si BotPanel ou le hub ne répond pas, export sans limite, journaux où
     plusieurs processus ajoutent sans s'effacer.
+  - **Une clé réglable dans Paramètres est du type `secret`** (kits 1.5.0) : enregistrée, elle ne ressort plus du site. En
+    `texte`, elle revenait en clair dans la page des admins et dans la Passerelle (signalé par le projet Ciné).
   - Le code installé d'un site qui n'est plus dans l'histoire de GitHub (fusion en un seul commit) ne bloque plus sa mise à
     jour : il reste dans la branche `avant-passerelle`.
 - **27/12/2026, Noë : pages de propositions à cocher** : toujours un **commentaire enregistré par proposition**, et une

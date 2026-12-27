@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.2",
+    "date": "2026-12-27",
+    "titre": "Une clé reste secrète",
+    "points": [
+      "Un réglage « Clé d'essai » montre le nouveau type « secret » : enregistré, il ne s'affiche plus jamais"
+    ],
+    "corrections": []
+  },
+  {
     "version": "0.6.1",
     "date": "2026-12-22",
     "titre": "Les explications dans un « ? »",

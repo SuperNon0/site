@@ -61,7 +61,7 @@ import passerelle_auth as pa
 
 VERSION_KIT = "1.5.0"  # même numéro que le kit Node : 1.5.0 = export complet (plus de limite à 5000 lignes), journaux sans perte entre processus, notifications renvoyées si le hub ne répond pas ; 1.4.0 = kit.ia (demandes à Claude par le hub) ; 1.3.0 = interface commune compressée et gardée par le navigateur ; 1.2.1 = code de Claude à usage unique entre processus
 VERSIONS_COMMUNES = ("v1",)
-TYPES = ("texte", "nombre", "interrupteur", "liste")
+TYPES = ("texte", "nombre", "interrupteur", "liste", "secret")   # secret : une clé, un mot de passe ; ne ressort jamais du site
 
 # Modules communs qu'un site peut avoir (mêmes noms que le catalogue du hub, modules/panel).
 MODULES_COMMUNS = ("parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
@@ -1127,7 +1127,9 @@ class Kit:
         return r.defaut
 
     def valeurs(self, admin: bool = True) -> dict:
-        return {r.cle: self.reglage(r.cle) for s in self.sections if admin or not s.admin for r in s.reglages}
+        """Les valeurs montrées dans Paramètres. Un réglage « secret » y est toujours vide (kit.reglage donne le vrai)."""
+        return {r.cle: "" if r.type == "secret" else self.reglage(r.cle)
+                for s in self.sections if admin or not s.admin for r in s.reglages}
 
     def enregistrer(self, changes: dict) -> dict:
         """Vérifie puis enregistre ; ValueError (message lisible) si un réglage est refusé."""
@@ -1144,6 +1146,9 @@ class Kit:
         with self._verrou:
             enr = self._reglages_enregistres()
             enr.update(propres)
+            for cle, v in propres.items():
+                if v == "" and tous[cle].type == "secret":
+                    del enr[cle]                         # effacé : le .env reprend, s'il en a un
             _ecrire_atomique(self._fichier_reglages(), json.dumps(enr, ensure_ascii=False, indent=1))
         return propres
 
@@ -1205,7 +1210,8 @@ class Kit:
             if s.admin and not admin:
                 continue
             d = asdict(s)
-            d["reglages"] = [{k: v for k, v in asdict(r).items() if v not in (None, "", [])} | {"defaut": r.defaut}
+            d["reglages"] = [{k: v for k, v in asdict(r).items() if v not in (None, "", [])}
+                             | ({"defaut": "", "defini": bool(self.reglage(r.cle))} if r.type == "secret" else {"defaut": r.defaut})
                              for r in s.reglages]
             sections.append(d)
         return {
