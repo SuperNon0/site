@@ -104,7 +104,7 @@ def test_reglages_depuis_le_site_et_depuis_le_hub(essai, monkeypatch):
     c = app.app.test_client()
     k = c.get("/api/commun/contrat", headers=personne()).get_json()
     essai_s = next(s for s in k["sections"] if s["id"] == "essai")
-    assert [r["type"] for r in essai_s["reglages"]] == ["texte", "interrupteur", "liste"]
+    assert [r["type"] for r in essai_s["reglages"]] == ["texte", "interrupteur", "liste", "secret"]
     assert all(r["aide"] for r in essai_s["reglages"])          # bulle « ? » pour chacun
     assert k["valeurs"]["essai_titre"] == "Bonjour"
     # .env avant le défaut, enregistré avant le .env
