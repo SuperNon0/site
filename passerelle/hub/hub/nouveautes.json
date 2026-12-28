@@ -21,7 +21,8 @@
       "Un titre avec une bulle « ? » et un graphique en haut de page ne s'animaient pas",
       "Une page restait en erreur après un redémarrage d'Authentik ou du hub",
       "Après une mise à jour du hub, une icône pouvait manquer si deux appareils la demandaient au même moment",
-      "Téléphone : un petit message comme « Annulé » pouvait cacher la question suivante"
+      "Téléphone : un petit message comme « Annulé » pouvait cacher la question suivante",
+      "Ordinateur : la barre d'une sélection arrivait décalée à droite avant de se remettre au milieu"
     ]
   },
   {

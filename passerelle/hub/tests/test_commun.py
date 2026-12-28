@@ -212,6 +212,15 @@ def test_animations_dans_la_base_commune(client):
     assert client.get("/commun/v1/anim.css").text[:200] in css
 
 
+def test_barre_d_actions_centree_et_temps_pour_annuler(client):
+    """Multi Outils, 28/12/2026 : l'arrivée anime « transform », donc le centrage passe par « translate » ; avec « Moins
+    d'animations », le temps qui reste pour annuler se voit toujours."""
+    css = client.get("/static/encre/encre.css").text
+    centre = [l for l in css.splitlines() if "{ .barre-act { left: 50%" in l]
+    assert len(centre) == 1 and "translate: -50%" in centre[0] and "transform" not in centre[0]
+    assert css.count("minuteur 5s steps(5) forwards !important") == 2
+
+
 def test_animations_ne_retiennent_pas(client):
     """Noë, 27/12/2026 : menus comme avant (sans verre) ; aucun effet de page dans le logiciel, qui cache la page."""
     css = client.get("/static/encre/encre.css").text

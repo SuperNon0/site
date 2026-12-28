@@ -572,7 +572,8 @@ body.overlay-ouvert .toasts, body.mode-sel .toasts { bottom: calc(96px + env(saf
 @media (min-width: 1000px) { .barre-enreg { bottom: 16px; } }
 .barre-act .btn.croit { flex: 1; min-width: 0; }
 .barre-act .compte { font-weight: 600; font-size: calc(14px * var(--tt)); padding: 0 8px; white-space: nowrap; margin-right: auto; }
-@media (min-width: 760px) { .barre-act { left: 50%; right: auto; width: min(640px, calc(100vw - 48px)); transform: translateX(-50%); } }
+/* « translate » et pas « transform » : l'arrivée (toast-in) anime « transform » et déplaçait la barre à droite. */
+@media (min-width: 760px) { .barre-act { left: 50%; right: auto; width: min(640px, calc(100vw - 48px)); translate: -50%; } }
 @media (min-width: 1000px) { .barre-act.sel { left: calc(50% + var(--side-w) / 2); } }
 /* Petit téléphone : les actions de la sélection en icônes seules. */
 @media (max-width: 479px) { .barre-act.sel .btn.sm { width: 44px; height: 44px; padding: 0; } .barre-act.sel .btn .lib { display: none; } }
@@ -723,6 +724,9 @@ button.li:hover, a.li:hover { background: color-mix(in srgb, var(--pop) 70%, tra
   animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
 }
 :root[data-mouvement="reduit"] .sk { animation: none !important; }
+/* Le temps qui reste pour « Annuler » se montre quand même : cinq crans, un par seconde, au lieu de se vider d'un coup. */
+@media (prefers-reduced-motion: reduce) { .toast .tm i { animation: minuteur 5s steps(5) forwards !important; } }
+:root[data-mouvement="reduit"] .toast .tm i { animation: minuteur 5s steps(5) forwards !important; }
 
 /* ----------------------------------------------------- écrans de connexion */
 .login-page {
