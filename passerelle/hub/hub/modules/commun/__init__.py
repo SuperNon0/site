@@ -54,19 +54,34 @@ def _marque_json() -> bytes:
                        "logo": svg_logo(logo_hub()), "hub": c.HUB_URL}, ensure_ascii=False).encode()
 
 
+# commun.js est mis dans une fonction qui garde les vraies minuteries du navigateur : pages.js (« Changer de page sans
+# attendre ») remplace celles de la page pour arrêter les scripts du SITE en partant, jamais ceux de l'interface commune.
+GARDEES = ("setTimeout, setInterval, requestAnimationFrame, fetch, MutationObserver, IntersectionObserver, ResizeObserver, "
+           "EventSource, WebSocket, BroadcastChannel")
+
+
+def _portee_debut() -> bytes:
+    return f"(({GARDEES}) => {{".encode()
+
+
+def _portee_fin() -> bytes:
+    return ("})(" + ", ".join(f"window.{n}" for n in GARDEES.split(", ")) + ");").encode()
+
+
 def _v1() -> Version:
     d = SOURCES / "v1"
     f = {
         # Les deux lignes d'en-tête d'une page de site : commun.css et commun.js.
         "commun.css": [ENCRE / "polices.css", ENCRE / "encre.css", d / "anim.css", d / "rendu.css"],
-        "commun.js": [d / "tete.js", d / "integre.js", ENCRE / "encre.js", d / "anim.js", d / "gestes.js", d / "rendu.js",
-                      d / "demarrage.js"],
+        "commun.js": [_portee_debut, d / "tete.js", d / "integre.js", ENCRE / "encre.js", d / "anim.js", d / "gestes.js",
+                      d / "rendu.js", d / "naviguer.js", d / "pages.js", d / "demarrage.js", _portee_fin],
         # Séparés aussi : le hub, qui a déjà Encre, ne charge que le dessin commun.
         "rendu.css": [d / "rendu.css"],
         "rendu.js": [d / "rendu.js"],
         "anim.css": [d / "anim.css"],
         "anim.js": [d / "anim.js"],
         "gestes.js": [d / "gestes.js"],
+        "naviguer.js": [d / "naviguer.js"],
         "integre.js": [d / "integre.js"],
         "icones.svg": [ENCRE / "icones.svg"],
         "marque.json": [_marque_json],

@@ -20,3 +20,8 @@ Menu : une seule entrée « Sites » (`/panel`), avec deux onglets (Panel `/pane
 Depuis le 24/12/2026 : `/api/panel/cartes` et `/resume` acceptent `?vu=<empreinte>` et répondent `{pareil: true}` si rien n'a
 changé. « Tout mettre à jour » saute aussi les sites déjà à jour. Un changement sans nouvelle version (kit commun, commit
 sans numéro) s'affiche « 1 changement », jamais « version X » quand X est déjà en place (`agents.nouveautes_de`).
+
+Depuis le 28/12/2026 : l'onglet Paramètres d'un site branché commence par l'interrupteur « Changer de page sans attendre »
+(`PUT /api/panel/sites/<id>/pages {actif}`, éteint au départ, rangé dans `site_modules`, module `apparence`, option
+`pages_sans_attendre` ; fonctionnement : `modules/commun/LISEZMOI.md`). « Disque libre » a son anneau à trois couleurs : corail
+sous le seuil d'alerte du disque, orange jusqu'à 15 points au-dessus.

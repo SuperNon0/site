@@ -171,12 +171,27 @@
     el.innerHTML = `<svg class="an-anneaux" viewBox="0 0 100 100" aria-hidden="true">${c}</svg>`;
     el.querySelectorAll(".v").forEach((e, i) => { const v = Math.max(0, Math.min(100, valeurs[i])); e.style.strokeDasharray = `${v} 100`; joue(e, [{ strokeDasharray: "0 100" }, { strokeDasharray: `${v} 100` }], 1300, { delai: i * 130, courbe: DOUX }); });
   };
-  Anim.anneau = (el, pour100) => {
-    const v = Math.max(0, Math.min(100, pour100));
-    el.innerHTML = `<svg class="an-anneau" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100"/></svg>`;
-    const c = el.querySelector("circle + circle");
+  /* Où en est un pourcentage (Noë, 28/12/2026) : « bon », « moyen » (orange) ou « bas » (corail). seuils = [20, 50] : corail
+     sous 20, orange sous 50. Dans l'autre sens ([90, 75], un disque REMPLI) : corail à partir de 90, orange à partir de 75. */
+  Anim.niveau = (v, seuils) => {
+    const s = (Array.isArray(seuils) ? seuils : String(seuils ?? "").replace(/,/g, ".").split(/[;\s]+/)).filter((x) => x !== "").map(Number).filter(Number.isFinite);
+    const [bas, moyen] = s.length > 1 ? s : s.length ? [s[0], s[0]] : [20, 50], trop = (x) => (bas > moyen ? v >= x : v < x);
+    return trop(bas) ? "bas" : trop(moyen) ? "moyen" : "bon";
+  };
+  /* Une seule couleur (celle choisie), ou trois avec { seuils: [20, 50] }. Un nouveau chiffre repart de l'ancien. */
+  Anim.anneau = (el, pour100, { seuils = null } = {}) => {
+    const v = Math.max(0, Math.min(100, +pour100 || 0));
+    let svg = el.querySelector(".an-anneau");
+    const avant = svg ? +svg.dataset.v || 0 : 0;
+    if (!svg) {
+      el.innerHTML = `<svg class="an-anneau" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100"/></svg>`;
+      svg = el.firstChild;
+    }
+    const c = svg.lastChild;
+    svg.dataset.v = v;
+    if (seuils === null) delete svg.dataset.niveau; else svg.dataset.niveau = Anim.niveau(v, seuils);
     c.style.strokeDasharray = `${v} 100`;
-    joue(c, [{ strokeDashoffset: v }, { strokeDashoffset: 0 }], 1100);
+    if (avant !== v) joue(c, [{ strokeDasharray: `${avant} 100` }, { strokeDasharray: `${v} 100` }], 1100);
   };
   Anim.courbe = (el, valeurs, dire = (v) => v) => {
     const l = el.clientWidth, h = el.clientHeight, m = 7, min = Math.min(...valeurs), max = Math.max(...valeurs);
@@ -547,7 +562,7 @@
     el.classList.add("an-verre");
     if (!lentille || !force) return;
     const id = "an-lentille-" + ++num, svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    Object.assign(svg.style, { position: "absolute", width: "0", height: "0" }); svg.setAttribute("aria-hidden", "true"); document.body.append(svg);
+    Object.assign(svg.style, { position: "absolute", width: "0", height: "0" }); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "an-defs"); document.body.append(svg);
     const dessiner = () => {
       const l = el.offsetWidth, h = el.offsetHeight; if (!l || !h) return;
       const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, l / 2, h / 2), c = document.createElement("canvas"), q = c.getContext("2d");

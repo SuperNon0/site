@@ -270,6 +270,13 @@
   document.addEventListener("change", async (e) => {
     const mt = e.target.closest("[data-pn-maintenance]");
     if (mt) { maintenance(siteDe(mt), mt); return; }
+    const pages = e.target.closest("[data-pn-pages]");
+    if (pages) {
+      const voulu = pages.checked;
+      try { Encre.toast((await api("PUT", `/api/panel/sites/${siteDe(pages).dataset.site}/pages`, { actif: voulu })).message); }
+      catch (err) { pages.checked = !voulu; Encre.toastErr(err); }
+      return;
+    }
   });
 
   document.addEventListener("submit", async (e) => {

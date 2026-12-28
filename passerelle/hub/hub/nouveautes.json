@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.43.0",
+    "date": "2026-12-28",
+    "titre": "Changer de page sans attendre, et l'anneau à trois couleurs",
+    "resume": "Tes sites peuvent changer de page comme une appli : la barre reste, seul le contenu change. À allumer site par site.",
+    "ajouts": [
+      "Fiche d'un site → Paramètres : l'interrupteur « Changer de page sans attendre », éteint au départ. Environ quatre fois moins d'attente sur les sites d'essai",
+      "Si une page d'un site le prend mal, elle se recharge normalement toute seule, comme avant",
+      "L'anneau commun change de couleur selon le chiffre : lavande quand ça va, orange, puis corail quand c'est bas. Tous les sites peuvent s'en servir",
+      "Fiche d'un site : « Disque libre » a son anneau"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.42.0",
     "date": "2026-12-27",
     "titre": "Des sites plus rapides, et plus rien qui se perd",

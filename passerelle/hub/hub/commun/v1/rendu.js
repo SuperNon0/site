@@ -1008,8 +1008,7 @@ ${attend && !enCours ? `<details class="cm-arrive"><summary>${ic("sparkle", "s18
     if (!b) {
       b = document.createElement("div");
       b.id = `cm-b-${id}`;
-      const zone = document.querySelector("[data-commun-bandeaux]") || document.querySelector(".pages .page.on") || document.querySelector("main") || document.body;
-      zone.prepend(b);
+      C.bandeau.zone().prepend(b);
     }
     b.className = `bandeau-c cm-bandeau cm-${ton}`;
     b.setAttribute("role", ton === "alerte" ? "alert" : "status");
@@ -1020,6 +1019,8 @@ ${attend && !enCours ? `<details class="cm-arrive"><summary>${ic("sparkle", "s18
     if (action && neuf && An()) An().reflet(b);
     return b;
   };
+
+  C.bandeau.zone = () => document.querySelector("[data-commun-bandeaux]") || document.querySelector(".pages .page.on") || document.querySelector("main") || document.body;
 
   /* L'attente (chargement long) : le logo du site se dessine sans fin ; sans logo connu, le logo général dont les
      boutons glissent. Commun.attente(el) rend stop(). */
@@ -1614,12 +1615,16 @@ ${pareil(ids, origine) ? "" : `<div class="cm-actions"><button type="button" cla
     tabbar.after(plus);
     if (C.telephone) C.telephone.poser();
     if (C.marque) C.marque();       // le logo et le nom : la nouvelle barre arrive vide (pastille, groupe, « Ma barre du bas »)
-    if (E().nav) {
-      // Pas de data-page sur <body> ni d'ancre : on allume le menu dont l'adresse ressemble le plus à la page.
-      const p = !document.body.dataset.page && !location.hash ? pageActive(menus) : "";
-      if (p) E().nav.marquer(p); else E().nav.marquer();
-    }
+    C.barre._menus = menus;
+    C.barre.marquer();
     return true;
+  };
+  C.barre._menus = [];
+  /* Allume le menu de la page ouverte. Pas de data-page sur <body> ni d'ancre : celui dont l'adresse ressemble le plus. */
+  C.barre.marquer = () => {
+    if (!E().nav) return;
+    const p = !document.body.dataset.page && !location.hash ? pageActive(C.barre._menus) : "";
+    if (p) E().nav.marquer(p); else E().nav.marquer();
   };
   C.barre._pastilles = {};
   C.barre._groupes = {};

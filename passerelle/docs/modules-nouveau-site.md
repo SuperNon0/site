@@ -152,6 +152,8 @@ const r = await kit.ia("Lis ce ticket de caisse.", { images: [photo], usage: "li
 
 1. Écris les réponses dans `docs/IDEES.md`.
 2. Mets dans `passerelle.json` la liste `modules` qui correspond (la base + `mcp` et `botpanel` seulement si oui).
-3. Code, en suivant le reste du prompt (kit, barre, version 0.1.0, `nouveautes.json`).
+3. Code, en suivant le reste du prompt (kit, barre, version 0.1.0, `nouveautes.json`). Chaque fichier JavaScript du site est
+   entouré de `(() => { … })();` et `commun.js` est en premier dans l'en-tête : c'est ce qui permet de « changer de page sans
+   attendre » (détails : `hub/hub/modules/commun/LISEZMOI.md`).
 4. Plus tard, pour changer un choix : Noë le demande dans le projet du site, Claude change le code et monte la
    version. Rien à faire dans le hub.

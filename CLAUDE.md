@@ -37,6 +37,9 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
   `comptes` (personnes de chaque site dans `site.json`, `kit.comptes()`).
 - **Animations communes** (26/12/2026) : `commun/v1/anim.js` (blocs `Anim.…`), `gestes.js` (ce qui bouge seul), `anim.css` ;
   mode d'emploi `passerelle/docs/animations.md`. Une animation qui manque à un site se demande au projet Hub, jamais faite sur place.
+- **Changer de page sans attendre** (28/12/2026) : `commun/v1/naviguer.js` (moteur, hub et sites) + `pages.js` (sites, allumé site par
+  site dans la fiche, éteint au départ) ; tout est expliqué dans `modules/commun/LISEZMOI.md`. Dans les fichiers communs : `setTimeout(…)`,
+  jamais `window.setTimeout(…)`.
 - Mode intégré (lanceur MultiOutils, cahier `passerelle/futur/multioutils-lanceur/`) : un site affiché dans une appli
   cache sa barre et donne ses menus (contrat « hôte » v1 dans `modules/commun/LISEZMOI.md` ; `commun/v1/integre.js`
   + `rendu.js`) ; page d'essai `/hote-essai` (module `hote`).

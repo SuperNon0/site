@@ -21,6 +21,13 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **28/12/2026, Noë (page d'idées du hub) : OUI à « Changer de page sans attendre »**, comme dans une appli, sur tous les sites :
+  la barre reste, seul le contenu change. Un site à la fois, réglable site par site : fiche du site → Paramètres, **éteint au
+  départ**. Fait par le hub seul, sans rien changer dans les sites ni dans les kits ; un seul moteur pour le hub et les sites.
+  Au moindre doute (script que le navigateur refuse de relancer, erreur juste après), la page se recharge comme avant.
+  Hub 1.43.0, détails : `hub/hub/modules/commun/LISEZMOI.md`.
+- **28/12/2026, Noë : OUI à « L'anneau à trois couleurs »** : lavande quand ça va, orange, puis corail quand c'est bas, tout seul
+  selon le chiffre (`data-seuils`, `docs/animations.md`). Modèle : « Disque libre » sur la fiche d'un site.
 - **27/12/2026, Noë : les nombres et les statistiques bougent aussi**, sur tous les sites, sans rien écrire chez eux (FuelLog
   n'avait aucune animation sur ses chiffres : le bloc existait, mais aucun site ne l'appelait). Posé par `gestes.js`. Hub 1.41.0.
 - **27/12/2026, Noë : les menus reviennent comme avant** (« je les trouve vraiment pas beaux ») : fond plein, petite

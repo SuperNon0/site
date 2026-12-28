@@ -1163,7 +1163,7 @@
     bulles: BULLES, ouvrirBulle, fermerBulle,
     /* Ouvrir une autre page. Le hub le remplace pour changer de page sans tout recharger (naviguer.js). */
     naviguer: (adresse) => { location.href = adresse; },
-    copier, animerEntree, appuiLong, demarrer,
+    copier, animerEntree, appuiLong, demarrer, ancre,
   });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);

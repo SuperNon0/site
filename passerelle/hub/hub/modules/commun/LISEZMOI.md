@@ -10,9 +10,10 @@ le site marche donc aussi quand le hub est en panne, et dans l'appli iPhone.
 | Fichier | Fait de | Pour |
 |---|---|---|
 | `commun.css` | `static/encre/polices.css` + `encre.css` + `commun/v1/anim.css` + `rendu.css` | la 1re ligne d'en-tête d'un site |
-| `commun.js` | `commun/v1/tete.js` + `integre.js` + `static/encre/encre.js` + `anim.js` + `gestes.js` + `rendu.js` + `demarrage.js` | la 2e ligne |
+| `commun.js` | `commun/v1/tete.js` + `integre.js` + `static/encre/encre.js` + `anim.js` + `gestes.js` + `rendu.js` + `naviguer.js` + `pages.js` + `demarrage.js` | la 2e ligne |
 | `integre.js` | le début du mode intégré seul (avant l'affichage) | le hub, dans `_head.html` |
 | `anim.js`, `anim.css`, `gestes.js` | les animations communes et ce qui bouge tout seul ([`docs/animations.md`](../../../../docs/animations.md)) | le hub et « Mes sites » |
+| `naviguer.js` | le moteur « changer de page sans recharger » (`Commun.navigation`) | le hub, qui y ajoute ses réglages (`static/naviguer.js`) |
 | `rendu.js`, `rendu.css` | le dessin commun seul | le hub (qui a déjà Encre) : fiche → Paramètres, lanceur |
 | `icones.svg`, `polices/*`, `sw.js`, `marque.json` | Encre, service worker, logo de la Passerelle | |
 | `manifeste.json` | empreinte SHA-256 de chaque fichier + empreinte globale | l'agent vérifie chaque fichier avant de le garder |
@@ -65,6 +66,43 @@ que `templates/_base.html` du hub : changer l'un, c'est changer l'autre. `demarr
 dernière barre gardée (`localStorage` `cm-barre`, rien ne clignote), puis celle du contrat si elle a changé, puis
 `Commun.pied`. `Commun.pastille(page, n)` pose un nombre sur un menu ; `Commun.groupe(nom, menus, options)` ajoute un groupe rempli par la page (ex. « Mes listes »). Site sans `menus` : sa barre reste, seul le
 bas de barre est remplacé (`Commun.pied`). Mode d'emploi : `docs/barre-commune.md`.
+
+## Changer de page sans attendre, sur les sites (`pages.js`, 28/12/2026)
+
+Choix de Noë : « comme dans une appli ». La barre reste, seul le contenu change ; une page ne demande plus que son HTML et ses
+propres appels (mesuré sur les sites d'essai : 3 demandes au lieu de 16). **Un seul moteur** pour le hub et les sites :
+`naviguer.js` (historique, défilement, demande d'avance au survol) ; `pages.js` y ajoute ce qu'il faut pour un site dont le
+hub ne connaît pas les scripts.
+
+**Réglé site par site**, éteint au départ : fiche du site → Paramètres (`PUT /api/panel/sites/<id>/pages`). Le réglage part dans
+`site.json` (`modules.apparence.options.pages_sans_attendre`), le kit le donne dans le contrat (kits 1.4.0 et suivants, rien à
+changer chez le site), l'appareil le garde (`localStorage` `cm-pages`). Il agit à la page suivante. Éteint : `pages.js` ne
+touche à rien.
+
+**Comment** : ce que les scripts du site avaient posé hors du contenu est enlevé (écoutes sur `window`, `document` et la barre,
+minuteries, observateurs, `EventSource`, `WebSocket`, réponses encore attendues), le contenu est remplacé, puis les scripts du
+site sont **relancés dans l'ordre d'un vrai chargement**, avec leurs `DOMContentLoaded` et `load`. Le site n'a rien à écrire.
+Tout `commun.js` est dans une fonction qui garde les vraies minuteries (`_portee_debut`) : ce qu'on arrête en partant est au
+site, jamais à la barre commune. Dans ces fichiers, écrire `setTimeout(…)`, jamais `window.setTimeout(…)`.
+
+**Chargement normal** au moindre doute ; `Commun.pages.raison` (console du navigateur) dit pourquoi :
+
+| Ce qui l'empêche | Remède dans le site, si on veut |
+|---|---|
+| `const`, `let` ou `class` tout en haut d'un script (il ne peut pas partir deux fois) | l'entourer de `(() => { … })();` |
+| script `type="module"`, avec `nonce`, `document.write`, ou venu d'un autre site | aucun : la page se recharge |
+| `commun.js` chargé avec `defer`, ou après un script du site | le mettre en premier dans l'en-tête |
+| page sans `.app` directement dans `<body>`, attributs de `<html>` qui changent, balise `base` ou `refresh` | même structure sur chaque page |
+| la page demande « Quitter ? », une saisie n'est pas enregistrée, un fichier, `/api/…` | normal |
+| la personne, la version de l'interface commune ont changé | normal |
+
+**Garde-fou** : une erreur JavaScript, une promesse rejetée ou un refus de sécurité (CSP) dans les 4 secondes : la page se
+recharge normalement et ne passe plus par ici jusqu'à la prochaine version du site ou de l'interface commune. Après 4 pages qui
+plantent, ou 3 refus à la suite, tout le site revient au chargement normal sur cet appareil.
+
+Deux attributs pour un site : `data-recharger` sur un lien = toujours un vrai chargement ; `data-sans-avance` = pas de demande
+d'avance au survol (un lien qui a un effet quand on l'ouvre ; déjà fait seul pour un menu qui porte un nombre).
+Essais : `tests/navigateur/pages.cjs` (un petit site difficile, dans un vrai navigateur), lancé par `test_pages.py`.
 
 ## Mode intégré (contrat « hôte » v1)
 

@@ -262,7 +262,7 @@
     dessiner: (el) => { A.dessiner(el); },
     incliner: (el) => { A.incliner(el); },
     attendre: (el) => { if (window.Commun && Commun.attente) Commun.attente(el); },
-    anneau: (el) => () => A.anneau(el, nombre(el)),
+    anneau: (el) => () => A.anneau(el, nombre(el), { seuils: el.dataset.seuils ?? null }),
     anneaux: (el) => () => A.anneaux(el, liste(el)),
     courbe: (el) => () => { const v = liste(el); if (v.length > 1) A.courbe(el, v, (x) => x.toLocaleString("fr-FR") + (el.dataset.unite || "")); },
     rouler: (el) => () => A.rouler(el, el.dataset.v || ""),
@@ -412,7 +412,7 @@
       m.addedNodes.forEach(preparer);
       const n = m.target.closest && m.target.closest(NOMBRES);       // le site a changé le nombre
       if (n) compter(n);
-    })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-v"] });
+    })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-v", "data-seuils"] });
   };
 
   /* Titre mot à mot, puis le texte redevient comme avant. */
@@ -454,14 +454,14 @@
   A.effetDe = (a) => (a && a.dataset.anPage) || (a && a.closest(".tabbar, .side, .q-tuiles, .palette, .top") ? "approche" : "glisse");
   /* Garde-fou : un effet de page ne retient jamais la page plus d'une seconde (fenêtre cachée, appareil lent). */
   const limiter = (t) => { const m = setTimeout(() => t.skipTransition(), 1000), f = () => clearTimeout(m); t.finished.then(f, f); };
-  /* Change de page sur place : changer() pose le nouveau contenu. effet : approche, glisse, retour, pile. */
+  /* Change de page sur place : changer() pose le nouveau contenu (et peut rendre une promesse, courte : l'écran est figé
+     jusque-là). effet : approche, glisse, retour, pile. */
   A.passer = (changer, effet = "approche") => {
-    if (A.reduit() || !document.startViewTransition || document.hidden) { changer(); return Promise.resolve(); }
+    if (A.reduit() || !document.startViewTransition || document.hidden) return Promise.resolve(changer());
     if (window.passerelleHote) {            // dans le logiciel : jamais d'image à attendre (integre.js), un simple fondu
-      changer();
-      const page = document.querySelector("main.pages > .page");
+      const suite = changer(), page = document.querySelector(".pages > .page.on, .pages > .page");
       if (page) joue(page, [{ opacity: 0 }, { opacity: 1 }], 160);
-      return Promise.resolve();
+      return Promise.resolve(suite);
     }
     h.dataset.anPage = effet;
     const t = document.startViewTransition(changer);

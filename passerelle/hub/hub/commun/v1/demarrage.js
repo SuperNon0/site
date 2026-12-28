@@ -151,10 +151,20 @@
 
   C.marque = marque;      // la barre l'appelle chaque fois qu'elle est redessinée (rendu.js)
 
+  /* Ce qu'une page peut avoir : le logo, la page Paramètres. Au chargement, et après chaque changement de page sans
+     recharger (pages.js) ; là, le contrat est déjà connu : le site apprend tout de suite que c'est prêt. Rend le contrat relu (promesse), ou null. */
+  C.pageNeuve = () => {
+    marque();
+    const zone = document.querySelector("[data-commun-parametres]");
+    const lu = zone && C.parametres(zone, C.sourceSite);          // elle relit le contrat : inutile de le redemander
+    if (C.contrat) document.dispatchEvent(new CustomEvent("commun:pret", { detail: C.contrat }));
+    return lu;
+  };
+
   async function demarrer() {
     // Barre commune (charte 24) : la dernière connue tout de suite, sans attendre le réseau.
     const gardee = C.barre.lire();
-    if (gardee && C.barre(gardee)) C.pied(gardee);
+    if (gardee && C.barre(gardee)) { C.pied(gardee); C.pages.demarrer(); }
     marque();
     C.lanceur.brancher(C.sourceSite);
     C.tache.reprendre();   // une mise à jour suivie avant le rechargement : sa pastille revient
@@ -170,7 +180,7 @@
     } catch (e) { /* le site garde son affichage */ }
     if (k) {
       // Le site a déclaré ses pages : le hub dessine toute la barre. Sinon le site garde la sienne.
-      if (C.barre(k)) C.barre.garder(k);
+      if (C.barre(k)) { C.barre.garder(k); C.pages.regler(k); C.pages.demarrer(); }
       else if (!(k.menus || []).length) C.barre.garder(null);
     }
     C.pied(k);        // bas de la barre : la personne, Paramètres, Aide, Se déconnecter

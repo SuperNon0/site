@@ -38,7 +38,7 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 ## B. Charte graphique (Encre)
 
 - **B1** Le dossier `static/encre/` est identique à celui de `passerelle/hub/hub/static/encre/` (même version, jamais modifié dans le site).
-- **B2** Ordre du `<head>` : script d'apparence, `polices.css`, `encre.css`, `site.css`, `encre.js` puis `commun.js` puis `site.js` (en `defer`).
+- **B2** Ordre du `<head>` : script d'apparence, `polices.css`, `encre.css`, `site.css`, `encre.js` puis `commun.js` puis `site.js` (en `defer`). Avec l'interface commune du hub : `commun.css` et `commun.js` en premier, sans `defer`, et chaque script du site dans `(() => { … })();` (sinon la page se recharge en entier à chaque clic).
 - **B3** `<html lang="fr" data-accent-defaut="lavande" data-encre-partage="super-nono.cc">`.
 - **B4** Aucune couleur écrite en dur hors des jetons d'`encre.css` (chercher `#`, `rgb(`, `hsl(` dans `site.css` et les gabarits).
 - **B5** Aucun vert : ni accent menthe, ni thème vert, ni vert par défaut.

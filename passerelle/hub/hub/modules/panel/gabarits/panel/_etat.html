@@ -16,7 +16,7 @@
 <div class="tuiles pn-tuiles">
   <div class="tuile"><div class="k">{{ ic("sparkle", "s16") }}Version</div><div class="v">{{ s.version or "?" }}</div><div class="s">{% if s.date %}du {{ s.date|date_fr }}{% else %}&nbsp;{% endif %}</div></div>
   <div class="tuile"><div class="k">{{ ic("zap", "s16") }}Réponse</div><div class="v">{% if s.ms is not none %}{{ s.ms }}<small>ms</small>{% else %}—{% endif %}</div><div class="s">dernier relevé</div></div>
-  <div class="tuile"><div class="k">{{ ic("layers", "s16") }}Disque libre</div><div class="v">{% if s.disque is not none %}{{ s.disque|round|int }}<small>%</small>{% else %}?{% endif %}</div><div class="s">dans le LXC</div></div>
+  <div class="tuile"><div class="k">{{ ic("layers", "s16") }}Disque libre</div><div class="v">{% if s.disque is not none %}{{ s.disque|round|int }}<small>%</small>{% else %}?{% endif %}</div><div class="s">dans le LXC</div>{% if s.disque is not none %}<div class="pn-anneau" data-anim="anneau" data-v="{{ s.disque|round|int }}" data-seuils="{{ s.disque_seuils }}"></div>{% endif %}</div>
   <div class="tuile"><div class="k">{{ ic("download", "s16") }}GitHub</div><div class="v">{{ s.maj.nombre or 0 }}</div><div class="s">{% if s.maj.nombre %}changement{{ 's' if s.maj.nombre > 1 }} à installer{% else %}à jour{% endif %}</div></div>
 </div>
 {% if s.maj.commits %}
