@@ -21,6 +21,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **29/12/2026, Noë : l'appli du robot, « Monsieur cuisine », prend notre style** (couleurs, polices, formes, animations), sans
+  les kits des sites. Refait pour Android et prêt à poser : `style-android/` (LISEZMOI). Son logo suit la règle des logos : la
+  cocotte, une moustache claire ; il existe animé, en boucle, pour les chargements.
 - **28/12/2026, Noë (page d'idées du hub) : OUI à « Changer de page sans attendre »**, comme dans une appli, sur tous les sites :
   la barre reste, seul le contenu change. Un site à la fois, réglable site par site : fiche du site → Paramètres, **éteint au
   départ**. Fait par le hub seul, sans rien changer dans les sites ni dans les kits ; un seul moteur pour le hub et les sites.

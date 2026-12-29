@@ -32,6 +32,7 @@ demandes à jeton sans passer par Authentik (pourquoi et comment : `hub/hub/modu
 | **Créer un site : les questions à poser à Noë** (un ou plusieurs comptes, Claude, BotPanel, pages, réglages, données) | [`docs/modules-nouveau-site.md`](docs/modules-nouveau-site.md) |
 | **Ajouter les pages d'un site dans la barre** (le hub dessine toute la barre, le site donne seulement ses pages) | [`docs/barre-commune.md`](docs/barre-commune.md) |
 | **Utiliser les animations communes**, ou en demander une qui manque | [`docs/animations.md`](docs/animations.md) |
+| **Donner notre style à une appli Android** (Monsieur cuisine) : code, logo, règles | [`style-android/LISEZMOI.md`](style-android/LISEZMOI.md) |
 | Écrire le code d'un site (kits Python et Node, un seul comportement) | [`kits/LISEZMOI.md`](kits/LISEZMOI.md), exemples dans [`site-essai/`](site-essai/) |
 | Comprendre le panel (agent, modules, contrats) | [`panel/ARCHITECTURE.md`](panel/ARCHITECTURE.md) |
 | Les décisions de Noë, datées | [`DECISIONS.md`](DECISIONS.md) |
