@@ -22,3 +22,10 @@ def test_cas_kit_python():
 def test_cas_kit_node():
     import tester
     assert tester.passer("node", bavard=False) == []
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node absent")
+def test_cas_kit_node_sans_express():
+    """Le même site d'essai, Express remplacé par appHttp() du kit (serveur node:http nu)."""
+    import tester
+    assert tester.passer("node-http", bavard=False) == []

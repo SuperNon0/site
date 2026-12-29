@@ -25,8 +25,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - Interface commune (étape 3) : publiée par le hub sous `/commun/v1/` (sources : `static/encre/` +
   `passerelle/hub/hub/commun/v1/`, module `commun`), copiée par l'agent, servie par chaque site. Kits :
   `passerelle/kits/python/` et `passerelle/kits/node/`, **un seul comportement** décrit par `passerelle/kits/cas.json`
-  (`python3 passerelle/kits/tester.py python|node` ; `cd passerelle/kits/python && pytest tests` lance les deux). Un
-  changement se fait dans les deux kits. Sites d'essai : `passerelle/site-essai/python` et `node`.
+  (`python3 passerelle/kits/tester.py python|node|node-http` ; `cd passerelle/kits/python && pytest tests` lance tout). Un
+  changement se fait dans les deux kits. Site Node sans Express : `appHttp()`, `passerelle/docs/site-node-sans-express.md`. Sites d'essai : `passerelle/site-essai/python` et `node`.
 - Étape 4 (modules du hub) : `erreurs`, `nouveautes` (Quoi de neuf), `idees`, `acces`, `verification`, `mcp` (connecteur
   Claude du hub, outil `sites`), `nouveau` (assistant « Nouveau site » : Authentik, agent, `passerelle.json`, prompt).
 - Modules qui se parlent (chantier en cours, cahier : https://claude.ai/artifact/22jzhYoyaRL414jBkuUvrh) : brique 3 = événements

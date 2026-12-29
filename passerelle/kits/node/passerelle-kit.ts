@@ -14,13 +14,15 @@
  *   kit.terminer();                      // À LA FIN : erreurs notées dans le journal du site
  *   app.listen(8101);
  *
+ * Sans Express (serveur node:http nu) : appHttp() plus bas prend la place d'Express.
+ *
  * Chaque page met deux lignes dans son <head> :
  *   <link rel="stylesheet" href="/commun/v1/commun.css">
  *   <script src="/commun/v1/commun.js"></script>
  * et la page Paramètres un seul élément : <div data-commun-parametres></div>.
  *
  * Node 22.18 ou plus (le TypeScript se lance tel quel), ou tsx / Next.js. Besoin de passerelle-auth.ts
- * (kit d'identification et MCP, hub/hub/static/kit/) à côté. Aucune autre dépendance : Express vient du site.
+ * (kit d'identification et MCP, hub/hub/static/kit/) à côté. Aucune autre dépendance : Express, s'il y en a un, vient du site.
  *
  * Variables : PASSERELLE_SITE_JSON (site.json écrit par l'agent ; la copie de l'interface commune est à côté,
  * dossier commun/), PASSERELLE_DONNEES (dossier des données du kit), et celles de passerelle-auth.ts.
@@ -30,12 +32,13 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createRequire } from "node:module";
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path";
+import { parse as lireQuestion } from "node:querystring";
 import { gzipSync } from "node:zlib";
 import * as pa from "./passerelle-auth.ts";
 
 const TYPES_INTERFACE: Record<string, string> = { ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml; charset=utf-8", ".json": "application/json" };
-export const VERSION_KIT = "1.5.0";   // même numéro que le kit Python
+export const VERSION_KIT = "1.6.0";   // même numéro que le kit Python
 export const VERSIONS_COMMUNES = ["v1"];
 const TYPES = ["texte", "nombre", "interrupteur", "liste", "secret"];   // secret : une clé, un mot de passe ; ne ressort jamais du site
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
@@ -458,6 +461,172 @@ const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;",
 const ETAT = Symbol("passerelle-kit");
 function etat(req: any): any {
   return req[ETAT] ?? (req[ETAT] = {});
+}
+
+// ------------------------------------------------------------------ sans Express : un serveur node:http nu
+// appHttp() donne au kit ce qu'il attend d'Express, et rien de plus, pour un site qui n'a que node:http :
+//   const app = appHttp({ ouverts: { "/jouer": joueurs } });   // joueurs(req, res) : jamais dans le kit
+//   const kit = creerKit(app, { … });  kit.terminer();
+//   createServer((req, res) => app(req, res, hote)).listen(3000);   // hote(req, res) : la personne est vérifiée
+// Les cas communs (kits/cas.json) passent aussi sans Express : python3 kits/tester.py node-http.
+export type GestionHttp = (req: any, res: any) => unknown;
+type Etape = { methode: string; chemin: string | RegExp | null; f: (...a: any[]) => unknown; erreur: boolean };
+const TYPES_HTTP: Record<string, string> = { ...TYPES_INTERFACE, ".json": "application/json; charset=utf-8", ".html": "text/html; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg",
+  ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2" };
+/** Les adresses du kit : jamais dans « ouverts », elles échapperaient à la vérification de la personne. */
+const ADRESSES_KIT = ["/commun", "/api/commun", "/api/mcp", "/.well-known", "/parametres", "/reglages", "/sante", "/statut",
+  "/manifest.webmanifest", "/sw.js", "/favicon.ico"];
+
+/** L'adresse demandée, telle quelle (ni décodée ni raccourcie : « .. » n'est jamais suivi). */
+function cheminHttp(url: string): [string, string] {
+  const u = url.replace(/^https?:\/\/[^/?#]*/i, "").split("#")[0], q = u.indexOf("?");
+  return [(q < 0 ? u : u.slice(0, q)) || "/", q < 0 ? "" : u.slice(q + 1)];
+}
+
+function habillerRequete(req: any, chemin: string, question: string) {
+  req.path = chemin;
+  req.query = lireQuestion(question);
+  req.originalUrl ??= req.url;
+  req.params = {};
+  req.acceptsEncodings = (nom: string) => String(req.headers["accept-encoding"] ?? "").split(",").some((x) => {
+    const [n, ...o] = x.trim().toLowerCase().split(/\s*;\s*/);
+    return n === nom && !o.some((y) => /^q=0(\.0*)?$/.test(y));
+  }) ? nom : false;
+}
+
+function habillerReponse(req: any, res: any) {
+  const pasChange = (): boolean => {          // le navigateur a déjà cette version : 304
+    if (!["GET", "HEAD"].includes(req.method) || res.statusCode !== 200 || /no-cache/.test(String(req.headers["cache-control"] ?? ""))) return false;
+    const vus = req.headers["if-none-match"], etag = String(res.getHeader("ETag") ?? "").replace(/^W\//, "");
+    if (vus !== undefined) return vus.trim() === "*" || (!!etag && vus.split(",").some((x: string) => x.trim().replace(/^W\//, "") === etag));
+    const depuis = Date.parse(req.headers["if-modified-since"] ?? ""), date = Date.parse(String(res.getHeader("Last-Modified") ?? ""));
+    return depuis >= date;
+  };
+  const partir = (corps: Buffer) => {
+    if (pasChange()) res.statusCode = 304;
+    if ([204, 304].includes(res.statusCode)) {
+      for (const h of ["Content-Type", "Content-Length", "Content-Encoding"]) res.removeHeader(h);
+      return res.end();
+    }
+    res.setHeader("Content-Length", corps.length);
+    return req.method === "HEAD" ? res.end() : res.end(corps);
+  };
+  res.status = (n: number) => { res.statusCode = n; return res; };
+  res.get = (nom: string) => res.getHeader(nom);
+  res.set = (a: string | Record<string, any>, v?: any) => {
+    for (const [k, x] of typeof a === "string" ? [[a, v]] : Object.entries(a)) res.setHeader(k, x);
+    return res;
+  };
+  res.type = (t: string) => {
+    const s = t.includes("/") ? t : TYPES_HTTP["." + t.replace(/^\./, "")] ?? "application/octet-stream";
+    return res.set("Content-Type", /^text\/[a-z]+$/.test(s) ? s + "; charset=utf-8" : s);
+  };
+  res.send = (corps: any) => {
+    if (corps !== null && typeof corps === "object" && !(corps instanceof Uint8Array)) return res.json(corps);
+    const texte = !(corps instanceof Uint8Array);
+    const b = texte ? Buffer.from(String(corps ?? "")) : Buffer.from(corps);
+    if (!res.getHeader("Content-Type")) res.type(texte ? "html" : "bin");
+    if (!res.getHeader("ETag")) res.setHeader("ETag", `W/"${createHash("sha256").update(b).digest("hex").slice(0, 32)}"`);
+    return partir(b);
+  };
+  res.json = (d: unknown) => {
+    if (!res.getHeader("Content-Type")) res.set("Content-Type", "application/json; charset=utf-8");
+    return res.send(JSON.stringify(d) ?? "null");
+  };
+  res.redirect = (a: number | string, b?: string) => {
+    res.statusCode = typeof a === "number" ? a : 302;
+    res.setHeader("Location", String(typeof a === "number" ? b : a));
+    res.end();
+  };
+  res.sendFile = (fichier: string, o: { headers?: Record<string, string> } = {}) => {
+    const s = basename(fichier).startsWith(".") ? undefined : statSync(fichier, { throwIfNoEntry: false });
+    if (!s?.isFile()) return res.status(404).type("text/plain").send("Introuvable.");
+    res.type(extname(fichier)).set({ "Last-Modified": s.mtime.toUTCString(), ETag: `W/"${s.size.toString(16)}-${Math.floor(s.mtimeMs).toString(16)}"`,
+      ...o.headers });
+    return partir(readFileSync(fichier));
+  };
+}
+
+/** L'« app » à donner à creerKit quand le site n'a pas Express. À appeler pour chaque demande : app(req, res, suite).
+ *  suite(req, res) : les pages du site, une fois la personne vérifiée par le kit ; sans elle, 404.
+ *  ouverts : { "/jouer": gestion } : ce chemin et tout ce qui est dessous vont droit à « gestion », avant le kit : ni
+ *  vérification, ni identité, ni maintenance, et req et res tels que Node les donne. */
+export function appHttp(o: { ouverts?: Record<string, GestionHttp> } = {}): any {
+  const ouverts = Object.entries(o.ouverts ?? {}).map(([p, f]) => {
+    const c = p.replace(/\/+$/, "");
+    if (!/^(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$/.test(c)) throw new Error(`ouverts : « ${p} » n'est pas un chemin simple comme « /jouer »`);
+    const touche = ADRESSES_KIT.find((a) => a === c || a.startsWith(c + "/") || c.startsWith(a + "/"));
+    if (touche) throw new Error(`ouverts : « ${p} » ouvrirait une adresse du kit (${touche})`);
+    if (typeof f !== "function") throw new Error(`ouverts : il faut une fonction (req, res) pour « ${p} »`);
+    return [c, f] as const;
+  });
+  const etapes: Etape[] = [];
+
+  const correspond = (e: Etape, req: any): boolean => {
+    if (e.chemin === null) return true;
+    if (e.methode !== "ALL" && e.methode !== req.method && !(e.methode === "GET" && req.method === "HEAD")) return false;
+    if (e.chemin instanceof RegExp) { req.params = {}; return e.chemin.test(req.path); }
+    const voulu = e.chemin.split("/"), recu = req.path.replace(/(.)\/$/, "$1").split("/");
+    if (voulu.length !== recu.length) return false;
+    const params: Record<string, string> = {};
+    for (let i = 0; i < voulu.length; i++) {
+      if (!voulu[i].startsWith(":")) { if (voulu[i] !== recu[i]) return false; continue; }
+      try { params[voulu[i].slice(1)] = decodeURIComponent(recu[i]); } catch { return false; }
+      if (!recu[i]) return false;
+    }
+    req.params = params;
+    return true;
+  };
+
+  /** Personne n'a pris l'erreur (kit.terminer() pas appelé, ou réponse déjà commencée). */
+  const perdue = (err: any, res: any) => {
+    console.error(err);
+    if (!res.headersSent) { res.statusCode = 500; res.setHeader("Content-Type", "text/plain; charset=utf-8"); res.end("Erreur du site."); }
+    else if (!res.writableEnded) res.destroy();
+  };
+
+  const app: any = async (req: any, res: any, suite?: GestionHttp) => {
+    const [chemin, question] = cheminHttp(String(req.url ?? "/"));
+    const ouvert = ouverts.find(([p]) => chemin === p || chemin.startsWith(p + "/"));
+    if (ouvert) {
+      // « /jouer/../api/… » : un site qui raccourcit l'adresse croirait recevoir une page vérifiée. Refusé.
+      if (/\/\.{1,2}(\/|$)|\/\/|\\|%2e|%2f|%5c/i.test(chemin)) { res.statusCode = 400; return void res.end("Adresse refusée."); }
+      try { await ouvert[1](req, res); } catch (e) { perdue(e, res); }
+      return;
+    }
+    habillerRequete(req, chemin, question);
+    habillerReponse(req, res);
+    // Une étape à la fois ; une erreur saute aux étapes d'erreur (kit.terminer), où qu'elles soient. Ne rejette jamais.
+    const avancer = async (i: number, err?: any): Promise<void> => {
+      while (i < etapes.length && !(err ? etapes[i].erreur : !etapes[i].erreur && correspond(etapes[i], req))) i++;
+      const e = etapes[i];
+      if (!e && err) return perdue(err, res);
+      let passe = false;
+      const suivant = (x?: any) => {
+        if (passe) return Promise.resolve();
+        passe = true;
+        return x ? avancer(err ? i + 1 : 0, x) : avancer(i + 1);
+      };
+      try {
+        if (e) await (err ? e.f(err, req, res, suivant) : e.f(req, res, suivant));
+        else if (suite) await suite(req, res);
+        else res.status(404).type("text/plain").send("Introuvable.");
+      } catch (x) {
+        const erreur = x || new Error("Erreur sans détail");
+        if (passe) perdue(erreur, res); else await suivant(erreur);
+      }
+    };
+    await avancer(0);
+  };
+  app.use = (f: any) => { etapes.push({ methode: "ALL", chemin: null, f, erreur: f.length === 4 }); return app; };
+  for (const m of ["get", "post", "put", "patch", "delete", "all"]) {
+    app[m] = (chemin: string | RegExp, ...fs: any[]) => {
+      for (const f of fs) etapes.push({ methode: m.toUpperCase(), chemin, f, erreur: false });
+      return app;
+    };
+  }
+  return app;
 }
 
 // ------------------------------------------------------------------ le kit

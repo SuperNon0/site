@@ -3,6 +3,7 @@ doivent répondre pareil.
 
     python3 kits/tester.py python      # site-essai/python (kit Python)
     python3 kits/tester.py node        # site-essai/node (kit Node ; npm install fait avant)
+    python3 kits/tester.py node-http   # le même site, Express remplacé par appHttp() du kit (rien à installer)
 
 Le site est lancé sur un port libre avec un site.json et une copie de l'interface commune à lui, dans un
 dossier temporaire. Rien n'est envoyé ailleurs. Code de sortie 0 = tous les cas passent.
@@ -165,7 +166,8 @@ def lancer(langage: str, dossier: Path, port: int, plus: dict | None = None) -> 
         cmd = [sys.executable, "-c", f"from app import app; app.run(port={port}, threaded=True)"]
     else:
         site = PASSERELLE / "site-essai" / "node"
-        cmd = ["node", "--no-warnings", "app.ts"]
+        sans = ["--import", (ICI / "node" / "essais" / "sans-express.mjs").as_uri()] if langage == "node-http" else []
+        cmd = ["node", "--no-warnings", *sans, "app.ts"]
     p = subprocess.Popen(cmd, cwd=site, env=env, stdout=subprocess.DEVNULL, stderr=open(dossier / "site.log", "w"))
     for _ in range(100):
         try:
@@ -290,8 +292,8 @@ def passer(langage: str, bavard: bool = True) -> list[tuple[str, list[str]]]:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("python", "node"):
-        sys.exit("Usage : python3 kits/tester.py python|node")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("python", "node", "node-http"):
+        sys.exit("Usage : python3 kits/tester.py python|node|node-http")
     print(f"Kit {sys.argv[1]} :")
     e = passer(sys.argv[1])
     n = len(json.loads((ICI / "cas.json").read_text(encoding="utf-8"))["cas"]) + 2   # + les 2 cas « secours »

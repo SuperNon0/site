@@ -132,6 +132,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Modules
 
+- **29/12/2026 : un site Node sans Express peut prendre le kit commun** (demande du projet Jeux, envoi autorisé par Noë). `appHttp()`
+  remplace Express, même comportement. Une partie ouverte sans connexion (`/jouer`) est déclarée à part et n'atteint jamais le
+  kit. Kits 1.6.0, hub 1.45.0, mode d'emploi : `docs/site-node-sans-express.md`.
 - **24/12/2026, Noë : pas de « bibliothèque de modules »** pour le moment. Son idée reste des modules qu'on ajoute et qui
   communiquent entre eux, surtout pour un nouveau projet ; ce qui est déjà prêt pour un nouveau site (barre, style,
   Claude, BotPanel) lui suffit. Ne pas la reproposer.

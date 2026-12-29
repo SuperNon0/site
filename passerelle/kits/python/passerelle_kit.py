@@ -59,7 +59,7 @@ from werkzeug.exceptions import HTTPException
 
 import passerelle_auth as pa
 
-VERSION_KIT = "1.5.0"  # même numéro que le kit Node : 1.5.0 = export complet (plus de limite à 5000 lignes), journaux sans perte entre processus, notifications renvoyées si le hub ne répond pas ; 1.4.0 = kit.ia (demandes à Claude par le hub) ; 1.3.0 = interface commune compressée et gardée par le navigateur ; 1.2.1 = code de Claude à usage unique entre processus
+VERSION_KIT = "1.6.0"  # même numéro que le kit Node : 1.6.0 = kit Node sans Express (appHttp), rien de nouveau en Python ; 1.5.0 = export complet (plus de limite à 5000 lignes), journaux sans perte entre processus, notifications renvoyées si le hub ne répond pas ; 1.4.0 = kit.ia (demandes à Claude par le hub) ; 1.3.0 = interface commune compressée et gardée par le navigateur ; 1.2.1 = code de Claude à usage unique entre processus
 VERSIONS_COMMUNES = ("v1",)
 TYPES = ("texte", "nombre", "interrupteur", "liste", "secret")   # secret : une clé, un mot de passe ; ne ressort jamais du site
 

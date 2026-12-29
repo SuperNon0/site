@@ -6,7 +6,7 @@ comportement** :
 | Kit | Fichier | Exemple |
 |---|---|---|
 | Python (Flask) | `python/passerelle_kit.py` (+ `hub/hub/static/kit/passerelle_auth.py`) | `site-essai/python/app.py` |
-| Node (Express) | `node/passerelle-kit.ts` (+ `hub/hub/static/kit/passerelle-auth.ts`) | `site-essai/node/app.ts` |
+| Node (Express, ou `node:http` nu avec `appHttp()`) | `node/passerelle-kit.ts` (+ `hub/hub/static/kit/passerelle-auth.ts`) | `site-essai/node/app.ts` |
 
 ## Le kit arrive tout seul dans chaque site (agent 1.4.0, 16/12/2026)
 
@@ -46,6 +46,7 @@ sites d'essai :
 ```
 python3 kits/tester.py python
 python3 kits/tester.py node        # après « npm install » dans site-essai/node
+python3 kits/tester.py node-http   # le même site sans Express (docs/site-node-sans-express.md)
 ```
 
 Les tests du kit Python la lancent aussi (`cd kits/python && pytest tests`). Un changement de comportement
