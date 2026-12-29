@@ -561,7 +561,7 @@ puis `Encre.Couches.fermer(c)`.
 - **Bulle « ? »** (`<button type="button" class="q" data-t="Titre" data-d="Texte"
   data-ex="Exemple">?</button>`) : sur ordinateur, une bulle sous le bouton qui
   suit la page quand elle défile ; sur téléphone, une feuille qui monte du bas.
-  Elle ne se ferme que par sa croix ou en retouchant le « ? » (ouvrir un autre
+  Elle part avec son bouton (fiche refermée, onglet changé). Sinon elle ne se ferme que par sa croix ou en retouchant le « ? » (ouvrir un autre
   « ? » la ferme).
 - **Saisie pas enregistrée** : `Encre.saisie.suivre(form, { enregistrer: async () => … })`
   sur toute page qui modifie quelque chose. La barre `.barre-enreg` (dans le

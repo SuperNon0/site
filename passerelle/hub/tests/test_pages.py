@@ -19,7 +19,7 @@ def _playwright() -> bool:
 
 
 @pytest.mark.skipif(not _playwright(), reason="Playwright pas installé")
-@pytest.mark.parametrize("essai", ["pages.cjs", "horsligne.cjs"])
+@pytest.mark.parametrize("essai", ["pages.cjs", "horsligne.cjs", "bulle.cjs"])
 def test_dans_un_navigateur(app, tmp_path, essai):
     with app.test_request_context("/"):
         _m, contenus = manifeste("v1")
