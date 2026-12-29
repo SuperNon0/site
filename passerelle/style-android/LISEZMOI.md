@@ -6,11 +6,12 @@ le vrai code de l'appli**, prêt à poser. Le reste du dossier explique comment 
 
 | Quoi | Où |
 |---|---|
-| Le changement complet (36 fichiers) | `style-encre.patch`, `polices/`, posés par `appliquer.sh` |
+| Le changement complet | `appliquer.sh` pose `polices/` et le bon correctif : `style-encre-recettes-guidees.patch` (branche des recettes guidées, commit `b51c1fa`) ou `style-encre.patch` (`main`, `99b4ebc`) |
 | Le logo, fixe et animé | `logo/` ; dans l'appli : `ui/Logo.kt` |
-| À quoi ça ressemble | `captures/` (1 sombre, 2 clair, 3 autres écrans et couleur rose, 4 le logo qui se dessine) |
+| À quoi ça ressemble | `captures/` (1 sombre, 2 clair, 3 autres écrans et couleur rose, 4 le logo qui se dessine, 5 les recettes guidées) |
 
-**Vérifié** le 29/12 sur `main` de CookLog (commit `99b4ebc`) : l'appli se compile, ses tests passent (cœur, appli, éditeur),
+**Vérifié** le 29/12 sur CookLog, `main` (`99b4ebc`) et la branche des recettes guidées (`b51c1fa`, minuteur et
+multiplicateur compris) : l'appli se compile, ses tests passent (cœur, appli, éditeur),
 et les captures viennent de l'appli elle-même. **Pas vérifié : le vrai robot** (fluidité des animations, lisibilité de loin).
 
 ## 1. Le poser
@@ -26,7 +27,7 @@ Le script ne committe rien. Ensuite : la version (`versionCode`, `versionName`) 
 
 ## 2. Si l'appli a changé depuis
 
-`git apply --3way` règle la plupart des cas. Sinon, l'ordre qui marche, chaque étape se compilant seule :
+`git apply --3way` (puis copier `polices/` dans `app/src/main/assets/fonts/`) règle la plupart des cas. Sinon, l'ordre qui marche, chaque étape se compilant seule :
 
 1. `polices/` et `ui/Ui.kt` : presque tout vient de là (couleurs, polices, boutons, cartes, puces). Dans les fichiers qui
    s'en servaient : `Ui.LIGHT` et `Ui.THIN` deviennent `Ui.CHIFFRE` (un nombre) ou `Ui.REGULAR` (du texte) ;
@@ -113,9 +114,7 @@ moustache de Monsieur).
 
 ## 6. Ce qui n'est pas fait
 
-- **Le nom.** L'appli s'appelle encore « Camybrith Cooking » : demander à Noë. Le logo de gauche et l'ouverture prennent
-  tout seuls le nom écrit dans le manifeste ; les phrases qui le citent sont à changer à la main.
-- **L'allumage du robot** (logo de démarrage, `personnalisation/marque/`) garde la cocotte orange. Il s'écrit dans le système :
+- **L'allumage du robot** (logo de démarrage, `personnalisation/marque/`) garde la cocotte orange (Poppins est rangée à côté de lui). Il s'écrit dans le système :
   seulement si Noë le demande.
 - **L'anneau lumineux de la molette** passe au vert quand le robot attend quelqu'un. C'est une lampe rouge, verte et
   blanche, sans bleu : à montrer à Noë avant d'y toucher.
