@@ -321,6 +321,32 @@ func TestMiseAJourApresUneFusionEnUnCommit(t *testing.T) {
 	}
 }
 
+// Site cloné avec une seule branche (git clone --depth 1 --branch …), puis passé sur main dans le hub, comme FuelLog.
+func TestDepotCloneAvecUneSeuleBranche(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	for _, option := range [][]string{{"--single-branch"}, {"--depth", "1"}} {
+		origine, travail, site := depot(t, srv.URL)
+		gitT(t, travail, "push", "-q", "origin", "main:panel")
+		site += "-seul"
+		gitT(t, travail, append(append([]string{"clone", "-q", "--branch", "panel"}, option...), "file://"+origine, site)...)
+		ecrire(t, filepath.Join(site, "data", "base.txt"), "données v1")
+		cfg := &Config{Dossier: site, Branche: "main"}
+		for _, v := range []string{"1.1", "1.2"} { // la 2e : la branche est déjà connue, elle doit encore avancer
+			publier(t, travail, v, "true")
+			if n, err := chercherMaj(context.Background(), journalMuet{}, cfg, mustProjet(t, site)); err != nil || n.Nombre != 1 || n.Version != v {
+				t.Fatalf("%v, chercher %s : %+v %v", option, v, n, err)
+			}
+			if r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10); err != nil || r.Version != v || r.Revenu {
+				t.Fatalf("%v, mettre à jour %s : %+v %v", option, v, r, err)
+			}
+		}
+		if b := gitT(t, site, "rev-parse", "--abbrev-ref", "HEAD"); b != "main" {
+			t.Fatalf("branche : %s", b)
+		}
+	}
+}
+
 func TestMiseAJourQuiNeDemarrePasRevientEnArriere(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
 	defer srv.Close()

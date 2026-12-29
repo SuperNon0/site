@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.43.1",
+    "date": "2026-12-29",
+    "titre": "Les mises à jour de FuelLog trouvées à nouveau",
+    "resume": "Un site installé avec une seule branche de GitHub ne pouvait plus se mettre à jour depuis le hub.",
+    "ajouts": [],
+    "corrections": [
+      "FuelLog (et tout site copié avec une seule branche de GitHub) : la mise à jour ratait, et aucune nouvelle version n'était jamais annoncée",
+      "Un site dont la recherche de mise à jour échoue n'est plus affiché « à jour » : le panel dit « pas vérifié » et pourquoi"
+    ]
+  },
+  {
     "version": "1.43.0",
     "date": "2026-12-28",
     "titre": "Changer de page sans attendre, et l'anneau à trois couleurs",

@@ -17,7 +17,7 @@ from ...identite import admin
 from ...outils import ecrire_reglage, json_err, lire_json, qui
 from .. import Contrat, Nav, Section, blueprint
 from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, deja_a_jour, en_maintenance,
-                      est_logiciel, nouveautes_de, ordonner, site_info)
+                      est_logiciel, nouveautes_de, ordonner, recherche_ratee, site_info)
 from ..alertes import seuils
 from ..statut import surveillance
 
@@ -78,7 +78,7 @@ def resume(site_id: int) -> dict | None:
     sa = surveillance.etat(get_db(), site_id) if site_id != PASSERELLE else None
     from ..maintenance import etat as etat_maintenance
     m = etat_maintenance(site_id)
-    r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "sauvegardes": [],
+    r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "maj_ratee": None, "sauvegardes": [],
          "en_ligne": None, "detail": "", "ms": None, "depuis": "", "ordre": None, "version": "", "date": "",
          "disque": None, "disque_bas": False, "lent_depuis": "", "habituel": None, "releve": "", "releve_vieux": False, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
     if site_id != PASSERELLE:
@@ -101,7 +101,7 @@ def resume(site_id: int) -> dict | None:
         limite = int(seuils.lire()["disque"])
         r["disque_bas"] = isinstance(r["disque"], (int, float)) and r["disque"] < limite
         r["disque_seuils"] = f"{limite} {limite + 15}"       # l'anneau : corail quand l'alerte part, orange un peu avant
-        r["maj"] = nouveautes_de(a)
+        r["maj"], r["maj_ratee"] = nouveautes_de(a), recherche_ratee(a)
         r["sauvegardes"] = lire_json(a["sauvegardes"], [])
         r["derniere"] = r["sauvegardes"][0] if r["sauvegardes"] else e.get("derniere_sauvegarde")
         r["precedente"] = bool(e.get("precedente"))

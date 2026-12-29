@@ -298,6 +298,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
     plusieurs processus ajoutent sans s'effacer.
   - **Une clé réglable dans Paramètres est du type `secret`** (kits 1.5.0) : enregistrée, elle ne ressort plus du site. En
     `texte`, elle revenait en clair dans la page des admins et dans la Passerelle (signalé par le projet Ciné).
+  - **Le panel ne dit plus « à jour » quand il ne sait pas** (29/12, hub 1.43.1, agent 1.7.1) : si la recherche de mise à jour
+    d'un site rate depuis plus de 30 minutes, il affiche « pas vérifié » et la raison. FuelLog, copié de GitHub avec une seule
+    branche, ratait chaque recherche depuis son passage sur `main` sans que rien ne le dise ; l'agent sait maintenant le faire.
   - Le code installé d'un site qui n'est plus dans l'histoire de GitHub (fusion en un seul commit) ne bloque plus sa mise à
     jour : il reste dans la branche `avant-passerelle`.
 - **27/12/2026, Noë : pages de propositions à cocher** : toujours un **commentaire enregistré par proposition**, et une

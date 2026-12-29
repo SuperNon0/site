@@ -544,3 +544,35 @@ def test_regarder_le_panel_reveille_les_agents(app, client, adm, monkeypatch, tm
     assert not (tmp_path / "regard").exists()
     assert client.get("/panel", headers=adm).status_code == 200
     assert (tmp_path / "regard").exists()
+
+
+def test_recherche_ratee_ne_dit_pas_a_jour(app, client, adm, site):  # noqa: F811
+    """Trois jours « à jour » alors que chaque recherche échouait (FuelLog, 29/12/2026) : le panel dit qu'il ne sait pas."""
+    from hub.db import get_db
+    from hub.modules import agents
+    jeton = brancher(client, adm, site)
+
+    def chercher(etat, **suite):
+        with app.app_context():
+            get_db().execute("DELETE FROM ordres")
+            oid = agents.ordonner(site, "chercher_maj", par="panel")
+        r = bat(client, jeton, resultats=[{"ordre": oid, "etat": etat, **suite}])
+        assert r.status_code == 200
+
+    fiche = lambda: client.get(f"/api/panel/sites/{site}/resume", headers=adm).get_json()["html"]  # noqa: E731
+    chercher("fini", resultat={"nombre": 0, "version": "1.0.0", "commits": []})
+    chercher("echec", message="git a échoué : exit status 128")
+    assert "à jour" in fiche() and "impossible" not in fiche()          # GitHub absent un instant : rien à dire
+    with app.app_context():
+        d = json.loads(get_db().execute("SELECT maj_dispo FROM agents WHERE site_id = ?", (site,)).fetchone()[0])
+        d["ratee"]["depuis"] -= 3600
+        get_db().execute("UPDATE agents SET maj_dispo = ? WHERE site_id = ?", (json.dumps(d), site))
+        get_db().commit()
+    chercher("echec", message="git a échoué : exit status 128")         # le début du raté est gardé
+    assert "Recherche de mise à jour impossible" in fiche() and "exit status 128" in fiche() and "pas vérifié" in fiche()
+    page = client.get("/panel/mises-a-jour", headers=adm).text
+    assert "Pas vérifié" in page
+    dispo = client.get(f"/api/panel/sites/{site}/maj", headers=adm).get_json()["dispo"]
+    assert dispo["etat"] == "erreur" and "exit status 128" in dispo["message"]
+    chercher("fini", resultat={"nombre": 1, "version": "1.1.0", "commits": ["Un"]})
+    assert "impossible" not in fiche() and "à installer" in fiche()

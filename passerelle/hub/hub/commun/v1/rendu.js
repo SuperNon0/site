@@ -960,12 +960,13 @@ ${blocs}
     else if (m.etat === "echec") { etat = "La dernière a échoué"; ton = "err"; }
     else if (d.etat === "nouveau") { etat = `${d.nombre} nouveauté${d.nombre > 1 ? "s" : ""}`; ton = "ok"; }
     else if (d.etat === "a_jour") etat = "À jour";
+    else if (d.etat === "erreur") { etat = "Recherche impossible"; ton = "err"; }
     else etat = "Première vérification bientôt";
     const B = E().bulles;
     const id = `cm-maj-${String(src.lire).replace(/[^a-z0-9]/gi, "")}`;
     B[`${id}-v`] = { t: "Version en place", d: [v.id ? `Version ${v.id}` : "", v.date ? `du ${dateFr(v.date)}` : "", v.titre ? `(${v.titre})` : ""].filter(Boolean).join(" ") || "Inconnue" };
     const attend = d.etat === "nouveau" ? C.notes(d) : "";
-    B[`${id}-e`] = { t: etat, d: [d.verifie_le ? `Vérifié le ${dateFr(d.verifie_le)}. La recherche se fait toute seule toutes les 5 minutes.` : "La recherche se fait toute seule toutes les 5 minutes.",
+    B[`${id}-e`] = { t: etat, d: [d.etat === "erreur" ? `${d.message || ""} (${dateFr(d.verifie_le)}).` : d.verifie_le ? `Vérifié le ${dateFr(d.verifie_le)}. La recherche se fait toute seule toutes les 5 minutes.` : "La recherche se fait toute seule toutes les 5 minutes.",
       m.etat === "echec" && m.message ? `Dernier échec : ${m.message}` : "",
       e.service === false && e.mode !== "agent" ? "Lance une fois ./mettre-a-jour.sh dans le conteneur : ensuite tout se fait d'ici." : ""].filter(Boolean).join(" "),
       pre: "", k: "" };

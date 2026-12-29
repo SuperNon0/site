@@ -135,7 +135,7 @@ Actions (liste fermée) : `etat`, `chercher_maj`, `mettre_a_jour`, `revenir`, `r
 `lister_sauvegardes`, `restaurer` et `supprimer_sauvegarde` (param `id` vérifié par expression régulière), `journal_service` (param `lignes` ≤ 500),
 `lire_idees`, `appliquer_config`, `copier_commun`, `maj_agent`. Une seule action lourde à la fois par site.
 
-`mettre_a_jour` : sauvegarde (raison `avant-maj`) → note `git rev-parse HEAD` → `git fetch` + `git merge --ff-only origin/<branche>`
+`mettre_a_jour` : sauvegarde (raison `avant-maj`) → note `git rev-parse HEAD` → `git fetch origin +refs/heads/<branche>:refs/remotes/origin/<branche>` (marche aussi dans un dépôt cloné avec une seule branche) + `git merge --ff-only origin/<branche>`
 (si le code installé n'est pas dans l'histoire de GitHub, l'ancien reste dans la branche `avant-passerelle` et on prend celui de GitHub)
 → commandes `installer` → redémarrage → `GET sante` jusqu'à 120 s → sinon `git reset --hard <ancienne>`, restauration de la
 sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_maj_annulee`). Le `.env` n'est jamais touché.

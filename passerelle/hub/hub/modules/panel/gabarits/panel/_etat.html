@@ -11,13 +11,16 @@
 {% if s.lent_depuis and s.en_ligne %}
 <div class="bandeau-c pn-bandeau">{{ ic("hourglass", "s18") }}<span>Lent depuis {{ s.lent_depuis|heure_fr }} : {{ s.ms if s.ms is not none else "?" }} ms{% if s.habituel %} au lieu de {{ s.habituel }} ms d'habitude{% endif %}.</span></div>
 {% endif %}
+{% if s.maj_ratee and not s.maj.nombre and s.agent == "connecte" %}
+<div class="bandeau-c pn-bandeau">{{ ic("download", "s18") }}<span>Recherche de mise à jour impossible depuis le {{ s.maj_ratee.depuis|date_fr(True) }} : le hub ne sait pas s'il y a du nouveau. <button type="button" class="q" data-t="Recherche impossible" data-d="{{ s.maj_ratee.message or 'Aucun détail donné par l\'agent.' }}" aria-label="Aide">?</button></span></div>
+{% endif %}
 {% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}… <button type="button" class="btn xs" data-pn-suivre="{{ s.ordre.id }}">Suivre</button></p>{% endif %}
 {% if s.agent in ("connecte", "deconnecte") %}
 <div class="tuiles pn-tuiles">
   <div class="tuile"><div class="k">{{ ic("sparkle", "s16") }}Version</div><div class="v">{{ s.version or "?" }}</div><div class="s">{% if s.date %}du {{ s.date|date_fr }}{% else %}&nbsp;{% endif %}</div></div>
   <div class="tuile"><div class="k">{{ ic("zap", "s16") }}Réponse</div><div class="v">{% if s.ms is not none %}{{ s.ms }}<small>ms</small>{% else %}—{% endif %}</div><div class="s">dernier relevé</div></div>
   <div class="tuile"><div class="k">{{ ic("layers", "s16") }}Disque libre</div><div class="v">{% if s.disque is not none %}{{ s.disque|round|int }}<small>%</small>{% else %}?{% endif %}</div><div class="s">dans le LXC</div>{% if s.disque is not none %}<div class="pn-anneau" data-anim="anneau" data-v="{{ s.disque|round|int }}" data-seuils="{{ s.disque_seuils }}"></div>{% endif %}</div>
-  <div class="tuile"><div class="k">{{ ic("download", "s16") }}GitHub</div><div class="v">{{ s.maj.nombre or 0 }}</div><div class="s">{% if s.maj.nombre %}changement{{ 's' if s.maj.nombre > 1 }} à installer{% else %}à jour{% endif %}</div></div>
+  <div class="tuile"><div class="k">{{ ic("download", "s16") }}GitHub</div><div class="v">{{ "?" if s.maj_ratee and not s.maj.nombre else s.maj.nombre or 0 }}</div><div class="s">{% if s.maj.nombre %}changement{{ 's' if s.maj.nombre > 1 }} à installer{% elif s.maj_ratee %}pas vérifié{% else %}à jour{% endif %}</div></div>
 </div>
 {% if s.maj.commits %}
 <details class="pn-commits"><summary>Ce qui change ({{ s.maj.commits|length }})</summary><ul>{% for c in s.maj.commits[:20] %}<li>{{ c }}</li>{% endfor %}</ul></details>

@@ -552,6 +552,10 @@ def _apres(a, o, etat: str, resultat, message: str) -> None:
     elif action == "chercher_maj" and etat == "fini" and isinstance(resultat, dict):
         db.execute("UPDATE agents SET maj_dispo = ?, maj_cherchee_le = datetime('now') WHERE site_id = ?",
                    (json.dumps(_dispo(resultat), ensure_ascii=False), sid))
+    elif action == "chercher_maj" and etat == "echec":
+        dispo = lire_json(a["maj_dispo"], {})       # ce qu'on savait reste ; la prochaine recherche réussie efface le raté
+        dispo["ratee"] = {"depuis": (dispo.get("ratee") or {}).get("depuis") or time.time(), "message": message[:200]}
+        db.execute("UPDATE agents SET maj_dispo = ? WHERE site_id = ?", (json.dumps(dispo, ensure_ascii=False), sid))
     elif action == "lister_sauvegardes" and etat == "fini" and isinstance(resultat, list):
         db.execute("UPDATE agents SET sauvegardes = ? WHERE site_id = ?", (json.dumps(resultat)[:64_000], sid))
     elif action == "supprimer_sauvegarde" and etat == "fini":
@@ -771,6 +775,19 @@ def chercher_si_ancien(site_ids: list[int] | None = None, secondes: int = 60) ->
             db.commit()
         except sqlite3.OperationalError:
             db.rollback()
+
+
+RATEE_MIN = 30     # une recherche ratée se dit après ce temps : GitHub absent cinq minutes n'est pas un problème
+
+
+def recherche_ratee(a) -> dict | None:
+    """{depuis, message} quand plus aucune recherche de mise à jour n'aboutit, sinon None. « À jour » serait faux : on ne
+    sait pas (FuelLog, 29/12/2026 : trois jours « à jour » alors que chaque recherche échouait)."""
+    x = lire_json(a["maj_dispo"], {}).get("ratee") if a else None
+    if not x or time.time() - float(x.get("depuis") or 0) < RATEE_MIN * 60:
+        return None
+    return {"depuis": datetime.fromtimestamp(x["depuis"], timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+            "message": str(x.get("message") or "")}
 
 
 def nouveautes_de(a) -> dict:

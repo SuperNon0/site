@@ -134,7 +134,7 @@ def _site(texte: str) -> dict:
 
 
 def _etat(sid: int) -> dict:
-    from ..agents import agent, nouveautes_de
+    from ..agents import agent, nouveautes_de, recherche_ratee
     a = agent(sid)
     def lire(cle, defaut):
         try:
@@ -143,13 +143,14 @@ def _etat(sid: int) -> dict:
             return defaut
     if a is None and sid and get_db().execute("SELECT sans_agent FROM sites WHERE id = ?", (sid,)).fetchone()[0]:
         return {"agent": "aucun, ce site n'en a pas besoin"}
-    maj = nouveautes_de(a)
+    maj, ratee = nouveautes_de(a), recherche_ratee(a)
     sauv = lire("sauvegardes", [])
     err = get_db().execute("SELECT COUNT(*) FROM erreurs WHERE site_id = ? AND vu = 0", (sid,)).fetchone()[0]
     return {"agent": ("connecté" if a["connecte"] else "muet") if a and not a["revoque"] else "pas branché",
             "version_site": (lire("etat", {}) or {}).get("version"), "version_agent": a["version"] if a else None,
             "nouvelle_version": (maj.get("version") or None) if maj.get("nombre") else None,
             "changements": [str(c)[:120] for c in (maj.get("commits") or [])[:10]] if maj.get("nombre") else [],
+            **({"recherche_de_maj_ratee": ratee} if ratee else {}),
             "derniere_sauvegarde": (sauv[0] or {}).get("id") if sauv else None, "erreurs_pas_vues": err,
             "derniere_maj": _derniere_maj(sid)}
 

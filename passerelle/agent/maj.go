@@ -149,11 +149,22 @@ func kitPrevu(ctx context.Context, j Journal, dossier string) *ResultatKit {
 	return r
 }
 
-func chercherMaj(ctx context.Context, j Journal, cfg *Config, p *Projet) (*Nouveautes, error) {
-	if _, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "fetch", "--quiet", "origin", cfg.Branche); err != nil {
-		return nil, fmt.Errorf("GitHub injoignable : %w", err)
-	}
+// recuperer : le dernier code de la branche suivie, rangé dans origin/<branche> (rendu). L'endroit est dit exprès : dans un
+// dépôt cloné avec une seule branche (git clone --depth 1 ou --single-branch), « fetch origin main » ne le crée pas.
+func recuperer(ctx context.Context, j Journal, cfg *Config, p *Projet) (string, error) {
 	cible := "origin/" + cfg.Branche
+	if _, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "fetch", "--quiet", "origin",
+		"+refs/heads/"+cfg.Branche+":refs/remotes/"+cible); err != nil {
+		return "", fmt.Errorf("GitHub injoignable : %w", err)
+	}
+	return cible, nil
+}
+
+func chercherMaj(ctx context.Context, j Journal, cfg *Config, p *Projet) (*Nouveautes, error) {
+	cible, err := recuperer(ctx, j, cfg, p)
+	if err != nil {
+		return nil, err
+	}
 	place, err := enPlace(ctx, cfg.Dossier, p)
 	if err != nil {
 		return nil, err
@@ -208,9 +219,9 @@ func installerEtDemarrer(ctx context.Context, j Journal, cfg *Config) error {
 }
 
 func allerA(ctx context.Context, j Journal, cfg *Config, p *Projet) error {
-	cible := "origin/" + cfg.Branche
-	if _, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "fetch", "--quiet", "origin", cfg.Branche); err != nil {
-		return fmt.Errorf("GitHub injoignable : %w", err)
+	cible, err := recuperer(ctx, j, cfg, p)
+	if err != nil {
+		return err
 	}
 	actuelle, _ := git(ctx, nil, cfg.Dossier, p.Utilisateur, "rev-parse", "--abbrev-ref", "HEAD")
 	if strings.TrimSpace(actuelle) != cfg.Branche {
@@ -229,7 +240,7 @@ func allerA(ctx context.Context, j Journal, cfg *Config, p *Projet) error {
 		_, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "checkout", "-B", cfg.Branche, cible)
 		return err
 	}
-	_, err := git(ctx, j, cfg.Dossier, p.Utilisateur, "merge", "--ff-only", cible)
+	_, err = git(ctx, j, cfg.Dossier, p.Utilisateur, "merge", "--ff-only", cible)
 	return err
 }
 
