@@ -138,11 +138,15 @@ def modules_site(site_id: int) -> dict:
             for m in sait if isinstance(m, str) and re.fullmatch(r"[a-z_]{1,30}", m)}
 
 
-def sans_attendre(site_id: int) -> bool:
-    """« Changer de page sans attendre » (Noë, 28/12/2026), site par site. Une option du module apparence : elle arrive
-    dans le contrat du site sans rien changer dans les kits (commun/v1/pages.js)."""
+# Réglés site par site sur la fiche, éteints au départ. Des options du module apparence : elles arrivent dans le contrat du
+# site sans rien changer dans les kits (commun/v1/pages.js et horsligne.js). Adresse → (option, nom).
+OPTIONS_SITE = {"pages": ("pages_sans_attendre", "changer de page sans attendre"),
+                "hors-ligne": ("hors_ligne", "ouvrir sans réseau")}
+
+
+def option_site(site_id: int, option: str) -> bool:
     r = get_db().execute("SELECT options FROM site_modules WHERE site_id = ? AND module = 'apparence'", (site_id,)).fetchone()
-    return bool(lire_json(r["options"], {}).get("pages_sans_attendre")) if r else False
+    return bool(lire_json(r["options"], {}).get(option)) if r else False
 
 
 CONTRAT = Contrat(
@@ -234,7 +238,8 @@ def fiche(site_id):
     return render_template("panel/fiche.html", s=r, dispo=dispo, graphe=svg(dispo["barres"]), site=ligne,
                            ordres=ordres, libelles=LIBELLES,
                            rubriques=ONGLETS, proxmox=proxmox, verif=verif, page="panel",
-                           sans_attendre=sans_attendre(site_id))
+                           sans_attendre=option_site(site_id, "pages_sans_attendre"),
+                           hors_ligne=option_site(site_id, "hors_ligne"))
 
 
 @bp.get("/api/panel/sites/<int:site_id>/resume")
@@ -299,10 +304,11 @@ def api_tout():
     return jsonify({"ok": True, "message": message, "lances": lances, "sautes": sautes, "sites": ids})
 
 
-# ------------------------------------------------------------------ changer de page sans attendre (site par site)
-@bp.put("/api/panel/sites/<int:site_id>/pages")
+# ------------------------------------------------------------------ changer de page sans attendre, ouvrir sans réseau
+@bp.put("/api/panel/sites/<int:site_id>/<any(pages, 'hors-ligne'):quoi>")
 @admin
-def api_pages(site_id):
+def api_option_site(site_id, quoi):
+    option, nom = OPTIONS_SITE[quoi]
     info = site_info(site_id)
     if info is None or not site_id or info.get("genre") == "logiciel":
         return json_err("Site inconnu.", 404)
@@ -310,11 +316,11 @@ def api_pages(site_id):
     db = get_db()
     r = db.execute("SELECT options FROM site_modules WHERE site_id = ? AND module = 'apparence'", (site_id,)).fetchone()
     options = lire_json(r["options"], {}) if r else {}
-    options["pages_sans_attendre"] = oui
+    options[option] = oui
     db.execute("INSERT INTO site_modules (site_id, module, options) VALUES (?, 'apparence', ?) "
                "ON CONFLICT(site_id, module) DO UPDATE SET options = excluded.options", (site_id, json.dumps(options)))
     db.commit()
-    journaliser(qui(), f"{info['nom']} : changer de page sans attendre {'allumé' if oui else 'éteint'}")
+    journaliser(qui(), f"{info['nom']} : {nom} {'allumé' if oui else 'éteint'}")
     return jsonify({"ok": True, "actif": oui, "message": f"{'Allumé' if oui else 'Éteint'} : {info['nom']} suit dans quelques secondes."})
 
 

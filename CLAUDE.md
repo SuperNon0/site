@@ -40,6 +40,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
 - **Changer de page sans attendre** (28/12/2026) : `commun/v1/naviguer.js` (moteur, hub et sites) + `pages.js` (sites, allumé site par
   site dans la fiche, éteint au départ) ; tout est expliqué dans `modules/commun/LISEZMOI.md`. Dans les fichiers communs : `setTimeout(…)`,
   jamais `window.setTimeout(…)`.
+- **Ouvrir sans réseau** (29/12/2026) : `commun/v1/horsligne.js` + `sw.js`, allumé site par site dans la fiche, éteint au départ ;
+  garde la dernière page d'accueil, effacée à la déconnexion (même LISEZMOI).
 - Mode intégré (lanceur MultiOutils, cahier `passerelle/futur/multioutils-lanceur/`) : un site affiché dans une appli
   cache sa barre et donne ses menus (contrat « hôte » v1 dans `modules/commun/LISEZMOI.md` ; `commun/v1/integre.js`
   + `rendu.js`) ; page d'essai `/hote-essai` (module `hote`).

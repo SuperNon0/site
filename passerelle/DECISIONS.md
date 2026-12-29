@@ -21,6 +21,11 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **29/12/2026, Noë : OUI à « Ouvrir sans réseau »** (idée du projet FuelLog) : un site s'ouvre même sans réseau, avec sa dernière
+  page d'accueil gardée sur l'appareil. Réglable site par site : fiche du site → Paramètres, **éteint au départ**. Fait par le hub
+  seul, rien à changer dans les sites ni dans les kits. La page gardée contient les données de la personne : elle s'efface à la
+  déconnexion (ici ou sur un autre site), au changement de compte, et quand la connexion a expiré. Seul l'accueil est gardé.
+  Hub 1.44.0, détails : `hub/hub/modules/commun/LISEZMOI.md`.
 - **28/12/2026, Noë (page d'idées du hub) : OUI à « Changer de page sans attendre »**, comme dans une appli, sur tous les sites :
   la barre reste, seul le contenu change. Un site à la fois, réglable site par site : fiche du site → Paramètres, **éteint au
   départ**. Fait par le hub seul, sans rien changer dans les sites ni dans les kits ; un seul moteur pour le hub et les sites.
