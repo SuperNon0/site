@@ -36,7 +36,7 @@ kit.menu("Exemple", "/exemple", icone="sparkle", pastille=lambda: 2)   # un nomb
 kit.menu("Une page outil", "/outil", icone="wrench", groupe="Outils")
 kit.menu("Ma note", "/#essai-note", icone="edit", groupe="Outils")    # un endroit de la page d'accueil
 
-kit.section("essai", "Essai", icone="sparkle", sous="Trois réglages pour essayer",
+kit.section("essai", "Essai", icone="sparkle", sous="Des réglages pour essayer",
             intro="Les réglages propres à ce site. Ils s'enregistrent dès que tu les changes, ici ou depuis la Passerelle.",
             reglages=[
                 Reglage("essai_titre", "texte", "Bonjour", "Titre de l'accueil",
@@ -46,6 +46,8 @@ kit.section("essai", "Essai", icone="sparkle", sous="Trois réglages pour essaye
                 Reglage("essai_couleur", "liste", "lavande", "Couleur de la carte",
                         aide="Juste pour l'essai : la couleur de la carte d'accueil.",
                         choix=[("lavande", "Lavande"), ("rose", "Rose"), ("or", "Or")]),
+                Reglage("essai_cle", "secret", "", "Clé d'essai",
+                        aide="Pour l'essai : une clé enregistrée ne s'affiche plus jamais, ni ici ni dans la Passerelle."),
             ])
 kit.section("dessin", "Section libre", icone="edit", sous="Dessinée par le site",
             intro="Cette section est dessinée par le site lui-même (static/essai.js).", libre=True,

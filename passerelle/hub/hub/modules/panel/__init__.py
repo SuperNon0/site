@@ -6,6 +6,7 @@ maintenance. La page se met à jour toute seule (toutes les 5 s)."""
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import secrets
 
@@ -16,7 +17,7 @@ from ...identite import admin
 from ...outils import ecrire_reglage, json_err, lire_json, qui
 from .. import Contrat, Nav, Section, blueprint
 from ..agents import (LIBELLES, PASSERELLE, RE_BRANCHE, agent, branche_suivie, deja_a_jour, en_maintenance,
-                      est_logiciel, nouveautes_de, ordonner, site_info)
+                      est_logiciel, nouveautes_de, ordonner, recherche_ratee, site_info)
 from ..alertes import seuils
 from ..statut import surveillance
 
@@ -77,7 +78,7 @@ def resume(site_id: int) -> dict | None:
     sa = surveillance.etat(get_db(), site_id) if site_id != PASSERELLE else None
     from ..maintenance import etat as etat_maintenance
     m = etat_maintenance(site_id)
-    r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "sauvegardes": [],
+    r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "maj_ratee": None, "sauvegardes": [],
          "en_ligne": None, "detail": "", "ms": None, "depuis": "", "ordre": None, "version": "", "date": "",
          "disque": None, "disque_bas": False, "lent_depuis": "", "habituel": None, "releve": "", "releve_vieux": False, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
     if site_id != PASSERELLE:
@@ -97,8 +98,10 @@ def resume(site_id: int) -> dict | None:
         r["version"] = e.get("version") or (e.get("commit") or "")[:7]
         r["date"] = e.get("commit_date") or ""
         r["disque"] = e.get("disque_libre_pct")
-        r["disque_bas"] = isinstance(r["disque"], (int, float)) and r["disque"] < int(seuils.lire()["disque"])
-        r["maj"] = nouveautes_de(a)
+        limite = int(seuils.lire()["disque"])
+        r["disque_bas"] = isinstance(r["disque"], (int, float)) and r["disque"] < limite
+        r["disque_seuils"] = f"{limite} {limite + 15}"       # l'anneau : corail quand l'alerte part, orange un peu avant
+        r["maj"], r["maj_ratee"] = nouveautes_de(a), recherche_ratee(a)
         r["sauvegardes"] = lire_json(a["sauvegardes"], [])
         r["derniere"] = r["sauvegardes"][0] if r["sauvegardes"] else e.get("derniere_sauvegarde")
         r["precedente"] = bool(e.get("precedente"))
@@ -128,9 +131,18 @@ def modules_site(site_id: int) -> dict:
     a = agent(site_id)
     sait = (lire_json(a["etat"], {}).get("modules") if a else None) or []
     reglages = {r["module"]: r for r in get_db().execute("SELECT * FROM site_modules WHERE site_id = ?", (site_id,))}
+    if "apparence" in reglages and "apparence" not in sait:      # son réglage ne se perd pas si le site oublie de l'annoncer
+        sait = [*sait, "apparence"]
     return {m: {"actif": True,
                 "options": lire_json(reglages[m]["options"], {}) if m in reglages else {}}
             for m in sait if isinstance(m, str) and re.fullmatch(r"[a-z_]{1,30}", m)}
+
+
+def sans_attendre(site_id: int) -> bool:
+    """« Changer de page sans attendre » (Noë, 28/12/2026), site par site. Une option du module apparence : elle arrive
+    dans le contrat du site sans rien changer dans les kits (commun/v1/pages.js)."""
+    r = get_db().execute("SELECT options FROM site_modules WHERE site_id = ? AND module = 'apparence'", (site_id,)).fetchone()
+    return bool(lire_json(r["options"], {}).get("pages_sans_attendre")) if r else False
 
 
 CONTRAT = Contrat(
@@ -221,7 +233,8 @@ def fiche(site_id):
     verif = problemes_du_site(site_id)
     return render_template("panel/fiche.html", s=r, dispo=dispo, graphe=svg(dispo["barres"]), site=ligne,
                            ordres=ordres, libelles=LIBELLES,
-                           rubriques=ONGLETS, proxmox=proxmox, verif=verif, page="panel")
+                           rubriques=ONGLETS, proxmox=proxmox, verif=verif, page="panel",
+                           sans_attendre=sans_attendre(site_id))
 
 
 @bp.get("/api/panel/sites/<int:site_id>/resume")
@@ -284,6 +297,25 @@ def api_tout():
     if sautes:
         message += " Sautés : " + ", ".join(sautes) + "."
     return jsonify({"ok": True, "message": message, "lances": lances, "sautes": sautes, "sites": ids})
+
+
+# ------------------------------------------------------------------ changer de page sans attendre (site par site)
+@bp.put("/api/panel/sites/<int:site_id>/pages")
+@admin
+def api_pages(site_id):
+    info = site_info(site_id)
+    if info is None or not site_id or info.get("genre") == "logiciel":
+        return json_err("Site inconnu.", 404)
+    oui = (request.get_json(silent=True) or {}).get("actif") is True
+    db = get_db()
+    r = db.execute("SELECT options FROM site_modules WHERE site_id = ? AND module = 'apparence'", (site_id,)).fetchone()
+    options = lire_json(r["options"], {}) if r else {}
+    options["pages_sans_attendre"] = oui
+    db.execute("INSERT INTO site_modules (site_id, module, options) VALUES (?, 'apparence', ?) "
+               "ON CONFLICT(site_id, module) DO UPDATE SET options = excluded.options", (site_id, json.dumps(options)))
+    db.commit()
+    journaliser(qui(), f"{info['nom']} : changer de page sans attendre {'allumé' if oui else 'éteint'}")
+    return jsonify({"ok": True, "actif": oui, "message": f"{'Allumé' if oui else 'Éteint'} : {info['nom']} suit dans quelques secondes."})
 
 
 # ------------------------------------------------------------------ réglages du panel (Paramètres)

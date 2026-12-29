@@ -226,3 +226,21 @@ def test_modules_suivent_le_changement_de_page():
         assert "setInterval(" not in texte, f.name
         if texte.lstrip().split("*/", 1)[-1].lstrip().startswith("Hub.pret("):
             assert not re.search(r"(document|window)\.addEventListener|^\s*addEventListener", texte, re.M), f.name
+
+
+def test_icones_demandees_en_meme_temps(app):
+    """Après une mise à jour, l'ordinateur et le téléphone demandent la même icône au même moment, et elle n'est pas encore
+    dessinée : l'une des deux demandes finissait en erreur 500 (27/12/2026)."""
+    import shutil
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+
+    from hub import marque
+    from hub.modules.telephone import icones
+    cfg = app.config["HUB"]
+    for dessiner, nom in ((marque.chemin, "icone-192"), (icones.chemin, "192")):
+        for dossier in ("marque", "telephone"):
+            shutil.rmtree(Path(cfg.DATA_DIR) / dossier, ignore_errors=True)
+        with ThreadPoolExecutor(8) as fils:
+            chemins = list(fils.map(lambda _: dessiner(cfg, nom), range(8)))
+        assert all(Path(p).stat().st_size > 300 for p in chemins)

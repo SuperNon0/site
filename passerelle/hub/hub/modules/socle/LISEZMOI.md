@@ -10,7 +10,10 @@ Ce que toutes les pages du hub partagent :
 
 Dans un site, ce rôle est tenu par son kit (Python ou Node).
 
-## Changer de page sans recharger (`static/naviguer.js`, 22/12/2026)
+## Changer de page sans recharger (22/12/2026)
+
+Le moteur est commun au hub et aux sites depuis le 28/12/2026 : `commun/v1/naviguer.js` (`Commun.navigation`). Les réglages
+propres au hub sont dans `static/naviguer.js`.
 
 Un clic sur un lien du hub va chercher la page entière sur le serveur, puis remplace le contenu (`main.pages > .page`), le
 titre et les pastilles ; le menu reste. L'historique, les ancres (`#…`) et le défilement sont tenus. Chargement normal si la
@@ -24,5 +27,5 @@ Règles pour le JavaScript d'un module :
   quittant la page (sinon tout double) ; `Hub.uneFois(fn)` pour ce qui ne se fait qu'au premier chargement ;
 - après une action : `Hub.recharger()` (pas `location.reload()`) ; pour ouvrir une page : `Hub.aller(adresse)`.
 
-L'hôte (logiciel, appli du téléphone) passe par le même chemin : `Encre.naviguer`, que le hub remplace. Sur les sites, rien
-ne change.
+L'hôte (logiciel, appli du téléphone) passe par le même chemin : `Encre.naviguer`, posé par le moteur. Sur les sites, c'est
+`commun/v1/pages.js`, allumé site par site (`modules/commun/LISEZMOI.md`).

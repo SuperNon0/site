@@ -100,8 +100,10 @@ kit.menu({ nom: "Accueil", adresse: "/", icone: "home" });
 
 ### 5. « Y a-t-il des réglages que tu voudras changer toi-même ? »
 
-Chaque réglage est une ligne dans une section des Paramètres (texte, nombre, interrupteur, liste), avec son
+Chaque réglage est une ligne dans une section des Paramètres (texte, nombre, interrupteur, liste, secret), avec son
 explication dans la bulle « ? » (`aide=`), jamais en texte sur la page.
+Une clé ou un mot de passe : toujours `secret` (kit 1.5.0). Enregistré, il ne ressort plus du site (ni la page, ni le hub) ;
+`kit.reglage("ma_cle")` donne le vrai au code du site.
 
 ```python
 kit.section("general", "Général", icone="gear", reglages=[
@@ -150,6 +152,8 @@ const r = await kit.ia("Lis ce ticket de caisse.", { images: [photo], usage: "li
 
 1. Écris les réponses dans `docs/IDEES.md`.
 2. Mets dans `passerelle.json` la liste `modules` qui correspond (la base + `mcp` et `botpanel` seulement si oui).
-3. Code, en suivant le reste du prompt (kit, barre, version 0.1.0, `nouveautes.json`).
+3. Code, en suivant le reste du prompt (kit, barre, version 0.1.0, `nouveautes.json`). Chaque fichier JavaScript du site est
+   entouré de `(() => { … })();` et `commun.js` est en premier dans l'en-tête : c'est ce qui permet de « changer de page sans
+   attendre » (détails : `hub/hub/modules/commun/LISEZMOI.md`).
 4. Plus tard, pour changer un choix : Noë le demande dans le projet du site, Claude change le code et monte la
    version. Rien à faire dans le hub.

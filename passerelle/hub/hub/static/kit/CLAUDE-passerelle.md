@@ -71,6 +71,12 @@ Guides complets : `passerelle/docs/brancher-un-projet.md` et `passerelle/docs/mc
 le hub dessine toute la barre (menu de gauche, onglets du téléphone, « Plus », bas de barre). Mode d'emploi :
 `passerelle/docs/barre-commune.md` du dépôt SuperNon0/site.
 
+**Les scripts du site dans une fonction** (28/12/2026) : `(() => { … })();` autour de chaque fichier JavaScript, `commun.js` en
+premier dans l'en-tête (sans `defer`), pas de `type="module"` ni de script venu d'ailleurs. Le hub peut alors changer de page
+sans tout recharger (réglage de la fiche du site, éteint au départ) : les scripts repartent à chaque page, comme après un vrai
+chargement. Sinon rien ne casse, la page se recharge normalement ; `Commun.pages.raison` dit pourquoi. Un lien qui doit toujours
+tout recharger : `data-recharger`.
+
 **Animations** : elles sont toutes dans le hub (`Anim.…`, `data-anim`), la plupart se posent seules. Le site n'en écrit aucune (ni `@keyframes`, ni bibliothèque). S'il en manque une, il la **demande au projet Hub**, qui l'ajoute pour tous les sites (Noë, 26/12/2026). Mode d'emploi : `passerelle/docs/animations.md`.
 
 **Règle ferme de Noë (10/12/2026) : un site ne redéfinit JAMAIS l'interface commune.** Une modification faite

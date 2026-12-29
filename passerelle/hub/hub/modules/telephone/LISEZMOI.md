@@ -41,7 +41,8 @@ Fond (6 fonds animés ou « Ta photo », réduite à 1600 px sur le téléphone)
 permise), noms, dock, sites masqués, « Ajouter à l'écran d'accueil », « Remettre comme au début ». Gardés sur le
 téléphone ET dans la table `telephone_reglages` (par personne) : `GET /api/telephone/etat?t=…` (ne renvoie les
 réglages que s'ils sont plus récents que ceux du téléphone), `PUT /api/telephone/reglages` (en-tête `X-Hub: 1`). Jusqu'à
-3 Mo pour la photo (le reste du hub refuse au-delà de 64 Ko). `garde` dans la réponse d'état = date de ce que le
+3 Mo pour la photo (le reste du hub refuse au-delà de 64 Ko). La photo ne repart que si elle a changé : sinon le téléphone
+envoie son empreinte (`photo_pareille`) et le compte garde la sienne (409 s'il ne l'a pas : il renvoie tout). `garde` dans la réponse d'état = date de ce que le
 compte garde : le téléphone renvoie ses réglages s'ils sont plus récents.
 
 ## Pour que les sites s'affichent dans l'appli

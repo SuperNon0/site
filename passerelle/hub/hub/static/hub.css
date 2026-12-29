@@ -173,8 +173,9 @@ form[data-form-reglages] .hub-champ + .hub-champ { margin-top: 14px; }
 .pn-h2 { margin: 22px 0 10px; }
 .pn-tuiles { margin-top: 12px; }
 .pn-tuiles .tuile .v { font-size: calc(22px * var(--t-scale)); }
+.pn-anneau { position: absolute; right: 13px; bottom: 13px; width: 38px; height: 38px; }
 .pn-bandeau { margin-top: 10px; }
-.pn-pad { padding: 6px 16px 12px; }
+.pn-pad { padding: 6px 16px 12px; } .pn-pad:has(> .reg-l:only-child) { padding-block: 4px; }
 .pn-ligne-bts { align-items: center; gap: 12px; }
 .pn-commits { margin-top: 12px; font-size: calc(13.5px * var(--tt)); }
 .pn-commits summary { cursor: pointer; color: var(--accent); }

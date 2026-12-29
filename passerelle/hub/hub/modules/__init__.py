@@ -38,6 +38,8 @@ MODULES = [
     "alertes", "agents", "maintenance", "disponibilite", "panel", "proxmox", "machines",
     # Le bouton Réparer (place sur le disque de la Passerelle)
     "reparer",
+    # Les demandes à jeton vont droit au site, sans Authentik (nginx, ../../aiguillage/)
+    "aiguillage",
     # Étape 3 : l'interface servie par le hub
     "commun",
     # Étape 4 : le reste

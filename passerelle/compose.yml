@@ -1,14 +1,16 @@
 # Passerelle : tout ce qui tourne dans le LXC « passerelle ».
 #
-#   Internet ─ Cloudflare ─ tunnel ─ cloudflared ─ aiguillage ─ Authentik (server:9000) ─┬─ hub (le domaine principal)
-#                                                                                        └─ chaque site (IP:port de son LXC)
+#   Internet ─ Cloudflare ─ tunnel ─ cloudflared ─ aiguillage ─┬─ Authentik (server:9000) ─┬─ hub (le domaine principal)
+#                                                              │                           └─ chaque site (IP:port de son LXC)
+#                                                              └─ hub, site : jetons vers une adresse ouverte, sans identité
 #
 # L'aiguillage (nginx) renvoie toute page de connexion vers auth.<domaine> (voir aiguillage/).
 # cloudflared est seul sur le réseau « entree », où « server » désigne l'aiguillage :
 # la route du tunnel reste http://server:9000, rien à changer chez Cloudflare.
 #
 # Aucun port n'est ouvert vers l'extérieur : tout entre par le tunnel Cloudflare.
-# Le hub n'est joignable QUE par Authentik (il fait confiance aux en-têtes qu'Authentik ajoute).
+# Le hub n'est joignable que par Authentik et par l'aiguillage. Il croit les en-têtes d'Authentik seulement avec la clé de la
+# Passerelle ; l'aiguillage efface la clé et ces en-têtes de tout ce qui arrive d'Internet.
 #
 # Démarrer / mettre à jour :  ./installer.sh   puis   ./mettre-a-jour.sh
 
@@ -125,7 +127,7 @@ services:
       AUTHENTIK_BOOTSTRAP_PASSWORD: ""
     volumes:
       - ./data/hub:/data
-    # Pas de « ports: » ici, exprès : seul Authentik parle au hub.
+    # Pas de « ports: » ici, exprès : seuls Authentik et l'aiguillage parlent au hub.
 
   aiguillage:
     <<: *journal

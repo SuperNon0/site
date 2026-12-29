@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import base64
 import collections
+import contextlib
 import hmac
 import hashlib
 import gzip
@@ -51,16 +52,16 @@ from datetime import datetime, timezone
 from functools import wraps
 from html import escape
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from flask import Response, abort, after_this_request, g, has_request_context, jsonify, redirect, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 import passerelle_auth as pa
 
-VERSION_KIT = "1.4.0"  # même numéro que le kit Node : 1.4.0 = kit.ia (demandes à Claude par le hub) ; 1.3.0 = interface commune compressée et gardée par le navigateur ; 1.2.1 = code de Claude à usage unique entre processus
+VERSION_KIT = "1.5.0"  # même numéro que le kit Node : 1.5.0 = export complet (plus de limite à 5000 lignes), journaux sans perte entre processus, notifications renvoyées si le hub ne répond pas ; 1.4.0 = kit.ia (demandes à Claude par le hub) ; 1.3.0 = interface commune compressée et gardée par le navigateur ; 1.2.1 = code de Claude à usage unique entre processus
 VERSIONS_COMMUNES = ("v1",)
-TYPES = ("texte", "nombre", "interrupteur", "liste")
+TYPES = ("texte", "nombre", "interrupteur", "liste", "secret")   # secret : une clé, un mot de passe ; ne ressort jamais du site
 
 # Modules communs qu'un site peut avoir (mêmes noms que le catalogue du hub, modules/panel).
 MODULES_COMMUNS = ("parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
@@ -112,6 +113,7 @@ OUTIL_DONNEES = {"name": "donnees", "description": "Lire les données du site : 
 RE_EVENEMENT = re.compile(r"[a-z][a-z0-9_]{0,30}\.[a-z][a-z0-9_]{0,30}")
 RE_ABONNEMENT = re.compile(r"\*|[a-z][a-z0-9_]{0,30}\.(\*|[a-z][a-z0-9_]{0,30})")
 RE_SLUG = re.compile(r"[a-z][a-z0-9_]{0,40}")
+ATTENTES_NOTIFICATION = (10, 60, 300)     # le hub ne répond pas : on renvoie après 10 s, 1 min, 5 min, puis on arrête
 PROFONDEUR_MAX = 5       # un événement qui en déclenche un autre… au plus 5 de suite (pas de boucle sans fin)
 
 
@@ -315,19 +317,20 @@ class TypeDonnees:
         inconnus = [k for k in filtres if k not in connus]
         if inconnus:
             raise ErreurDonnees(f"Filtre inconnu : {', '.join(inconnus)}.")
-        with self.kit._registre() as db:
-            lignes = db.execute("SELECT * FROM registre WHERE type = ? ORDER BY id DESC", (self.nom,)).fetchall()
         out = []
-        for r in lignes:
-            d = self._ligne(r)
-            if (tous or self.peut(d)) and all(d.get(k) == v for k, v in filtres.items()):
-                out.append(d)
-                if len(out) >= max(1, min(int(limite), 5000)):
-                    break
+        with self.kit._registre() as db:       # ligne par ligne : on s'arrête dès qu'il y en a assez
+            for r in db.execute("SELECT * FROM registre WHERE type = ? ORDER BY id DESC", (self.nom,)):
+                d = self._ligne(r)
+                if (tous or self.peut(d)) and all(d.get(k) == v for k, v in filtres.items()):
+                    out.append(d)
+                    if len(out) >= max(1, min(int(limite), 5000)):
+                        break
         return out
 
     def tout(self) -> list[dict]:
-        return list(reversed(self.liste(tous=True, limite=5000)))
+        """Toutes les données, sans limite (export « Mes données ») : une ligne oubliée ici serait perdue à l'import."""
+        with self.kit._registre() as db:
+            return [self._ligne(r) for r in db.execute("SELECT * FROM registre WHERE type = ? ORDER BY id", (self.nom,))]
 
 
 # Ce que Claude peut faire, montré dans Paramètres → Claude (MCP), rangé par genre (même liste dans les deux kits).
@@ -478,9 +481,92 @@ def _type_image(octets: bytes) -> str:
 
 
 def _ecrire_atomique(chemin: Path, contenu: str) -> None:
-    tmp = chemin.with_name(chemin.name + ".tmp")
+    tmp = chemin.with_name(f"{chemin.name}.{os.getpid()}-{threading.get_ident()}.tmp")   # un par fil : jamais mélangés
     tmp.write_text(contenu, encoding="utf-8")
     os.replace(tmp, chemin)
+
+
+def _etat_fichier(chemin: Path) -> tuple | None:
+    """Ce qui change quand un fichier change : le fichier lui-même (remplacé), sa date, sa taille."""
+    try:
+        s = chemin.stat()
+        return s.st_ino, s.st_mtime_ns, s.st_size
+    except OSError:
+        return None
+
+
+_JSON_LUS: dict[Path, tuple] = {}
+
+
+def _lire_json(chemin: Path) -> Any:
+    """Le contenu d'un fichier JSON, relu seulement quand il a changé (ne pas modifier ce qui est rendu)."""
+    etat = _etat_fichier(chemin)
+    if etat is None:
+        return None
+    lu = _JSON_LUS.get(chemin)
+    if lu is None or lu[0] != etat:
+        try:
+            lu = (etat, json.loads(chemin.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            lu = (etat, None)
+        _JSON_LUS[chemin] = lu
+    return lu[1]
+
+
+class _Journal:
+    """Un journal du site (erreurs, événements) : une ligne JSON par entrée, ajoutée à la fin du fichier.
+
+    Un site tourne souvent en plusieurs processus : chacun ajoute sa ligne, personne ne réécrit le travail des
+    autres (avant le kit 1.5.0, le dernier qui écrivait effaçait ce que les autres avaient noté). Le fichier est
+    raccourci aux 200 dernières lignes quand il devient gros."""
+    GARDE = 200
+
+    def __init__(self, fichier: Path, gros: int):
+        self.fichier, self.gros = fichier, gros
+        self._lignes: collections.deque = collections.deque(maxlen=self.GARDE)
+        self._vu: tuple | None = None
+        self._verrou = threading.Lock()
+
+    def ajouter(self, x: dict) -> None:
+        octets = (json.dumps(x, ensure_ascii=False) + "\n").encode()
+        with self._verrou:
+            self._relire()
+            self._lignes.append(x)
+            try:
+                avant = _etat_fichier(self.fichier)
+                with open(self.fichier, "ab", buffering=0) as f:
+                    f.write(octets)
+                apres = _etat_fichier(self.fichier)
+                if apres and apres[2] > self.gros:
+                    self._relire()
+                    _ecrire_atomique(self.fichier, "".join(json.dumps(y, ensure_ascii=False) + "\n" for y in self._lignes))
+                    self._vu = _etat_fichier(self.fichier)
+                elif apres and self._vu == avant and apres[2] == (avant[2] if avant else 0) + len(octets):
+                    self._vu = apres           # seule notre ligne est arrivée : rien à relire
+            except OSError:
+                pass                           # disque plein : l'entrée reste au moins en mémoire
+
+    def lignes(self) -> list[dict]:
+        with self._verrou:
+            self._relire()
+            return list(self._lignes)
+
+    def _relire(self) -> None:
+        etat = _etat_fichier(self.fichier)
+        if etat is None or etat == self._vu:
+            return
+        lues: collections.deque = collections.deque(maxlen=self.GARDE)
+        try:
+            for ligne in self.fichier.read_text(encoding="utf-8", errors="replace").splitlines()[-self.GARDE:]:
+                try:
+                    x = json.loads(ligne)
+                except ValueError:
+                    continue
+                if isinstance(x, dict):
+                    lues.append(x)
+        except OSError:
+            return
+        self._lignes, self._vu = lues, etat
 
 
 class Kit:
@@ -518,14 +604,12 @@ class Kit:
         self.types: dict[str, TypeDonnees] = {}
         self._schema_pret = False
         self._verrou = threading.Lock()
-        self._erreurs = collections.deque(maxlen=200)
+        self._erreurs = _Journal(self.dossier / "erreurs.jsonl", 2 << 20)
         self._verrou_secours = threading.Lock()
         self._secours_essai: dict[str, float] = {}
         self._gzip: dict[str, tuple] = {}
-        self._charger_erreurs()
         self._abonnes: dict[str, list[Callable]] = {}
-        self._evenements = collections.deque(maxlen=200)
-        self._charger_evenements()
+        self._evenements = _Journal(self.dossier / "evenements.jsonl", 256 << 10)
         self._fil = threading.local()
         self.notifications: dict[str, Notification] = {}
         self.actions: dict[str, Action] = {}
@@ -592,15 +676,20 @@ class Kit:
         self.types[nom] = t
         return t
 
-    def _registre(self) -> sqlite3.Connection:
+    @contextlib.contextmanager
+    def _registre(self) -> Iterator[sqlite3.Connection]:
         """La base du registre (registre.sqlite, dans le dossier des données : sauvegardée par le panel).
-        À utiliser en « with » : la transaction est validée à la sortie."""
+        À utiliser en « with » : la transaction est validée à la sortie, et la connexion fermée."""
         db = sqlite3.connect(self.dossier / "registre.sqlite", timeout=15)
-        db.row_factory = sqlite3.Row
-        if not self._schema_pret:
-            db.executescript(SCHEMA_REGISTRE)
-            self._schema_pret = True
-        return db
+        try:
+            db.row_factory = sqlite3.Row
+            if not self._schema_pret:
+                db.executescript(SCHEMA_REGISTRE)
+                self._schema_pret = True
+            with db:
+                yield db
+        finally:
+            db.close()
 
     def _emettre(self, evenement: str, donnee: dict, **autres) -> None:
         self.emettre(evenement, donnee)
@@ -656,19 +745,6 @@ class Kit:
             self._fil.profondeur = profondeur
         return evt
 
-    def _fichier_evenements(self) -> Path:
-        return self.dossier / "evenements.jsonl"
-
-    def _charger_evenements(self) -> None:
-        try:
-            for ligne in self._fichier_evenements().read_text(encoding="utf-8").splitlines()[-200:]:
-                try:
-                    self._evenements.append(json.loads(ligne))
-                except ValueError:
-                    pass
-        except OSError:
-            pass
-
     def _noter_evenement(self, evt: dict) -> None:
         """Le journal garde le nom, qui, par où, et seulement le numéro et le type de la donnée (pas son contenu)."""
         d = evt["donnee"]
@@ -676,17 +752,11 @@ class Kit:
         for k in ("id", "type", "action"):
             if isinstance(d.get(k), (int, str)):
                 trace[k] = d[k] if isinstance(d[k], int) else str(d[k])[:60]
-        with self._verrou:
-            self._evenements.append(trace)
-            try:
-                _ecrire_atomique(self._fichier_evenements(),
-                                 "\n".join(json.dumps(x, ensure_ascii=False) for x in self._evenements) + "\n")
-            except OSError:
-                pass
+        self._evenements.ajouter(trace)
 
     def evenements(self) -> list[dict]:
         """Les derniers événements, les plus récents d'abord (Journal du site, fiche du hub)."""
-        return list(reversed(self._evenements))[:50]
+        return list(reversed(self._evenements.lignes()))[:50]
 
     # ------------------------------------------------------------ BotPanel (module à la carte)
     def prefixe_botpanel(self) -> str:
@@ -754,18 +824,27 @@ class Kit:
 
     def notifier(self, slug: str, attendre: bool = False, **variables) -> bool | tuple[bool, str]:
         """Envoie une notification déclarée, par le hub puis BotPanel. Sans effet si le module est coupé.
-        Par défaut l'envoi part en arrière-plan (rend True) ; attendre=True rend (ok, message)."""
+        Par défaut l'envoi part en arrière-plan (rend True), et recommence si la Passerelle ne répond pas (elle se
+        met à jour, le réseau coupe) ; attendre=True rend (ok, message), sans recommencer."""
         if slug not in self.notifications:
             raise ValueError(f"Notification non déclarée : {slug} (kit.notification)")
         if not self.actif("botpanel"):
             return (False, "Le module BotPanel est coupé pour ce site.") if attendre else False
-        corps = {"slug": self.slug_botpanel(slug), "vars": {str(k): str(v)[:1000] for k, v in variables.items()}}
+        # cle : la même notification renvoyée (réponse perdue en route) n'est envoyée qu'une fois par la Passerelle.
+        corps = {"slug": self.slug_botpanel(slug), "vars": {str(k): str(v)[:1000] for k, v in variables.items()},
+                 "cle": os.urandom(12).hex()}
         if not attendre:
-            threading.Thread(target=self._appeler_hub, args=("POST", "/api/site/v1/botpanel/notifier", corps),
-                             daemon=True).start()
+            threading.Thread(target=self._notifier_sans_perdre, args=(corps,), daemon=True).start()
             return True
         code, d = self._appeler_hub("POST", "/api/site/v1/botpanel/notifier", corps)
         return code == 200, str(d.get("message") or d.get("erreur") or "")
+
+    def _notifier_sans_perdre(self, corps: dict) -> None:
+        for attente in (*ATTENTES_NOTIFICATION, None):
+            code, _ = self._appeler_hub("POST", "/api/site/v1/botpanel/notifier", corps, delai=15)
+            if code not in (429, 502, 503, 504) or attente is None or not (self.site_json() or {}).get("jeton"):
+                return
+            time.sleep(attente)
 
     def ia(self, consigne: str, texte: str = "", images: list | None = None, schema: dict | None = None,
            usage: str = "") -> dict:
@@ -981,11 +1060,8 @@ class Kit:
         return {"actif": bool(m.get("actif")), "message": str(m.get("message") or ""), "fin": m.get("fin")}
 
     def version(self) -> str:
-        try:
-            l = json.loads(self.fichier_nouveautes.read_text(encoding="utf-8"))
-            return str(l[0].get("version") or "") if isinstance(l, list) and l else ""
-        except (OSError, ValueError, AttributeError):
-            return ""
+        l = _lire_json(self.fichier_nouveautes)
+        return str(l[0].get("version") or "") if isinstance(l, list) and l and isinstance(l[0], dict) else ""
 
     # ------------------------------------------------------------ qui appelle
     def _hub(self) -> bool:
@@ -1028,11 +1104,8 @@ class Kit:
         return self.dossier / "reglages.json"
 
     def _reglages_enregistres(self) -> dict:
-        try:
-            d = json.loads(self._fichier_reglages().read_text(encoding="utf-8"))
-            return d if isinstance(d, dict) else {}
-        except (OSError, ValueError):
-            return {}
+        d = _lire_json(self._fichier_reglages())
+        return dict(d) if isinstance(d, dict) else {}
 
     def _tous_reglages(self) -> dict[str, Reglage]:
         return {r.cle: r for s in self.sections for r in s.reglages}
@@ -1054,7 +1127,9 @@ class Kit:
         return r.defaut
 
     def valeurs(self, admin: bool = True) -> dict:
-        return {r.cle: self.reglage(r.cle) for s in self.sections if admin or not s.admin for r in s.reglages}
+        """Les valeurs montrées dans Paramètres. Un réglage « secret » y est toujours vide (kit.reglage donne le vrai)."""
+        return {r.cle: "" if r.type == "secret" else self.reglage(r.cle)
+                for s in self.sections if admin or not s.admin for r in s.reglages}
 
     def enregistrer(self, changes: dict) -> dict:
         """Vérifie puis enregistre ; ValueError (message lisible) si un réglage est refusé."""
@@ -1071,36 +1146,26 @@ class Kit:
         with self._verrou:
             enr = self._reglages_enregistres()
             enr.update(propres)
+            for cle, v in propres.items():
+                if v == "" and tous[cle].type == "secret":
+                    del enr[cle]                         # effacé : le .env reprend, s'il en a un
             _ecrire_atomique(self._fichier_reglages(), json.dumps(enr, ensure_ascii=False, indent=1))
         return propres
 
     # ------------------------------------------------------------ erreurs (Journal et erreurs, /statut)
-    def _fichier_erreurs(self) -> Path:
-        return self.dossier / "erreurs.jsonl"
-
-    def _charger_erreurs(self) -> None:
-        try:
-            for ligne in self._fichier_erreurs().read_text(encoding="utf-8").splitlines()[-200:]:
-                try:
-                    self._erreurs.append(json.loads(ligne))
-                except ValueError:
-                    pass
-        except OSError:
-            pass
-
     def noter_erreur(self, message: str, detail: str = "", chemin: str = "") -> None:
-        e = {"quand": _maintenant_iso(), "t": time.time(), "message": message[:500], "detail": detail[-4000:],
-             "chemin": chemin[:200], "version": self.version()}
-        with self._verrou:
-            self._erreurs.append(e)
-            try:
-                _ecrire_atomique(self._fichier_erreurs(),
-                                 "\n".join(json.dumps(x, ensure_ascii=False) for x in self._erreurs) + "\n")
-            except OSError:
-                pass
+        self._erreurs.ajouter({"quand": _maintenant_iso(), "t": time.time(), "message": message[:500],
+                               "detail": detail[-4000:], "chemin": chemin[:200], "version": self.version()})
 
-    def erreurs(self) -> list[dict]:
-        return list(reversed(self._erreurs))[:50]
+    def erreurs(self, depuis: float = 0) -> list[dict]:
+        """Les 50 dernières erreurs, les plus récentes d'abord ; depuis (l'heure « t » de la dernière que le hub
+        connaît) : seulement celles d'après, toutes."""
+        l = list(reversed(self._erreurs.lignes()))
+        return [e for e in l if (e.get("t") or 0) > depuis] if depuis else l[:50]
+
+    def _erreurs_1h(self) -> int:
+        limite = time.time() - 3600
+        return sum(1 for e in self._erreurs.lignes() if (e.get("t") or 0) > limite)
 
     # ------------------------------------------------------------ relais vers le hub
     def _relayer(self, methode: str, chemin: str, corps: dict | None = None) -> tuple[int, dict]:
@@ -1145,7 +1210,8 @@ class Kit:
             if s.admin and not admin:
                 continue
             d = asdict(s)
-            d["reglages"] = [{k: v for k, v in asdict(r).items() if v not in (None, "", [])} | {"defaut": r.defaut}
+            d["reglages"] = [{k: v for k, v in asdict(r).items() if v not in (None, "", [])}
+                             | ({"defaut": "", "defini": bool(self.reglage(r.cle))} if r.type == "secret" else {"defaut": r.defaut})
                              for r in s.reglages]
             sections.append(d)
         return {
@@ -1235,7 +1301,6 @@ class Kit:
         regle("/sante", "sante", lambda: Response("ok", mimetype="text/plain"))
 
         def statut():
-            limite = time.time() - 3600
             problemes = []
             if kit.site_json() is not None and not pa.cles_acceptees():
                 # site.json illisible ou agent coupé : le site repasse sur PASSERELLE_CLE ; sans elle, personne n'entre.
@@ -1243,7 +1308,7 @@ class Kit:
             if kit.dossier_interface("v1") is None:
                 problemes.append("Interface commune introuvable (pas d'agent, hub injoignable)")
             return jsonify({"ok": not problemes, "version": kit.version(), "maintenance": kit.maintenance()["actif"],
-                            "problemes": problemes, "erreurs_1h": sum(1 for e in kit._erreurs if e.get("t", 0) > limite)})
+                            "problemes": problemes, "erreurs_1h": kit._erreurs_1h()})
         regle("/statut", "statut", statut)
 
         # --- contrat, version, réglages
@@ -1292,13 +1357,11 @@ class Kit:
         regle("/api/commun/comptes", "comptes", comptes)
 
         # --- erreurs et nouveautés
-        regle("/api/commun/erreurs", "erreurs", hub_ou_admin(lambda: jsonify({"ok": True, "erreurs": kit.erreurs()})))
+        regle("/api/commun/erreurs", "erreurs", hub_ou_admin(
+            lambda: jsonify({"ok": True, "erreurs": kit.erreurs(request.args.get("depuis", 0, type=float))})))
 
         def nouveautes():
-            try:
-                l = json.loads(kit.fichier_nouveautes.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                l = []
+            l = _lire_json(kit.fichier_nouveautes)
             return jsonify({"ok": True, "nouveautes": l if isinstance(l, list) else []})
         regle("/api/commun/nouveautes", "nouveautes", nouveautes)
 
@@ -1547,7 +1610,7 @@ class Kit:
         if action == "etat":
             code, hub = self._relayer("GET", "/api/site/v1/etat")
             return {"site": self.nom, "version": self.version(), "maintenance": self.maintenance()["actif"],
-                    "erreurs_1h": sum(1 for e in self._erreurs if e.get("t", 0) > time.time() - 3600),
+                    "erreurs_1h": self._erreurs_1h(),
                     "modules": sorted(m for m in self.modules if self.actif(m)),
                     "outils": ["site", *sorted(self.outils)],
                     "passerelle": hub if code == 200 else {"erreur": hub.get("erreur") or hub.get("message")}}
@@ -1849,7 +1912,7 @@ class Kit:
             if len(b) > 1 << 20 or not b.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise ValueError("ce n'est pas une image PNG")
             p.parent.mkdir(parents=True, exist_ok=True)
-            tmp = p.with_suffix(f".{os.getpid()}.tmp")
+            tmp = p.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
             tmp.write_bytes(b)
             os.replace(tmp, p)
             # Les anciens logos (autre couleur, autre symbole) ne servent plus.

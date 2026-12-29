@@ -68,14 +68,27 @@ def _maintenant() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+# Les sites sans page de statut (Proxmox, PDF…) : l'adresse qui a répondu, pour ne pas en essayer trois chaque minute.
+# Une page de statut ajoutée depuis est vue au plus tard une heure après.
+_SANS_STATUT: dict[str, tuple[str, float]] = {}
+SANS_STATUT_S = 3600
+
+
 def relever(cible: str, session: requests.Session | None = None, delai: float = 8) -> tuple[bool, str, int]:
     """(va bien ?, problème, temps de réponse en ms). Ne lève jamais."""
     s = session or requests
     base = cible.rstrip("/")
+    connu, depuis = _SANS_STATUT.get(base, ("", 0.0))
     get = lambda chemin: s.get(f"{base}{chemin}", timeout=delai, allow_redirects=False, verify=False)  # noqa: E731
     t0 = time.monotonic()
     ms = lambda: int((time.monotonic() - t0) * 1000)  # noqa: E731
     try:
+        if connu and time.monotonic() - depuis < SANS_STATUT_S:
+            code = get(connu).status_code
+            if code == 200 or (connu == "/" and code < 500):
+                return True, "", ms()
+            _SANS_STATUT.pop(base, None)        # quelque chose a changé : on refait le tour complet
+            t0 = time.monotonic()
         r = get("/statut")
         duree = ms()
         try:
@@ -88,9 +101,12 @@ def relever(cible: str, session: requests.Session | None = None, delai: float = 
             return True, "", duree
         t0 = time.monotonic()
         if get("/sante").status_code == 200:             # site plus ancien : simple « ok »
+            _SANS_STATUT[base] = ("/sante", time.monotonic())
             return True, "", ms()
         t0 = time.monotonic()
         r = get("/")                                     # site sans page de statut (Proxmox…)
+        if r.status_code < 500:
+            _SANS_STATUT[base] = ("/", time.monotonic())
         return (r.status_code < 500, "" if r.status_code < 500 else f"Le site répond {r.status_code}.", ms())
     except requests.Timeout:
         return False, "Le site ne répond plus (délai dépassé).", ms()

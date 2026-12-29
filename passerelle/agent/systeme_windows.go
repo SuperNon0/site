@@ -34,3 +34,6 @@ func disqueLibrePct(dossier string) float64 {
 	}
 	return float64(int(1000*float64(libre)/float64(total))) / 10
 }
+
+// verrouillerBase : pas de sauvegarde par l'agent sur un PC.
+func verrouillerBase(string) (func(), bool) { return func() {}, true }

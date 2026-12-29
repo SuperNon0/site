@@ -16,6 +16,8 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
   `CLAUDE-passerelle.md`).
 - Design « Encre » 1.7 (verre teinté de la couleur choisie : barre du bas seulement ; rose à la place de la menthe, apparence partagée par tous les sites, taille du texte et confort ; aucun vert, à la demande de Noë) : `passerelle/hub/hub/static/encre/` (`LISEZMOI.md`).
 - **Charte des sites** (commune à TOUS les sites de Noë, décidée le 6/12/2026 ; ce n'est pas un site à installer, c'est un référentiel) : `passerelle/charte/` (`CHARTE.md`, règles `CLAUDE-charte.md`, liste `VERIFICATION.md`, code de référence `modeles/`). Ce qui est commun arrive seul sur les sites par le hub ; un prompt par site seulement pour ce que le hub ne peut pas faire.
+- Entrée (`passerelle/aiguillage/`, nginx) : les demandes à jeton (agents, Claude) vont droit au hub ou au site, sans Authentik ;
+  le module `modules/aiguillage/` dit où (LISEZMOI). Tout se compresse là, pas dans les sites.
 - Surveillance : le hub relève `/statut` de chaque site et prévient par BotPanel (`passerelle/hub/hub/modules/statut/`).
 - Agent du panel (Go, un binaire par LXC) : `passerelle/agent/` (`go test ./...` ; après tout changement,
   `./construire.sh` avec Go 1.24.7 puis committer `SHA256SUMS`, sinon les agents refusent la mise à jour).
@@ -35,6 +37,9 @@ document technique qui la concerne) : le dépôt GitHub est la mémoire, pas la 
   `comptes` (personnes de chaque site dans `site.json`, `kit.comptes()`).
 - **Animations communes** (26/12/2026) : `commun/v1/anim.js` (blocs `Anim.…`), `gestes.js` (ce qui bouge seul), `anim.css` ;
   mode d'emploi `passerelle/docs/animations.md`. Une animation qui manque à un site se demande au projet Hub, jamais faite sur place.
+- **Changer de page sans attendre** (28/12/2026) : `commun/v1/naviguer.js` (moteur, hub et sites) + `pages.js` (sites, allumé site par
+  site dans la fiche, éteint au départ) ; tout est expliqué dans `modules/commun/LISEZMOI.md`. Dans les fichiers communs : `setTimeout(…)`,
+  jamais `window.setTimeout(…)`.
 - Mode intégré (lanceur MultiOutils, cahier `passerelle/futur/multioutils-lanceur/`) : un site affiché dans une appli
   cache sa barre et donne ses menus (contrat « hôte » v1 dans `modules/commun/LISEZMOI.md` ; `commun/v1/integre.js`
   + `rendu.js`) ; page d'essai `/hote-essai` (module `hote`).

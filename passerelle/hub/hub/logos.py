@@ -19,6 +19,7 @@ import io
 import math
 import os
 import re
+import threading
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -364,7 +365,7 @@ def fichier(dossier: Path, logo: dict, accent: str, nom: str, masque: bytes | No
     p.parent.mkdir(parents=True, exist_ok=True)
     # maskable et 180 (iPhone) : carré plein, sans transparence (règle PWA).
     im = png(logo, accent, FICHIERS[nom], plein=nom in ("maskable", "180"), masque=masque)
-    tmp = p.with_suffix(f".{os.getpid()}.tmp")
+    tmp = p.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
     im.save(tmp, "PNG")
     os.replace(tmp, p)   # plusieurs processus gunicorn : écriture atomique
     return p

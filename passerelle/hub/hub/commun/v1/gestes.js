@@ -238,10 +238,19 @@
     c.classList.add("an-range");
     curseurs.add(c);
     remplir(c);
+    relire();
   }
   document.addEventListener("input", (e) => { if (curseurs.has(e.target)) remplir(e.target); });
-  // Une valeur changée par le script du site ne prévient pas : on regarde de temps en temps (rien sans curseur).
-  setInterval(() => curseurs.forEach((c) => { if (c.isConnected) remplir(c); else curseurs.delete(c); }), 400);
+  // Une valeur changée par le script du site ne prévient pas : on regarde de temps en temps, tant qu'il y a un curseur.
+  let guetCurseurs = null;
+  function relire() {
+    if (guetCurseurs) return;
+    guetCurseurs = setInterval(() => {
+      if (document.hidden) return;
+      curseurs.forEach((c) => { if (c.isConnected) remplir(c); else curseurs.delete(c); });
+      if (!curseurs.size) { clearInterval(guetCurseurs); guetCurseurs = null; }
+    }, 400);
+  }
 
   /* ------------------------------------------------ data-anim="…" */
   const nombre = (el) => parseFloat(String(el.dataset.v || "0").replace(",", ".")) || 0;
@@ -253,7 +262,7 @@
     dessiner: (el) => { A.dessiner(el); },
     incliner: (el) => { A.incliner(el); },
     attendre: (el) => { if (window.Commun && Commun.attente) Commun.attente(el); },
-    anneau: (el) => () => A.anneau(el, nombre(el)),
+    anneau: (el) => () => A.anneau(el, nombre(el), { seuils: el.dataset.seuils ?? null }),
     anneaux: (el) => () => A.anneaux(el, liste(el)),
     courbe: (el) => () => { const v = liste(el); if (v.length > 1) A.courbe(el, v, (x) => x.toLocaleString("fr-FR") + (el.dataset.unite || "")); },
     rouler: (el) => () => A.rouler(el, el.dataset.v || ""),
@@ -352,6 +361,7 @@
     setTimeout(() => { if (e.tour === moi && e.court && document.hidden) { poser(1); e.court = false; e.tour++; } }, duree + 100);
   }
   /* Ce qu'on découvre en descendant : le nombre compte, le graphique (<canvas>) se dessine de gauche à droite. */
+  let arrive = -1e9;       // le moment de la dernière arrivée sur une page
   const oeil = window.IntersectionObserver && new IntersectionObserver((l) => l.forEach((x) => {
     const el = x.target;
     if (!x.isIntersecting) { if (!x.boundingClientRect.height) el._anVu = false; return; }
@@ -365,10 +375,11 @@
       });
       return;
     }
-    if (el.localName !== "canvas") { if (memoire(el).m.get(memoire(el).cle) === undefined) compter(el); return; }
+    if (el.localName !== "canvas") { const { m, cle } = memoire(el); if (m.get(cle) === undefined) compter(el); return; }
     if (el._anVu) return;
     el._anVu = true;
-    if (!el.closest("[data-sans-anim]") && scrollY > 0) joue(el, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], 650, { courbe: "ease-out" });
+    // À l'arrivée sur la page ou en descendant ; jamais quand le site redessine tout seul un graphique du haut.
+    if (!el.closest("[data-sans-anim]") && (scrollY > 0 || performance.now() - arrive < 1500)) joue(el, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], 650, { courbe: "ease-out" });
   }), { rootMargin: "0px 0px -8% 0px" });
   const regarder = (el) => { if (oeil && !el._anOeil && !el.closest(".leaflet-container")) { el._anOeil = true; oeil.observe(el); } };
   /* On arrive sur la page : tout recompte. */
@@ -401,12 +412,23 @@
       m.addedNodes.forEach(preparer);
       const n = m.target.closest && m.target.closest(NOMBRES);       // le site a changé le nombre
       if (n) compter(n);
-    })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-v"] });
+    })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-v", "data-seuils"] });
   };
 
   /* Titre mot à mot, puis le texte redevient comme avant. */
   function titre(el) {
-    if (A.reduit() || !el || el.childElementCount || !el.textContent.trim()) return;
+    if (A.reduit() || !el || !el.textContent.trim()) return;
+    if (el.childElementCount) {              // une bulle « ? » ou une icône à côté : seul le texte du début bouge
+      const debut = el.firstChild;
+      if (debut.nodeType !== 3 || !debut.data.trim()) return;
+      const boite = document.createElement("span");
+      debut.replaceWith(boite);
+      boite.textContent = debut.data;
+      A.mots(boite);
+      if (/\s$/.test(debut.data)) boite.append(" ");      // l'espace avant la bulle ne saute pas
+      dodo(480 + boite.childElementCount * 50).then(() => { if (boite.isConnected) boite.replaceWith(debut); });
+      return;
+    }
     const texte = el.textContent;
     A.mots(el);
     const mots = [...el.children];
@@ -419,6 +441,7 @@
   };
   /* À l'arrivée sur une page seulement, jamais quand elle se met à jour toute seule. */
   A.arrivee = (racine = document) => {
+    arrive = performance.now();
     if (A.reduit()) return;
     titre(racine.querySelector(".page.on .page-t, .page-t"));
     const pages = racine.localName ? [racine] : [...racine.querySelectorAll(".page.on")];
@@ -431,14 +454,14 @@
   A.effetDe = (a) => (a && a.dataset.anPage) || (a && a.closest(".tabbar, .side, .q-tuiles, .palette, .top") ? "approche" : "glisse");
   /* Garde-fou : un effet de page ne retient jamais la page plus d'une seconde (fenêtre cachée, appareil lent). */
   const limiter = (t) => { const m = setTimeout(() => t.skipTransition(), 1000), f = () => clearTimeout(m); t.finished.then(f, f); };
-  /* Change de page sur place : changer() pose le nouveau contenu. effet : approche, glisse, retour, pile. */
+  /* Change de page sur place : changer() pose le nouveau contenu (et peut rendre une promesse, courte : l'écran est figé
+     jusque-là). effet : approche, glisse, retour, pile. */
   A.passer = (changer, effet = "approche") => {
-    if (A.reduit() || !document.startViewTransition || document.hidden) { changer(); return Promise.resolve(); }
+    if (A.reduit() || !document.startViewTransition || document.hidden) return Promise.resolve(changer());
     if (window.passerelleHote) {            // dans le logiciel : jamais d'image à attendre (integre.js), un simple fondu
-      changer();
-      const page = document.querySelector("main.pages > .page");
+      const suite = changer(), page = document.querySelector(".pages > .page.on, .pages > .page");
       if (page) joue(page, [{ opacity: 0 }, { opacity: 1 }], 160);
-      return Promise.resolve();
+      return Promise.resolve(suite);
     }
     h.dataset.anPage = effet;
     const t = document.startViewTransition(changer);

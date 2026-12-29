@@ -11,12 +11,15 @@ Cloudflare. Les sites restent dans leurs LXC, inchangés : seul le pare-feu
 Proxmox change (seule la passerelle entre).
 
 ```
-Internet → Cloudflare → tunnel → cloudflared → aiguillage → Authentik (server:9000) ─┬→ hub (super-nono.cc)
-                                                                                    └→ chaque site (IP:port de son LXC)
+Internet → Cloudflare → tunnel → cloudflared → aiguillage ─┬→ Authentik (server:9000) ─┬→ hub (super-nono.cc)
+                                                           │   (toutes les personnes)  └→ chaque site (IP:port de son LXC)
+                                                           └→ hub ou site, sans identité : jetons (agents, Claude) vers une
+                                                              adresse ouverte, et fichiers communs (style, polices)
 ```
 
 L'aiguillage (`aiguillage/`, un petit nginx) renvoie toute page de connexion d'Authentik vers
-`auth.super-nono.cc`, quel que soit le sous-domaine : une seule adresse de retour pour Google.
+`auth.super-nono.cc`, quel que soit le sous-domaine : une seule adresse de retour pour Google. Il compresse aussi les pages, et envoie les
+demandes à jeton sans passer par Authentik (pourquoi et comment : `hub/hub/modules/aiguillage/LISEZMOI.md`).
 
 ---
 

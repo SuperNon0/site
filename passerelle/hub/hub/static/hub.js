@@ -94,6 +94,7 @@
     for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
     // Ce que la personne a changé dans un champ ou une case ne se perd pas.
     if (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT") return;
+    if (a.hasAttribute("data-anim") && !b.childNodes.length) return;     // un anneau, une courbe : dessinés par gestes.js
     patchEnfants(a, b);
   }
   function patchEnfants(a, b) {

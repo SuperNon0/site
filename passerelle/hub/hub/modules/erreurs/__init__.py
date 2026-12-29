@@ -26,6 +26,7 @@ log = logging.getLogger(__name__)
 bp = blueprint("erreurs", __name__)
 
 BOUCLE_NOMBRE, BOUCLE_MINUTES = 20, 10
+GARDEES_JOURS = 90          # une erreur déjà vue, et plus revenue depuis, part au bout de 3 mois
 
 SCHEMA = """
 -- Erreurs regroupées : une ligne par erreur différente d'un site (même message, même adresse).
@@ -123,9 +124,16 @@ def relever(_app=None) -> None:
     """Toutes les minutes : les erreurs de chaque site branché et connecté."""
     from ..agents import PASSERELLE
     from ..commun import demander_a_tous
-    ids = [a["site_id"] for a in get_db().execute("SELECT site_id FROM agents WHERE connecte = 1 AND revoque = 0")
+    db = get_db()
+    ids = [a["site_id"] for a in db.execute("SELECT site_id FROM agents WHERE connecte = 1 AND revoque = 0")
            if a["site_id"] != PASSERELLE]
-    for site_id, d in demander_a_tous(ids, "/api/commun/erreurs"):
+    # Seulement ce qu'on n'a pas déjà (kit 1.5.0) : un site renvoyait toutes ses erreurs, avec leur détail, chaque minute.
+    # Un kit plus ancien ignore « depuis » : recevoir() trie comme avant.
+    curseurs = {c["site_id"]: c["t"] for c in db.execute("SELECT site_id, t FROM erreurs_curseur")}
+    db.execute("DELETE FROM erreurs WHERE vu = 1 AND derniere < datetime('now', ?)", (f"-{GARDEES_JOURS} days",))
+    db.commit()
+    for site_id, d in demander_a_tous(ids, lambda i: "/api/commun/erreurs"
+                                      + (f"?depuis={float(curseurs[i])!r}" if curseurs.get(i) else "")):
         if isinstance(d.get("erreurs"), list):
             recevoir(site_id, d["erreurs"])
 

@@ -6,7 +6,8 @@ Le hub parle à l'agent installé dans chaque LXC (`passerelle/agent/`, ARCHITEC
   clé d'en-tête, et rend la commande à coller en root dans le LXC :
   `curl -fsSL https://<domaine>/agent/installer.sh | bash -s -- --jeton … --dossier …`.
   Le site 0 est la passerelle elle-même (son agent met le hub à jour).
-- **Battement** : `POST /api/agent/v1/battement` (Bearer jeton) toutes les 5 s. Le hub rend les ordres en attente
+- **Battement** : `POST /api/agent/v1/battement` (Bearer jeton) toutes les 15 s, ou 5 s dès que quelqu'un regarde le panel ou
+  qu'un ordre attend (`attente` dans la réponse, agent 1.7.0 ; 2 s pendant une action). Le hub rend les ordres en attente
   (une seule action lourde à la fois), l'empreinte du `site.json`, la version d'agent voulue, la branche suivie et le
   nombre de sauvegardes à garder, et `branche_hub` : le commit exact du code du hub (`data/hub/commit-du-code`), sinon
   sa branche (`data/hub/branche-du-code`), tous deux notés par `maj/apres-git.sh`. L'installeur et la mise à jour de
@@ -54,5 +55,5 @@ SHA-256 (`/kit/node/manifeste.json`, module `commun`). Avant de prendre le nouve
   `demande-maj.json`, le logiciel lance sa propre mise à jour et redémarre.
 
 Tests : `tests/test_agents.py`, `tests/test_logiciel.py`.
-- Un battement **sans nouveauté n'écrit rien** dans la base (`vu_le` au plus toutes les 15 s, `etat` seulement s'il change). Base
+- Un battement **sans nouveauté n'écrit rien** dans la base (`vu_le` au plus toutes les 10 s, `etat` seulement s'il change). Base
   occupée plus de 3 s : 503, l'agent garde ses résultats et revient au battement suivant (22/12/2026).

@@ -28,16 +28,16 @@
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createRequire } from "node:module";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import * as pa from "./passerelle-auth.ts";
 
 const TYPES_INTERFACE: Record<string, string> = { ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml; charset=utf-8", ".json": "application/json" };
-export const VERSION_KIT = "1.4.0";   // même numéro que le kit Python
+export const VERSION_KIT = "1.5.0";   // même numéro que le kit Python
 export const VERSIONS_COMMUNES = ["v1"];
-const TYPES = ["texte", "nombre", "interrupteur", "liste"];
+const TYPES = ["texte", "nombre", "interrupteur", "liste", "secret"];   // secret : une clé, un mot de passe ; ne ressort jamais du site
 export const MODULES_COMMUNS = ["parametres", "apparence", "identite", "ecran_accueil", "donnees", "maj", "version",
   "journal", "statut", "aide", "maintenance", "mcp", "botpanel"];
 /** Les seuls modules que le hub peut couper (onglet Modules) ; les autres sont la base, toujours là. */
@@ -83,6 +83,7 @@ const RE_EVENEMENT = /^[a-z][a-z0-9_]{0,30}\.[a-z][a-z0-9_]{0,30}$/;
 const RE_ABONNEMENT = /^(\*|[a-z][a-z0-9_]{0,30}\.(\*|[a-z][a-z0-9_]{0,30}))$/;
 const RE_SLUG = /^[a-z][a-z0-9_]{0,40}$/;
 const PROFONDEUR_MAX = 5;    // un événement qui en déclenche un autre… au plus 5 de suite (pas de boucle sans fin)
+const ATTENTES_NOTIFICATION = [10, 60, 300];     // le hub ne répond pas : on renvoie après 10 s, 1 min, 5 min, puis on arrête
 export interface Evenement { nom: string; quand: string; qui: string; via: string; donnee: Donnee }
 export type Abonne = (donnee: Donnee, evt: Evenement, req?: any) => unknown;
 /** Une notification BotPanel déclarée par le site (kit.notification). slug : court, sans le préfixe du site. */
@@ -253,7 +254,8 @@ export class TypeDonnees {
     if (inconnus.length) throw new ErreurDonnees(`Filtre inconnu : ${inconnus.join(", ")}.`);
     const limite = Math.max(1, Math.min(Math.trunc(Number(o.limite ?? 200)) || 200, 5000));
     const out: Donnee[] = [];
-    for (const r of this.kit.registre().prepare("SELECT * FROM registre WHERE type = ? ORDER BY id DESC").all(this.nom)) {
+    // Ligne par ligne : on s'arrête dès qu'il y en a assez.
+    for (const r of this.kit.registre().prepare("SELECT * FROM registre WHERE type = ? ORDER BY id DESC").iterate(this.nom)) {
       const d = this.ligne(r);
       if ((o.tous || this.peut(d, req)) && Object.entries(filtres).every(([k, v]) => d[k] === v)) {
         out.push(d);
@@ -263,7 +265,10 @@ export class TypeDonnees {
     return out;
   }
 
-  tout(): Donnee[] { return this.liste(undefined, {}, { tous: true, limite: 5000 }).reverse(); }
+  /** Toutes les données, sans limite (export « Mes données ») : une ligne oubliée ici serait perdue à l'import. */
+  tout(): Donnee[] {
+    return this.kit.registre().prepare("SELECT * FROM registre WHERE type = ? ORDER BY id").all(this.nom).map((r: any) => this.ligne(r));
+  }
 }
 
 /** UN SEUL outil commun, description courte (chaque outil est redécrit à Claude à chaque conversation). */
@@ -378,11 +383,74 @@ function typeImage(octets: Uint8Array): string {
 }
 
 function ecrireAtomique(chemin: string, contenu: string) {
-  writeFileSync(chemin + ".tmp", contenu, "utf8");
-  renameSync(chemin + ".tmp", chemin);
+  const tmp = `${chemin}.${process.pid}.tmp`;       // un fichier par processus : jamais mélangés
+  writeFileSync(tmp, contenu, "utf8");
+  renameSync(tmp, chemin);
 }
+
+/** Ce qui change quand un fichier change : le fichier lui-même (remplacé), sa date, sa taille. */
+function etatFichier(chemin: string): { cle: string; taille: number } | null {
+  const s = statSync(chemin, { bigint: true, throwIfNoEntry: false });
+  return s ? { cle: `${s.ino}-${s.mtimeNs}-${s.size}`, taille: Number(s.size) } : null;
+}
+const JSON_LUS = new Map<string, { cle: string; valeur: any }>();
+/** Le contenu d'un fichier JSON, relu seulement quand il a changé (ne pas modifier ce qui est rendu). */
 function lireJson(chemin: string): any {
-  try { return JSON.parse(readFileSync(chemin, "utf8")); } catch { return undefined; }
+  try {
+    const e = etatFichier(chemin);
+    if (!e) return undefined;
+    let lu = JSON_LUS.get(chemin);
+    if (!lu || lu.cle !== e.cle) {
+      lu = { cle: e.cle, valeur: undefined };
+      try { lu.valeur = JSON.parse(readFileSync(chemin, "utf8")); } catch { /* illisible */ }
+      JSON_LUS.set(chemin, lu);
+    }
+    return lu.valeur;
+  } catch { return undefined; }
+}
+
+/** Un journal du site (erreurs, événements) : une ligne JSON par entrée, ajoutée à la fin du fichier.
+ *  Un site tourne parfois en plusieurs processus : chacun ajoute sa ligne, personne ne réécrit le travail des autres
+ *  (avant le kit 1.5.0, le dernier qui écrivait effaçait ce que les autres avaient noté). Le fichier est raccourci aux
+ *  200 dernières lignes quand il devient gros. */
+class Journal {
+  private memoire: any[] = [];
+  private vu = "";
+  private readonly fichier: string;
+  private readonly gros: number;
+  constructor(fichier: string, gros: number) { this.fichier = fichier; this.gros = gros; }
+
+  ajouter(x: any) {
+    const octets = Buffer.from(JSON.stringify(x) + "\n");
+    this.relire();
+    this.memoire = [...this.memoire, x].slice(-200);
+    try {
+      const avant = etatFichier(this.fichier);
+      appendFileSync(this.fichier, octets);
+      const apres = etatFichier(this.fichier);
+      if (apres && apres.taille > this.gros) {
+        this.relire();
+        ecrireAtomique(this.fichier, this.memoire.map((y) => JSON.stringify(y) + "\n").join(""));
+        this.vu = etatFichier(this.fichier)?.cle ?? "";
+      } else if (apres && this.vu === (avant?.cle ?? "") && apres.taille === (avant?.taille ?? 0) + octets.length) {
+        this.vu = apres.cle;             // seule notre ligne est arrivée : rien à relire
+      }
+    } catch { /* disque plein : l'entrée reste au moins en mémoire */ }
+  }
+
+  lignes(): any[] { this.relire(); return this.memoire; }
+
+  private relire() {
+    try {
+      const e = etatFichier(this.fichier);
+      if (!e || e.cle === this.vu) return;
+      const lues: any[] = [];
+      for (const l of readFileSync(this.fichier, "utf8").split("\n").filter(Boolean).slice(-200)) {
+        try { const x = JSON.parse(l); if (x && typeof x === "object") lues.push(x); } catch { /* ligne abîmée */ }
+      }
+      this.memoire = lues; this.vu = e.cle;
+    } catch { /* illisible : ce qu'on a en mémoire */ }
+  }
 }
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
@@ -404,9 +472,9 @@ export class Kit {
   private baseRegistre: any = null;
   private exporter: (() => unknown) | null = null;
   private importer: ((d: unknown, confirmer: boolean) => string | Promise<string>) | null = null;
-  private listeErreurs: any[] = [];
+  private journalErreurs!: Journal;
   private abonnes: Record<string, Abonne[]> = {};
-  private listeEvenements: any[] = [];
+  private journalEvenements!: Journal;
   private profondeur = 0;
   notifications: Record<string, Notification> = {};
   actions: Record<string, Action> = {};
@@ -427,8 +495,8 @@ export class Kit {
     for (const [m, opts] of Object.entries(o.modules ?? {})) {
       if (opts === false) delete this.modules[m]; else this.modules[m] = { ...(opts || {}) };
     }
-    this.chargerErreurs();
-    this.chargerEvenements();
+    this.journalErreurs = new Journal(join(this.dossier, "erreurs.jsonl"), 2 << 20);
+    this.journalEvenements = new Journal(join(this.dossier, "evenements.jsonl"), 256 << 10);
     this.preparerMcp();
     this.brancher();
   }
@@ -557,15 +625,6 @@ export class Kit {
     return evt;
   }
 
-  private fichierEvenements() { return join(this.dossier, "evenements.jsonl"); }
-  private chargerEvenements() {
-    try {
-      for (const l of readFileSync(this.fichierEvenements(), "utf8").split("\n").filter(Boolean).slice(-200)) {
-        try { this.listeEvenements.push(JSON.parse(l)); } catch { /* ligne abîmée */ }
-      }
-    } catch { /* pas encore d'événements */ }
-  }
-
   /** Le journal garde le nom, qui, par où, et seulement le numéro et le type de la donnée (pas son contenu). */
   private noterEvenement(evt: Evenement) {
     const d = evt.donnee, trace: Record<string, unknown> = { nom: evt.nom, quand: evt.quand, qui: evt.qui, via: evt.via };
@@ -573,13 +632,11 @@ export class Kit {
       if (typeof d[k] === "number" && Number.isInteger(d[k])) trace[k] = d[k];
       else if (typeof d[k] === "string") trace[k] = d[k].slice(0, 60);
     }
-    this.listeEvenements.push(trace);
-    this.listeEvenements = this.listeEvenements.slice(-200);
-    try { ecrireAtomique(this.fichierEvenements(), this.listeEvenements.map((x) => JSON.stringify(x)).join("\n") + "\n"); } catch { /* disque */ }
+    this.journalEvenements.ajouter(trace);
   }
 
   /** Les derniers événements, les plus récents d'abord (Journal du site, fiche du hub). */
-  evenements(): any[] { return [...this.listeEvenements].reverse().slice(0, 50); }
+  evenements(): any[] { return [...this.journalEvenements.lignes()].reverse().slice(0, 50); }
 
   // -------------------------------------------------------------- BotPanel (module à la carte)
   /** Le début de chaque slug de ce site (« essai »), pour ne jamais se mélanger avec un autre site. */
@@ -634,16 +691,28 @@ export class Kit {
   }
 
   /** Envoie une notification déclarée, par le hub puis BotPanel. Sans effet si le module est coupé.
-   *  Par défaut l'envoi part en arrière-plan ; attendre: true rend [ok, message] une fois fait. */
+   *  Par défaut l'envoi part en arrière-plan, et recommence si la Passerelle ne répond pas (elle se met à jour, le
+   *  réseau coupe) ; attendre: true rend [ok, message] une fois fait, sans recommencer. */
   notifier(slug: string, variables: Record<string, unknown> = {}, o: { attendre?: boolean } = {}): Promise<[boolean, string]> {
     if (!this.notifications[slug]) throw new Error(`Notification non déclarée : ${slug} (kit.notification)`);
     if (!this.actif("botpanel")) return Promise.resolve([false, "Le module BotPanel est coupé pour ce site."]);
     const vars: Record<string, string> = {};
     for (const [k, v] of Object.entries(variables)) vars[k] = String(v).slice(0, 1000);
-    const envoi = this.appelerHub("POST", "/api/site/v1/botpanel/notifier", { slug: this.slugBotpanel(slug), vars })
-      .then(([code, d]) => [code === 200, String(d?.message ?? d?.erreur ?? "")] as [boolean, string]);
+    // cle : la même notification renvoyée (réponse perdue en route) n'est envoyée qu'une fois par la Passerelle.
+    const corps = { slug: this.slugBotpanel(slug), vars, cle: randomBytes(12).toString("hex") };
+    const envoi = this.notifierSansPerdre(corps, o.attendre ? [] : ATTENTES_NOTIFICATION);
     if (!o.attendre) envoi.catch(() => undefined);
     return envoi;
+  }
+
+  private async notifierSansPerdre(corps: unknown, attentes: number[]): Promise<[boolean, string]> {
+    for (let i = 0; ; i++) {
+      const [code, d] = await this.appelerHub("POST", "/api/site/v1/botpanel/notifier", corps, null, attentes.length ? 15000 : 4000);
+      if (![429, 502, 503, 504].includes(code) || i >= attentes.length || !(this.siteJson() ?? {}).jeton) {
+        return [code === 200, String(d?.message ?? d?.erreur ?? "")];
+      }
+      await new Promise((f) => { setTimeout(f, attentes[i] * 1000).unref(); });      // n'empêche pas le site de s'arrêter
+    }
   }
 
   /** Une petite demande à Claude, par le hub (il garde la clé et compte la dépense) :
@@ -921,9 +990,10 @@ export class Kit {
     return r.defaut;
   }
 
+  /** Les valeurs montrées dans Paramètres. Un réglage « secret » y est toujours vide (kit.reglage donne le vrai). */
   valeurs(admin = true): Record<string, unknown> {
     const out: Record<string, unknown> = {};
-    for (const s of this.sections) if (admin || !s.admin) for (const r of s.reglages ?? []) out[r.cle] = this.reglage(r.cle);
+    for (const s of this.sections) if (admin || !s.admin) for (const r of s.reglages ?? []) out[r.cle] = r.type === "secret" ? "" : this.reglage(r.cle);
     return out;
   }
 
@@ -936,28 +1006,31 @@ export class Kit {
       if (!r) throw new Refus(`Réglage inconnu : ${cle}`);
       try { propres[cle] = verifier(r, v); } catch (e) { throw new Refus(`${r.phrase} : ${(e as Error).message}`); }
     }
-    ecrireAtomique(this.fichierReglages(), JSON.stringify({ ...this.enregistres(), ...propres }, null, 1));
+    const enr: Record<string, unknown> = { ...this.enregistres(), ...propres };
+    for (const [cle, v] of Object.entries(propres)) {
+      if (v === "" && tous.get(cle)?.type === "secret") delete enr[cle];      // effacé : le .env reprend, s'il en a un
+    }
+    ecrireAtomique(this.fichierReglages(), JSON.stringify(enr, null, 1));
     return propres;
   }
 
   // -------------------------------------------------------------- erreurs (Journal et erreurs, /statut)
-  private fichierErreurs() { return join(this.dossier, "erreurs.jsonl"); }
-  private chargerErreurs() {
-    try {
-      for (const l of readFileSync(this.fichierErreurs(), "utf8").split("\n").filter(Boolean).slice(-200)) {
-        try { this.listeErreurs.push(JSON.parse(l)); } catch { /* ligne abîmée */ }
-      }
-    } catch { /* pas encore d'erreurs */ }
-  }
-
   noterErreur(message: string, detail = "", chemin = "") {
-    this.listeErreurs.push({ quand: maintenantIso(), t: Date.now() / 1000, message: message.slice(0, 500),
+    this.journalErreurs.ajouter({ quand: maintenantIso(), t: Date.now() / 1000, message: message.slice(0, 500),
       detail: detail.slice(-4000), chemin: chemin.slice(0, 200), version: this.version() });
-    this.listeErreurs = this.listeErreurs.slice(-200);
-    try { ecrireAtomique(this.fichierErreurs(), this.listeErreurs.map((x) => JSON.stringify(x)).join("\n") + "\n"); } catch { /* disque */ }
   }
 
-  erreurs(): any[] { return [...this.listeErreurs].reverse().slice(0, 50); }
+  /** Les 50 dernières erreurs, les plus récentes d'abord ; depuis (l'heure « t » de la dernière que le hub connaît) :
+   *  seulement celles d'après, toutes. */
+  erreurs(depuis = 0): any[] {
+    const l = [...this.journalErreurs.lignes()].reverse();
+    return depuis ? l.filter((e) => (e.t ?? 0) > depuis) : l.slice(0, 50);
+  }
+
+  private erreurs1h(): number {
+    const limite = Date.now() / 1000 - 3600;
+    return this.journalErreurs.lignes().filter((e) => (e.t ?? 0) > limite).length;
+  }
 
   // -------------------------------------------------------------- relais vers le hub
   /** Au nom de la personne connectée (le hub lit qui dans X-Passerelle-Pour). */
@@ -999,7 +1072,7 @@ export class Kit {
       ...s, reglages: (s.reglages ?? []).map((r) => {
         const d: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(r)) if (!(v === null || v === "" || (Array.isArray(v) && !v.length))) d[k] = v;
-        return { ...d, defaut: r.defaut };
+        return r.type === "secret" ? { ...d, defaut: "", defini: !!this.reglage(r.cle) } : { ...d, defaut: r.defaut };
       }),
     }));
     const modules: Record<string, unknown> = {};
@@ -1257,9 +1330,8 @@ export class Kit {
       if (kit.siteJson() !== null && pa.clesAcceptees().length === 0)
         problemes.push("Aucune clé d'entrée (agent coupé et pas de PASSERELLE_CLE) : personne n'entre");
       if (!(await kit.dossierInterface("v1"))) problemes.push("Interface commune introuvable (pas d'agent, hub injoignable)");
-      const limite = Date.now() / 1000 - 3600;
       res.json({ ok: !problemes.length, version: kit.version(), maintenance: kit.maintenance().actif, problemes,
-        erreurs_1h: kit.listeErreurs.filter((e) => (e.t ?? 0) > limite).length });
+        erreurs_1h: kit.erreurs1h() });
     });
 
     // --- contrat, version, réglages
@@ -1300,7 +1372,7 @@ export class Kit {
     });
 
     // --- erreurs et nouveautés
-    app.get("/api/commun/erreurs", hubOuAdmin((_req, res) => res.json({ ok: true, erreurs: kit.erreurs() })));
+    app.get("/api/commun/erreurs", hubOuAdmin((req, res) => res.json({ ok: true, erreurs: kit.erreurs(Number(req.query?.depuis) || 0) })));
     app.get("/api/commun/nouveautes", (_req: any, res: any) => {
       const l = lireJson(kit.fichierNouveautes);
       res.json({ ok: true, nouveautes: Array.isArray(l) ? l : [] });
@@ -1509,9 +1581,8 @@ export class Kit {
     const action = String(args?.action ?? ""), confirm = String(args?.confirm ?? "");
     if (action === "etat") {
       const [code, hub] = await this.relayer(req, "GET", "/api/site/v1/etat");
-      const limite = Date.now() / 1000 - 3600;
       return { site: this.nom, version: this.version(), maintenance: this.maintenance().actif,
-        erreurs_1h: this.listeErreurs.filter((e) => (e.t ?? 0) > limite).length,
+        erreurs_1h: this.erreurs1h(),
         modules: Object.keys(this.modules).filter((m) => this.actif(m)).sort(), outils: ["site", ...Object.keys(this.outils).sort()],
         passerelle: code === 200 ? hub : { erreur: hub.erreur ?? hub.message } };
     }

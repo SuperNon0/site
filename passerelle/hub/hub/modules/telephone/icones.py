@@ -6,6 +6,7 @@ Différente de celle du hub, pour ne pas confondre les deux applis sur l'iPhone.
 from __future__ import annotations
 
 import os
+import threading
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -55,7 +56,7 @@ def chemin(cfg, nom: str) -> Path:
     dossier.mkdir(parents=True, exist_ok=True)
     taille = {"192": 192, "512": 512, "maskable": 512, "180": 180}[nom]
     im = _dessiner(taille, plein=(nom == "maskable"))   # toujours sans transparence (iPhone)
-    tmp = p.with_suffix(f".{os.getpid()}.tmp")
+    tmp = p.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
     im.save(tmp, "PNG")
     os.replace(tmp, p)
     return p

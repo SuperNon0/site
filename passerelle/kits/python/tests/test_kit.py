@@ -104,7 +104,7 @@ def test_reglages_depuis_le_site_et_depuis_le_hub(essai, monkeypatch):
     c = app.app.test_client()
     k = c.get("/api/commun/contrat", headers=personne()).get_json()
     essai_s = next(s for s in k["sections"] if s["id"] == "essai")
-    assert [r["type"] for r in essai_s["reglages"]] == ["texte", "interrupteur", "liste"]
+    assert [r["type"] for r in essai_s["reglages"]] == ["texte", "interrupteur", "liste", "secret"]
     assert all(r["aide"] for r in essai_s["reglages"])          # bulle « ? » pour chacun
     assert k["valeurs"]["essai_titre"] == "Bonjour"
     # .env avant le défaut, enregistré avant le .env
@@ -388,7 +388,7 @@ def test_botpanel_declarations(essai, monkeypatch):
     kit = app.kit
     t = kit.type_donnees("note", "Notes", {"titre": "texte", "pour": "compte"})
     envois = []
-    monkeypatch.setattr(kit, "_appeler_hub", lambda m, c, corps=None, u=None: envois.append((c, corps)) or (200, {}))
+    monkeypatch.setattr(kit, "_appeler_hub", lambda m, c, corps=None, u=None, delai=4: envois.append((c, corps)) or (200, {}))
     kit.notification("note_ajoutee", "Nouvelle note", {"titre": "Titre", "pour": "Pour qui"}, sur="note.ajoute",
                      boutons=[("Faite", "note_faite")])
 
@@ -535,3 +535,92 @@ def test_ia_par_le_hub(essai, monkeypatch):
     assert kit.ia("Lis.", "texte")["message"] == "La Passerelle ne répond pas."
     with pytest.raises(ValueError):
         kit.ia("Lis.", images=[b"%PDF-1.7"])
+
+
+# ---------------------------------------------------------------- kit 1.5.0 : ne rien perdre
+def test_export_complet_au_dela_de_5000_lignes(essai):
+    """Avant 1.5.0, l'export s'arrêtait à 5000 lignes, et l'import efface tout avant de remettre : le reste était perdu."""
+    app, _ = essai
+    kit = app.kit
+    t = kit.type_donnees("mesure", "Mesures", {"n": "nombre"})
+    with kit._registre() as db:
+        db.executemany("INSERT INTO registre (type, proprietaire, auteur, via, cree, modifie, valeurs) "
+                       "VALUES ('mesure', 'moi', 'moi', 'site', 'x', 'x', ?)", [(json.dumps({"n": i}),) for i in range(5200)])
+    assert [d["n"] for d in t.tout()] == list(range(5200))
+    assert len(t.liste(tous=True)) == 200 and t.liste(tous=True, limite=1)[0]["n"] == 5199
+    kit._importer_registre(json.loads(json.dumps(kit._exporter_registre())), True)
+    assert len(t.tout()) == 5200
+
+
+def test_journal_partage_entre_processus(essai, tmp_path):
+    import passerelle_kit as pk
+    f = tmp_path / "j.jsonl"
+    a, b = pk._Journal(f, 20_000), pk._Journal(f, 20_000)
+    for i in range(20):                       # deux processus qui notent à tour de rôle : rien ne s'efface
+        (a if i % 2 else b).ajouter({"n": i})
+    assert [x["n"] for x in a.lignes()] == [x["n"] for x in b.lignes()] == list(range(20))
+    with open(f, "a", encoding="utf-8") as g:
+        g.write("ligne abîmée\n[1]\n")
+    b.ajouter({"n": 20, "long": "é" * 9000})
+    b.ajouter({"n": 21})                      # le fichier est devenu gros : raccourci, sans rien perdre des 200 dernières
+    assert [x["n"] for x in a.lignes()] == list(range(22))
+    for i in range(400):
+        a.ajouter({"n": i})
+    assert len(b.lignes()) == 200 and b.lignes()[-1]["n"] == 399
+
+
+def test_erreurs_depuis(essai):
+    app, _ = essai
+    c, kit = app.app.test_client(), app.kit
+    for i in range(3):
+        kit.noter_erreur(f"erreur {i}")
+        time.sleep(0.002)
+    l = c.get("/api/commun/erreurs", headers=HUB).get_json()["erreurs"]
+    assert [e["message"] for e in l] == ["erreur 2", "erreur 1", "erreur 0"]
+    suite = lambda d: [e["message"] for e in c.get(f"/api/commun/erreurs?depuis={d}", headers=HUB).get_json()["erreurs"]]  # noqa: E731
+    assert suite(repr(l[1]['t'])) == ["erreur 2"] and suite(l[0]["t"] + 1) == [] and len(suite("n'importe")) == 3
+
+
+def test_notification_renvoyee_quand_le_hub_revient(essai, monkeypatch):
+    import passerelle_kit as pk
+    app, _ = essai
+    kit, recus, reponses = app.kit, [], [(502, {}), (503, {}), (200, {})]
+    kit.notification("alerte", "Alerte", {"quoi": "Quoi"})
+    monkeypatch.setattr(pk, "ATTENTES_NOTIFICATION", (0.01, 0.01, 0.01))
+    monkeypatch.setattr(kit, "_appeler_hub", lambda m, c, corps=None, u=None, delai=4: recus.append(corps) or reponses.pop(0))
+    assert kit.notifier("alerte", quoi="x") is True
+    for _ in range(100):
+        if not reponses:
+            break
+        time.sleep(0.01)
+    assert len(recus) == 3 and len({r["cle"] for r in recus}) == 1      # la même, reconnue par le hub
+    reponses[:] = [(502, {"erreur": "non"})]
+    assert kit.notifier("alerte", attendre=True, quoi="y") == (False, "non") and len(recus) == 4
+
+
+def test_version_et_reglages_relus_quand_le_fichier_change(essai):
+    app, _ = essai
+    kit = app.kit
+    v = kit.version()
+    assert v and kit.version() == v
+    f = kit.dossier / "nv.json"
+    f.write_text('[{"version": "9.9.9"}]')
+    kit.fichier_nouveautes = f
+    assert kit.version() == "9.9.9"
+    f.write_text('[{"version": "9.10.0"}]')
+    assert kit.version() == "9.10.0"
+    f.write_text("abîmé")
+    assert kit.version() == ""
+    kit._reglages_enregistres()["truc"] = 1            # une copie : la mémoire du kit ne change pas
+    assert "truc" not in kit._reglages_enregistres()
+
+
+def test_kit_node_ne_perd_rien(tmp_path):
+    """Les mêmes règles côté Node (tests/ne_rien_perdre.mjs)."""
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("node absent")
+    r = subprocess.run(["node", "--no-warnings", str(Path(__file__).with_name("ne_rien_perdre.mjs")), str(tmp_path)],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "tout est bon" in r.stdout, r.stdout + r.stderr

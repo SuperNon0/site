@@ -55,6 +55,7 @@ Un lien peut choisir son effet : `data-an-page="pile"` (`approche`, `glisse`, `p
 
 ```html
 <div data-anim="anneau" data-v="72"></div>              <!-- dans une boîte carrée -->
+<div data-anim="anneau" data-v="35" data-seuils="20 50"></div>   <!-- trois couleurs, voir plus bas -->
 <div data-anim="anneaux" data-v="82 64 40"></div>
 <div data-anim="cadran" data-v="72"></div>
 <div data-anim="tube" data-v="40"></div>
@@ -67,6 +68,14 @@ Un lien peut choisir son effet : `data-an-page="pile"` (`approche`, `glisse`, `p
 
 Ces boîtes se dessinent elles-mêmes : ne rien écrire dedans. Un texte lisible (la valeur) reste à côté de l'anneau et de
 la courbe, pour les lecteurs d'écran.
+
+**L'anneau à trois couleurs** (Noë, 28/12/2026) : `data-seuils` dit quand s'inquiéter, l'anneau change seul de couleur.
+- `data-seuils="20 50"` (ou vide) : la couleur choisie quand ça va, orange sous 50, corail sous 20. Place libre d'un disque,
+  autonomie, objectif du mois.
+- dans l'autre sens, `data-seuils="90 75"` : orange à partir de 75, corail à partir de 90. Disque rempli, budget dépensé.
+- sans `data-seuils`, une seule couleur, comme avant. Par le script : `Anim.anneau(el, 35, { seuils: [20, 50] })`, et
+  `Anim.niveau(35, [20, 50])` rend `"bon"`, `"moyen"` ou `"bas"` (pour écrire le mot à côté). Modèle : « Disque libre » sur
+  la fiche d'un site, dans le hub.
 
 ## Par le script : `Anim.xxx`
 
@@ -85,10 +94,10 @@ la courbe, pour les lecteurs d'écran.
 | Carte qui devient page | `const o = Anim.deployer(grand, petit); await o.fermer()` |
 | Page dans une page (site sans changement d'adresse) | `Anim.page(ancienne, nouvelle, "glisse", retour)` dans `.an-pages` |
 | Changer un contenu avec l'effet des pages | `Anim.passer(() => { … }, "approche")` |
-| « + » en éventail | `Anim.eventail(plus, [boutons])` |
+| « + » en éventail | `Anim.eventail(plus, [boutons])` ; le « + » est une icône (`<svg class="i">`) pour tourner |
 | Capsule | `const taille = Anim.capsule(el); taille(240, 56)` dans `.an-capsule` |
-| Étapes en ligne | `Anim.etape(li, "fait")` dans `.an-etapes` |
-| Écran de lancement | `Anim.lancement(ecran, promesse)` dans `.an-lancement` |
+| Étapes en ligne | `Anim.etape(li, "fait")` (ou `"en-cours"`) dans `<ol class="an-etapes"><li>Payé</li>…</ol>` ; la pastille et sa coche se posent seules |
+| Écran de lancement | `Anim.lancement(ecran, promesse)` ; `<div class="an-lancement" hidden><div class="objet"><span class="halo"></span>logo</div><b>Nom</b></div>` |
 | Confettis | `Anim.confettis(x, y)`, rarement |
 | Attente | `const stop = Commun.attente(el)` |
 | Interrupteur jour et nuit | `.an-sw.nuit` (le même que dans Paramètres → Apparence) |

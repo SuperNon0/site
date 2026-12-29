@@ -1,5 +1,55 @@
 [
   {
+    "version": "1.43.1",
+    "date": "2026-12-29",
+    "titre": "Les mises à jour de FuelLog trouvées à nouveau",
+    "resume": "Un site installé avec une seule branche de GitHub ne pouvait plus se mettre à jour depuis le hub.",
+    "ajouts": [],
+    "corrections": [
+      "FuelLog (et tout site copié avec une seule branche de GitHub) : la mise à jour ratait, et aucune nouvelle version n'était jamais annoncée",
+      "Un site dont la recherche de mise à jour échoue n'est plus affiché « à jour » : le panel dit « pas vérifié » et pourquoi"
+    ]
+  },
+  {
+    "version": "1.43.0",
+    "date": "2026-12-28",
+    "titre": "Changer de page sans attendre, et l'anneau à trois couleurs",
+    "resume": "Tes sites peuvent changer de page comme une appli : la barre reste, seul le contenu change. À allumer site par site.",
+    "ajouts": [
+      "Fiche d'un site → Paramètres : l'interrupteur « Changer de page sans attendre », éteint au départ. Environ quatre fois moins d'attente sur les sites d'essai",
+      "Si une page d'un site le prend mal, elle se recharge normalement toute seule, comme avant",
+      "L'anneau commun change de couleur selon le chiffre : lavande quand ça va, orange, puis corail quand c'est bas. Tous les sites peuvent s'en servir",
+      "Fiche d'un site : « Disque libre » a son anneau"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.42.0",
+    "date": "2026-12-27",
+    "titre": "Des sites plus rapides, et plus rien qui se perd",
+    "resume": "Grande relecture du hub, des kits et de l'agent : moins d'attente partout, et plusieurs pertes de données réparées.",
+    "ajouts": [
+      "Les agents et Claude ne passent plus par la page de connexion : elle était interrogée plus de 100 000 fois par jour pour rien, et ralentissait tous les sites",
+      "Les pages quittent ta maison compressées, trois à quatre fois plus légères : elles arrivent plus vite",
+      "Les agents se font discrets quand tu ne regardes pas le panel, et répondent tout de suite quand tu le regardes",
+      "Une notification envoyée pendant que BotPanel est arrêté attend, puis part toute seule",
+      "Paramètres d'un site : une rubrique ne charge sa liste que quand tu l'ouvres",
+      "Paramètres d'un site : une clé enregistrée peut maintenant rester cachée pour toujours (type « secret »)"
+    ],
+    "corrections": [
+      "La sauvegarde faite avant une mise à jour pouvait être illisible si le site écrivait au même moment",
+      "« Exporter mes données » s'arrêtait à 5000 lignes : le reste était perdu à l'import",
+      "Des erreurs et des événements disparaissaient du journal d'un site",
+      "Appli téléphone : déplacer une icône renvoyait à chaque fois ta photo de fond",
+      "Un site dont la mise à jour a été fusionnée en un seul bloc sur GitHub pouvait refuser de se mettre à jour",
+      "Un titre avec une bulle « ? » et un graphique en haut de page ne s'animaient pas",
+      "Une page restait en erreur après un redémarrage d'Authentik ou du hub",
+      "Après une mise à jour du hub, une icône pouvait manquer si deux appareils la demandaient au même moment",
+      "Téléphone : un petit message comme « Annulé » pouvait cacher la question suivante",
+      "Ordinateur : la barre d'une sélection arrivait décalée à droite avant de se remettre au milieu"
+    ]
+  },
+  {
     "version": "1.41.0",
     "date": "2026-12-27",
     "titre": "Les nombres et les statistiques s'animent",

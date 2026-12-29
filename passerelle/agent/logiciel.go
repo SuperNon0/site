@@ -72,7 +72,7 @@ func convertirNouveautes(b []byte) []Entree {
 			s = strconv.FormatFloat(n, 'f', -1, 64)
 		}
 		if len(s) > max {
-			s = s[:max]
+			s = strings.ToValidUTF8(s[:max], "")
 		}
 		return strings.TrimSpace(s)
 	}
@@ -227,7 +227,7 @@ func erreursNouvelles(deja int64, version string) ([]map[string]any, int64) {
 		coupe := func(cle string, max int) string {
 			s, _ := e[cle].(string)
 			if len(s) > max {
-				s = s[:max]
+				s = strings.ToValidUTF8(s[:max], "")
 			}
 			return s
 		}

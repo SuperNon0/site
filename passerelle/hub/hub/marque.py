@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import threading
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -136,7 +137,7 @@ def chemin(cfg, nom_fichier: str) -> Path:
         im = _icone(nom, taille, plein)
         if plein:
             im = im.convert("RGB")   # vraiment sans transparence (règle PWA)
-    tmp = p.with_suffix(f".{os.getpid()}.tmp")
+    tmp = p.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
     im.save(tmp, "PNG", optimize=True)
     os.replace(tmp, p)  # plusieurs processus gunicorn : écriture atomique
     return p

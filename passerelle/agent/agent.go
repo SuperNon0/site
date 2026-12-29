@@ -1,6 +1,7 @@
 package main
 
-// La boucle de l'agent : toutes les 5 s, « battement » vers le hub (sortant, HTTPS, jeton).
+// La boucle de l'agent : « battement » vers le hub (sortant, HTTPS, jeton), toutes les 5 à 15 s selon le hub
+// (« attente » : court quand quelqu'un regarde le panel), toutes les 2 s pendant une action.
 // Le hub répond avec les ordres à faire ; l'agent renvoie avancement et résultats.
 
 import (
@@ -11,10 +12,12 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -39,7 +42,20 @@ type Agent struct {
 	// Logiciel (genre « logiciel ») : empreinte des nouveautés déjà envoyées, et quand.
 	nouvEnvoyees string
 	nouvLe       time.Time
+	attente      time.Duration // avant le prochain battement, demandée par le hub
+	git          etatGit       // ce que git a déjà dit du commit en place
 }
+
+// etatGit : date et version d'un commit. Elles ne changent jamais pour un même commit : inutile de relancer git
+// (4 commandes) toutes les minutes sur chaque machine.
+type etatGit struct{ commit, nouveautes, date, version string }
+
+const (
+	attenteNormale = 5 * time.Second  // hub d'avant, qui ne dit rien
+	attenteMax     = 30 * time.Second // le hub dit « Déconnecté » après une minute de silence
+	attenteAction  = 2 * time.Second  // pendant une action : l'avancement se suit en direct
+	vusGardes      = 500              // numéros d'ordres retenus pour ne jamais faire deux fois le même
+)
 
 func nouvelAgent(cfg *Config) *Agent {
 	hubURL = cfg.Hub
@@ -73,6 +89,7 @@ type ReponseBattement struct {
 	Branche    string  `json:"branche"`
 	BrancheHub string  `json:"branche_hub"`
 	Garder     int     `json:"garder"`
+	Attente    int     `json:"attente"`
 }
 
 // battement : un aller-retour avec le hub.
@@ -131,6 +148,7 @@ func (a *Agent) battement(ctx context.Context) error {
 		return err
 	}
 	recu()
+	a.attente = attenteVoulue(rep.Attente)
 	a.mu.Lock()
 	for _, id := range finis {
 		delete(a.execs, id)
@@ -180,6 +198,7 @@ func (a *Agent) recevoir(ctx context.Context, o Ordre, garder int) {
 		return
 	}
 	a.vus[o.ID] = true
+	oublierVieux(a.vus)
 	e := &Execution{Ordre: o.ID, Etat: "en_cours"}
 	a.execs[o.ID] = e
 	act, connue := actions[o.Action]
@@ -217,6 +236,39 @@ func (a *Agent) recevoir(ctx context.Context, o Ordre, garder int) {
 	}()
 }
 
+// attenteVoulue : ce que demande le hub, borné. Rien de demandé (hub d'avant) : comme avant, 5 s.
+func attenteVoulue(s int) time.Duration {
+	d := time.Duration(s) * time.Second
+	if d <= 0 {
+		return attenteNormale
+	}
+	return min(max(d, attenteAction), attenteMax)
+}
+
+// prochain : quand revenir. Pendant une action (ou tant que son résultat n'est pas arrivé au hub), vite.
+func (a *Agent) prochain() time.Duration {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if len(a.execs) > 0 {
+		return attenteAction
+	}
+	if a.attente <= 0 {
+		return attenteNormale
+	}
+	return a.attente
+}
+
+// oublierVieux : l'agent tourne des mois ; seuls les derniers numéros d'ordres comptent.
+func oublierVieux(vus map[int64]bool) {
+	if len(vus) <= 2*vusGardes {
+		return
+	}
+	ids := slices.Sorted(maps.Keys(vus))
+	for _, id := range ids[:len(ids)-vusGardes] {
+		delete(vus, id)
+	}
+}
+
 // etat : ce que le tableau de bord affiche.
 func (a *Agent) etat(ctx context.Context) map[string]any {
 	m := map[string]any{"agent": Version, "arch": runtime.GOARCH, "branche": a.cfg.Branche,
@@ -234,10 +286,17 @@ func (a *Agent) etat(ctx context.Context) map[string]any {
 	// Le code qui tourne pour ce site (pas forcément le HEAD d'un dépôt partagé).
 	if c, err := enPlace(ctx, a.cfg.Dossier, p); err == nil {
 		m["commit"] = c
-		if d, err := git(ctx, nil, a.cfg.Dossier, p.Utilisateur, "log", "-1", "--format=%cI", c); err == nil {
-			m["commit_date"] = strings.TrimSpace(d)
+		if g := a.git; g.commit != c || g.nouveautes != p.Nouveautes || g.date == "" || g.version == "" {
+			g = etatGit{commit: c, nouveautes: p.Nouveautes, version: versionSite(ctx, a.cfg.Dossier, p, c)}
+			if d, err := git(ctx, nil, a.cfg.Dossier, p.Utilisateur, "log", "-1", "--format=%cI", c); err == nil {
+				g.date = strings.TrimSpace(d)
+			}
+			a.git = g
 		}
-		m["version"] = versionSite(ctx, a.cfg.Dossier, p, c)
+		if a.git.date != "" {
+			m["commit_date"] = a.git.date
+		}
+		m["version"] = a.git.version
 	}
 	m["service"] = serviceActif(ctx, p)
 	m["precedente"] = lireMemoire().Precedente != ""
@@ -306,21 +365,24 @@ func (a *Agent) lancerCopieCommun(ctx context.Context) {
 
 // tourner : la boucle principale. Un jeton refusé : on ralentit (le hub peut l'avoir révoqué).
 func (a *Agent) tourner(ctx context.Context) {
-	attente := 5 * time.Second
+	attente, reussi := attenteNormale, true
 	for {
 		err := a.battement(ctx)
 		switch {
 		case err == nil:
-			attente = 5 * time.Second
+			attente = a.prochain()
 		case errors.Is(err, errRefuse):
 			log.Print(err)
 			attente = time.Minute
 		default:
 			log.Printf("hub injoignable : %v", err)
-			if attente < 15*time.Second { // au plus 15 s : le hub voit « Déconnecté » après 20 s sans nouvelles
-				attente += 5 * time.Second
+			if reussi { // un raté : on réessaie vite, puis toutes les 15 s (le hub dit « Déconnecté » après une minute)
+				attente = 10 * time.Second
+			} else {
+				attente = 15 * time.Second
 			}
 		}
+		reussi = err == nil
 		select {
 		case <-ctx.Done():
 			return

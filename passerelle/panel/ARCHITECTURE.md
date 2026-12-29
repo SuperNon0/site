@@ -124,9 +124,9 @@ Installation (commande donnée par le hub, à coller en root dans le LXC) :
 
 Protocole (HTTPS, JSON, `Authorization: Bearer <jeton>`, chemins ouverts dans Authentik) :
 
-- `POST /api/agent/v1/battement` toutes les 5 s :
+- `POST /api/agent/v1/battement` toutes les `attente` secondes (15 au calme, 5 quand on regarde le panel ; agent 1.7.0) :
   envoi `{"agent": "1.0.0", "etat": {...}, "resultats": [{"ordre": 12, "etat": "en_cours|fini|echec", "journal": "lignes ajoutées", "resultat": {...}}]}`,
-  réponse `{"ordres": [{"id": 12, "action": "mettre_a_jour", "params": {}}], "config": "<empreinte>", "commun": "<empreinte>", "agent_voulu": "1.0.1"}`.
+  réponse `{"ordres": [{"id": 12, "action": "mettre_a_jour", "params": {}}], "config": "<empreinte>", "commun": "<empreinte>", "agent_voulu": "1.0.1", "attente": 15}`.
 - `GET /api/agent/v1/config` → contenu de `site.json` quand l'empreinte change.
 - `GET /commun/v1/manifeste.json` puis les fichiers dont l'empreinte a changé.
 - `GET /agent/passerelle-agent-linux-<arch>` et `/agent/installer.sh` (publics).
@@ -135,7 +135,8 @@ Actions (liste fermée) : `etat`, `chercher_maj`, `mettre_a_jour`, `revenir`, `r
 `lister_sauvegardes`, `restaurer` et `supprimer_sauvegarde` (param `id` vérifié par expression régulière), `journal_service` (param `lignes` ≤ 500),
 `lire_idees`, `appliquer_config`, `copier_commun`, `maj_agent`. Une seule action lourde à la fois par site.
 
-`mettre_a_jour` : sauvegarde (raison `avant-maj`) → note `git rev-parse HEAD` → `git fetch` + `git merge --ff-only origin/<branche>`
+`mettre_a_jour` : sauvegarde (raison `avant-maj`) → note `git rev-parse HEAD` → `git fetch origin +refs/heads/<branche>:refs/remotes/origin/<branche>` (marche aussi dans un dépôt cloné avec une seule branche) + `git merge --ff-only origin/<branche>`
+(si le code installé n'est pas dans l'histoire de GitHub, l'ancien reste dans la branche `avant-passerelle` et on prend celui de GitHub)
 → commandes `installer` → redémarrage → `GET sante` jusqu'à 120 s → sinon `git reset --hard <ancienne>`, restauration de la
 sauvegarde, `installer`, redémarrage, résultat `echec` (le hub envoie `site_maj_annulee`). Le `.env` n'est jamais touché.
 

@@ -17,6 +17,9 @@ Les notifications et les actions BotPanel que chaque site déclare avec son kit.
 - **Envoyer** : `sur=` l'envoie à chaque événement ; sinon `kit.notifier(slug, **variables)`. Le kit appelle
   `POST /api/site/v1/botpanel/notifier` (jeton du site) ; le hub vérifie le préfixe, que le module est allumé,
   30 envois par minute au plus, puis appelle BotPanel `/api/notify`.
+- **Rien ne se perd** (27/12/2026) : BotPanel ne répond pas → la notification attend dans `botpanel_attente` et repart chaque
+  minute, dans l'ordre (24 h et 200 par site au plus). Le hub ne répond pas → le kit 1.5.0 la renvoie après 10 s, 1 min et 5 min ;
+  sa `cle` évite un envoi en double (`botpanel_recues`). Refusée par BotPanel : 422, rien n'est renvoyé.
 - **Voir** : Paramètres → BotPanel du site (et l'onglet Paramètres de sa fiche dans le panel), dessiné par
   `Commun.botpanel` (interface commune) : slug, variables, message proposé, boutons, « Dans BotPanel » ou
   « À créer », et les boutons Exemple (aperçu façon Discord + chaque champ à copier), Copier pour BotPanel (JSON `botpanel-notification/1`, à coller dans BotPanel → « Coller une config »), Envoyer un essai ; le hub ne crée jamais de notification dans BotPanel (décision de Noë du 10/12/2026 : il les crée lui-même). Les notifications du hub

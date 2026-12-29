@@ -296,6 +296,57 @@ func TestMiseAJourReussie(t *testing.T) {
 	}
 }
 
+// La pull request du site a été fusionnée en un seul commit : le code installé n'est pas dans l'histoire de main.
+func TestMiseAJourApresUneFusionEnUnCommit(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	_, travail, site := depot(t, srv.URL)
+	ecrire(t, filepath.Join(site, "nouveautes.json"), `[{"version": "1.0.5"}]`)
+	gitT(t, site, "commit", "-qam", "installé à la main")
+	ancien := gitT(t, site, "rev-parse", "HEAD")
+	publier(t, travail, "1.1", "true")
+	cfg := &Config{Dossier: site, Branche: "main"}
+	r, err := mettreAJour(context.Background(), &journalTest{}, cfg, 10)
+	if err != nil || r.Version != "1.1" || r.Revenu {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if gitT(t, site, "rev-parse", brancheGardee) != ancien || lire(t, filepath.Join(site, ".env")) != "SECRET=garde-moi" {
+		t.Fatal("l'ancien code ou le .env est perdu")
+	}
+	if r, err := revenir(context.Background(), journalMuet{}, cfg, 10); err != nil || r.Version != "1.0.5" {
+		t.Fatalf("revenir : %+v %v", r, err)
+	}
+	if r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10); err != nil || r.Version != "1.1" {
+		t.Fatalf("et de nouveau : %+v %v", r, err)
+	}
+}
+
+// Site cloné avec une seule branche (git clone --depth 1 --branch …), puis passé sur main dans le hub, comme FuelLog.
+func TestDepotCloneAvecUneSeuleBranche(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	for _, option := range [][]string{{"--single-branch"}, {"--depth", "1"}} {
+		origine, travail, site := depot(t, srv.URL)
+		gitT(t, travail, "push", "-q", "origin", "main:panel")
+		site += "-seul"
+		gitT(t, travail, append(append([]string{"clone", "-q", "--branch", "panel"}, option...), "file://"+origine, site)...)
+		ecrire(t, filepath.Join(site, "data", "base.txt"), "données v1")
+		cfg := &Config{Dossier: site, Branche: "main"}
+		for _, v := range []string{"1.1", "1.2"} { // la 2e : la branche est déjà connue, elle doit encore avancer
+			publier(t, travail, v, "true")
+			if n, err := chercherMaj(context.Background(), journalMuet{}, cfg, mustProjet(t, site)); err != nil || n.Nombre != 1 || n.Version != v {
+				t.Fatalf("%v, chercher %s : %+v %v", option, v, n, err)
+			}
+			if r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10); err != nil || r.Version != v || r.Revenu {
+				t.Fatalf("%v, mettre à jour %s : %+v %v", option, v, r, err)
+			}
+		}
+		if b := gitT(t, site, "rev-parse", "--abbrev-ref", "HEAD"); b != "main" {
+			t.Fatalf("branche : %s", b)
+		}
+	}
+}
+
 func TestMiseAJourQuiNeDemarrePasRevientEnArriere(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
 	defer srv.Close()
@@ -632,5 +683,57 @@ func TestNotesAVenir(t *testing.T) {
 	pousser(`pas du JSON`) // illisible : la mise à jour se propose quand même, avec les titres des changements
 	if n, err = chercherMaj(context.Background(), journalMuet{}, cfg, mustProjet(t, site)); err != nil || n.Nombre != 3 || len(n.Notes) != 0 {
 		t.Fatalf("notes illisibles : %+v %v", n, err)
+	}
+}
+
+func TestAttenteDemandeeParLeHub(t *testing.T) {
+	for s, veut := range map[int]time.Duration{0: 5 * time.Second, -3: 5 * time.Second, 1: 2 * time.Second,
+		5: 5 * time.Second, 15: 15 * time.Second, 3600: 30 * time.Second} {
+		if d := attenteVoulue(s); d != veut {
+			t.Errorf("attente %d : %v, attendu %v", s, d, veut)
+		}
+	}
+	a := &Agent{execs: map[int64]*Execution{}}
+	if a.prochain() != 5*time.Second {
+		t.Error("avant la première réponse du hub : 5 s")
+	}
+	a.attente = 15 * time.Second
+	if a.prochain() != 15*time.Second {
+		t.Error("temps calme : ce que dit le hub")
+	}
+	a.execs[1] = &Execution{}
+	if a.prochain() != 2*time.Second {
+		t.Error("pendant une action, l'avancement part vite")
+	}
+}
+
+func TestOublierVieux(t *testing.T) {
+	vus := map[int64]bool{}
+	for i := range int64(5000) {
+		vus[i] = true
+		oublierVieux(vus)
+	}
+	if len(vus) > 2*vusGardes || !vus[4999] || !vus[4999-vusGardes+1] || vus[0] {
+		t.Errorf("%d numéros gardés", len(vus))
+	}
+}
+
+// Le même commit : git n'est lancé qu'une fois pour sa date et sa version.
+func TestEtatSansRelancerGit(t *testing.T) {
+	ctx := context.Background()
+	dossierEtat = t.TempDir()
+	_, _, d := depot(t, "")
+	a := nouvelAgent(&Config{Dossier: d, Branche: "main"})
+	premier := a.etat(ctx)
+	if premier["version"] != "1.0" || premier["commit_date"] == nil {
+		t.Fatalf("état incomplet : %v", premier)
+	}
+	a.git.version, a.git.date = "gardée", "gardée"
+	if e := a.etat(ctx); e["version"] != "gardée" || e["commit_date"] != "gardée" {
+		t.Error("le même commit ne doit pas relancer git")
+	}
+	a.git.commit = "un autre"
+	if e := a.etat(ctx); e["version"] != "1.0" {
+		t.Error("un autre commit : git relu")
 	}
 }

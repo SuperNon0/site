@@ -50,6 +50,11 @@
   {% if s.id == 0 %}
   <div class="carte"><div class="vide">{{ ic("gear") }}<b>Les Paramètres de la Passerelle</b><span>Ce sont ceux du hub lui-même.</span><a class="btn sm" href="/parametres">{{ ic("gear", "s16") }}Ouvrir les Paramètres</a></div></div>
   {% else %}
+  {% if s.agent != "absent" %}
+  <div class="carte pn-pad pn-titre-onglet">
+    <label class="reg-l"><span class="tx"><b>Changer de page sans attendre <button type="button" class="q" data-t="Changer de page sans attendre" data-d="Comme dans une appli : la barre reste en place et seul le contenu change. Allume-le un site à la fois. Une page qui ne s'y prête pas se recharge en entier, comme avant. Si quelque chose ne va plus sur ce site, éteins-le ici : tout redevient comme avant en quelques secondes." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-pn-pages{{ ' checked' if sans_attendre }}></label>
+  </div>
+  {% endif %}
   <div class="lbl-mono pn-titre-onglet">Paramètres du site <button type="button" class="q" data-t="Paramètres du site" data-d="Les Paramètres du site, tels qu'il les montre (sans ce qui est personnel : apparence, compte). Ce que tu changes ici part dans le site." aria-label="Aide">?</button></div>
   <div data-pn-parametres data-lien="{{ s.lien }}"></div>
   {% endif %}

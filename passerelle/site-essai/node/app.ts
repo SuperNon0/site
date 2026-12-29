@@ -30,7 +30,7 @@ kit.menu({ nom: "Exemple", adresse: "/exemple", icone: "sparkle", pastille: () =
 kit.menu({ nom: "Une page outil", adresse: "/outil", icone: "wrench", groupe: "Outils" });
 kit.menu({ nom: "Ma note", adresse: "/#essai-note", icone: "edit", groupe: "Outils" });    // un endroit de la page d'accueil
 
-kit.section({ id: "essai", titre: "Essai", icone: "sparkle", sous: "Trois réglages pour essayer",
+kit.section({ id: "essai", titre: "Essai", icone: "sparkle", sous: "Des réglages pour essayer",
   intro: "Les réglages propres à ce site. Ils s'enregistrent dès que tu les changes, ici ou depuis la Passerelle.",
   reglages: [
     reglage("essai_titre", "texte", "Bonjour", "Titre de l'accueil",
@@ -39,6 +39,8 @@ kit.section({ id: "essai", titre: "Essai", icone: "sparkle", sous: "Trois régla
       { aide: "La carte colorée sous le titre. Coupe-la pour voir l'accueil sans elle." }),
     reglage("essai_couleur", "liste", "lavande", "Couleur de la carte",
       { aide: "Juste pour l'essai : la couleur de la carte d'accueil.", choix: [["lavande", "Lavande"], ["rose", "Rose"], ["or", "Or"]] }),
+    reglage("essai_cle", "secret", "", "Clé d'essai",
+      { aide: "Pour l'essai : une clé enregistrée ne s'affiche plus jamais, ni ici ni dans la Passerelle." }),
   ] });
 kit.section({ id: "dessin", titre: "Section libre", icone: "edit", sous: "Dessinée par le site",
   intro: "Cette section est dessinée par le site lui-même (static/essai.js).", libre: true,

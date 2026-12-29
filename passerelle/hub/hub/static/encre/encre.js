@@ -319,6 +319,11 @@
       const c = { n: null, fermer, url, el, vue, croixSeule, annule: false };
       this.pile.push(c);
       this.compte += 1;
+      if (!vue) $$("#toasts .toast:not(.err)").forEach((t) => {      // un « Annulé » encore là ne couvre pas la question
+        if (t.querySelector("button")) return;
+        t.classList.add("sort");
+        setTimeout(() => t.remove(), 220);
+      });
       if (this.actif) {
         const pousser = () => {
           if (c.annule) return;
@@ -1158,7 +1163,7 @@
     bulles: BULLES, ouvrirBulle, fermerBulle,
     /* Ouvrir une autre page. Le hub le remplace pour changer de page sans tout recharger (naviguer.js). */
     naviguer: (adresse) => { location.href = adresse; },
-    copier, animerEntree, appuiLong, demarrer,
+    copier, animerEntree, appuiLong, demarrer, ancre,
   });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);

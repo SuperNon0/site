@@ -22,6 +22,7 @@ def bp(app, monkeypatch):
     app.config["HUB"].BOTPANEL_URL = "http://botpanel.local:8080"
     app.config["HUB"].BOTPANEL_WEBHOOK_SECRET = SECRET
     envois, creees = [], []
+    monkeypatch.setattr(M, "envoyer", lambda slug, **v: envois.append((slug, v)) or M.ENVOYEE)
     monkeypatch.setattr(M, "notifier", lambda slug, **v: envois.append((slug, v)) or True)
     monkeypatch.setattr(M, "slugs_existants", lambda frais=False: (["essai_tache_ajoutee", "autre_truc"], ""))
     M._envois.clear()
@@ -184,3 +185,68 @@ def test_chaque_fiche_du_hub_a_son_rangement(client, adm):
     d = client.get("/api/notifications/fiches", headers=adm).get_json()
     for n in d["notifications"]:
         assert n["salon_id"].isdigit() and n["post"] and n["couleur"] in ("#ef4444", "#e8c547", "#63b3ed"), n["slug"]
+
+
+# ------------------------------------------------------------------ BotPanel arrêté : rien n'est perdu (27/12/2026)
+def test_botpanel_arrete_la_notification_attend(app, client, adm, site, bp, monkeypatch):  # noqa: F811
+    from hub.db import get_db
+    from hub.modules import botpanel as M
+    jeton = brancher(client, adm, site)
+    envoi = lambda slug, **v: client.post("/api/site/v1/botpanel/notifier", json={"slug": slug, "vars": v}, headers=site_h(jeton))  # noqa: E731
+    recus, etat = [], [M.INJOIGNABLE]
+    monkeypatch.setattr(M, "envoyer", lambda slug, **v: recus.append((slug, v)) or etat[0])
+    r = envoi("essai_a", n="1")
+    assert r.status_code == 200 and r.get_json()["attente"] is True
+    assert envoi("essai_b", n="2").get_json()["attente"] is True
+    assert len(recus) == 1                      # la 2e se met derrière, sans réessayer pour rien
+    with app.app_context():
+        recus.clear()
+        assert M.renvoyer() == 0 and len(recus) == 1        # toujours arrêté : un seul essai, tout est gardé
+        etat[0] = M.ENVOYEE
+        recus.clear()
+        assert M.renvoyer() == 2
+        assert recus == [("essai_a", {"n": "1"}), ("essai_b", {"n": "2"})]      # dans l'ordre
+        assert M.renvoyer() == 0 and get_db().execute("SELECT COUNT(*) FROM botpanel_attente").fetchone()[0] == 0
+    assert "attente" not in envoi("essai_a").get_json()
+    # Kit 1.5.0 : la même notification renvoyée (réponse perdue en route) ne part qu'une fois.
+    recus.clear()
+    for _ in range(2):
+        assert client.post("/api/site/v1/botpanel/notifier", json={"slug": "essai_c", "cle": "abc"}, headers=site_h(jeton)).status_code == 200
+    assert len(recus) == 1
+
+
+def test_botpanel_refuse_ou_trop_vieux(app, client, adm, site, bp, monkeypatch):  # noqa: F811
+    from hub.db import get_db
+    from hub.modules import botpanel as M
+    jeton = brancher(client, adm, site)
+    monkeypatch.setattr(M, "envoyer", lambda slug, **v: "refusee")
+    r = client.post("/api/site/v1/botpanel/notifier", json={"slug": "essai_a", "vars": {}}, headers=site_h(jeton))
+    assert r.status_code == 422                 # elle n'existe pas dans BotPanel : le site le sait tout de suite
+    with app.app_context():
+        M.garder(site, "essai_a", {})
+        M.garder(site, "essai_b", {})
+        get_db().execute("UPDATE botpanel_attente SET quand = datetime('now', '-2 days') WHERE slug = 'essai_a'")
+        get_db().commit()
+        assert M.renvoyer() == 0 and not get_db().execute("SELECT 1 FROM botpanel_attente").fetchone()
+        journal = " ".join(r["quoi"] for r in get_db().execute("SELECT quoi FROM journal"))
+        assert "24 h" in journal and "essai_b" in journal
+        for i in range(M.ATTENTE_MAX + 5):
+            M.garder(site, f"essai_{i}", {})
+        assert get_db().execute("SELECT COUNT(*), MIN(slug) FROM botpanel_attente").fetchone()[0] == M.ATTENTE_MAX
+
+
+def test_reponses_de_botpanel(app, monkeypatch):
+    import requests
+    from hub import botpanel as B
+    app.config["HUB"].BOTPANEL_URL = "http://botpanel.local:8080"
+
+    class R:
+        text = ""
+        def __init__(self, code): self.status_code = code
+    with app.app_context():
+        for code, attendu in ((200, B.ENVOYEE), (404, B.REFUSEE), (401, B.REFUSEE), (500, B.REFUSEE), (503, B.INJOIGNABLE), (429, B.INJOIGNABLE)):
+            monkeypatch.setattr(B.requests, "post", lambda *a, _c=code, **k: R(_c))
+            assert B.envoyer("x") == attendu and B.notifier("x") == (attendu == B.ENVOYEE)
+        def coupe(*a, **k): raise requests.ConnectionError("arrêté")
+        monkeypatch.setattr(B.requests, "post", coupe)
+        assert B.envoyer("x") == B.INJOIGNABLE and B.notifier("x") is False

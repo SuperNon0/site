@@ -140,6 +140,8 @@ téléphone.
    suivante. Puis `Commun.pied` remplit le bas de barre (la personne, Paramètres, Aide, Se déconnecter).
 4. Mode intégré (logiciel MultiOutils, appli « Mes sites ») : la barre est cachée, l'appli reçoit les mêmes
    pages pour sa barre à elle (contrat « hôte » v1, `modules/commun/LISEZMOI.md`).
+5. « Changer de page sans attendre » (fiche du site dans le hub → Paramètres, éteint au départ) : un clic garde la barre et ne
+   remplace que le contenu. Rien à écrire dans le site ; les règles qui aident sont dans `modules/commun/LISEZMOI.md`.
 
 **Un ancien site qui n'a encore déclaré aucune page** garde sa barre à lui ; seul le bas de barre est remplacé
 par celui du hub (charte 23). Dès qu'il déclare ses pages (et retire sa barre), il a la barre commune.

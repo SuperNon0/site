@@ -65,7 +65,9 @@ def test_releve_par_le_hub(app, client, adm, site, sans_authentik, monkeypatch):
     monkeypatch.setattr(commun, "appeler_site", faux)
     with app.app_context():
         erreurs.relever()
-    assert appels == [(site, "/api/commun/erreurs")]
+        assert appels == [(site, "/api/commun/erreurs")]
+        erreurs.relever()       # ensuite, seulement ce qui est arrivé depuis
+        assert appels[1][1].startswith("/api/commun/erreurs?depuis=1") and len(appels) == 2
     assert "Erreur provoquée exprès" in client.get("/panel/erreurs", headers=adm).data.decode()
 
 

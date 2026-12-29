@@ -38,7 +38,7 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 ## B. Charte graphique (Encre)
 
 - **B1** Le dossier `static/encre/` est identique à celui de `passerelle/hub/hub/static/encre/` (même version, jamais modifié dans le site).
-- **B2** Ordre du `<head>` : script d'apparence, `polices.css`, `encre.css`, `site.css`, `encre.js` puis `commun.js` puis `site.js` (en `defer`).
+- **B2** Ordre du `<head>` : script d'apparence, `polices.css`, `encre.css`, `site.css`, `encre.js` puis `commun.js` puis `site.js` (en `defer`). Avec l'interface commune du hub : `commun.css` et `commun.js` en premier, sans `defer`, et chaque script du site dans `(() => { … })();` (sinon la page se recharge en entier à chaque clic).
 - **B3** `<html lang="fr" data-accent-defaut="lavande" data-encre-partage="super-nono.cc">`.
 - **B4** Aucune couleur écrite en dur hors des jetons d'`encre.css` (chercher `#`, `rgb(`, `hsl(` dans `site.css` et les gabarits).
 - **B5** Aucun vert : ni accent menthe, ni thème vert, ni vert par défaut.
@@ -63,7 +63,7 @@ Version 2 (6 décembre 2026) : ajout des 14 fonctions communes retenues par Noë
 - **C3** Apparence : 5 couleurs (or, ambre, corail, rose, lavande) et 3 thèmes ; le choix est partagé avec le hub et les autres sites.
 - **C4** Mon compte : nom, e-mail, groupes venus d'Authentik, lien « Mot de passe et Google », bouton « Se déconnecter » vers `/outpost.goauthentik.io/sign_out`.
 - **C5** Ajouter à l'écran d'accueil : pas à pas iPhone/iPad Safari, Android Chrome (avec bouton « Installer »), ordinateur Chrome/Edge.
-- **C6** Tout ce qui n'est pas un secret, un port ou un dossier se change dans Paramètres (jamais en ligne de commande) ; un réglage enregistré passe avant le `.env`.
+- **C6** Tout ce qui n'est pas un secret, un port ou un dossier se change dans Paramètres (jamais en ligne de commande) ; un réglage enregistré passe avant le `.env`. Une clé réglable dans Paramètres est du type `secret` (kit 1.5.0), jamais `texte` : un `texte` revient en clair dans la page et dans la Passerelle.
 - **C7** La zone sensible est en rouge, en bas, et demande une confirmation.
 - **C8** Les sections Administration ne sont visibles et utilisables que par les admins (groupe Authentik).
 

@@ -6,7 +6,8 @@ les deux (`python3 kits/tester.py node`).
 
 - vérification de la personne (clé du site dans `site.json`, sinon `PASSERELLE_CLE`), module Identité ;
 - interface commune servie depuis la copie de l'agent (`/commun/v1/…`), manifeste, icônes, `/sw.js` ;
-- page Paramètres commune : le site déclare ses sections et réglages (`reglage(...)`) ;
+- page Paramètres commune : le site déclare ses sections et réglages (`reglage(...)`), type `secret` pour une clé (1.5.0 :
+  la valeur ne ressort jamais du site) ;
 - `/sante`, `/statut`, `/api/commun/contrat|version|reglages|apparence|mes-sites|comptes|erreurs|nouveautes`,
   `/api/commun/donnees/export|import`, `/reglages` → `/parametres` ;
 - les **comptes du site** (modules qui se parlent, brique 1) : `kit.comptes(groupe?)`, `kit.compte(id)` rendent les personnes qui peuvent
@@ -15,6 +16,8 @@ les deux (`python3 kits/tester.py node`).
   mêmes règles que le kit Python (journal `/api/commun/evenements`, 5 en chaîne au plus) ;
 - le module à la carte **BotPanel** : `kit.notification(slug, titre, { variables, sur, message, boutons })`,
   `kit.notifier(slug, variables)`, `kit.action(nom, titre, donnees, (d, qui, req) => texte)` ;
+- **rien ne se perd** (1.5.0) : export complet, erreurs et événements ajoutés à la fin d'un fichier (plusieurs processus peuvent
+  écrire), notification renvoyée toute seule quand le hub redevient joignable ; rien à changer dans le site ;
 - l'**IA par le hub** (1.4.0) : `const r = await kit.ia("Lis ce ticket.", { texte, images: [octets], schema, usage })` rend toujours
   `{ ok, texte, donnees, raison, message }`, jamais d'exception ; mêmes règles que le kit Python ;
 - le **registre de données** (brique 2) : `const taches = kit.typeDonnees("tache", "Tâches", [champ("titre", "texte", { requis: true }),
