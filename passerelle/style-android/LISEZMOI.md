@@ -23,6 +23,10 @@ bash /tmp/site/passerelle/style-android/appliquer.sh     # s'arrête sans rien c
 ./gradlew :core:test :app:testDebugUnitTest              # images dans app/build/captures
 ```
 
+**Style posé avant le 29/12 à 22 h ?** Deux défauts corrigés depuis : `Anim.compter` faisait planter l'écran, et `LogoView` continuait à
+tourner une fois retiré ou caché. `git apply …/style-android/correctif-logo.patch` corrige le second et ajoute les tests
+(`AnimTest`) ; pour le premier, `t.tag` à la place de `setTag(TOUR, …)`.
+
 Le script ne committe rien. Ensuite : la version (`versionCode`, `versionName`) et l'essai sur le robot, comme d'habitude.
 
 ## 2. Si l'appli a changé depuis
