@@ -21,6 +21,12 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **29/12/2026, Noë : l'appli du robot, « Monsieur cuisine », prend notre style** (couleurs, polices, formes, animations), sans
+  les kits des sites. Refait pour Android et prêt à poser : `style-android/` (LISEZMOI). Son logo suit la règle des logos : la
+  cocotte, une moustache claire ; il existe animé, en boucle, pour les chargements.
+  Le 30/12, Noë veut cette appli **plus épurée, sans perdre de fonction**, avec une image dans notre style par programme : idées dans
+  `style-android/EPURER.md`. Page Programmes : il a choisi **un programme à la fois** (molette, petite animation), avec « Tout voir » qui
+  ouvre les 12 en cartes d'une seule teinte (`style-android/programmes/PISTES.md`, pistes 2 et 1).
 - **29/12/2026, Noë : la barre du bas un peu plus transparente**, pour mieux voir la page qui passe derrière : fond à 56 % (80 %
   avant), flou de 7 px (12 avant), noms et icônes en couleur de texte pour rester lisibles. Réglé une seule fois dans `encre.css`,
   pour tous les sites. Hub 1.44.2.

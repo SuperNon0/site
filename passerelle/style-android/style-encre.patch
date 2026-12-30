@@ -1,0 +1,1939 @@
+diff --git a/app/src/main/assets/fonts/OFL.txt b/app/src/main/assets/fonts/OFL.txt
+index 60e6082..3bb04d5 100644
+--- a/app/src/main/assets/fonts/OFL.txt
++++ b/app/src/main/assets/fonts/OFL.txt
+@@ -1,4 +1,6 @@
+-Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
++Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
++Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
++
+ 
+ This Font Software is licensed under the SIL Open Font License, Version 1.1.
+ This license is copied below, and is also available with a FAQ at:
+diff --git a/app/src/main/assets/lang/de.json b/app/src/main/assets/lang/de.json
+index b544297..66e5a04 100644
+--- a/app/src/main/assets/lang/de.json
++++ b/app/src/main/assets/lang/de.json
+@@ -387,6 +387,12 @@
+   "Service machine indisponible, nouvelle tentative…": "Gerätedienst nicht verfügbar, neuer Versuch…",
+   "Smoothie": "Smoothie",
+   "Sombre": "Dunkel",
++  "Couleur": "Farbe",
++  "Lavande": "Lavendel",
++  "Or": "Gold",
++  "Ambre": "Bernstein",
++  "Corail": "Koralle",
++  "Rose": "Rosa",
+   "Son des touches": "Tastentöne",
+   "Sons": "Töne",
+   "Sons de l'appli": "Töne der App",
+diff --git a/app/src/main/assets/lang/en.json b/app/src/main/assets/lang/en.json
+index ef10663..38752cf 100644
+--- a/app/src/main/assets/lang/en.json
++++ b/app/src/main/assets/lang/en.json
+@@ -391,6 +391,12 @@
+   "Service machine indisponible, nouvelle tentative…": "Machine service unavailable, retrying…",
+   "Smoothie": "Smoothie",
+   "Sombre": "Dark",
++  "Couleur": "Colour",
++  "Lavande": "Lavender",
++  "Or": "Gold",
++  "Ambre": "Amber",
++  "Corail": "Coral",
++  "Rose": "Pink",
+   "Son des touches": "Key sounds",
+   "Sons": "Sounds",
+   "Sons de l'appli": "App sounds",
+diff --git a/app/src/main/assets/lang/es.json b/app/src/main/assets/lang/es.json
+index 2c922f1..c645594 100644
+--- a/app/src/main/assets/lang/es.json
++++ b/app/src/main/assets/lang/es.json
+@@ -391,6 +391,12 @@
+   "Service machine indisponible, nouvelle tentative…": "Servicio de máquina no disponible, reintentando…",
+   "Smoothie": "Smoothie",
+   "Sombre": "Oscuro",
++  "Couleur": "Color",
++  "Lavande": "Lavanda",
++  "Or": "Oro",
++  "Ambre": "Ámbar",
++  "Corail": "Coral",
++  "Rose": "Rosa",
+   "Son des touches": "Sonido de las teclas",
+   "Sons": "Sonidos",
+   "Sons de l'appli": "Sonidos de la app",
+diff --git a/app/src/main/kotlin/app/toque/Prefs.kt b/app/src/main/kotlin/app/toque/Prefs.kt
+index 5187289..38666cc 100644
+--- a/app/src/main/kotlin/app/toque/Prefs.kt
++++ b/app/src/main/kotlin/app/toque/Prefs.kt
+@@ -49,6 +49,13 @@ class Prefs(context: Context) {
+             p.edit().putString("theme", v).commit()
+         }
+ 
++    /** Couleur choisie, comme sur les sites de Noë : « lavande » (défaut), « or », « ambre », « corail » ou « rose ». */
++    var accent: String
++        get() = p.getString("accent", "lavande") ?: "lavande"
++        set(v) {
++            p.edit().putString("accent", v).commit()
++        }
++
+     var twinHost: String
+         get() = p.getString("twinHost", "127.0.0.1") ?: "127.0.0.1"
+         set(v) {
+diff --git a/app/src/main/kotlin/app/toque/ui/Anim.kt b/app/src/main/kotlin/app/toque/ui/Anim.kt
+new file mode 100644
+index 0000000..3cc79c6
+--- /dev/null
++++ b/app/src/main/kotlin/app/toque/ui/Anim.kt
+@@ -0,0 +1,124 @@
++package app.toque.ui
++
++import android.animation.Animator
++import android.animation.AnimatorSet
++import android.animation.ObjectAnimator
++import android.animation.StateListAnimator
++import android.animation.TimeInterpolator
++import android.animation.ValueAnimator
++import android.content.Context
++import android.provider.Settings
++import android.view.View
++import android.view.ViewGroup
++import android.view.animation.PathInterpolator
++import android.widget.TextView
++import app.toque.core.i18n.I18n
++import kotlin.math.PI
++import kotlin.math.cos
++import kotlin.math.exp
++import kotlin.math.sin
++import kotlin.math.sqrt
++
++/**
++ * Les animations communes des sites de Noë (hub/commun/v1/anim.js), refaites pour Android : mêmes ressorts,
++ * mêmes durées. On n'anime que la position, la taille à l'écran et l'opacité : fluide sur le robot.
++ * Si Android demande moins d'animations (échelle à 0), le résultat s'affiche tout de suite.
++ *
++ * Une animation montre quelque chose (ça a marché, ça vient d'ici). Rien ne bouge sans fin, sauf pendant
++ * une attente ([LogoView.boucle]). Une animation ne retarde jamais une commande du robot (arrêt, pause).
++ */
++object Anim {
++    /** Un vrai ressort (masse 1), comme sur les sites : amorti .45 = vif (rebondit), .7 = doux. */
++    private class Ressort(private val amorti: Double) : TimeInterpolator {
++        private val w = 6.9 / amorti
++        private val wd = w * sqrt(1 - amorti * amorti)
++        override fun getInterpolation(x: Float): Float = if (x >= 1f) 1f else {
++            val t = x.toDouble()
++            (1 - exp(-amorti * w * t) * (cos(wd * t) + (amorti * w / wd) * sin(wd * t))).toFloat()
++        }
++    }
++
++    val VIF: TimeInterpolator = Ressort(0.45)
++    val DOUX: TimeInterpolator = Ressort(0.7)
++    /** La courbe d'Encre (--ease) : rapide au départ, se pose en douceur. */
++    val SORTIE: TimeInterpolator = PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
++
++    /** Vrai si l'appareil demande moins d'animations. */
++    fun reduit(c: Context): Boolean =
++        Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
++
++    private fun taille(v: View, vers: Float, duree: Long, courbe: TimeInterpolator): Animator = AnimatorSet().apply {
++        playTogether(ObjectAnimator.ofFloat(v, View.SCALE_X, vers), ObjectAnimator.ofFloat(v, View.SCALE_Y, vers))
++        duration = duree
++        interpolator = courbe
++    }
++
++    /** Le bouton s'enfonce sous le doigt et revient avec un ressort. Posé partout par [View.tap]. */
++    fun appui(v: View) {
++        v.stateListAnimator = StateListAnimator().apply {
++            addState(intArrayOf(android.R.attr.state_pressed, android.R.attr.state_enabled), taille(v, 0.96f, 120, SORTIE))
++            addState(intArrayOf(), taille(v, 1f, 450, VIF))
++        }
++    }
++
++    /** Arrivée d'un écran. [sens] : 1 on avance, -1 on revient, 0 on change de partie (il s'approche). */
++    fun page(v: View, sens: Int) {
++        v.animate().cancel()
++        v.alpha = 0f
++        v.translationX = Ui.uf(44f) * sens
++        val s = if (sens == 0) 0.975f else 1f
++        v.scaleX = s; v.scaleY = s
++        v.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setStartDelay(0).setDuration(260).setInterpolator(SORTIE).start()
++    }
++
++    /** Une fenêtre ou un message arrive : il monte un peu et se pose. */
++    fun arriver(v: View) {
++        v.alpha = 0f
++        v.translationY = Ui.uf(26f)
++        v.scaleX = 0.96f; v.scaleY = 0.96f
++        v.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(0).setDuration(420).setInterpolator(DOUX).start()
++    }
++
++    /** Les cartes arrivent une à une, dans l'ordre : plus il y en a, plus elles se suivent de près. */
++    fun cascade(g: ViewGroup, retard: Long = 0) {
++        val pas = minOf(40L, 200L / maxOf(1, g.childCount - 1))
++        for (i in 0 until g.childCount) {
++            val v = g.getChildAt(i)
++            v.alpha = 0f
++            v.translationY = Ui.uf(20f)
++            v.animate().alpha(1f).translationY(0f).setStartDelay(retard + i * pas).setDuration(460).setInterpolator(DOUX).start()
++        }
++    }
++
++    /** Refus, code faux, couvercle ouvert : l'élément dit « non ». */
++    fun secouer(v: View) = suite(v, View.TRANSLATION_X, 560, 0f, -16f, 14f, -11f, 8f, -5f, 2f, 0f) { Ui.uf(it) }
++
++    /** La cloche ou l'horloge balance (fin de cuisson). */
++    fun sonner(v: View) {
++        v.pivotX = v.width / 2f
++        v.pivotY = v.height * 0.12f
++        suite(v, View.ROTATION, 950, 0f, 20f, -17f, 13f, -9f, 5f, -2f, 0f) { it }
++    }
++
++    /** Une icône ou une coche gonfle (favori, pesée bonne). */
++    fun gonfler(v: View) {
++        v.scaleX = 0.35f; v.scaleY = 0.2f
++        v.animate().scaleX(1f).scaleY(1f).setStartDelay(0).setDuration(800).setInterpolator(VIF).start()
++    }
++
++    private fun suite(v: View, p: android.util.Property<View, Float>, duree: Long, vararg pas: Float, f: (Float) -> Float) {
++        ObjectAnimator.ofFloat(v, p, *FloatArray(pas.size) { f(pas[it]) }).setDuration(duree).start()
++    }
++
++    /** Un nombre compte jusqu'à sa valeur. Jamais pour un poids ou une température en direct : la vraie valeur, tout de suite. Se sert de t.tag. */
++    fun compter(t: TextView, vers: Int, de: Int = 0, ecrire: (Int) -> String = { String.format(I18n.locale, "%,d", it) }) {
++        (t.tag as? ValueAnimator)?.cancel()
++        val a = ValueAnimator.ofFloat(0f, 1f).setDuration(1100)
++        a.interpolator = TimeInterpolator { x -> val r = 1 - x; 1 - r * r * r * r }
++        a.addUpdateListener { t.text = ecrire(Math.round(de + (vers - de) * (it.animatedValue as Float))) }
++        t.tag = a
++        a.start()
++    }
++
++    internal const val TAU = (2 * PI).toFloat()
++}
+diff --git a/app/src/main/kotlin/app/toque/ui/Chrome.kt b/app/src/main/kotlin/app/toque/ui/Chrome.kt
+index 3d10c4a..5040bbf 100644
+--- a/app/src/main/kotlin/app/toque/ui/Chrome.kt
++++ b/app/src/main/kotlin/app/toque/ui/Chrome.kt
+@@ -72,15 +72,15 @@ class NavRail(private val a: MainActivity) : LinearLayout(a) {
+         gravity = Gravity.CENTER_HORIZONTAL
+         setBackgroundColor(Ui.RAIL)
+         setPadding(0, Ui.u(16), 0, Ui.u(12))
+-        // Marque : la cocotte orange et le nom de l'appli, comme le logo de démarrage.
++        // Marque : le logo dans la couleur choisie et le nom de l'appli.
+         val logo = Ui.vertical(a, Gravity.CENTER_HORIZONTAL)
+-        logo.addView(BrandMark(a), LayoutParams(Ui.u(34), Ui.u(30)))
++        logo.addView(LogoView(a), LayoutParams(Ui.u(38), Ui.u(38)))
+         val name = try { a.applicationInfo.loadLabel(a.packageManager).toString() } catch (_: Exception) { "Camybrith Cooking" }
+         val words = name.trim().split(Regex("\\s+"))
+-        logo.addView(Ui.text(a, words.first(), 13f, Ui.TEXT, Ui.BRAND_BOLD).apply { gravity = Gravity.CENTER; maxLines = 1 }, Ui.lp(Ui.WRAP, Ui.WRAP, t = 4))
+-        if (words.size > 1) logo.addView(Ui.text(a, words.drop(1).joinToString(" ").uppercase(), 7.5f, Ui.ACCENT, Ui.BRAND_LIGHT).apply {
++        logo.addView(Ui.text(a, words.first(), 15f, Ui.TEXT, Ui.SERIF).apply { gravity = Gravity.CENTER; maxLines = 1 }, Ui.lp(Ui.WRAP, Ui.WRAP, t = 4))
++        if (words.size > 1) logo.addView(Ui.text(a, words.drop(1).joinToString(" ").uppercase(), 7.5f, Ui.TEXT2, Ui.MONO).apply {
+             gravity = Gravity.CENTER
+-            letterSpacing = 0.3f
++            letterSpacing = 0.2f
+             maxLines = 1
+         }, Ui.lp(Ui.WRAP, Ui.WRAP, t = 1))
+         addView(logo, Ui.lp(Ui.WRAP, Ui.WRAP, b = 12))
+@@ -96,7 +96,7 @@ class NavRail(private val a: MainActivity) : LinearLayout(a) {
+     private fun item(s: Section): LinearLayout {
+         val v = Ui.vertical(a, Gravity.CENTER)
+         v.addView(Icon(a, s.icon, Ui.TEXT2), LayoutParams(Ui.u(24), Ui.u(24)))
+-        v.addView(Ui.text(a, s.label, 12.5f, Ui.TEXT2, Ui.REGULAR).apply { gravity = Gravity.CENTER; maxLines = 1 }, Ui.lp(Ui.WRAP, Ui.WRAP, t = 5))
++        v.addView(Ui.text(a, s.label, 12f, Ui.TEXT2, Ui.REGULAR).apply { gravity = Gravity.CENTER; maxLines = 1 }, Ui.lp(Ui.WRAP, Ui.WRAP, t = 5))
+         v.isClickable = true
+         v.contentDescription = s.label
+         v.tap { a.open(s) }
+@@ -107,7 +107,7 @@ class NavRail(private val a: MainActivity) : LinearLayout(a) {
+         for ((s, v) in items) {
+             val on = s == sel
+             val col = if (on) Ui.ACCENT else Ui.TEXT2
+-            v.background = if (on) Ui.round(Ui.ACCENT_SOFT, 18f) else Ui.pressable(Ui.round(0, 18f), 18f)
++            v.background = if (on) Ui.round(Ui.ACCENT_SOFT, Ui.R_BOUTON) else Ui.pressable(Ui.round(0, Ui.R_BOUTON), Ui.R_BOUTON)
+             (v.getChildAt(0) as Icon).color = col
+             (v.getChildAt(1) as TextView).apply {
+                 setTextColor(col)
+@@ -262,7 +262,7 @@ class MachineDock(private val a: MainActivity) : FrameLayout(a) {
+     private val faultRow = Ui.horizontal(a)
+     private val label = Ui.ellipsize(Ui.text(a, "", 17f, Ui.DOCK_TEXT, Ui.MEDIUM))
+     private val state = Ui.ellipsize(Ui.text(a, "", 14f, Ui.DOCK_TEXT2))
+-    private val time = Ui.text(a, "", 44f, Ui.DOCK_TEXT, Ui.LIGHT)
++    private val time = Ui.text(a, "", 44f, Ui.DOCK_TEXT, Ui.CHIFFRE)
+     private val progress = ProgressLine(a).apply { track = 0; rounded = false }
+     private val chips = Ui.horizontal(a, Gravity.CENTER_VERTICAL or Gravity.END)
+     private val speedChip = Ui.chip(a, "", Icon.Kind.SPEED, Ui.DOCK_TEXT, Ui.DOCK_SURFACE)
+@@ -397,43 +397,14 @@ class MachineDock(private val a: MainActivity) : FrameLayout(a) {
+ 
+     companion object {
+         // Couleurs vives lisibles sur le fond foncé de la barre, dans les deux thèmes.
+-        const val DOCK_OK = 0xFF6FCF97.toInt()
+-        const val DOCK_WARN = 0xFFE9B860.toInt()
+-        const val DOCK_DANGER = 0xFFF06A5E.toInt()
+-        const val DOCK_ACCENT = 0xFFE0915F.toInt()
+-        const val DOCK_COOL = 0xFF7CC4B4.toInt()
++        const val DOCK_OK = 0xFF63B3ED.toInt()
++        const val DOCK_WARN = 0xFFEFB36B.toInt()
++        const val DOCK_DANGER = 0xFFEF7D6B.toInt()
++        /** Chaleur : ambre, comme [Ui.HEAT]. */
++        const val DOCK_ACCENT = 0xFFF0A64A.toInt()
++        const val DOCK_COOL = 0xFF63B3ED.toInt()
+     }
+ }
+ 
+ /** Modèle de robot (pour l'affichage). */
+ fun MainActivity.isSmart(): Boolean = try { prefs.robotModel.isSmart } catch (_: Exception) { false }
+-
+-/** Cocotte de la marque Camybrith Cooking (même dessin que l'icône et le logo de démarrage). */
+-class BrandMark(c: Context) : View(c) {
+-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+-    private val r = RectF()
+-
+-    override fun onDraw(canvas: Canvas) {
+-        // Dessin d'origine sur une grille 200 × 200 (tools/smart/marque/marque.py), recadré sur la cocotte.
+-        val s = minOf(width / 160f, height / 112f)
+-        val ox = (width - 160f * s) / 2 - 20f * s
+-        val oy = (height - 112f * s) / 2 - 56f * s
+-        fun x(v: Float) = ox + v * s
+-        fun y(v: Float) = oy + v * s
+-        p.style = Paint.Style.FILL
+-        p.color = ORANGE
+-        r.set(x(20f), y(104f), x(42f), y(120f)); canvas.drawRoundRect(r, 7 * s, 7 * s, p)
+-        r.set(x(158f), y(104f), x(180f), y(120f)); canvas.drawRoundRect(r, 7 * s, 7 * s, p)
+-        r.set(x(38f), y(96f), x(162f), y(168f)); canvas.drawRoundRect(r, 26 * s, 26 * s, p)
+-        canvas.drawRect(x(38f), y(96f), x(162f), y(120f), p)
+-        r.set(x(28f), y(82f), x(172f), y(98f)); canvas.drawRoundRect(r, 8 * s, 8 * s, p)
+-        r.set(x(86f), y(68f), x(114f), y(84f)); canvas.drawRoundRect(r, 7 * s, 7 * s, p)
+-        p.color = SHADE
+-        canvas.drawRect(x(38f), y(98f), x(162f), y(104f), p)
+-    }
+-
+-    companion object {
+-        const val ORANGE = 0xFFFF8A3D.toInt()
+-        const val SHADE = 0xFFA65A2A.toInt()
+-    }
+-}
+diff --git a/app/src/main/kotlin/app/toque/ui/Logo.kt b/app/src/main/kotlin/app/toque/ui/Logo.kt
+new file mode 100644
+index 0000000..c99b6f2
+--- /dev/null
++++ b/app/src/main/kotlin/app/toque/ui/Logo.kt
+@@ -0,0 +1,166 @@
++package app.toque.ui
++
++import android.animation.ValueAnimator
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.PathMeasure
++import android.view.View
++import android.view.animation.LinearInterpolator
++import android.view.animation.PathInterpolator
++
++/**
++ * Le logo de Monsieur cuisine, au style des logos de Noë : un carré de la couleur choisie, un petit symbole
++ * foncé (la cocotte) et une seule touche claire (la moustache). Dessiné par le code, sur une grille de 100 × 100 :
++ * il suit la couleur choisie. Mêmes tracés que logo.svg, logo-anime.svg et res/drawable/ic_launcher.xml.
++ */
++class LogoDessin(var accent: Ui.Accent = Ui.accent) {
++    private class Trace(d: String) {
++        val path = tracer(d)
++        private val m = PathMeasure(path, false)
++        private val bout = Path()
++        /** Morceau du tracé entre [de] et [a] (0 à 1), tous contours confondus. */
++        fun morceau(de: Float, a: Float): Path {
++            bout.rewind()
++            m.setPath(path, false)
++            do m.getSegment(m.length * de, m.length * a, bout, true) while (m.nextContour())
++            return bout
++        }
++    }
++
++    private val fond = Trace("M23 0 L77 0 C89.7 0 100 10.3 100 23 L100 77 C100 89.7 89.7 100 77 100 L23 100 C10.3 100 0 89.7 0 77 L0 23 C0 10.3 10.3 0 23 0 Z")
++    private val encre = listOf(
++        Trace("M21 50 L26 50 C28.21 50 30 51.79 30 54 L30 54 C30 56.21 28.21 58 26 58 L21 58 C18.79 58 17 56.21 17 54 L17 54 C17 51.79 18.79 50 21 50 Z"),
++        Trace("M74 50 L79 50 C81.21 50 83 51.79 83 54 L83 54 C83 56.21 81.21 58 79 58 L74 58 C71.79 58 70 56.21 70 54 L70 54 C70 51.79 71.79 50 74 50 Z"),
++        Trace("M29 46 L71 46 C72.1 46 73 46.9 73 48 L73 63 C73 70.73 66.73 77 59 77 L41 77 C33.27 77 27 70.73 27 63 L27 48 C27 46.9 27.9 46 29 46 Z"),
++        Trace("M27 34 L73 34 C75.21 34 77 35.79 77 38 L77 38 C77 40.21 75.21 42 73 42 L27 42 C24.79 42 23 40.21 23 38 L23 38 C23 35.79 24.79 34 27 34 Z"),
++        Trace("M48.5 24 L51.5 24 C53.71 24 55.5 25.79 55.5 28 L55.5 29 C55.5 31.21 53.71 33 51.5 33 L48.5 33 C46.29 33 44.5 31.21 44.5 29 L44.5 28 C44.5 25.79 46.29 24 48.5 24 Z"),
++    )
++    private val moustache = Trace("M50 57.6 C47.6 53.6 41.6 53 38.6 57 C36.8 59.4 34 59.9 31.8 58.2 C32.2 64.2 38.6 67.8 44.6 65.6 C47.2 64.6 49 63 50 61 C51 63 52.8 64.6 55.4 65.6 C61.4 67.8 67.8 64.2 68.2 58.2 C66 59.9 63.2 59.4 61.4 57 C58.4 53 52.4 53.6 50 57.6 Z")
++    private val vapeur = listOf(
++        Trace("M35 29 C31.5 25.5 38.5 22 35 18.5 C33.6 17 33.8 15.5 35 14"),
++        Trace("M65 29 C61.5 25.5 68.5 22 65 18.5 C63.6 17 63.8 15.5 65 14"),
++    )
++    private val plein = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val trait = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
++
++    /** Le logo fini, dans un carré de [cote] pixels. */
++    fun fixe(canvas: Canvas, cote: Float) = image(canvas, cote, -1f)
++
++    /**
++     * Une image de la boucle de chargement, [t] de 0 à 1 ([DUREE] ms) : le logo se dessine au trait, se remplit,
++     * la vapeur monte, puis il s'efface et recommence. Même déroulé que l'attente des sites (Anim.logo).
++     */
++    fun image(canvas: Canvas, cote: Float, t: Float) {
++        canvas.save()
++        canvas.scale(cote / 100f, cote / 100f)
++        val n = encre.size + 1
++        forme(canvas, fond, accent.vif, 3f, t, 0f, 0.17f, 0.87f)
++        for (i in 0 until n) {
++            val a = 0.17f + 0.32f * i / n
++            val c = 0.8f + 0.05f * (n - 1 - i) / n
++            if (i < encre.size) forme(canvas, encre[i], accent.encre, 2f, t, a, a + 0.17f, c)
++            else forme(canvas, moustache, CREME, 2f, t, a, a + 0.17f, c)
++        }
++        if (t >= 0f) for ((i, v) in vapeur.withIndex()) {
++            val monte = part(t, 0.56f + 0.03f * i, 0.72f + 0.03f * i)
++            val part = part(t, 0.72f + 0.03f * i, 0.84f + 0.03f * i)
++            if (monte <= 0f || part >= 1f) continue
++            trait.color = accent.encre
++            trait.strokeWidth = 4f
++            canvas.drawPath(v.morceau(part, monte), trait)
++        }
++        canvas.restore()
++    }
++
++    /** Une forme se trace de [a] à [b], se remplit, puis s'efface à partir de [c]. [t] négatif : forme finie. */
++    private fun forme(canvas: Canvas, f: Trace, couleur: Int, largeur: Float, t: Float, a: Float, b: Float, c: Float) {
++        if (t < 0f || (t >= b + 0.07f && t <= c)) {
++            plein.color = couleur
++            canvas.drawPath(f.path, plein)
++            return
++        }
++        val reste = part(t, a, b) * (1f - part(t, c, c + 0.1f))
++        if (reste <= 0f) return
++        val rempli = ((t - b) / 0.07f).coerceIn(0f, 1f) * (1f - part(t, c, c + 0.1f))
++        if (rempli > 0f) {
++            plein.color = Ui.withAlpha(couleur, rempli)
++            canvas.drawPath(f.path, plein)
++        }
++        trait.color = couleur
++        trait.strokeWidth = largeur
++        canvas.drawPath(f.morceau(0f, reste), trait)
++    }
++
++    private fun part(t: Float, a: Float, b: Float): Float = COURBE.getInterpolation(((t - a) / (b - a)).coerceIn(0f, 1f))
++
++    companion object {
++        const val DUREE = 3600L
++        /** Moment de la boucle où le logo est complet, avec sa vapeur (écran d'ouverture). */
++        const val COMPLET = 0.735f
++        val CREME = 0xFFFBF7EF.toInt()
++        private val COURBE = PathInterpolator(0.45f, 0f, 0.3f, 1f)
++
++        /** Lit un tracé écrit avec M, L, C et Z en majuscules (assez pour ce logo). */
++        private fun tracer(d: String): Path {
++            val p = Path()
++            for (m in Regex("([MLCZ])([^MLCZ]*)").findAll(d)) {
++                val n = m.groupValues[2].trim().split(Regex("[ ,]+")).filter { it.isNotEmpty() }.map { it.toFloat() }
++                when (m.groupValues[1]) {
++                    "M" -> p.moveTo(n[0], n[1])
++                    "L" -> p.lineTo(n[0], n[1])
++                    "C" -> p.cubicTo(n[0], n[1], n[2], n[3], n[4], n[5])
++                    else -> p.close()
++                }
++            }
++            return p
++        }
++    }
++}
++
++/**
++ * Le logo dans une page. Fixe par défaut ; [boucle] = true : il se dessine sans fin, pour une attente
++ * (synchronisation, téléchargement, base absente). S'arrête tout seul quand la vue n'est plus affichée.
++ */
++class LogoView(c: Context, accent: Ui.Accent = Ui.accent, var boucle: Boolean = false) : View(c) {
++    private val logo = LogoDessin(accent)
++    private var t = -1f
++    private var anim: ValueAnimator? = null
++    // isAttachedToWindow est encore vrai pendant onDetachedFromWindow, et isShown ignore la fenêtre : on le note ici.
++    private var posee = false
++    private var fenetre = false
++
++    private fun regler() {
++        val tourne = boucle && posee && fenetre && isShown && !Anim.reduit(context)
++        if (tourne == (anim != null)) return
++        anim?.cancel()
++        anim = null
++        t = -1f
++        if (tourne) anim = ValueAnimator.ofFloat(0f, 1f).apply {
++            duration = LogoDessin.DUREE
++            interpolator = LinearInterpolator()
++            repeatCount = ValueAnimator.INFINITE
++            addUpdateListener { t = it.animatedValue as Float; invalidate() }
++            start()
++        }
++        invalidate()
++    }
++
++    /** Lance ou arrête l'attente ; arrêtée, le logo fini reste affiché. */
++    fun attendre(oui: Boolean) {
++        boucle = oui
++        regler()
++    }
++
++    override fun onAttachedToWindow() { super.onAttachedToWindow(); posee = true; fenetre = windowVisibility == VISIBLE; regler() }
++    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); posee = false; regler() }
++    override fun onVisibilityChanged(v: View, vis: Int) { super.onVisibilityChanged(v, vis); regler() }
++    override fun onWindowVisibilityChanged(vis: Int) { super.onWindowVisibilityChanged(vis); fenetre = vis == VISIBLE; regler() }
++
++    override fun onDraw(canvas: Canvas) {
++        val cote = minOf(width, height).toFloat()
++        canvas.translate((width - cote) / 2f, (height - cote) / 2f)
++        logo.image(canvas, cote, t)
++    }
++}
+diff --git a/app/src/main/kotlin/app/toque/ui/MainActivity.kt b/app/src/main/kotlin/app/toque/ui/MainActivity.kt
+index 367fa5e..3a4bb27 100644
+--- a/app/src/main/kotlin/app/toque/ui/MainActivity.kt
++++ b/app/src/main/kotlin/app/toque/ui/MainActivity.kt
+@@ -173,6 +173,7 @@ class MainActivity : Activity() {
+         val dm = resources.displayMetrics
+         Ui.init(dm.widthPixels, dm.heightPixels)
+         Ui.loadFonts(this)
++        Ui.accent = Ui.Accent.of(prefs.accent)
+         Ui.apply(Ui.resolve(Ui.Theme.of(prefs.theme)))
+         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Ui.BG))
+@@ -455,7 +456,7 @@ class MainActivity : Activity() {
+         hideKeyboard()
+         stack.lastOrNull()?.onHide()
+         stack += s
+-        show(s)
++        show(s, 1)
+     }
+ 
+     /** Remplace l'écran courant (pas de retour vers lui). */
+@@ -473,16 +474,18 @@ class MainActivity : Activity() {
+         hideKeyboard()
+         top.onHide()
+         stack.removeAt(stack.size - 1)
+-        show(stack.last())
++        show(stack.last(), -1)
+     }
+ 
+     fun home() = open(Section.HOME)
+ 
+-    private fun show(s: Screen) {
++    /** [sens] : 1 on avance, -1 on revient, 0 on change de partie. */
++    private fun show(s: Screen, sens: Int = 0) {
+         content.removeAllViews()
+         val v = s.view
+         (v.parent as? FrameLayout)?.removeView(v)
+         content.addView(v, Ui.flp())
++        Anim.page(v, sens)
+         topBar.visibility = if (s.showTopBar) View.VISIBLE else View.GONE
+         topBar.setTitle(s.title, s.subtitle, stack.size > 1)
+         rail.select(stack.firstOrNull()?.section)
+@@ -623,8 +626,7 @@ class MainActivity : Activity() {
+         lp.leftMargin = Ui.u(90)
+         root.addView(t, lp)
+         toastView = t
+-        t.alpha = 0f
+-        t.animate().alpha(1f).setDuration(150).start()
++        Anim.arriver(t)
+         main.postDelayed({
+             if (toastView === t) {
+                 t.animate().alpha(0f).setDuration(200).withEndAction { root.removeView(t); if (toastView === t) toastView = null }.start()
+@@ -649,6 +651,7 @@ class MainActivity : Activity() {
+         overlay.visibility = View.VISIBLE
+         overlay.alpha = 0f
+         overlay.animate().alpha(1f).setDuration(120).start()
++        Anim.arriver(card)
+     }
+ 
+     fun closeOverlay() {
+@@ -662,7 +665,7 @@ class MainActivity : Activity() {
+     fun confirm(title: String, message: String, yes: String, no: String = tr("Annuler"),
+                 danger: Boolean = false, icon: Icon.Kind = Icon.Kind.WARNING, onYes: () -> Unit) {
+         val card = Ui.vertical(this)
+-        card.background = Ui.round(Ui.SURFACE, 26f)
++        card.background = Ui.feuille()
+         card.setPadding(Ui.u(28), Ui.u(24), Ui.u(28), Ui.u(22))
+         val head = Ui.horizontal(this)
+         head.addView(Ui.badge(this, icon, if (danger) Ui.DANGER else Ui.ACCENT, if (danger) Ui.DANGER_SOFT else Ui.ACCENT_SOFT, 44),
+@@ -684,7 +687,7 @@ class MainActivity : Activity() {
+     /** Dialogue d'information (un seul bouton OK). */
+     fun infoDialog(title: String, message: String, ok: String = "OK", icon: Icon.Kind = Icon.Kind.STEAM) {
+         val card = Ui.vertical(this)
+-        card.background = Ui.round(Ui.SURFACE, 26f)
++        card.background = Ui.feuille()
+         card.setPadding(Ui.u(28), Ui.u(24), Ui.u(28), Ui.u(22))
+         val head = Ui.horizontal(this)
+         head.addView(Ui.badge(this, icon, Ui.ACCENT, Ui.ACCENT_SOFT, 44),
+@@ -701,7 +704,7 @@ class MainActivity : Activity() {
+     /** Choix de préchauffage avant la cuisson vapeur (identique au Monsieur Cuisine Smart). */
+     private fun askSteamPreheat(spec: JobSpec, onHotConfirmed: () -> Unit, done: (Verdict) -> Unit) {
+         val card = Ui.vertical(this)
+-        card.background = Ui.round(Ui.SURFACE, 26f)
++        card.background = Ui.feuille()
+         card.setPadding(Ui.u(28), Ui.u(24), Ui.u(28), Ui.u(24))
+         val head = Ui.horizontal(this)
+         head.addView(Ui.badge(this, Icon.Kind.STEAM, Ui.ACCENT, Ui.ACCENT_SOFT, 44),
+@@ -827,7 +830,7 @@ class MainActivity : Activity() {
+     /** Commandes d'Android, pour se passer de sa barre de navigation (appui long sur l'heure). */
+     fun androidCommands() {
+         val card = Ui.vertical(this)
+-        card.background = Ui.round(Ui.BG, 28f)
++        card.background = Ui.feuille(Ui.BG)
+         card.setPadding(Ui.u(26), Ui.u(20), Ui.u(26), Ui.u(22))
+         card.addView(Ui.title(this, tr("Commandes Android"), 25f))
+         card.addView(Ui.text(this, tr("Envoyées à Android comme les boutons de sa barre de navigation."), 15f, Ui.TEXT3), Ui.lp(t = 6))
+diff --git a/app/src/main/kotlin/app/toque/ui/ReturnBubble.kt b/app/src/main/kotlin/app/toque/ui/ReturnBubble.kt
+index 0f6ec27..72b8434 100644
+--- a/app/src/main/kotlin/app/toque/ui/ReturnBubble.kt
++++ b/app/src/main/kotlin/app/toque/ui/ReturnBubble.kt
+@@ -48,8 +48,8 @@ class ReturnBubble : Service() {
+         v.setPadding(Ui.u(18), Ui.u(12), Ui.u(22), Ui.u(12))
+         v.background = Ui.round(Ui.ACCENT, 32f, 0x66000000, 2f)
+         v.elevation = Ui.uf(8f)
+-        v.addView(Icon(this, Icon.Kind.BACK, DARK), LinearLayout.LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(8) })
+-        v.addView(Ui.text(this, tr("Retour à Camybrith Cooking"), 19f, DARK, Ui.MEDIUM))
++        v.addView(Icon(this, Icon.Kind.BACK, Ui.ON_ACCENT), LinearLayout.LayoutParams(Ui.u(26), Ui.u(26)).apply { rightMargin = Ui.u(8) })
++        v.addView(Ui.text(this, tr("Retour à Camybrith Cooking"), 19f, Ui.ON_ACCENT, Ui.MEDIUM))
+ 
+         @Suppress("DEPRECATION")
+         val type = if (Build.VERSION.SDK_INT >= 26) TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
+@@ -124,7 +124,6 @@ class ReturnBubble : Service() {
+ 
+     companion object {
+         private const val POSITION = "bulle"
+-        private const val DARK = 0xFF1A0E05.toInt()
+         /** WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY (API 26), valeur fixe pour compiler en API 23. */
+         private const val TYPE_APPLICATION_OVERLAY = 2038
+ 
+diff --git a/app/src/main/kotlin/app/toque/ui/SplashView.kt b/app/src/main/kotlin/app/toque/ui/SplashView.kt
+index feaed02..d687178 100644
+--- a/app/src/main/kotlin/app/toque/ui/SplashView.kt
++++ b/app/src/main/kotlin/app/toque/ui/SplashView.kt
+@@ -4,57 +4,36 @@ import android.animation.ValueAnimator
+ import android.content.Context
+ import android.graphics.Canvas
+ import android.graphics.Paint
+-import android.graphics.Path
+-import android.graphics.RectF
+-import android.graphics.Typeface
+ import android.view.View
+ import android.view.animation.LinearInterpolator
+-import kotlin.math.PI
+ import kotlin.math.max
+-import kotlin.math.min
+-import kotlin.math.sin
+ 
+ /**
+- * Animation d'ouverture Camybrith Cooking : la cocotte apparaît, la vapeur monte, puis le nom.
+- * Même dessin que le logo de démarrage et l'animation du robot (tools/smart, marque.py).
+- * Même chronologie que l'animation du robot (30 images), en 1,6 s, puis la vapeur ondule 0,5 s et
+- * tout s'efface en 0,3 s. Un appui la passe. Police Poppins (assets/fonts, licence OFL).
++ * Animation d'ouverture : le logo se dessine sur le bleu nuit d'Encre, la vapeur monte, puis le nom de l'appli
++ * arrive. 1,6 s, puis 0,5 s d'arrêt et tout s'efface en 0,3 s. Un appui la passe.
+  */
+ class SplashView(c: Context, private val onDone: () -> Unit) : View(c) {
+     private var t = 0f
+-    private var phase = 0f
+     private var finished = false
+-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+-    private val bold = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font("Poppins-Bold", Typeface.DEFAULT_BOLD); textAlign = Paint.Align.CENTER }
+-    private val light = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font("Poppins-Light", Typeface.create("sans-serif-light", Typeface.NORMAL)) }
+-    private val r = RectF()
+-    private val path = Path()
++    private val logo = LogoDessin()
++    private val nom = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Ui.SERIF; textAlign = Paint.Align.CENTER }
++    private val titre = try { c.applicationInfo.loadLabel(c.packageManager).toString() } catch (_: Exception) { "" }
+     private var anim: ValueAnimator? = null
+ 
+     init {
+-        setBackgroundColor(BRAND_BG)
++        setBackgroundColor(FOND)
+         isClickable = true
+         setOnClickListener { finish() }
+     }
+ 
+-    private fun font(name: String, fallback: Typeface): Typeface =
+-        try {
+-            Typeface.createFromAsset(context.assets, "fonts/$name.ttf")
+-        } catch (_: RuntimeException) {
+-            fallback
+-        }
+-
+     fun start() {
+         if (finished) return
+         anim = ValueAnimator.ofFloat(0f, TOTAL).apply {
+             duration = (TOTAL * 1000).toLong()
+             interpolator = LinearInterpolator()
+             addUpdateListener {
+-                val v = it.animatedValue as Float
+-                t = min(v, INTRO)
+-                phase = if (v > INTRO) 2 * PI.toFloat() * (v - INTRO) / 2f else 0f
+-                alpha = if (v > TOTAL - FADE) max(0f, (TOTAL - v) / FADE) else 1f
++                t = it.animatedValue as Float
++                alpha = if (t > TOTAL - FADE) max(0f, (TOTAL - t) / FADE) else 1f
+                 invalidate()
+             }
+             addListener(object : android.animation.AnimatorListenerAdapter() {
+@@ -72,88 +51,26 @@ class SplashView(c: Context, private val onDone: () -> Unit) : View(c) {
+         onDone()
+     }
+ 
++    override fun onDraw(canvas: Canvas) {
++        val h = height.toFloat()
++        val cote = h * 0.32f
++        canvas.save()
++        canvas.translate((width - cote) / 2f, h * 0.2f)
++        logo.image(canvas, cote, (t / INTRO).coerceAtMost(1f) * LogoDessin.COMPLET)
++        canvas.restore()
++        val k = Anim.SORTIE.getInterpolation(((t - 0.75f) / 0.6f).coerceIn(0f, 1f))
++        if (k <= 0f) return
++        nom.textSize = h * 0.095f
++        nom.color = Ui.withAlpha(TEXTE, k)
++        canvas.drawText(titre, width / 2f, h * 0.68f + (1 - k) * h * 0.03f, nom)
++    }
++
+     private companion object {
+         const val INTRO = 1.6f
+         const val TOTAL = 2.4f
+         const val FADE = 0.3f
+-        const val WHITE = 0xFFF3F4F6.toInt()
+-        // Couleurs de la marque, les mêmes que le logo de démarrage : l'animation ne suit pas le thème.
+-        const val BRAND_BG = 0xFF0B0C0E.toInt()
+-        const val BRAND_ORANGE = 0xFFFF8A3D.toInt()
+-    }
+-
+-    private fun ease(x: Float): Float {
+-        val c = x.coerceIn(0f, 1f)
+-        return c * c * (3 - 2 * c)
+-    }
+-
+-    private fun mix(a: Int, b: Int, k: Float): Int {
+-        val f = k.coerceIn(0f, 1f)
+-        fun ch(s: Int) = (((a shr s) and 0xFF) + ((((b shr s) and 0xFF) - ((a shr s) and 0xFF)) * f)).toInt()
+-        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+-    }
+-
+-    override fun onDraw(canvas: Canvas) {
+-        val w = width.toFloat()
+-        val h = height.toFloat()
+-        // Image courante de la première partie de l'animation du robot (30 images).
+-        val f = t / INTRO * 30f
+-        val pot = ease(f / 9f)
+-        val words = ease((f - 14f) / 10f)
+-        val size = 0.34f * h
+-        val cx = w / 2
+-        val cy = h * 0.36f
+-        val s = size / 200f
+-        fun X(x: Float) = cx + (x - 100f) * s
+-        fun Y(y: Float) = cy + (y - 100f) * s
+-
+-        if (pot > 0f) {
+-            fill.color = mix(BRAND_BG, BRAND_ORANGE, pot)
+-            r.set(X(20f), Y(104f), X(42f), Y(120f)); canvas.drawRoundRect(r, 7 * s, 7 * s, fill)
+-            r.set(X(158f), Y(104f), X(180f), Y(120f)); canvas.drawRoundRect(r, 7 * s, 7 * s, fill)
+-            r.set(X(38f), Y(96f), X(162f), Y(168f)); canvas.drawRoundRect(r, 26 * s, 26 * s, fill)
+-            canvas.drawRect(X(38f), Y(96f), X(162f), Y(120f), fill)
+-            r.set(X(28f), Y(82f), X(172f), Y(98f)); canvas.drawRoundRect(r, 8 * s, 8 * s, fill)
+-            r.set(X(86f), Y(68f), X(114f), Y(84f)); canvas.drawRoundRect(r, 7 * s, 7 * s, fill)
+-            fill.color = mix(BRAND_BG, BRAND_ORANGE, pot * 0.55f)
+-            canvas.drawRect(X(38f), Y(98f), X(162f), Y(104f), fill)
+-        }
+-        stroke.strokeWidth = 9 * s
+-        val xs = floatArrayOf(66f, 100f, 134f)
+-        for (i in 0..2) {
+-            val g = ease((f - 6f - 3f * i) / 8f)
+-            if (g <= 0f) continue
+-            val glow = 0.85f + 0.15f * kotlin.math.cos(phase)
+-            stroke.color = mix(BRAND_BG, WHITE, (if (i == 1) 0.85f else 0.7f) * (if (phase > 0f) glow else 1f))
+-            path.reset()
+-            val n = 40
+-            for (k in 0..n) {
+-                val u = k / n.toFloat()
+-                if (u > g) break
+-                val y = Y(58f) + (Y(8f) - Y(58f)) * u
+-                val x = X(xs[i]) + 7 * s * sin(u * 2.2f * PI.toFloat() + phase + i * 1.3f) * (0.35f + 0.65f * u)
+-                if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
+-            }
+-            canvas.drawPath(path, stroke)
+-        }
+-        if (words > 0f) {
+-            // Comme marque.py : texte posé par sa ligne d'ascendante (haut de la police), pas sa ligne de base.
+-            val ts = h * 0.105f
+-            val slide = 24f * (h / 800f) * (1 - words)
+-            bold.textSize = ts
+-            bold.color = mix(BRAND_BG, WHITE, words)
+-            canvas.drawText("Camybrith", cx, h * 0.56f + slide - bold.fontMetrics.ascent, bold)
+-            light.textSize = ts * 0.42f
+-            light.color = mix(BRAND_BG, BRAND_ORANGE, words)
+-            val word = "COOKING"
+-            val sp = ts * 0.2f
+-            val widths = FloatArray(word.length) { light.measureText(word[it].toString()) }
+-            var x = cx - (widths.sum() + sp * (word.length - 1)) / 2
+-            val y = h * 0.56f + ts * 1.18f - slide * 0.5f - light.fontMetrics.ascent
+-            for (k in word.indices) {
+-                canvas.drawText(word[k].toString(), x, y, light)
+-                x += widths[k] + sp
+-            }
+-        }
++        // Toujours le sombre d'Encre : l'ouverture ne suit pas le thème.
++        val FOND = 0xFF0B0F17.toInt()
++        val TEXTE = 0xFFE7EBF3.toInt()
+     }
+ }
+diff --git a/app/src/main/kotlin/app/toque/ui/Ui.kt b/app/src/main/kotlin/app/toque/ui/Ui.kt
+index c20581a..b54e7be 100644
+--- a/app/src/main/kotlin/app/toque/ui/Ui.kt
++++ b/app/src/main/kotlin/app/toque/ui/Ui.kt
+@@ -17,10 +17,11 @@ import android.widget.FrameLayout
+ import android.widget.LinearLayout
+ import android.widget.ScrollView
+ import android.widget.TextView
++import app.toque.core.i18n.trKey
+ import java.util.Calendar
+ 
+ /**
+- * Thèmes (clair et chaleureux, sombre et raffiné) et utilitaires de mise en page, à l'échelle d'un
++ * Style « Encre » (charte commune des sites de Noë : SuperNon0/site, passerelle/) et utilitaires de mise en page, à l'échelle d'un
+  * écran de référence 1024 × 600 (1 unité = 1,25 px sur l'écran 1280 × 800 du Monsieur Cuisine Smart).
+  *
+  * Les couleurs sont lues au moment où une vue est construite : changer de thème reconstruit l'activité.
+@@ -44,6 +45,8 @@ object Ui {
+     var SURFACE = 0; private set
+     var SURFACE2 = 0; private set
+     var SURFACE3 = 0; private set
++    /** Bord discret des cartes ([STROKE] : bord visible des boutons et champs). */
++    var LINE = 0; private set
+     var STROKE = 0; private set
+     var TEXT = 0; private set
+     var TEXT2 = 0; private set
+@@ -54,7 +57,11 @@ object Ui {
+     var COOL = 0; private set
+     var COOL_SOFT = 0; private set
+     var ON_COOL = 0; private set
++    /** Chaleur (60 à 99 °C, préchauffage) : toujours ambre, quelle que soit la couleur choisie. */
++    var HEAT = 0; private set
++    var HEAT_SOFT = 0; private set
+     var OK = 0; private set
++    var ON_OK = 0; private set
+     var OK_SOFT = 0; private set
+     var WARN = 0; private set
+     var WARN_SOFT = 0; private set
+@@ -72,33 +79,64 @@ object Ui {
+     /** Ancien nom de [ACCENT_SOFT]. */
+     val ACCENT_DIM: Int get() = ACCENT_SOFT
+ 
+-    init {
+-        apply(Theme.DARK)
++    private fun c(v: Long) = v.toInt()
++
++    /** Les 5 couleurs au choix, comme sur tous les sites de Noë (Encre). Lavande par défaut, jamais de vert. */
++    enum class Accent(val key: String, val nom: String, private val sombre: Long, private val encreSombre: Long, private val clair: Long) {
++        LAVANDE("lavande", trKey("Lavande"), 0xFFA99BFF, 0xFF120D2E, 0xFF5A48D0),
++        OR("or", trKey("Or"), 0xFFE8C547, 0xFF1B1504, 0xFF8A6400),
++        AMBRE("ambre", trKey("Ambre"), 0xFFF0A64A, 0xFF1A1206, 0xFF995400),
++        CORAIL("corail", trKey("Corail"), 0xFFFF7A59, 0xFF2A0D05, 0xFFB23C1D),
++        ROSE("rose", trKey("Rose"), 0xFFF28DBB, 0xFF2A0A1C, 0xFFB8326E);
++
++        /** La couleur sur fond sombre et l'encre posée dessus : aussi celles du logo, dans les deux thèmes. */
++        val vif: Int get() = sombre.toInt()
++        val encre: Int get() = encreSombre.toInt()
++        fun couleur(dark: Boolean): Int = (if (dark) sombre else clair).toInt()
++        fun dessus(dark: Boolean): Int = if (dark) encre else Color.WHITE
++
++        companion object {
++            fun of(k: String?) = values().firstOrNull { it.key == k } ?: LAVANDE
++        }
+     }
+ 
+-    private fun c(v: Long) = v.toInt()
++    /** Couleur choisie : à poser avant [apply] (l'interface se reconstruit, comme pour le thème). */
++    var accent = Accent.LAVANDE
+ 
++    /** Couleurs d'Encre (charte commune) : bleu nuit en sombre, crème et cartes blanches en clair. */
+     fun apply(t: Theme) {
+         theme = if (t == Theme.AUTO) Theme.DARK else t
+-        if (theme == Theme.LIGHT) {
+-            BG = c(0xFFF5EFE6); RAIL = c(0xFFEBE2D4); SURFACE = c(0xFFFFFCF8); SURFACE2 = c(0xFFEFE6D9); SURFACE3 = c(0xFFE3D7C6)
+-            STROKE = c(0xFFE0D3C1); TEXT = c(0xFF2B211A); TEXT2 = c(0xFF65574B); TEXT3 = c(0xFF857669)
+-            ACCENT = c(0xFFB4532F); ACCENT_SOFT = c(0xFFF3DED3); ON_ACCENT = Color.WHITE
+-            COOL = c(0xFF2C766A); COOL_SOFT = c(0xFFD9ECE7); ON_COOL = Color.WHITE
+-            OK = c(0xFF2E7D4F); OK_SOFT = c(0xFFDCEFE2); WARN = c(0xFF94600F); WARN_SOFT = c(0xFFF6E7C8)
+-            DANGER = c(0xFFB83A2E); DANGER_SOFT = c(0xFFF7DCD8); ON_DANGER = Color.WHITE
+-            SCRIM = c(0x992B211A); DOCK = c(0xFF2B211A); DOCK_TEXT = c(0xFFF7F1E8); DOCK_TEXT2 = c(0xFFCBBFB2); DOCK_SURFACE = c(0xFF43372D)
+-            RIPPLE = c(0x222B211A)
++        val clair = theme == Theme.LIGHT
++        if (clair) {
++            BG = c(0xFFF5F3EE); RAIL = c(0xFFFFFFFF); SURFACE = c(0xFFFFFFFF); SURFACE2 = c(0xFFEBE7DE); SURFACE3 = c(0xFFDDD8CC)
++            LINE = c(0xFFE7E2D7); STROKE = c(0xFFD5CFC1); TEXT = c(0xFF1B1D22); TEXT2 = c(0xFF454A55); TEXT3 = c(0xFF666B77)
++            OK = c(0xFF1B6AA8); WARN = c(0xFF94560A); HEAT = c(0xFF995400); DANGER = c(0xFFBF3F2C); ON_OK = Color.WHITE; ON_DANGER = Color.WHITE
++            SCRIM = c(0x6B14120C); DOCK = c(0xFF182131); DOCK_SURFACE = c(0xFF2B3549)
++            RIPPLE = c(0x1A1B1D22)
+         } else {
+-            BG = c(0xFF13110F); RAIL = c(0xFF0D0C0A); SURFACE = c(0xFF1D1A17); SURFACE2 = c(0xFF28241F); SURFACE3 = c(0xFF342E28)
+-            STROKE = c(0xFF3A332C); TEXT = c(0xFFF3ECE3); TEXT2 = c(0xFFB6AB9E); TEXT3 = c(0xFF8C8175)
+-            ACCENT = c(0xFFE0915F); ACCENT_SOFT = c(0xFF3A2A1F); ON_ACCENT = c(0xFF22140A)
+-            COOL = c(0xFF7CC4B4); COOL_SOFT = c(0xFF1E302C); ON_COOL = c(0xFF0E1F1B)
+-            OK = c(0xFF6FCF97); OK_SOFT = c(0xFF1C2F23); WARN = c(0xFFE9B860); WARN_SOFT = c(0xFF3A2E17)
+-            DANGER = c(0xFFF06A5E); DANGER_SOFT = c(0xFF3D1D1A); ON_DANGER = c(0xFF2A0F0C)
+-            SCRIM = c(0xCC000000); DOCK = c(0xFF2A2520); DOCK_TEXT = c(0xFFF3ECE3); DOCK_TEXT2 = c(0xFFB6AB9E); DOCK_SURFACE = c(0xFF3B342D)
+-            RIPPLE = c(0x33FFFFFF)
++            BG = c(0xFF0B0F17); RAIL = c(0xFF0F1520); SURFACE = c(0xFF141B28); SURFACE2 = c(0xFF1E2737); SURFACE3 = c(0xFF2B3549)
++            LINE = c(0xFF1E2737); STROKE = c(0xFF2B3549); TEXT = c(0xFFE7EBF3); TEXT2 = c(0xFFAAB3C5); TEXT3 = c(0xFF8A94AA)
++            OK = c(0xFF63B3ED); WARN = c(0xFFEFB36B); HEAT = c(0xFFF0A64A); DANGER = c(0xFFEF7D6B); ON_OK = c(0xFF071824); ON_DANGER = c(0xFF2A0D05)
++            SCRIM = c(0x9E030509); DOCK = c(0xFF182131); DOCK_SURFACE = c(0xFF2B3549)
++            RIPPLE = c(0x26FFFFFF)
+         }
++        DOCK_TEXT = c(0xFFE7EBF3); DOCK_TEXT2 = c(0xFFAAB3C5)
++        ACCENT = accent.couleur(!clair); ON_ACCENT = accent.dessus(!clair)
++        // Bleu ciel d'Encre : « réussi » et tout ce qui est froid ou mécanique (vitesse, balance). Aucun vert.
++        COOL = OK; ON_COOL = ON_OK
++        // Fonds teintés d'Encre : 14 % de la couleur sur la carte.
++        ACCENT_SOFT = melange(ACCENT, SURFACE, 0.14f); OK_SOFT = melange(OK, SURFACE, 0.14f); COOL_SOFT = OK_SOFT
++        WARN_SOFT = melange(WARN, SURFACE, 0.14f); DANGER_SOFT = melange(DANGER, SURFACE, 0.14f); HEAT_SOFT = melange(HEAT, SURFACE, 0.14f)
++    }
++
++    /** [k] de la couleur [a] posé sur [b] (le color-mix d'Encre). */
++    fun melange(a: Int, b: Int, k: Float): Int {
++        fun ch(s: Int) = Math.round(((a shr s) and 0xFF) * k + ((b shr s) and 0xFF) * (1 - k))
++        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
++    }
++
++    init {
++        apply(Theme.DARK)
+     }
+ 
+     /** Thème à afficher maintenant : en automatique, clair de 7 h à 20 h. */
+@@ -108,16 +146,15 @@ object Ui {
+         return if (h in 7..19) Theme.LIGHT else Theme.DARK
+     }
+ 
+-    var LIGHT: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL); private set
+-    var THIN: Typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL); private set
++    // Les trois polices d'Encre (licence SIL OFL, voir assets/fonts) : Archivo pour le texte, DM Serif Display
++    // pour les titres et les grands chiffres, DM Mono pour les petits libellés en capitales.
+     var REGULAR: Typeface = Typeface.create("sans-serif", Typeface.NORMAL); private set
+     var MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); private set
+     var BOLD: Typeface = Typeface.create("sans-serif", Typeface.BOLD); private set
+-    /** Titres : DM Serif Display (licence SIL OFL, voir assets/fonts/OFL-DMSerifDisplay.txt). */
+     var SERIF: Typeface = Typeface.SERIF; private set
+-    /** Marque Camybrith Cooking : Poppins (licence SIL OFL, voir assets/fonts/OFL.txt). */
+-    var BRAND_BOLD: Typeface = Typeface.DEFAULT_BOLD; private set
+-    var BRAND_LIGHT: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL); private set
++    /** Grands chiffres : DM Serif Display aux chiffres de même largeur, un compte à rebours ne tremble pas. */
++    var CHIFFRE: Typeface = Typeface.SERIF; private set
++    var MONO: Typeface = Typeface.MONOSPACE; private set
+ 
+     /** Facteur d'échelle : 1 unité = 1 px sur un écran 1024×600. */
+     var scale = 1f
+@@ -134,11 +171,25 @@ object Ui {
+         } catch (_: Exception) {
+             fallback
+         }
++        REGULAR = font("Archivo-Regular", REGULAR)
++        MEDIUM = font("Archivo-SemiBold", MEDIUM)
++        BOLD = font("Archivo-Bold", BOLD)
+         SERIF = font("DMSerifDisplay-Regular", Typeface.SERIF)
+-        BRAND_BOLD = font("Poppins-Bold", Typeface.DEFAULT_BOLD)
+-        BRAND_LIGHT = font("Poppins-Light", Typeface.create("sans-serif-light", Typeface.NORMAL))
++        CHIFFRE = font("DMSerifChiffres-Regular", Typeface.SERIF)
++        MONO = font("DMMono-Medium", Typeface.MONOSPACE)
+     }
+ 
++    /** Formes d'Encre : cartes 14 px sur les sites, un peu plus ici (l'écran du robot est plus grand). */
++    const val R_CARTE = 16f
++    const val R_BOUTON = 12f
++    const val R_FEUILLE = 22f
++
++    /** Fond d'une carte : plein, avec son trait fin. */
++    fun carte(radius: Float = R_CARTE, bord: Int = LINE, largeur: Float = 1f): GradientDrawable = round(SURFACE, radius, bord, largeur)
++
++    /** Fond d'une fenêtre au centre de l'écran. */
++    fun feuille(color: Int = SURFACE): GradientDrawable = round(color, R_FEUILLE, STROKE, 1f)
++
+     /** Son d'appui, branché par MainActivity selon les réglages. */
+     @JvmStatic
+     var tapSound: () -> Unit = {}
+@@ -175,9 +226,9 @@ object Ui {
+     fun title(c: Context, s: CharSequence = "", size: Float = 28f, color: Int = TEXT): TextView =
+         text(c, s, size, color, SERIF).apply { includeFontPadding = true }
+ 
+-    /** Petit intitulé en capitales espacées. */
++    /** Petit intitulé en capitales espacées, en DM Mono. */
+     fun label(c: Context, s: String, color: Int = TEXT2, size: Float = 13f): TextView =
+-        text(c, s.uppercase(), size, color, MEDIUM).apply { letterSpacing = 0.1f }
++        text(c, s.uppercase(), size, color, MONO).apply { letterSpacing = 0.08f }
+ 
+     fun ellipsize(t: TextView, lines: Int = 1): TextView {
+         t.maxLines = lines
+@@ -232,14 +283,14 @@ object Ui {
+ 
+     enum class Style { PRIMARY, SECONDARY, DANGER, GHOST, COOL, DOCK }
+ 
+-    /** Bouton en pilule avec icône facultative. */
++    /** Bouton d'Encre (coins de 12) avec icône facultative ; rond s'il n'a ni texte ni largeur. */
+     fun button(c: Context, label: String, style: Style = Style.SECONDARY, icon: Icon.Kind? = null,
+                height: Int = 56, textSize: Float = 18f, iconAfter: Boolean = false, onClick: (View) -> Unit): LinearLayout {
+         val (bg, fg) = when (style) {
+             Style.PRIMARY -> ACCENT to ON_ACCENT
+             Style.SECONDARY -> SURFACE2 to TEXT
+             Style.DANGER -> DANGER to ON_DANGER
+-            Style.GHOST -> Color.TRANSPARENT to TEXT2
++            Style.GHOST -> Color.TRANSPARENT to TEXT
+             Style.COOL -> COOL to ON_COOL
+             Style.DOCK -> DOCK_SURFACE to DOCK_TEXT
+         }
+@@ -247,8 +298,12 @@ object Ui {
+         row.minimumHeight = u(height)
+         row.minimumWidth = u(height)
+         row.setPadding(if (label.isEmpty()) 0 else u(20), 0, if (label.isEmpty()) 0 else u(20), 0)
+-        val base = if (style == Style.GHOST) round(Color.TRANSPARENT, height / 2f, STROKE, 1.5f) else round(bg, height / 2f)
+-        row.background = pressable(base, height / 2f)
++        val base = when (style) {
++            Style.GHOST -> round(Color.TRANSPARENT, R_BOUTON, STROKE, 1.5f)
++            Style.SECONDARY -> round(bg, R_BOUTON, STROKE, 1f)
++            else -> round(bg, R_BOUTON)
++        }
++        row.background = pressable(base, R_BOUTON)
+         val iconView = icon?.let { Icon(c, it, fg) }
+         val lpIcon = LinearLayout.LayoutParams(u(textSize * 1.25f), u(textSize * 1.25f))
+         if (iconView != null && !iconAfter) {
+@@ -293,13 +348,13 @@ object Ui {
+ 
+     /** Puce sélectionnable (filtres, choix) : pleine quand elle est choisie. */
+     fun toggleChip(c: Context, label: String, selected: Boolean, icon: Icon.Kind? = null, onClick: () -> Unit): LinearLayout {
+-        val fg = if (selected) BG else TEXT
++        val fg = if (selected) ON_ACCENT else TEXT2
+         val row = horizontal(c, Gravity.CENTER)
+-        row.setPadding(u(17), 0, u(17), 0)
++        row.setPadding(u(14), 0, u(14), 0)
+         row.minimumHeight = u(42)
+-        row.background = pressable(if (selected) round(TEXT, 40f) else round(SURFACE, 40f, STROKE, 1.2f), 40f)
++        row.background = pressable(if (selected) round(ACCENT, 40f) else round(SURFACE, 40f, STROKE, 1.2f), 40f)
+         if (icon != null) row.addView(Icon(c, icon, fg), LinearLayout.LayoutParams(u(18), u(18)).apply { rightMargin = u(7) })
+-        row.addView(text(c, label, 16f, fg, MEDIUM))
++        row.addView(text(c, label, 15.5f, fg, MEDIUM).apply { maxLines = 1 })
+         row.isClickable = true
+         row.tap { onClick() }
+         return row
+@@ -309,15 +364,14 @@ object Ui {
+     fun segmented(c: Context, options: List<Pair<Icon.Kind?, String>>, selected: Int, height: Int = 46, onPick: (Int) -> Unit): LinearLayout {
+         val box = horizontal(c)
+         box.setPadding(u(4), u(4), u(4), u(4))
+-        box.background = round(SURFACE2, (height + 8) / 2f)
++        box.background = round(if (dark) RAIL else SURFACE2, R_BOUTON + 3f, LINE, 1f)
+         val items = ArrayList<LinearLayout>()
+         // Le choix s'affiche tout de suite : l'écran n'est pas reconstruit après un appui.
+         fun mark(pick: Int) {
+             for ((i, b) in items.withIndex()) {
+                 val on = i == pick
+                 val fg = if (on) TEXT else TEXT2
+-                b.background = if (on) round(SURFACE, height / 2f) else pressable(round(0, height / 2f), height / 2f)
+-                b.elevation = if (on && !dark) uf(1.5f) else 0f
++                b.background = if (on) round(withAlpha(ACCENT, 0.22f), R_BOUTON, withAlpha(ACCENT, 0.38f), 1f) else pressable(round(0, R_BOUTON), R_BOUTON)
+                 for (k in 0 until b.childCount) when (val v = b.getChildAt(k)) {
+                     is TextView -> v.setTextColor(fg)
+                     is Icon -> v.color = fg
+@@ -339,8 +393,8 @@ object Ui {
+         return box
+     }
+ 
+-    fun card(c: Context, radius: Float = 22f, color: Int = SURFACE): LinearLayout = vertical(c).apply {
+-        background = round(color, radius)
++    fun card(c: Context, radius: Float = R_CARTE, color: Int = SURFACE): LinearLayout = vertical(c).apply {
++        background = round(color, radius, LINE, 1f)
+         setPadding(u(18), u(16), u(18), u(16))
+         lift(this)
+     }
+@@ -380,10 +434,10 @@ object Ui {
+         else -> String.format("%d h %02d", m / 60, m % 60)
+     }
+ 
+-    /** Couleur liée à une température : tiède -> vert d'eau, chaud -> cuivre, très chaud -> rouge. */
++    /** Couleur liée à une température : tiède -> bleu ciel puis orange clair, chaud -> ambre, très chaud -> corail. */
+     fun tempColor(c: Int): Int = when {
+         c >= 100 -> DANGER
+-        c >= 60 -> ACCENT
++        c >= 60 -> HEAT
+         c >= 40 -> WARN
+         else -> COOL
+     }
+@@ -391,18 +445,18 @@ object Ui {
+     /** Couleur de repli stable pour une vignette de recette sans photo. */
+     fun placeholderColors(seed: String): IntArray {
+         val palette = if (dark) intArrayOf(
+-            0xFF4A3424.toInt(), 0xFF3F3A26.toInt(), 0xFF2E3A2C.toInt(), 0xFF47302B.toInt(),
+-            0xFF3E3324.toInt(), 0xFF2C3532.toInt(), 0xFF4A3B22.toInt(), 0xFF41302A.toInt(),
++            0xFF2B2A55.toInt(), 0xFF1F3350.toInt(), 0xFF47304A.toInt(), 0xFF4A3A2C.toInt(),
++            0xFF352C5C.toInt(), 0xFF253A5C.toInt(), 0xFF4B2F35.toInt(), 0xFF2A3247.toInt(),
+         ) else intArrayOf(
+-            0xFFE9C9A8.toInt(), 0xFFD7B98F.toInt(), 0xFFCFD9B8.toInt(), 0xFFE8BFAE.toInt(),
+-            0xFFD9C6A5.toInt(), 0xFFC9D5C4.toInt(), 0xFFE6CFA0.toInt(), 0xFFDDB9A4.toInt(),
++            0xFFDCD7F7.toInt(), 0xFFCFE0F0.toInt(), 0xFFF3D6E3.toInt(), 0xFFF2DFC4.toInt(),
++            0xFFE4DDF5.toInt(), 0xFFD6E3EE.toInt(), 0xFFF5D9D0.toInt(), 0xFFE6E1D5.toInt(),
+         )
+         val i = Math.abs(seed.hashCode()) % palette.size
+         return intArrayOf(palette[i], palette[(i + 3) % palette.size])
+     }
+ 
+     /** Encre posée sur une vignette sans photo. */
+-    val placeholderInk: Int get() = if (dark) 0x38FFEBD2 else 0x59462D19
++    val placeholderInk: Int get() = if (dark) 0x3DE7EBF3 else 0x4D1B1D22
+ 
+     fun initials(title: String): String {
+         val words = title.split(' ', '-', '\'').filter { it.length > 2 }
+@@ -425,5 +479,8 @@ object Ui {
+     fun withAlpha(color: Int, alpha: Float): Int = (color and 0x00FFFFFF) or ((alpha * 255).toInt().coerceIn(0, 255) shl 24)
+ }
+ 
+-/** Comme setOnClickListener, avec le son d'appui. */
+-fun View.tap(action: (View) -> Unit) = setOnClickListener { Ui.tapSound(); action(it) }
++/** Comme setOnClickListener, avec le son d'appui et le bouton qui s'enfonce sous le doigt. */
++fun View.tap(action: (View) -> Unit) {
++    Anim.appui(this)
++    setOnClickListener { Ui.tapSound(); action(it) }
++}
+diff --git a/app/src/main/kotlin/app/toque/ui/Weigh.kt b/app/src/main/kotlin/app/toque/ui/Weigh.kt
+index a37ca47..22e58ff 100644
+--- a/app/src/main/kotlin/app/toque/ui/Weigh.kt
++++ b/app/src/main/kotlin/app/toque/ui/Weigh.kt
+@@ -31,8 +31,8 @@ class WeighSession(private val a: MainActivity, target: WeighTarget) {
+     val info = Ui.vertical(a)
+     private val swatch = View(a)
+     private val nameView = Ui.ellipsize(Ui.text(a, "", 17f, Ui.TEXT2))
+-    private val reading = Ui.text(a, "", 104f, Ui.TEXT, Ui.LIGHT)
+-    private val unitView = Ui.text(a, "", 36f, Ui.TEXT2, Ui.LIGHT)
++    private val reading = Ui.text(a, "", 104f, Ui.TEXT, Ui.CHIFFRE)
++    private val unitView = Ui.text(a, "", 36f, Ui.TEXT2, Ui.CHIFFRE)
+     private val ofView = Ui.text(a, "", 21f, Ui.TEXT3)
+     private val note = Ui.text(a, "", 14.5f, Ui.TEXT3).apply { setLineSpacing(0f, 1.15f) }
+     private val stateChip = Ui.chip(a, "", Icon.Kind.SCALE, Ui.TEXT2, Ui.SURFACE2, 17f)
+@@ -140,7 +140,7 @@ class WeighSession(private val a: MainActivity, target: WeighTarget) {
+     /** Le verre doseur dans une carte, centré. */
+     fun gaugeCard(width: Int = 330): FrameLayout {
+         val card = FrameLayout(a)
+-        card.background = Ui.round(Ui.SURFACE, 24f)
++        card.background = Ui.carte()
+         Ui.lift(card)
+         card.setPadding(Ui.u(22), Ui.u(22), Ui.u(14), Ui.u(22))
+         card.addView(gauge, Ui.flp(Ui.u(width - 36 - 60), Ui.MATCH, Gravity.CENTER))
+diff --git a/app/src/main/kotlin/app/toque/ui/Widgets.kt b/app/src/main/kotlin/app/toque/ui/Widgets.kt
+index a81c6fa..d6f5b1d 100644
+--- a/app/src/main/kotlin/app/toque/ui/Widgets.kt
++++ b/app/src/main/kotlin/app/toque/ui/Widgets.kt
+@@ -31,8 +31,8 @@ import kotlin.math.sin
+  * que règle le bouton rotatif.
+  */
+ class ValueCard(c: Context, label: String, icon: Icon.Kind) : LinearLayout(c) {
+-    private val valueView = Ui.text(c, "", 74f, Ui.TEXT, Ui.LIGHT).apply { maxLines = 1 }
+-    private val unitView = Ui.text(c, "", 24f, Ui.TEXT2, Ui.LIGHT)
++    private val valueView = Ui.text(c, "", 74f, Ui.TEXT, Ui.CHIFFRE).apply { maxLines = 1 }
++    private val unitView = Ui.text(c, "", 24f, Ui.TEXT2, Ui.CHIFFRE)
+     private val subView = Ui.ellipsize(Ui.text(c, "", 15f, Ui.TEXT2))
+     private val iconView = Icon(c, icon, Ui.TEXT2)
+     private val knobTag = Ui.label(c, tr("Molette"), Ui.ACCENT, 11f)
+@@ -99,7 +99,7 @@ class ValueCard(c: Context, label: String, icon: Icon.Kind) : LinearLayout(c) {
+     }
+ 
+     private fun refreshBg() {
+-        background = Ui.round(Ui.SURFACE, 24f, if (isSel) Ui.ACCENT else Ui.SURFACE, 2.5f)
++        background = Ui.carte(bord = if (isSel) Ui.ACCENT else Ui.LINE, largeur = if (isSel) 2.5f else 1f)
+         iconView.color = if (isSel) Ui.ACCENT else Ui.TEXT2
+         knobTag.visibility = if (isSel) VISIBLE else GONE
+     }
+@@ -266,7 +266,7 @@ class TempRing(c: Context) : View(c) {
+             canvas.drawLine(cx + (r1 * Math.cos(a)).toFloat(), cy + (r1 * Math.sin(a)).toFloat(),
+                 cx + (r2 * Math.cos(a)).toFloat(), cy + (r2 * Math.sin(a)).toFloat(), arc)
+         }
+-        text.typeface = Ui.LIGHT
++        text.typeface = Ui.CHIFFRE
+         text.color = Ui.TEXT
+         text.textSize = size * (if (center.length > 4) 0.2f else 0.27f)
+         canvas.drawText(center, cx, cy + size * 0.07f, text)
+@@ -338,7 +338,7 @@ class HoldButton(c: Context, label: String, private val onDown: () -> Unit, priv
+         setGravity(Gravity.CENTER)
+         setPadding(Ui.u(20), 0, Ui.u(20), 0)
+         minimumHeight = Ui.u(52)
+-        background = Ui.round(0, 26f, Ui.STROKE, 1.5f)
++        background = Ui.round(0, Ui.R_BOUTON, Ui.STROKE, 1.5f)
+         icon = Icon(c, Icon.Kind.BOLT, Ui.WARN)
+         addView(icon, LayoutParams(Ui.u(22), Ui.u(22)).apply { rightMargin = Ui.u(8) })
+         text = Ui.text(c, label, 17f, Ui.TEXT, Ui.MEDIUM)
+@@ -350,13 +350,13 @@ class HoldButton(c: Context, label: String, private val onDown: () -> Unit, priv
+         if (!isEnabled) return false
+         when (e.action) {
+             MotionEvent.ACTION_DOWN -> {
+-                background = Ui.round(Ui.WARN, 26f)
++                background = Ui.round(Ui.WARN, Ui.R_BOUTON)
+                 text.setTextColor(Ui.BG)
+                 icon.color = Ui.BG
+                 onDown()
+             }
+             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+-                background = Ui.round(0, 26f, Ui.STROKE, 1.5f)
++                background = Ui.round(0, Ui.R_BOUTON, Ui.STROKE, 1.5f)
+                 text.setTextColor(Ui.TEXT)
+                 icon.color = Ui.WARN
+                 onUp()
+@@ -618,7 +618,7 @@ class RecipeCard(c: Context, private val photoHeight: Int) : LinearLayout(c) {
+ 
+     init {
+         orientation = VERTICAL
+-        background = Ui.round(Ui.SURFACE, 18f)
++        background = Ui.carte()
+         clipToOutline = true
+         Ui.lift(this, 2f)
+         photoBox.addView(plate, Ui.flp(Ui.u(photoHeight * 0.34f), Ui.u(photoHeight * 0.34f), Gravity.CENTER))
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/CookScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/CookScreen.kt
+index 651cebd..dc44612 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/CookScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/CookScreen.kt
+@@ -81,7 +81,7 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
+ 
+         val body = Ui.horizontal(c, Gravity.TOP)
+         val left = Ui.vertical(c)
+-        text = Ui.text(c, "", 29f, Ui.TEXT, Ui.LIGHT).apply { setLineSpacing(0f, 1.2f) }
++        text = Ui.text(c, "", 29f, Ui.TEXT, Ui.REGULAR).apply { setLineSpacing(0f, 1.2f) }
+         left.addView(Ui.scroll(c, text), LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+         bottom = FrameLayout(c)
+         left.addView(bottom, Ui.lp(t = 12))
+@@ -89,7 +89,7 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
+ 
+         side = FrameLayout(c)
+         panel = Ui.vertical(c)
+-        panel.background = Ui.round(Ui.SURFACE, 24f)
++        panel.background = Ui.carte()
+         Ui.lift(panel)
+         panel.setPadding(Ui.u(20), Ui.u(18), Ui.u(20), Ui.u(16))
+         body.addView(side, LinearLayout.LayoutParams(Ui.u(330), Ui.MATCH))
+@@ -186,7 +186,7 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
+     }
+ 
+     private fun highlightNext(on: Boolean) {
+-        nextBtn.background = Ui.pressable(Ui.round(if (on) Ui.ACCENT else Ui.SURFACE2, 27f), 27f)
++        nextBtn.background = Ui.pressable(Ui.round(if (on) Ui.ACCENT else Ui.SURFACE2, Ui.R_BOUTON), Ui.R_BOUTON)
+         Ui.buttonText(nextBtn)?.setTextColor(if (on) Ui.ON_ACCENT else Ui.TEXT)
+         Ui.buttonIcon(nextBtn)?.color = if (on) Ui.ON_ACCENT else Ui.TEXT
+     }
+@@ -222,7 +222,7 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
+         val session = WeighSession(a, items[start])
+         popup = session
+         val card = Ui.vertical(c)
+-        card.background = Ui.round(Ui.BG, 28f)
++        card.background = Ui.feuille(Ui.BG)
+         card.setPadding(Ui.u(26), Ui.u(20), Ui.u(22), Ui.u(20))
+         val head = Ui.horizontal(c)
+         head.addView(Ui.badge(c, Icon.Kind.SCALE, Ui.COOL, Ui.COOL_SOFT, 42), LinearLayout.LayoutParams(Ui.u(42), Ui.u(42)).apply { rightMargin = Ui.u(12) })
+@@ -281,7 +281,7 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
+     /** Met en avant le bouton de la fenêtre de pesée quand la quantité en cours est atteinte. */
+     private fun highlightPopupNext(on: Boolean) {
+         val next = popupNext ?: return
+-        next.background = Ui.pressable(Ui.round(if (on) Ui.ACCENT else Ui.SURFACE2, 26f), 26f)
++        next.background = Ui.pressable(Ui.round(if (on) Ui.ACCENT else Ui.SURFACE2, Ui.R_BOUTON), Ui.R_BOUTON)
+         Ui.buttonText(next)?.setTextColor(if (on) Ui.ON_ACCENT else Ui.TEXT)
+         Ui.buttonIcon(next)?.color = if (on) Ui.ON_ACCENT else Ui.TEXT
+     }
+@@ -343,7 +343,7 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
+                 r.setPadding(0, Ui.u(9), 0, Ui.u(9))
+                 r.addView(Icon(c, icon, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { rightMargin = Ui.u(10) })
+                 r.addView(Ui.text(c, label, 15.5f, Ui.TEXT2), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+-                r.addView(Ui.text(c, value, 25f, color, Ui.LIGHT))
++                r.addView(Ui.text(c, value, 25f, color, Ui.CHIFFRE))
+                 if (grid.childCount > 0) grid.addView(Ui.divider(c))
+                 grid.addView(r)
+             }
+@@ -429,7 +429,7 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
+         // Ceux que cite l'étape d'abord, puis les autres dans l'ordre de la recette.
+         val all = Quantities.weighable(recipe.allIngredients).map { it.second }.sortedBy { if (it.label in cited) 0 else 1 }
+         val card = Ui.vertical(c)
+-        card.background = Ui.round(Ui.BG, 28f)
++        card.background = Ui.feuille(Ui.BG)
+         card.setPadding(Ui.u(26), Ui.u(20), Ui.u(22), Ui.u(20))
+         val head = Ui.horizontal(c)
+         head.addView(Ui.badge(c, Icon.Kind.SCALE, Ui.COOL, Ui.COOL_SOFT, 42), LinearLayout.LayoutParams(Ui.u(42), Ui.u(42)).apply { rightMargin = Ui.u(12) })
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/FridgeScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/FridgeScreen.kt
+index 9e011e2..14b62e8 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/FridgeScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/FridgeScreen.kt
+@@ -52,10 +52,11 @@ class FridgeScreen(a: MainActivity) : Screen(a) {
+         val bar = Ui.horizontal(c)
+         val field = Ui.horizontal(c)
+         field.setPadding(Ui.u(20), 0, Ui.u(16), 0)
+-        field.background = Ui.round(Ui.SURFACE, 27f)
++        field.background = Ui.carte()
+         Ui.lift(field, 2f)
+         field.addView(Icon(c, Icon.Kind.SEARCH, Ui.TEXT2).apply { strokeWidth = 2.1f }, LinearLayout.LayoutParams(Ui.u(23), Ui.u(23)).apply { rightMargin = Ui.u(12) })
+         input = EditText(c).apply {
++            typeface = Ui.REGULAR
+             setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(18.5f))
+             setTextColor(Ui.TEXT)
+             setHintTextColor(Ui.TEXT3)
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/HomeScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/HomeScreen.kt
+index 45c7a9e..83ec925 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/HomeScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/HomeScreen.kt
+@@ -10,6 +10,7 @@ import app.toque.core.i18n.I18n
+ import app.toque.core.i18n.tr
+ import app.toque.core.machine.Snapshot
+ import app.toque.core.recipes.SearchIndex
++import app.toque.ui.Anim
+ import app.toque.ui.Icon
+ import app.toque.ui.ImageLoader
+ import app.toque.ui.MainActivity
+@@ -73,13 +74,13 @@ class HomeScreen(a: MainActivity) : Screen(a) {
+         // Recherche
+         val search = Ui.horizontal(c)
+         search.setPadding(Ui.u(22), 0, Ui.u(9), 0)
+-        search.background = Ui.pressable(Ui.round(Ui.SURFACE, 31f), 31f)
++        search.background = Ui.pressable(Ui.carte(), Ui.R_CARTE)
+         Ui.lift(search, 2f)
+         search.addView(Icon(c, Icon.Kind.SEARCH, Ui.TEXT2).apply { strokeWidth = 2.1f }, LinearLayout.LayoutParams(Ui.u(24), Ui.u(24)).apply { rightMargin = Ui.u(13) })
+         search.addView(Ui.text(c, tr("Rechercher une recette ou un ingrédient"), 18f, Ui.TEXT3), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+         count = Ui.text(c, "", 14.5f, Ui.TEXT2).apply { gravity = Gravity.CENTER_VERTICAL }
+         count.setPadding(Ui.u(17), 0, Ui.u(17), 0)
+-        count.background = Ui.round(Ui.SURFACE2, 22f)
++        count.background = Ui.round(Ui.SURFACE2, Ui.R_BOUTON)
+         search.addView(count, LinearLayout.LayoutParams(Ui.WRAP, Ui.u(44)))
+         search.isClickable = true
+         search.tap { openRecipes(focus = true) }
+@@ -123,7 +124,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
+         favRow = Ui.horizontal(c, Gravity.TOP)
+         col.addView(favRow, Ui.lp(t = 10))
+         empty = Ui.horizontal(c)
+-        empty.background = Ui.round(Ui.SURFACE, 20f)
++        empty.background = Ui.carte()
+         empty.setPadding(Ui.u(20), Ui.u(16), Ui.u(16), Ui.u(16))
+         empty.addView(Ui.badge(c, Icon.Kind.SYNC), LinearLayout.LayoutParams(Ui.u(46), Ui.u(46)).apply { rightMargin = Ui.u(14) })
+         empty.addView(Ui.text(c, tr("Les recettes Lidl apparaîtront après la première synchronisation (Réglages › Recettes Lidl)."), 16f, Ui.TEXT2)
+@@ -142,7 +143,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
+     private fun quick(icon: Icon.Kind, title: String, sub: String, color: Int, soft: Int, count: Int = 0, onClick: () -> Unit): LinearLayout {
+         val t = Ui.vertical(c)
+         t.setPadding(Ui.u(17), Ui.u(16), Ui.u(14), Ui.u(14))
+-        t.background = Ui.pressable(Ui.round(Ui.SURFACE, 22f), 22f)
++        t.background = Ui.pressable(Ui.carte(), Ui.R_CARTE)
+         Ui.lift(t)
+         val head = Ui.horizontal(c, Gravity.TOP)
+         head.addView(Ui.badge(c, icon, color, soft, 48))
+@@ -161,7 +162,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
+ 
+     private fun resumeCard(id: String, title: String, image: String, step: Int, steps: Int, stepText: String): LinearLayout {
+         val card = Ui.horizontal(c, Gravity.TOP)
+-        card.background = Ui.pressable(Ui.round(Ui.SURFACE, 22f), 22f)
++        card.background = Ui.pressable(Ui.carte(), Ui.R_CARTE)
+         card.clipToOutline = true
+         Ui.lift(card)
+         val photo = FrameLayout(c)
+@@ -287,10 +288,15 @@ class HomeScreen(a: MainActivity) : Screen(a) {
+         val none = repo.loaded && n == 0
+         empty.visibility = if (none) View.VISIBLE else View.GONE
+         favRow.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
++        if (arrivee) { arrivee = false; Anim.cascade(shortcuts); Anim.cascade(favRow, 90) }
+         (favTitle.parent as View).visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+     }
+ 
++    /** Vrai une fois à chaque arrivée sur l'accueil : rien ne rejoue quand la page se met à jour toute seule. */
++    private var arrivee = false
++
+     override fun onShow() {
++        arrivee = true
+         refreshClock()
+         refresh()
+         unsub = a.app.recipes.onChange { refresh(); a.app.fridge.update() }
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/ManualScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/ManualScreen.kt
+index 89b2210..20cb3c4 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/ManualScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/ManualScreen.kt
+@@ -111,7 +111,7 @@ class ManualScreen(a: MainActivity, preset: app.toque.core.recipes.StepMachine?
+         root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = Ui.u(16) })
+ 
+         val right = Ui.vertical(c, Gravity.CENTER_HORIZONTAL)
+-        right.background = Ui.round(Ui.SURFACE, 24f)
++        right.background = Ui.carte()
+         Ui.lift(right)
+         right.setPadding(Ui.u(18), Ui.u(14), Ui.u(18), Ui.u(16))
+         right.addView(Ui.label(c, tr("Dans le bol"), Ui.TEXT2, 12.5f), Ui.lp(Ui.MATCH, Ui.WRAP))
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/ProgramsScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/ProgramsScreen.kt
+index 30e4031..53e797c 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/ProgramsScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/ProgramsScreen.kt
+@@ -69,11 +69,11 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
+             if (p.icon == Icon.Kind.STEAM) {
+                 // Eau dans le bol : au moins 500 g pour la vapeur.
+                 val w = Ui.vertical(c)
+-                w.background = Ui.round(Ui.COOL_SOFT, 16f)
++                w.background = Ui.round(Ui.COOL_SOFT, Ui.R_BOUTON)
+                 w.setPadding(Ui.u(12), Ui.u(10), Ui.u(12), Ui.u(11))
+                 waterText = Ui.text(c, "", 13.5f, Ui.COOL, Ui.MEDIUM)
+                 w.addView(waterText)
+-                water = ProgressLine(c).apply { color = 0xFF5DA9DD.toInt(); track = Ui.SURFACE }
++                water = ProgressLine(c).apply { color = Ui.COOL; track = Ui.SURFACE }
+                 w.addView(water, Ui.lp(Ui.MATCH, Ui.u(8), t = 7))
+                 card.addView(w, Ui.lp(t = 10))
+             }
+@@ -84,7 +84,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
+             val minus = Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 50) { dec() }
+             accelerateOnHold(minus, dec)
+             dur.addView(minus)
+-            p.value = Ui.text(c, "", 30f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
++            p.value = Ui.text(c, "", 30f, Ui.TEXT, Ui.CHIFFRE).apply { gravity = Gravity.CENTER }
+             dur.addView(p.value, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+             val plus = Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 50) { inc() }
+             accelerateOnHold(plus, inc)
+@@ -130,7 +130,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
+         refreshEnds()
+         for ((i, p) in progs.withIndex()) {
+             p.value.text = Ui.duration(p.seconds)
+-            p.card.background = Ui.round(Ui.SURFACE, 24f, if (i == selected) Ui.ACCENT else Ui.SURFACE, 2.5f)
++            p.card.background = Ui.carte(bord = if (i == selected) Ui.ACCENT else Ui.LINE, largeur = if (i == selected) 2.5f else 1f)
+         }
+     }
+ 
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/RecipeScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/RecipeScreen.kt
+index e6311c6..aa243e6 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/RecipeScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/RecipeScreen.kt
+@@ -80,7 +80,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
+         tabs = FrameLayout(c)
+         right.addView(tabs, Ui.lp(Ui.WRAP, Ui.WRAP))
+         pane = FrameLayout(c)
+-        pane.background = Ui.round(Ui.SURFACE, 22f)
++        pane.background = Ui.carte()
+         Ui.lift(pane)
+         right.addView(pane, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f).apply { topMargin = Ui.u(12) })
+         root.addView(right, LinearLayout.LayoutParams(0, Ui.MATCH, 0.6f))
+@@ -204,7 +204,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
+ 
+     private fun reviewRow(r: McOnline.Review): View {
+         val box = Ui.vertical(c)
+-        box.background = Ui.round(Ui.SURFACE2, 16f)
++        box.background = Ui.round(Ui.SURFACE2, Ui.R_BOUTON)
+         box.setPadding(Ui.u(16), Ui.u(12), Ui.u(16), Ui.u(12))
+         val head = Ui.horizontal(c)
+         head.addView(Ui.text(c, "★".repeat(r.rating) + "☆".repeat(5 - r.rating), 17f, Ui.ACCENT), Ui.lp(Ui.WRAP, Ui.WRAP, r = 12))
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/RecipesScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/RecipesScreen.kt
+index 16f3be8..20dbbe8 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/RecipesScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/RecipesScreen.kt
+@@ -76,10 +76,11 @@ class RecipesScreen(
+         val bar = Ui.horizontal(c)
+         val field = Ui.horizontal(c)
+         field.setPadding(Ui.u(20), 0, Ui.u(8), 0)
+-        field.background = Ui.round(Ui.SURFACE, 29f)
++        field.background = Ui.carte()
+         Ui.lift(field, 2f)
+         field.addView(Icon(c, Icon.Kind.SEARCH, Ui.TEXT2).apply { strokeWidth = 2.1f }, LinearLayout.LayoutParams(Ui.u(23), Ui.u(23)).apply { rightMargin = Ui.u(12) })
+         input = EditText(c).apply {
++            typeface = Ui.REGULAR
+             setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(18.5f))
+             setTextColor(Ui.TEXT)
+             setHintTextColor(Ui.TEXT3)
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/ScaleScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/ScaleScreen.kt
+index 98d61d5..148ebaf 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/ScaleScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/ScaleScreen.kt
+@@ -55,9 +55,9 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
+         root.setPadding(Ui.u(24), Ui.u(2), Ui.u(22), Ui.u(16))
+         val left = Ui.vertical(c)
+         val row = Ui.horizontal(c, Gravity.BOTTOM)
+-        value = Ui.text(c, "—", 150f, Ui.TEXT, Ui.THIN).apply { includeFontPadding = false }
++        value = Ui.text(c, "—", 150f, Ui.TEXT, Ui.CHIFFRE).apply { includeFontPadding = false }
+         row.addView(value)
+-        row.addView(Ui.text(c, "g", 50f, Ui.TEXT2, Ui.THIN), Ui.lp(Ui.WRAP, Ui.WRAP, l = 10, b = 16))
++        row.addView(Ui.text(c, "g", 50f, Ui.TEXT2, Ui.CHIFFRE), Ui.lp(Ui.WRAP, Ui.WRAP, l = 10, b = 16))
+         left.addView(row)
+         val info = Ui.horizontal(c)
+         state = Ui.chip(c, "", Icon.Kind.SCALE, Ui.TEXT2, Ui.SURFACE2, 16f)
+@@ -104,7 +104,7 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
+         root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = Ui.u(18) })
+ 
+         val card = FrameLayout(c)
+-        card.background = Ui.round(Ui.SURFACE, 24f)
++        card.background = Ui.carte()
+         Ui.lift(card)
+         card.setPadding(Ui.u(22), Ui.u(20), Ui.u(12), Ui.u(20))
+         gauge = LiquidGauge(c)
+@@ -150,11 +150,11 @@ class ScaleScreen(a: MainActivity) : Screen(a) {
+             val chip = Ui.horizontal(c)
+             chip.setPadding(Ui.u(12), 0, Ui.u(15), 0)
+             chip.minimumHeight = Ui.u(40)
+-            chip.background = Ui.pressable(if (on) Ui.round(Ui.TEXT, 20f) else Ui.round(Ui.SURFACE, 20f, Ui.STROKE, 1.2f), 20f)
++            chip.background = Ui.pressable(if (on) Ui.round(Ui.ACCENT, 20f) else Ui.round(Ui.SURFACE, 20f, Ui.STROKE, 1.2f), 20f)
+             val col = ch.second?.color ?: Ui.COOL
+             chip.addView(View(c).apply { background = Ui.round(col, 7f, Ui.shade(col, 0.72f), 1.2f) },
+                 LinearLayout.LayoutParams(Ui.u(14), Ui.u(14)).apply { rightMargin = Ui.u(7) })
+-            chip.addView(Ui.text(c, ch.first, 15f, if (on) Ui.BG else Ui.TEXT, Ui.MEDIUM))
++            chip.addView(Ui.text(c, ch.first, 15f, if (on) Ui.ON_ACCENT else Ui.TEXT2, Ui.MEDIUM))
+             chip.isClickable = true
+             chip.tap { kind = i; renderChoices() }
+             kinds.addView(chip, Ui.lp(Ui.WRAP, Ui.WRAP, r = 7))
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/SettingsScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/SettingsScreen.kt
+index 877a539..39d90bb 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/SettingsScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/SettingsScreen.kt
+@@ -73,7 +73,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
+         menu = Ui.vertical(c)
+         root.addView(menu, LinearLayout.LayoutParams(Ui.u(220), Ui.WRAP).apply { rightMargin = Ui.u(18) })
+         pageBox = FrameLayout(c)
+-        pageBox.background = Ui.round(Ui.SURFACE, 24f)
++        pageBox.background = Ui.carte()
+         Ui.lift(pageBox)
+         root.addView(pageBox, LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
+ 
+@@ -92,6 +92,28 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
+         }, Ui.lp(Ui.WRAP, Ui.WRAP))
+         display.addView(Ui.text(c, tr("Clair et chaleureux pour la journée, sombre et raffiné le soir. En automatique, l'appli passe au clair à 7 h et au sombre à 20 h."),
+             15f, Ui.TEXT3).apply { setLineSpacing(0f, 1.15f) }, Ui.lp(t = 10))
++        // Couleur (les 5 d'Encre, comme sur les sites)
++        display.addView(Ui.label(c, tr("Couleur"), Ui.TEXT2, 12f), Ui.lp(t = 22, b = 8))
++        val couleurs = Ui.horizontal(c)
++        for (x in Ui.Accent.values()) {
++            val on = x == Ui.accent
++            val past = Ui.horizontal(c)
++            past.setPadding(Ui.u(12), 0, Ui.u(14), 0)
++            past.minimumHeight = Ui.u(46)
++            past.background = Ui.pressable(Ui.round(if (on) Ui.ACCENT_SOFT else 0, Ui.R_BOUTON, if (on) Ui.ACCENT else Ui.STROKE, if (on) 2f else 1f), Ui.R_BOUTON)
++            past.addView(View(c).apply { background = Ui.round(x.couleur(Ui.dark), 9f) }, LinearLayout.LayoutParams(Ui.u(18), Ui.u(18)).apply { rightMargin = Ui.u(8) })
++            past.addView(Ui.text(c, tr(x.nom), 15.5f, Ui.TEXT, Ui.MEDIUM))
++            past.isClickable = true
++            past.contentDescription = tr(x.nom)
++            past.tap {
++                if (x != Ui.accent) {
++                    a.prefs.accent = x.key
++                    a.applyTheme()
++                }
++            }
++            couleurs.addView(past, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
++        }
++        display.addView(couleurs, Ui.lp(Ui.WRAP, Ui.WRAP))
+         // Langue (titre bilingue : trouvable quelle que soit la langue affichée)
+         display.addView(Ui.label(c, "Langue · Language", Ui.TEXT2, 12f), Ui.lp(t = 22, b = 8))
+         val options = listOf(I18n.AUTO to tr("Automatique (langue du système)")) + I18n.languages.map { it.code to it.name }
+@@ -360,7 +382,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
+             val row = Ui.horizontal(c)
+             row.setPadding(Ui.u(14), 0, Ui.u(12), 0)
+             row.minimumHeight = Ui.u(50)
+-            row.background = if (on) Ui.round(Ui.SURFACE, 16f) else Ui.pressable(Ui.round(0, 16f), 16f)
++            row.background = if (on) Ui.round(Ui.SURFACE, Ui.R_BOUTON) else Ui.pressable(Ui.round(0, Ui.R_BOUTON), Ui.R_BOUTON)
+             if (on) Ui.lift(row, 1.5f)
+             row.addView(Icon(c, p.icon, if (on) Ui.ACCENT else Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(20), Ui.u(20)).apply { rightMargin = Ui.u(11) })
+             row.addView(Ui.ellipsize(Ui.text(c, p.title, 16f, if (on) Ui.TEXT else Ui.TEXT2, if (on) Ui.MEDIUM else Ui.REGULAR)), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+@@ -375,13 +397,14 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
+     }
+ 
+     private fun field(value: String, hint: String) = EditText(c).apply {
++        typeface = Ui.REGULAR
+         setText(value)
+         this.hint = hint
+         setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.uf(19f))
+         setTextColor(Ui.TEXT)
+         setHintTextColor(Ui.TEXT3)
+         setSingleLine()
+-        background = Ui.round(Ui.SURFACE2, 16f, Ui.STROKE, 1f)
++        background = Ui.round(Ui.SURFACE2, Ui.R_BOUTON, Ui.STROKE, 1f)
+         setPadding(Ui.u(14), 0, Ui.u(14), 0)
+     }
+ 
+@@ -453,7 +476,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
+     private fun dropdown(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit): View {
+         val box = Ui.horizontal(c)
+         box.setPadding(Ui.u(16), 0, Ui.u(14), 0)
+-        box.background = Ui.pressable(Ui.round(Ui.SURFACE2, 16f, Ui.STROKE, 1f), 16f)
++        box.background = Ui.pressable(Ui.round(Ui.SURFACE2, Ui.R_BOUTON, Ui.STROKE, 1f), Ui.R_BOUTON)
+         val label = options.firstOrNull { it.first == selected }?.second ?: options.first().second
+         box.addView(Ui.text(c, label, 19f, Ui.TEXT), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+         box.addView(Icon(c, Icon.Kind.CHEVRON, Ui.TEXT2).apply { rotation = 90f }, LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)))
+@@ -463,7 +486,7 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
+             list.setPadding(0, Ui.u(6), 0, Ui.u(6))
+             val scroll = ScrollView(c).apply {
+                 addView(list)
+-                background = Ui.round(Ui.SURFACE3, 16f, Ui.STROKE, 1f)
++                background = Ui.round(Ui.SURFACE3, Ui.R_BOUTON, Ui.STROKE, 1f)
+             }
+             val height = if (options.size > 7) Ui.u(400) else ViewGroup.LayoutParams.WRAP_CONTENT
+             val popup = PopupWindow(scroll, box.width, height, false)
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/SmartProgramsScreen.kt b/app/src/main/kotlin/app/toque/ui/screens/SmartProgramsScreen.kt
+index 77a93ee..023513f 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/SmartProgramsScreen.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/SmartProgramsScreen.kt
+@@ -88,7 +88,7 @@ class SmartProgramsScreen(a: MainActivity) : Screen(a) {
+         val line = Ui.horizontal(c)
+         line.addView(Icon(c, icon, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { rightMargin = Ui.u(8) })
+         if (adjustable) line.addView(stepButton(Icon.Kind.MINUS, fast) { bump(-1) })
+-        val value = Ui.text(c, "", 25f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
++        val value = Ui.text(c, "", 25f, Ui.TEXT, Ui.CHIFFRE).apply { gravity = Gravity.CENTER }
+         line.addView(value, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+         if (adjustable) line.addView(stepButton(Icon.Kind.PLUS, fast) { bump(1) })
+         card.addView(line, Ui.lp(t = 10))
+@@ -126,7 +126,7 @@ class SmartProgramsScreen(a: MainActivity) : Screen(a) {
+         for ((i, it) in items.withIndex()) {
+             it.duration.text = formatDuration(it.seconds)
+             it.temperature?.text = tr("%d °C", it.celsius)
+-            it.card.background = Ui.round(Ui.SURFACE, 24f, if (i == selected) Ui.ACCENT else Ui.SURFACE, 2.5f)
++            it.card.background = Ui.carte(bord = if (i == selected) Ui.ACCENT else Ui.LINE, largeur = if (i == selected) 2.5f else 1f)
+         }
+     }
+ 
+diff --git a/app/src/main/kotlin/app/toque/ui/screens/ToolScreens.kt b/app/src/main/kotlin/app/toque/ui/screens/ToolScreens.kt
+index 3967fec..f19737c 100644
+--- a/app/src/main/kotlin/app/toque/ui/screens/ToolScreens.kt
++++ b/app/src/main/kotlin/app/toque/ui/screens/ToolScreens.kt
+@@ -25,18 +25,18 @@ class DiagnosticsScreen(a: MainActivity) : Screen(a) {
+     override fun build(): View {
+         val root = Ui.horizontal(c, Gravity.TOP)
+         root.setPadding(Ui.u(24), Ui.u(6), Ui.u(24), Ui.u(20))
+-        val left = Ui.card(c, 22f)
++        val left = Ui.card(c)
+         table = Ui.text(c, "", 16f, Ui.TEXT).apply { typeface = Typeface.MONOSPACE; setLineSpacing(0f, 1.2f) }
+         left.addView(Ui.scroll(c, table), Ui.lp(Ui.MATCH, Ui.MATCH))
+         root.addView(left, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = Ui.u(16) })
+         val right = Ui.vertical(c)
+-        val fcard = Ui.card(c, 22f)
++        val fcard = Ui.card(c)
+         fcard.addView(Ui.text(c, tr("TRAMES"), 15f, Ui.TEXT2, Ui.MEDIUM))
+         frames = Ui.text(c, "", 15f, Ui.COOL).apply { typeface = Typeface.MONOSPACE; setLineSpacing(0f, 1.25f) }
+         fcard.addView(frames, Ui.lp(t = 8))
+         right.addView(fcard)
+         if (a.prefs.mode == Prefs.Mode.DEMO) {
+-            val sim = Ui.card(c, 22f)
++            val sim = Ui.card(c)
+             sim.addView(Ui.text(c, tr("BASE SIMULÉE"), 15f, Ui.TEXT2, Ui.MEDIUM))
+             val r1 = Ui.horizontal(c)
+             r1.addView(Ui.button(c, tr("Ouvrir couvercle"), Ui.Style.SECONDARY, Icon.Kind.LID, height = 54, textSize = 16f) { a.machine.simulate(lid = true) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 8))
+@@ -84,7 +84,7 @@ class LogScreen(a: MainActivity) : Screen(a) {
+     override fun build(): View {
+         val root = Ui.vertical(c)
+         root.setPadding(Ui.u(24), Ui.u(6), Ui.u(24), Ui.u(20))
+-        val card = Ui.card(c, 22f)
++        val card = Ui.card(c)
+         text = Ui.text(c, "", 14f, Ui.TEXT2).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true) }
+         scroll = Ui.scroll(c, text)
+         card.addView(scroll, Ui.lp(Ui.MATCH, Ui.MATCH))
+@@ -137,7 +137,7 @@ class KnobScreen(a: MainActivity) : Screen(a) {
+         root.setPadding(Ui.u(40), Ui.u(20), Ui.u(40), Ui.u(20))
+         info = Ui.text(c, "", 20f, Ui.TEXT2).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.2f) }
+         root.addView(info, Ui.lp(Ui.MATCH, Ui.WRAP))
+-        last = Ui.text(c, "—", 60f, Ui.TEXT, Ui.THIN)
++        last = Ui.text(c, "—", 60f, Ui.TEXT, Ui.CHIFFRE)
+         root.addView(last, Ui.lp(Ui.WRAP, Ui.WRAP, t = 20))
+         val row = Ui.horizontal(c, Gravity.CENTER)
+         row.addView(Ui.button(c, tr("Tourner à gauche"), Ui.Style.SECONDARY, height = 60) { ask("left") }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
+diff --git a/app/src/main/res/drawable/ic_launcher.xml b/app/src/main/res/drawable/ic_launcher.xml
+index d82a3d8..8143c01 100644
+--- a/app/src/main/res/drawable/ic_launcher.xml
++++ b/app/src/main/res/drawable/ic_launcher.xml
+@@ -1,18 +1,18 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Icône Camybrith Cooking : la cocotte orange et sa vapeur, comme le logo de démarrage (tools/smart). -->
++<!-- Logo de Monsieur cuisine (carré lavande, cocotte, moustache claire). Mêmes tracés que ui/Logo.kt.
++     Android fige l'icône : elle reste lavande, quelle que soit la couleur choisie dans l'appli. -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+     android:width="108dp"
+     android:height="108dp"
+-    android:viewportWidth="108"
+-    android:viewportHeight="108">
+-    <path android:fillColor="#FF0B0C0E" android:pathData="M54,4a50,50 0,1 1,0 100a50,50 0,1 1,0 -100z" />
+-    <path android:fillColor="#FFFF8A3D" android:pathData="M27.72,59.76 L30.6,59.76 A2.52,2.52 0 0 1 33.12,62.28 L33.12,63 A2.52,2.52 0 0 1 30.6,65.52 L27.72,65.52 A2.52,2.52 0 0 1 25.2,63 L25.2,62.28 A2.52,2.52 0 0 1 27.72,59.76 Z" />
+-    <path android:fillColor="#FFFF8A3D" android:pathData="M77.4,59.76 L80.28,59.76 A2.52,2.52 0 0 1 82.8,62.28 L82.8,63 A2.52,2.52 0 0 1 80.28,65.52 L77.4,65.52 A2.52,2.52 0 0 1 74.88,63 L74.88,62.28 A2.52,2.52 0 0 1 77.4,59.76 Z" />
+-    <path android:fillColor="#FFFF8A3D" android:pathData="M31.68,56.88 L76.32,56.88 L76.32,73.44 A9.36,9.36 0 0 1 66.96,82.8 L41.04,82.8 A9.36,9.36 0 0 1 31.68,73.44 Z" />
+-    <path android:fillColor="#FFA65A2A" android:pathData="M31.68,57.60 L76.32,57.60 L76.32,59.76 L31.68,59.76 Z" />
+-    <path android:fillColor="#FFFF8A3D" android:pathData="M30.96,51.84 L77.04,51.84 A2.88,2.88 0 0 1 79.92,54.72 L79.92,54.72 A2.88,2.88 0 0 1 77.04,57.6 L30.96,57.6 A2.88,2.88 0 0 1 28.08,54.72 L28.08,54.72 A2.88,2.88 0 0 1 30.96,51.84 Z" />
+-    <path android:fillColor="#FFFF8A3D" android:pathData="M51.48,46.8 L56.52,46.8 A2.52,2.52 0 0 1 59.04,49.32 L59.04,50.04 A2.52,2.52 0 0 1 56.52,52.56 L51.48,52.56 A2.52,2.52 0 0 1 48.96,50.04 L48.96,49.32 A2.52,2.52 0 0 1 51.48,46.8 Z" />
+-    <path android:strokeColor="#FFB4B6BB" android:strokeWidth="3.24" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M41.76,43.20 L41.92,42.75 L42.09,42.30 L42.26,41.85 L42.43,41.40 L42.59,40.95 L42.73,40.50 L42.85,40.05 L42.95,39.60 L43.01,39.15 L43.04,38.70 L43.02,38.25 L42.96,37.80 L42.86,37.35 L42.72,36.90 L42.54,36.45 L42.33,36.00 L42.08,35.55 L41.81,35.10 L41.53,34.65 L41.23,34.20 L40.94,33.75 L40.67,33.30 L40.41,32.85 L40.19,32.40 L40.00,31.95 L39.86,31.50 L39.77,31.05 L39.75,30.60 L39.78,30.15 L39.88,29.70 L40.04,29.25 L40.26,28.80 L40.53,28.35 L40.86,27.90 L41.22,27.45 L41.61,27.00 L42.02,26.55 L42.44,26.10 L42.85,25.65 L43.24,25.20" />
+-    <path android:strokeColor="#FFD3D5DA" android:strokeWidth="3.24" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M54.85,43.20 L54.92,42.75 L54.96,42.30 L54.97,41.85 L54.95,41.40 L54.90,40.95 L54.81,40.50 L54.69,40.05 L54.54,39.60 L54.35,39.15 L54.15,38.70 L53.92,38.25 L53.68,37.80 L53.44,37.35 L53.21,36.90 L52.98,36.45 L52.77,36.00 L52.60,35.55 L52.45,35.10 L52.35,34.65 L52.30,34.20 L52.30,33.75 L52.35,33.30 L52.46,32.85 L52.62,32.40 L52.83,31.95 L53.08,31.50 L53.38,31.05 L53.71,30.60 L54.06,30.15 L54.42,29.70 L54.78,29.25 L55.14,28.80 L55.47,28.35 L55.77,27.90 L56.02,27.45 L56.23,27.00 L56.37,26.55 L56.44,26.10 L56.44,25.65 L56.36,25.20" />
+-    <path android:strokeColor="#FFB4B6BB" android:strokeWidth="3.24" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M66.69,43.20 L66.57,42.75 L66.43,42.30 L66.26,41.85 L66.08,41.40 L65.90,40.95 L65.70,40.50 L65.52,40.05 L65.34,39.60 L65.18,39.15 L65.04,38.70 L64.94,38.25 L64.87,37.80 L64.84,37.35 L64.85,36.90 L64.91,36.45 L65.02,36.00 L65.17,35.55 L65.36,35.10 L65.59,34.65 L65.86,34.20 L66.14,33.75 L66.45,33.30 L66.76,32.85 L67.07,32.40 L67.37,31.95 L67.65,31.50 L67.89,31.05 L68.10,30.60 L68.25,30.15 L68.35,29.70 L68.38,29.25 L68.35,28.80 L68.25,28.35 L68.09,27.90 L67.86,27.45 L67.58,27.00 L67.24,26.55 L66.86,26.10 L66.45,25.65 L66.02,25.20" />
++    android:viewportWidth="100"
++    android:viewportHeight="100">
++    <path android:fillColor="#FFA99BFF" android:pathData="M23 0 L77 0 C89.7 0 100 10.3 100 23 L100 77 C100 89.7 89.7 100 77 100 L23 100 C10.3 100 0 89.7 0 77 L0 23 C0 10.3 10.3 0 23 0 Z" />
++    <group>
++        <path android:fillColor="#FF120D2E" android:pathData="M21 50 L26 50 C28.21 50 30 51.79 30 54 L30 54 C30 56.21 28.21 58 26 58 L21 58 C18.79 58 17 56.21 17 54 L17 54 C17 51.79 18.79 50 21 50 Z" />
++        <path android:fillColor="#FF120D2E" android:pathData="M74 50 L79 50 C81.21 50 83 51.79 83 54 L83 54 C83 56.21 81.21 58 79 58 L74 58 C71.79 58 70 56.21 70 54 L70 54 C70 51.79 71.79 50 74 50 Z" />
++        <path android:fillColor="#FF120D2E" android:pathData="M29 46 L71 46 C72.1 46 73 46.9 73 48 L73 63 C73 70.73 66.73 77 59 77 L41 77 C33.27 77 27 70.73 27 63 L27 48 C27 46.9 27.9 46 29 46 Z" />
++        <path android:fillColor="#FF120D2E" android:pathData="M27 34 L73 34 C75.21 34 77 35.79 77 38 L77 38 C77 40.21 75.21 42 73 42 L27 42 C24.79 42 23 40.21 23 38 L23 38 C23 35.79 24.79 34 27 34 Z" />
++        <path android:fillColor="#FF120D2E" android:pathData="M48.5 24 L51.5 24 C53.71 24 55.5 25.79 55.5 28 L55.5 29 C55.5 31.21 53.71 33 51.5 33 L48.5 33 C46.29 33 44.5 31.21 44.5 29 L44.5 28 C44.5 25.79 46.29 24 48.5 24 Z" />
++        <path android:fillColor="#FFFBF7EF" android:pathData="M50 57.6 C47.6 53.6 41.6 53 38.6 57 C36.8 59.4 34 59.9 31.8 58.2 C32.2 64.2 38.6 67.8 44.6 65.6 C47.2 64.6 49 63 50 61 C51 63 52.8 64.6 55.4 65.6 C61.4 67.8 67.8 64.2 68.2 58.2 C66 59.9 63.2 59.4 61.4 57 C58.4 53 52.4 53.6 50 57.6 Z" />
++    </group>
+ </vector>
+diff --git a/app/src/test/kotlin/app/toque/AnimTest.kt b/app/src/test/kotlin/app/toque/AnimTest.kt
+new file mode 100644
+index 0000000..4b3d8c4
+--- /dev/null
++++ b/app/src/test/kotlin/app/toque/AnimTest.kt
+@@ -0,0 +1,71 @@
++package app.toque
++
++import android.animation.ValueAnimator
++import android.view.View
++import android.widget.FrameLayout
++import android.widget.TextView
++import app.toque.ui.Anim
++import app.toque.ui.LogoView
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Test
++import org.robolectric.Shadows.shadowOf
++import java.time.Duration
++
++/** Chaque animation commune tourne pour de vrai jusqu'au bout, et l'attente s'arrête quand on ne la voit plus. */
++class AnimTest : Captures() {
++    private fun ecran(): FrameLayout {
++        val a = activity { p -> p.theme = "dark"; p.language = "fr"; p.robot = "smart" }
++        return FrameLayout(a).also { a.addContentView(it, FrameLayout.LayoutParams(400, 400)) }
++    }
++
++    private fun avance(ms: Long) = shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
++
++    private fun tourne(v: LogoView) = LogoView::class.java.getDeclaredField("anim").run { isAccessible = true; get(v) as ValueAnimator? }
++
++    @Test
++    fun compter() {
++        val t = TextView(ecran().context)
++        Anim.compter(t, 5)
++        Anim.compter(t, 1872) { "$it" }
++        avance(2000)
++        assertEquals("1872", t.text.toString())
++    }
++
++    @Test
++    fun retourAuRepos() {
++        val e = ecran()
++        repeat(3) { e.addView(View(e.context), 50, 50) }
++        val v = e.getChildAt(0)
++        for (f in listOf<(View) -> Unit>(Anim::secouer, Anim::sonner, Anim::gonfler, Anim::arriver, Anim::appui,
++            { Anim.page(it, 1) }, { Anim.page(it, 0) }, { Anim.cascade(e) })) {
++            f(v)
++            avance(3000)
++            for (x in listOf(v.translationX, v.translationY, v.rotation, v.scaleX - 1, v.scaleY - 1, v.alpha - 1)) assertEquals(0f, x, 0.001f)
++        }
++    }
++
++    @Test
++    fun attenteArreteeHorsEcran() {
++        val e = ecran()
++        val v = LogoView(e.context, boucle = true)
++        e.addView(v, 96, 96)
++        avance(100)
++        assertNotNull(tourne(v))
++        e.removeView(v)
++        assertNull("retiré de l'écran", tourne(v))
++        e.addView(v, 96, 96)
++        avance(100)
++        assertNotNull("remis", tourne(v))
++        v.dispatchWindowVisibilityChanged(View.GONE)
++        assertNull("fenêtre cachée", tourne(v))
++        v.dispatchWindowVisibilityChanged(View.VISIBLE)
++        assertNotNull("fenêtre revenue", tourne(v))
++        e.visibility = View.GONE
++        assertNull("parent caché", tourne(v))
++        e.visibility = View.VISIBLE
++        v.attendre(false)
++        assertNull("fini", tourne(v))
++    }
++}
+diff --git a/app/src/test/kotlin/app/toque/Captures.kt b/app/src/test/kotlin/app/toque/Captures.kt
+index 1e65661..8cfd9d7 100644
+--- a/app/src/test/kotlin/app/toque/Captures.kt
++++ b/app/src/test/kotlin/app/toque/Captures.kt
+@@ -275,3 +275,45 @@ class CapturesInterface : Captures() {
+     @Test
+     fun sombre() = tour("dark")
+ }
++
++/** Logo de Monsieur cuisine : l'ouverture, la boucle de chargement et les 5 couleurs. */
++class CapturesLogo : Captures() {
++    private fun image(name: String, w: Int, h: Int, draw: (Canvas) -> Unit) {
++        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
++        val c = Canvas(bmp)
++        c.drawColor(0xFF0B0F17.toInt())
++        draw(c)
++        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
++    }
++
++    @Test
++    fun boucle() = image("logo-boucle", 6 * 220, 2 * 220) { c ->
++        val logo = app.toque.ui.LogoDessin(app.toque.ui.Ui.Accent.LAVANDE)
++        for ((i, t) in floatArrayOf(0.09f, 0.2f, 0.3f, 0.4f, 0.49f, 0.58f, 0.66f, 0.735f, 0.8f, 0.87f, 0.92f, 0.99f).withIndex()) {
++            c.save()
++            c.translate(i % 6 * 220f + 10, i / 6 * 220f + 10)
++            logo.image(c, 200f, t)
++            c.restore()
++        }
++    }
++
++    @Test
++    fun couleurs() = image("logo-couleurs", 5 * 220, 220) { c ->
++        for ((i, a) in app.toque.ui.Ui.Accent.values().withIndex()) {
++            c.save()
++            c.translate(i * 220f + 10, 10f)
++            app.toque.ui.LogoDessin(a).fixe(c, 200f)
++            c.restore()
++        }
++    }
++
++    @Test
++    fun rose() {
++        val a = activity { p -> p.theme = "light"; p.accent = "rose"; p.language = "fr"; app.toque.core.i18n.I18n.select("fr"); p.robot = "smart" }
++        samples(a)
++        a.app.machine.preview(ready())
++        shot(a, "rose-accueil")
++        a.open(app.toque.ui.Section.SETTINGS)
++        shot(a, "rose-reglages")
++    }
++}
+diff --git a/editeur/src/jsMain/kotlin/app/toque/editeur/Styles.kt b/editeur/src/jsMain/kotlin/app/toque/editeur/Styles.kt
+index c99abd4..c585d1a 100644
+--- a/editeur/src/jsMain/kotlin/app/toque/editeur/Styles.kt
++++ b/editeur/src/jsMain/kotlin/app/toque/editeur/Styles.kt
+@@ -8,26 +8,26 @@ import org.jetbrains.compose.web.css.px
+ /** Couleurs et formes de l'appli (app/…/ui/Ui.kt), en variables CSS : thème clair ou sombre. */
+ object Palette {
+     val light = mapOf(
+-        "bg" to "#F5EFE6", "rail" to "#EBE2D4", "surface" to "#FFFCF8", "surface2" to "#EFE6D9", "surface3" to "#E3D7C6",
+-        "stroke" to "#E0D3C1", "text" to "#2B211A", "text2" to "#65574B", "text3" to "#857669",
+-        "accent" to "#B4532F", "accent-soft" to "#F3DED3", "on-accent" to "#FFFFFF",
+-        "cool" to "#2C766A", "cool-soft" to "#D9ECE7", "ok" to "#2E7D4F", "ok-soft" to "#DCEFE2",
+-        "warn" to "#94600F", "warn-soft" to "#F6E7C8", "danger" to "#B83A2E", "danger-soft" to "#F7DCD8",
+-        "shadow" to "rgba(43,33,26,0.10)",
++        "bg" to "#F5F3EE", "rail" to "#FFFFFF", "surface" to "#FFFFFF", "surface2" to "#EBE7DE", "surface3" to "#DDD8CC",
++        "stroke" to "#D5CFC1", "text" to "#1B1D22", "text2" to "#454A55", "text3" to "#666B77",
++        "accent" to "#5A48D0", "accent-soft" to "#E8E5F8", "on-accent" to "#FFFFFF",
++        "cool" to "#1B6AA8", "cool-soft" to "#DFEAF3", "ok" to "#1B6AA8", "ok-soft" to "#DFEAF3",
++        "warn" to "#94560A", "warn-soft" to "#F0E7DD", "danger" to "#BF3F2C", "danger-soft" to "#F6E4E1",
++        "shadow" to "rgba(20,18,12,0.10)",
+     )
+     val dark = mapOf(
+-        "bg" to "#13110F", "rail" to "#0D0C0A", "surface" to "#1D1A17", "surface2" to "#28241F", "surface3" to "#342E28",
+-        "stroke" to "#3A332C", "text" to "#F3ECE3", "text2" to "#B6AB9E", "text3" to "#8C8175",
+-        "accent" to "#E0915F", "accent-soft" to "#3A2A1F", "on-accent" to "#22140A",
+-        "cool" to "#7CC4B4", "cool-soft" to "#1E302C", "ok" to "#6FCF97", "ok-soft" to "#1C2F23",
+-        "warn" to "#E9B860", "warn-soft" to "#3A2E17", "danger" to "#F06A5E", "danger-soft" to "#3D1D1A",
+-        "shadow" to "rgba(0,0,0,0.35)",
++        "bg" to "#0B0F17", "rail" to "#0F1520", "surface" to "#141B28", "surface2" to "#1E2737", "surface3" to "#2B3549",
++        "stroke" to "#2B3549", "text" to "#E7EBF3", "text2" to "#AAB3C5", "text3" to "#8A94AA",
++        "accent" to "#A99BFF", "accent-soft" to "#292D46", "on-accent" to "#120D2E",
++        "cool" to "#63B3ED", "cool-soft" to "#1F3044", "ok" to "#63B3ED", "ok-soft" to "#1F3044",
++        "warn" to "#EFB36B", "warn-soft" to "#333031", "danger" to "#EF7D6B", "danger-soft" to "#332931",
++        "shadow" to "rgba(0,0,0,0.42)",
+     )
+ 
+     /** Vignette sans photo : comme Ui.placeholderColors. */
+     fun placeholder(seed: String, dark: Boolean): Pair<String, String> {
+-        val p = if (dark) listOf("#4A3424", "#3F3A26", "#2E3A2C", "#47302B", "#3E3324", "#2C3532", "#4A3B22", "#41302A")
+-        else listOf("#E9C9A8", "#D7B98F", "#CFD9B8", "#E8BFAE", "#D9C6A5", "#C9D5C4", "#E6CFA0", "#DDB9A4")
++        val p = if (dark) listOf("#2B2A55", "#1F3350", "#47304A", "#4A3A2C", "#352C5C", "#253A5C", "#4B2F35", "#2A3247")
++        else listOf("#DCD7F7", "#CFE0F0", "#F3D6E3", "#F2DFC4", "#E4DDF5", "#D6E3EE", "#F5D9D0", "#E6E1D5")
+         val i = kotlin.math.abs(seed.hashCode()) % p.size
+         return p[i] to p[(i + 3) % p.size]
+     }
+@@ -36,7 +36,7 @@ object Palette {
+ private fun v(name: String) = "var(--$name)"
+ 
+ object S : StyleSheet() {
+-    private const val SANS = "Roboto, \"Segoe UI\", system-ui, -apple-system, sans-serif"
++    private const val SANS = "Archivo, Roboto, \"Segoe UI\", system-ui, -apple-system, sans-serif"
+ 
+     init {
+         ":root" style { Palette.light.forEach { (k, c) -> property("--$k", c) } }
+@@ -64,16 +64,16 @@ object S : StyleSheet() {
+         property("color", v("accent")); property("margin-bottom", "18px"); property("text-decoration", "none")
+     }
+     val logoName by style {
+-        property("font-family", "Poppins, $SANS"); property("font-weight", "700"); property("font-size", "15px"); property("color", v("text"))
++        property("font-family", "\"DM Serif Display\", Georgia, serif"); property("font-weight", "400"); property("font-size", "18px"); property("color", v("text"))
+         property("margin-top", "4px")
+     }
+     val logoSub by style {
+-        property("font-family", "Poppins, $SANS"); property("font-weight", "300"); property("font-size", "9px"); property("letter-spacing", "3px")
++        property("font-family", "\"DM Mono\", monospace"); property("font-weight", "500"); property("font-size", "9px"); property("letter-spacing", "3px")
+         property("color", v("accent"))
+     }
+     val navItem by style {
+         property("display", "flex"); property("flex-direction", "column"); property("align-items", "center"); property("gap", "6px")
+-        property("width", "92px"); property("padding", "12px 4px"); property("border-radius", "18px"); property("color", v("text2"))
++        property("width", "92px"); property("padding", "12px 4px"); property("border-radius", "10px"); property("color", v("text2"))
+         property("font-size", "14px"); property("text-decoration", "none"); property("cursor", "pointer"); property("text-align", "center")
+         self + hover style { property("background", v("surface2")) }
+     }
+@@ -102,7 +102,7 @@ object S : StyleSheet() {
+         property("font-weight", "700"); property("margin", "0 0 12px")
+     }
+     val card by style {
+-        property("background", v("surface")); property("border-radius", "22px"); property("padding", "22px")
++        property("background", v("surface")); property("border-radius", "14px"); property("padding", "22px"); property("border", "1px solid ${v("surface2")}")
+         property("box-shadow", "0 2px 6px ${v("shadow")}"); property("margin-bottom", "18px")
+     }
+     val muted by style { property("color", v("text2")); property("font-size", "14px") }
+@@ -111,7 +111,7 @@ object S : StyleSheet() {
+     // ---- boutons
+     val btn by style {
+         property("display", "inline-flex"); property("align-items", "center"); property("justify-content", "center"); property("gap", "8px")
+-        property("height", "48px"); property("padding", "0 22px"); property("border-radius", "999px"); property("border", "none")
++        property("height", "48px"); property("padding", "0 22px"); property("border-radius", "10px"); property("border", "none")
+         property("background", v("surface2")); property("color", v("text")); property("font-weight", "600"); property("font-size", "16px")
+         property("cursor", "pointer"); property("white-space", "nowrap"); property("text-decoration", "none")
+         self + hover style { property("filter", "brightness(0.96)") }
+@@ -146,7 +146,7 @@ object S : StyleSheet() {
+     val row by style { property("display", "flex"); property("gap", "10px"); property("align-items", "center"); property("flex-wrap", "wrap") }
+     val grow by style { property("flex", "1") }
+     val search by style {
+-        property("background", v("surface")); property("border-radius", "999px"); property("height", "60px"); property("padding", "0 24px")
++        property("background", v("surface")); property("border-radius", "12px"); property("height", "60px"); property("padding", "0 24px")
+         property("display", "flex"); property("align-items", "center"); property("gap", "12px"); property("box-shadow", "0 2px 6px ${v("shadow")}")
+         property("color", v("text2")); property("margin-bottom", "22px")
+     }
+@@ -183,7 +183,7 @@ object S : StyleSheet() {
+         property("display", "grid"); property("gap", "18px"); property("grid-template-columns", "repeat(auto-fill, minmax(240px, 1fr))")
+     }
+     val tile by style {
+-        property("background", v("surface")); property("border-radius", "18px"); property("overflow", "hidden"); property("cursor", "pointer")
++        property("background", v("surface")); property("border-radius", "14px"); property("overflow", "hidden"); property("cursor", "pointer")
+         property("box-shadow", "0 2px 6px ${v("shadow")}"); property("display", "flex"); property("flex-direction", "column")
+         property("text-decoration", "none"); property("color", "inherit")
+         self + hover style { property("transform", "translateY(-2px)") }
+@@ -191,7 +191,7 @@ object S : StyleSheet() {
+     val tileImage by style {
+         property("height", "150px"); property("background-size", "cover"); property("background-position", "center")
+         property("display", "flex"); property("align-items", "center"); property("justify-content", "center")
+-        property("font-family", "\"DM Serif Display\", Georgia, serif"); property("font-size", "46px"); property("color", "rgba(70,45,25,0.35)")
++        property("font-family", "\"DM Serif Display\", Georgia, serif"); property("font-size", "46px"); property("color", "rgba(27,29,34,0.30)")
+     }
+     val tileBody by style { property("padding", "14px 16px 16px"); property("display", "flex"); property("flex-direction", "column"); property("gap", "6px") }
+     val tileTitle by style { property("font-weight", "700"); property("font-size", "18px"); property("line-height", "1.25") }
+@@ -209,7 +209,7 @@ object S : StyleSheet() {
+     val photo by style {
+         property("height", "200px"); property("border-radius", "16px"); property("background-size", "cover"); property("background-position", "center")
+         property("display", "flex"); property("align-items", "center"); property("justify-content", "center"); property("margin-bottom", "12px")
+-        property("font-family", "\"DM Serif Display\", Georgia, serif"); property("font-size", "60px"); property("color", "rgba(70,45,25,0.35)")
++        property("font-family", "\"DM Serif Display\", Georgia, serif"); property("font-size", "60px"); property("color", "rgba(27,29,34,0.30)")
+     }
+     val section by style {
+         property("border", "1.5px dashed ${v("stroke")}"); property("border-radius", "18px"); property("padding", "14px"); property("margin-bottom", "14px")
+diff --git a/editeur/src/jsMain/resources/index.html b/editeur/src/jsMain/resources/index.html
+index 2bc4511..38c7a3b 100644
+--- a/editeur/src/jsMain/resources/index.html
++++ b/editeur/src/jsMain/resources/index.html
+@@ -7,9 +7,11 @@
+   <link rel="icon" href="data:,">
+   <style>
+     @font-face { font-family: "DM Serif Display"; src: url("/fonts/DMSerifDisplay-Regular.ttf") format("truetype"); font-display: swap; }
+-    @font-face { font-family: "Poppins"; font-weight: 300; src: url("/fonts/Poppins-Light.ttf") format("truetype"); font-display: swap; }
+-    @font-face { font-family: "Poppins"; font-weight: 700; src: url("/fonts/Poppins-Bold.ttf") format("truetype"); font-display: swap; }
+-    html, body { margin: 0; background: #F5EFE6; }
++    @font-face { font-family: "Archivo"; font-weight: 400; src: url("/fonts/Archivo-Regular.ttf") format("truetype"); font-display: swap; }
++    @font-face { font-family: "Archivo"; font-weight: 500 600; src: url("/fonts/Archivo-SemiBold.ttf") format("truetype"); font-display: swap; }
++    @font-face { font-family: "Archivo"; font-weight: 700; src: url("/fonts/Archivo-Bold.ttf") format("truetype"); font-display: swap; }
++    @font-face { font-family: "DM Mono"; font-weight: 500; src: url("/fonts/DMMono-Medium.ttf") format("truetype"); font-display: swap; }
++    html, body { margin: 0; background: #F5F3EE; }
+   </style>
+ </head>
+ <body>
+diff --git a/editeur/src/jvmMain/kotlin/app/toque/editeur/RecipeEditorServer.kt b/editeur/src/jvmMain/kotlin/app/toque/editeur/RecipeEditorServer.kt
+index 4d2cc39..a5ba8ce 100644
+--- a/editeur/src/jvmMain/kotlin/app/toque/editeur/RecipeEditorServer.kt
++++ b/editeur/src/jvmMain/kotlin/app/toque/editeur/RecipeEditorServer.kt
+@@ -50,7 +50,7 @@ interface EditorHost {
+     fun publish(recipe: Recipe, image: File?)
+     /** Retire du catalogue la recette d'identifiant [recipeId] (préfixe « tm- » compris). */
+     fun unpublish(recipeId: String)
+-    /** Police de l'appli (« Poppins-Bold.ttf »…), null si absente. */
++    /** Police de l'appli (« Archivo-Bold.ttf »…), null si absente. */
+     fun font(name: String): ByteArray?
+     fun log(message: String)
+ }
