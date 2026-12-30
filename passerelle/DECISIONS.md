@@ -249,10 +249,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   choisit le salon. (22/12)
 - **Toutes les notifications du hub sont dans BotPanel**, « Disque presque plein » et « Console ouverte » comprises : Claude
   les a créées avec son connecteur BotPanel, à la demande de Noë. Le hub et les sites n'en créent toujours pas. (23/12)
-- **30/12/2026, alertes de CookLog (le robot Monsieur Cuisine) sur le téléphone** : le robot appelle BotPanel avec sa propre clé
-  (« CookLog », droit Notifications), comme Home Assistant et Proxmox. Choix de Claude pour commencer (Noë a donné carte blanche),
-  facile à changer : si CookLog a un jour son site dans le hub, ses alertes passeront par le hub, avec les mêmes notifications
-  `cooklog_…`. Détail : `prompts/cooklog-alertes-telephone.md`.
+- **30/12/2026, Noë : les alertes de CookLog (le robot Monsieur Cuisine) passent par RecipeLog**, puis le hub, BotPanel et Discord. Leurs réglages
+  sont dans la partie CookLog de RecipeLog ; le robot n'a pas de clé BotPanel. Le hub exige que les noms commencent par celui du site :
+  `recipelog_cooklog_fin`, `_minuteur`, `_temperature`, `_arret`, `_essai`. Il faut que RecipeLog soit d'abord entré dans le hub.
+  Détail : `prompts/cooklog-alertes-telephone.md`.
 - Les notifications sont pour Noë seul (pas de choix par personne). Heures écrites à l'heure de Paris, lisibles
   (« aujourd'hui à 15 h 41 »), jamais en UTC brut. (6/12, 10/12)
 - Quand un site existant rejoint le panel, ses notifications déjà créées dans BotPanel sont **renommées et mises à
