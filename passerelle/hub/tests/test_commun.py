@@ -247,7 +247,7 @@ def test_la_barre_du_bas_laisse_voir_la_page():
     """Noë, 29/12/2026 : barre plus transparente ; ses noms restent lisibles, et le fond redevient plein si on le demande."""
     css = (Path(__file__).parents[1] / "hub/static/encre/encre.css").read_text(encoding="utf-8")
     verre = css.split("@supports ((-webkit-backdrop-filter")[1]
-    assert "var(--v-fond) 56%, transparent" in verre and "blur(7px)" in verre
+    assert "var(--v-fond) 26%, transparent" in verre and "blur(3px)" in verre
     assert ".tabbar .tab:not(.on) { color: var(--text); }" in verre
     assert ':root[data-contraste="renforce"] .tabbar { background: var(--pop)' in verre
     assert "prefers-reduced-transparency: reduce" in verre

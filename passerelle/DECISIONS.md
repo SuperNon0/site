@@ -21,9 +21,12 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
-- **29/12/2026, Noë : la barre du bas un peu plus transparente**, pour mieux voir la page qui passe derrière : fond à 56 % (80 %
-  avant), flou de 7 px (12 avant), noms et icônes en couleur de texte pour rester lisibles. Réglé une seule fois dans `encre.css`,
-  pour tous les sites. Hub 1.44.2.
+- **30/12/2026, Noë : la barre du bas nettement plus transparente**, pour vraiment voir la page qui passe derrière. Un premier
+  réglage (29/12, 56 %) se voyait à peine sur FuelLog en sombre. Maintenant : fond à 26 %, flou de 3 px, reflets allégés ; noms et
+  icônes en couleur de texte, avec un halo, pour rester lisibles. Réglé une seule fois dans `encre.css`. Hub 1.44.3.
+- **30/12/2026, constat : le haut des sites est flou dans « Mes sites » sur iPhone.** Ce flou est ajouté par l'iPhone (iOS 26 et
+  suivants) aux applis de l'écran d'accueil, avec `apple-mobile-web-app-status-bar-style: black-translucent` ; rien dans nos fichiers
+  ne le fait. Piste : retirer ce réglage et poser une bande pleine en haut, puis remettre l'icône. Pas fait, à décider avec Noë.
 - **29/12/2026, Noë : OUI à « Ouvrir sans réseau »** (idée du projet FuelLog) : un site s'ouvre même sans réseau, avec sa dernière
   page d'accueil gardée sur l'appareil. Réglable site par site : fiche du site → Paramètres, **éteint au départ**. Fait par le hub
   seul, rien à changer dans les sites ni dans les kits. La page gardée contient les données de la personne : elle s'efface à la
