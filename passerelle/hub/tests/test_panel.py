@@ -88,18 +88,36 @@ def test_changer_de_page_sans_attendre_site_par_site(client, adm, site):  # noqa
     avant = config()
     assert "apparence" not in avant["modules"]
     fiche = client.get(f"/panel/sites/{site}", headers=adm).text
-    assert "data-pn-pages>" in fiche and "Changer de page sans attendre" in fiche
+    assert 'data-pn-option="pages">' in fiche and "Changer de page sans attendre" in fiche
     r = client.put(f"/api/panel/sites/{site}/pages", json={"actif": True}, headers={**adm, **X})
     assert r.status_code == 200 and r.get_json()["actif"] is True and "Allumé : Essai" in r.get_json()["message"]
     c = config()
     assert c["modules"]["apparence"] == {"actif": True, "options": {"pages_sans_attendre": True}}
     assert c["empreinte"] != avant["empreinte"]             # l'agent voit le changement au battement suivant
-    assert "data-pn-pages checked>" in client.get(f"/panel/sites/{site}", headers=adm).text
+    assert 'data-pn-option="pages" checked>' in client.get(f"/panel/sites/{site}", headers=adm).text
     client.put(f"/api/panel/sites/{site}/pages", json={"actif": "oui"}, headers={**adm, **X})      # seulement un vrai « vrai »
     assert config()["modules"]["apparence"]["options"] == {"pages_sans_attendre": False}
     assert client.put("/api/panel/sites/0/pages", json={"actif": True}, headers={**adm, **X}).status_code == 404
     assert client.put("/api/panel/sites/999/pages", json={"actif": True}, headers={**adm, **X}).status_code == 404
     assert client.put(f"/api/panel/sites/{site}/pages", json={"actif": True}, headers=X).status_code in (302, 401, 403)
+
+
+def test_ouvrir_sans_reseau_site_par_site(client, adm, site):  # noqa: F811
+    """Éteint au départ ; les deux réglages de la fiche ne s'effacent pas l'un l'autre."""
+    jeton = brancher(client, adm, site)
+    options = lambda: client.get("/api/agent/v1/config", headers={"Authorization": f"Bearer {jeton}"}).get_json()["modules"]["apparence"]["options"]  # noqa: E731
+    fiche = client.get(f"/panel/sites/{site}", headers=adm).text
+    assert 'data-pn-option="hors-ligne">' in fiche and "Ouvrir sans réseau" in fiche
+    client.put(f"/api/panel/sites/{site}/pages", json={"actif": True}, headers={**adm, **X})
+    r = client.put(f"/api/panel/sites/{site}/hors-ligne", json={"actif": True}, headers={**adm, **X})
+    assert r.status_code == 200 and "Allumé : Essai" in r.get_json()["message"]
+    assert options() == {"pages_sans_attendre": True, "hors_ligne": True}
+    assert 'data-pn-option="hors-ligne" checked>' in client.get(f"/panel/sites/{site}", headers=adm).text
+    client.put(f"/api/panel/sites/{site}/hors-ligne", json={"actif": False}, headers={**adm, **X})
+    assert options() == {"pages_sans_attendre": True, "hors_ligne": False}
+    assert client.put(f"/api/panel/sites/{site}/autre", json={"actif": True}, headers={**adm, **X}).status_code in (404, 405)
+    assert client.put("/api/panel/sites/0/hors-ligne", json={"actif": True}, headers={**adm, **X}).status_code == 404
+    assert client.put(f"/api/panel/sites/{site}/hors-ligne", json={"actif": True}, headers=X).status_code in (302, 401, 403)
 
 
 def test_reglages_du_panel(client, adm, site):  # noqa: F811

@@ -10,7 +10,7 @@ le site marche donc aussi quand le hub est en panne, et dans l'appli iPhone.
 | Fichier | Fait de | Pour |
 |---|---|---|
 | `commun.css` | `static/encre/polices.css` + `encre.css` + `commun/v1/anim.css` + `rendu.css` | la 1re ligne d'en-tête d'un site |
-| `commun.js` | `commun/v1/tete.js` + `integre.js` + `static/encre/encre.js` + `anim.js` + `gestes.js` + `rendu.js` + `naviguer.js` + `pages.js` + `demarrage.js` | la 2e ligne |
+| `commun.js` | `commun/v1/tete.js` + `integre.js` + `static/encre/encre.js` + `anim.js` + `gestes.js` + `rendu.js` + `naviguer.js` + `horsligne.js` + `pages.js` + `demarrage.js` | la 2e ligne |
 | `integre.js` | le début du mode intégré seul (avant l'affichage) | le hub, dans `_head.html` |
 | `anim.js`, `anim.css`, `gestes.js` | les animations communes et ce qui bouge tout seul ([`docs/animations.md`](../../../../docs/animations.md)) | le hub et « Mes sites » |
 | `naviguer.js` | le moteur « changer de page sans recharger » (`Commun.navigation`) | le hub, qui y ajoute ses réglages (`static/naviguer.js`) |
@@ -103,6 +103,33 @@ plantent, ou 3 refus à la suite, tout le site revient au chargement normal sur 
 Deux attributs pour un site : `data-recharger` sur un lien = toujours un vrai chargement ; `data-sans-avance` = pas de demande
 d'avance au survol (un lien qui a un effet quand on l'ouvre ; déjà fait seul pour un menu qui porte un nombre).
 Essais : `tests/navigateur/pages.cjs` (un petit site difficile, dans un vrai navigateur), lancé par `test_pages.py`.
+
+## Ouvrir sans réseau, sur les sites (`horsligne.js` et `sw.js`, 29/12/2026)
+
+Le site s'ouvre à froid sans réseau, avec sa dernière page d'accueil (`/`) et les fichiers dont elle se sert. **Réglé site par
+site**, éteint au départ : fiche du site → Paramètres (`PUT /api/panel/sites/<id>/hors-ligne`), option `hors_ligne` du module
+`apparence`, comme « Changer de page sans attendre ». Rien à changer dans les sites ni dans les kits.
+
+**Comment** : allumé, la page enregistre le service worker sous `/sw.js?hors-ligne=1` ; éteint, sous `/sw.js`, et il fait
+exactement ce qu'il faisait avant. La copie est dans un cache à part, `hors-ligne-v1`. Le réseau passe toujours en premier ; la
+copie ne sert que s'il manque, ou s'il n'a rien répondu en 8 secondes. Un site en panne (502, maintenance) montre sa panne.
+
+- **Sur une copie** : bandeau « Pas de réseau. Page gardée à 14:05 » ; `Commun.horsLigne.copie` vaut l'heure de la copie (0 sur la
+  vraie page). Au retour du réseau, la page se recharge, sauf si quelque chose est en cours (saisie, fenêtre ouverte,
+  `Commun.occupe` au-dessus de 0) : elle propose alors « Recharger ». Un site qui envoie ce qu'il avait gardé met
+  `Commun.occupe` à 1 le temps de l'envoi.
+- **Les autres pages** ramènent à l'accueil gardé.
+- **La copie s'efface** : « Se déconnecter » (ici) ; déconnexion sur le hub ou un autre site (cookie `cm-sortie` du domaine, lu avant
+  d'afficher la copie) ; autre compte dans le contrat ; accueil qui renvoie vers la connexion, 401 ou 403 ; réglage éteint.
+
+**Limites**, à savoir avant d'allumer :
+
+- les données que l'accueil va chercher lui-même (`fetch` vers `/api/…`) ne sont pas gardées : seulement ce qui est écrit dans la page ;
+- un accueil qui renvoie toujours vers une autre adresse (`/` → `/tableau`) n'est jamais gardé ;
+- sur iPhone, chaque appli installée a ses propres cookies : une déconnexion faite dans une autre appli n'est connue ici qu'au
+  prochain passage avec du réseau.
+
+Essais : `tests/navigateur/horsligne.cjs` (vrai navigateur, serveur vraiment arrêté), lancé par `test_pages.py`.
 
 ## Mode intégré (contrat « hôte » v1)
 

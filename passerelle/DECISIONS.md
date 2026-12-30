@@ -27,6 +27,14 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   Le 30/12, Noë veut cette appli **plus épurée, sans perdre de fonction**, avec une image dans notre style par programme : idées dans
   `style-android/EPURER.md`. Page Programmes : il a choisi **un programme à la fois** (molette, petite animation), avec « Tout voir » qui
   ouvre les 12 en cartes d'une seule teinte (`style-android/programmes/PISTES.md`, pistes 2 et 1).
+- **29/12/2026, Noë : la barre du bas un peu plus transparente**, pour mieux voir la page qui passe derrière : fond à 56 % (80 %
+  avant), flou de 7 px (12 avant), noms et icônes en couleur de texte pour rester lisibles. Réglé une seule fois dans `encre.css`,
+  pour tous les sites. Hub 1.44.2.
+- **29/12/2026, Noë : OUI à « Ouvrir sans réseau »** (idée du projet FuelLog) : un site s'ouvre même sans réseau, avec sa dernière
+  page d'accueil gardée sur l'appareil. Réglable site par site : fiche du site → Paramètres, **éteint au départ**. Fait par le hub
+  seul, rien à changer dans les sites ni dans les kits. La page gardée contient les données de la personne : elle s'efface à la
+  déconnexion (ici ou sur un autre site), au changement de compte, et quand la connexion a expiré. Seul l'accueil est gardé.
+  Hub 1.44.0, détails : `hub/hub/modules/commun/LISEZMOI.md`.
 - **28/12/2026, Noë (page d'idées du hub) : OUI à « Changer de page sans attendre »**, comme dans une appli, sur tous les sites :
   la barre reste, seul le contenu change. Un site à la fois, réglable site par site : fiche du site → Paramètres, **éteint au
   départ**. Fait par le hub seul, sans rien changer dans les sites ni dans les kits ; un seul moteur pour le hub et les sites.

@@ -74,7 +74,8 @@ def _v1() -> Version:
         # Les deux lignes d'en-tête d'une page de site : commun.css et commun.js.
         "commun.css": [ENCRE / "polices.css", ENCRE / "encre.css", d / "anim.css", d / "rendu.css"],
         "commun.js": [_portee_debut, d / "tete.js", d / "integre.js", ENCRE / "encre.js", d / "anim.js", d / "gestes.js",
-                      d / "rendu.js", d / "naviguer.js", d / "pages.js", d / "demarrage.js", _portee_fin],
+                      d / "rendu.js", d / "naviguer.js", d / "horsligne.js", d / "pages.js",
+                      d / "demarrage.js", _portee_fin],
         # Séparés aussi : le hub, qui a déjà Encre, ne charge que le dessin commun.
         "rendu.css": [d / "rendu.css"],
         "rendu.js": [d / "rendu.js"],

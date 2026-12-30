@@ -665,14 +665,18 @@
      ou data-q="cle" avec Encre.bulles.cle = {t, d, pre, k, ex} (data-pre et data-k marchent aussi en attributs).
      Charte A6 : sur ordinateur, une bulle sous le « ? » qui suit la page quand
      elle défile ; sur téléphone, une feuille qui monte du bas. Elle ne se ferme
-     que par sa croix ou en retouchant le « ? » (ouvrir un autre « ? » la ferme). */
+     que par sa croix ou en retouchant le « ? » (ouvrir un autre « ? » la ferme),
+     ou quand le « ? » n'est plus là (fiche refermée, onglet changé, liste redessinée). */
   const BULLES = {};
   let bulleOuverte = null;
+  // Prévenu quand le « ? » est retiré de la page ou caché : sa taille devient nulle, même sans défilement.
+  const suiviBulle = typeof ResizeObserver === "function" ? new ResizeObserver(() => placerBulle()) : null;
   function fermerBulle() {
     if (!bulleOuverte) return;
     const b = bulleOuverte;
     bulleOuverte = null;
     b.q.setAttribute("aria-expanded", "false");
+    if (suiviBulle) suiviBulle.disconnect();
     if (b.feuille) b.feuille.fermer(); else b.el.remove();
   }
   function contenuBulle(info) {
@@ -683,6 +687,7 @@
   function placerBulle() {
     if (!bulleOuverte || bulleOuverte.feuille) return;
     const { el, q } = bulleOuverte;
+    if (!q.getClientRects().length) { fermerBulle(); return; }      // plus dans la page, ou caché
     const r = q.getBoundingClientRect();
     const w = el.offsetWidth, ht = el.offsetHeight;
     const x = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
@@ -715,6 +720,7 @@
     document.body.append(el);
     bulleOuverte = { el, q };
     placerBulle();
+    if (suiviBulle) suiviBulle.observe(q);
   }
 
   /* ========================================= saisie pas enregistrée (A11) */

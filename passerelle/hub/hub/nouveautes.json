@@ -1,5 +1,39 @@
 [
   {
+    "version": "1.44.2",
+    "date": "2026-12-29",
+    "titre": "La barre du bas laisse voir la page",
+    "resume": "Sur téléphone, la barre du bas est plus transparente, sur le hub et tous les sites.",
+    "ajouts": [],
+    "corrections": [
+      "La barre du bas est plus transparente et moins floue : on voit mieux ce qui passe derrière",
+      "Les noms et les icônes de la barre sont plus contrastés, pour rester lisibles par-dessus la page"
+    ]
+  },
+  {
+    "version": "1.44.1",
+    "date": "2026-12-29",
+    "titre": "Plus de bulle d'aide oubliée à l'écran",
+    "resume": "Sur ordinateur, une bulle « ? » se ferme avec la fiche où elle était. Deux petites corrections, pour tous les sites.",
+    "ajouts": [],
+    "corrections": [
+      "Sur ordinateur, une bulle « ? » restait seule à l'écran quand on refermait la fiche où elle était (vu sur Ciné)",
+      "Mettre à jour Essai et Essai Node en même temps faisait rater l'un des deux : le second attend maintenant son tour"
+    ]
+  },
+  {
+    "version": "1.44.0",
+    "date": "2026-12-29",
+    "titre": "Ouvrir un site sans réseau",
+    "resume": "Un site peut s'ouvrir même sans réseau, avec sa dernière page d'accueil. À allumer site par site.",
+    "ajouts": [
+      "Fiche d'un site → Paramètres : l'interrupteur « Ouvrir sans réseau », éteint au départ",
+      "Sans réseau, ou s'il ne répond pas en 8 secondes, le site montre sa dernière page d'accueil et le dit. La vraie page revient toute seule avec le réseau",
+      "La page gardée s'efface quand on se déconnecte ou qu'on change de compte"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.43.1",
     "date": "2026-12-29",
     "titre": "Les mises à jour de FuelLog trouvées à nouveau",
