@@ -21,6 +21,9 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **29/12/2026, Noë : la barre du bas un peu plus transparente**, pour mieux voir la page qui passe derrière : fond à 56 % (80 %
+  avant), flou de 7 px (12 avant), noms et icônes en couleur de texte pour rester lisibles. Réglé une seule fois dans `encre.css`,
+  pour tous les sites. Hub 1.44.2.
 - **29/12/2026, Noë : OUI à « Ouvrir sans réseau »** (idée du projet FuelLog) : un site s'ouvre même sans réseau, avec sa dernière
   page d'accueil gardée sur l'appareil. Réglable site par site : fiche du site → Paramètres, **éteint au départ**. Fait par le hub
   seul, rien à changer dans les sites ni dans les kits. La page gardée contient les données de la personne : elle s'efface à la
