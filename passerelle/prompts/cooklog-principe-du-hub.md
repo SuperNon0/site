@@ -71,8 +71,7 @@ essai ») sont dans la partie CookLog des Paramètres de RecipeLog. Le robot n'a
 signale seulement ce qui se passe (§7). RecipeLog envoie avec `kit.notification(…)` et le hub garde le message 24 h si BotPanel est arrêté.
 
 Les évènements, les textes et le nombre d'alertes sont décrits dans
-[`cooklog-alertes-telephone.md`](https://github.com/SuperNon0/site/blob/claude/project-thread-9g8ctp/passerelle/prompts/cooklog-alertes-telephone.md). Sa
-partie « clé BotPanel sur le robot » ne sert plus. Dans BotPanel, les noms commencent par celui du site : `recipelog_cooklog_fin`, et non `cooklog_fin` (le hub
+[`cooklog-alertes-telephone.md`](https://github.com/SuperNon0/site/blob/claude/project-thread-9g8ctp/passerelle/prompts/cooklog-alertes-telephone.md). Dans BotPanel, les noms commencent par celui du site : `recipelog_cooklog_fin`, et non `cooklog_fin` (le hub
 l'exige) ; le robot n'en sait rien.
 
 Côté CookLog, une seule classe d'envoi. Elle ne retarde jamais la machine, et le son du robot prévient toujours, même sans Internet.
@@ -120,7 +119,8 @@ POST /api/cooklog/v1/evenements      Authorization: Bearer clk_…      droit «
 - `type` : `fin`, `minuteur`, `temperature`, `arret`, ou `annulee` (historique seulement, aucune alerte).
 - `id` : tiré au hasard par le robot. Le même envoyé deux fois ne compte qu'une fois, donc le robot peut réessayer sans crainte.
 - Réponse : 204. Un 404 veut dire « site pas encore à jour » : ne pas réessayer. Les autres règles d'essai sont celles du texte des alertes.
-- `quand` absent si l'heure du robot n'est pas réglée.
+- `quand` absent si l'heure du robot n'est pas réglée. Quatre champs facultatifs de plus : `ilYaS` (secondes depuis l'évènement), `nom`
+  (minuteur), `raison` et `conseil` (arrêt). En cas de différence, le format de `cooklog-alertes-telephone.md` fait foi.
 
 **b. L'historique des cuissons**, dans RecipeLog, fait avec ces évènements : quel plat, quand, combien de temps, bien fini ou non.
 
