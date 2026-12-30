@@ -8,6 +8,7 @@ le vrai code de l'appli**, prêt à poser. Le reste du dossier explique comment 
 |---|---|
 | Le changement complet | `appliquer.sh` pose `polices/` et le bon correctif : `style-encre-recettes-guidees.patch` (branche des recettes guidées, commit `b51c1fa`) ou `style-encre.patch` (`main`, `99b4ebc`) |
 | Le logo, fixe et animé | `logo/` ; dans l'appli : `ui/Logo.kt` |
+| Idées pour alléger les écrans, sans rien enlever | [`EPURER.md`](EPURER.md) |
 | À quoi ça ressemble | `captures/` (1 sombre, 2 clair, 3 autres écrans et couleur rose, 4 le logo qui se dessine, 5 les recettes guidées) |
 
 **Vérifié** le 29/12 sur CookLog, `main` (`99b4ebc`) et la branche des recettes guidées (`b51c1fa`, minuteur et
