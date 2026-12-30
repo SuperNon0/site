@@ -56,7 +56,7 @@ Une à la fois, avec la réponse proposée. Note ses réponses en haut de `docs/
 1. **L'adresse ?** `recipelog.super-nono.cc`.
 2. **Toi seul, ou d'autres personnes ?** Toi seul (`identite: "seul"`), puisque l'équipe est vide. Sinon `"plusieurs"`, avec la
    bibliothèque de recettes commune, comme aujourd'hui.
-3. **Veux-tu être prévenu sur Discord de quelque chose ?** Non.
+3. **À part les alertes du robot CookLog, veux-tu être prévenu sur Discord d'autre chose ?** Non. (Les alertes du robot sont déjà prévues, §7.)
 4. **Quelles 4 pages en bas du téléphone ?** Accueil, Recettes, Cahiers, Courses, comme aujourd'hui.
 5. **Que devient `noe.recipelog.cc` ensuite ?** La garder en pause un mois, puis décider. Ne supprime rien toi-même.
 
@@ -192,6 +192,12 @@ Apparence, Écran d'accueil, Mise à jour, Version, Mes données, Claude, Journa
 L'adresse, elle, change : prévois avec Noë comment l'appli du robot prend la nouvelle, ou relie-le de nouveau.
 `/cooklog/relier` reste derrière la connexion. `/share` reste fermé.
 
+**Alertes du robot (30/12/2026).** Noë préfère les régler dans RecipeLog. Le chemin retenu : robot, puis RecipeLog, puis hub, puis
+BotPanel, puis Discord. Le robot n'a donc **aucune clé BotPanel** : il prévient RecipeLog avec sa clé `clk_…`, sous `/api/cooklog/v1`, et
+RecipeLog envoie avec `kit.notification`. Dans les Paramètres de RecipeLog, une partie « CookLog » permet de choisir les alertes.
+Ni RecipeLog ni le hub ne crée les notifications dans BotPanel. Le détail (liste, noms, messages) arrive dans un texte à part :
+attends-le avant de coder cette partie.
+
 **IA** (factures, mercuriales). **Jamais de clé d'IA dans le site** : `kit.ia(consigne, { texte, images, schema, usage })`, par
 `globalThis.__kit`. Limites : 5 photos de 3,5 Mo, pas de PDF (convertis les pages en images), réponse en 100 s au plus. Trop long :
 propose de passer par Claude. La personne vérifie toujours avant d'enregistrer, et tout reste faisable à la main.
@@ -219,7 +225,7 @@ récente d'abord), reprises de `changelog.ts`. Propose **3.4.0** à Noë pour ce
   "idees": "docs/IDEES.md"
 }
 ```
-Retire `botpanel` si Noë ne veut pas de notification. `donnees/` (avec `donnees/uploads/`, `UPLOAD_DIR`) est dans `.gitignore`.
+Garde `botpanel` : les alertes du robot passent par lui (§7). `donnees/` (avec `donnees/uploads/`, `UPLOAD_DIR`) est dans `.gitignore`.
 
 **L'agent sauvegarde des fichiers, il ne connaît pas PostgreSQL.** Sans précaution, une mise à jour ratée remettrait l'ancien code
 sur une base déjà changée. Il faut donc :
