@@ -55,6 +55,9 @@ Tout contrôler d'abord. Si un point manque : une phrase simple, et rien n'a ét
 
 - Import dans une base **provisoire**, avec `pg_restore --exit-on-error --no-owner --no-acl`. PostgreSQL au moins aussi récent que celui
   de la plateforme (16) : Debian 12 fournit la 15, qui peut refuser l'archive. Prendre le dépôt PostgreSQL officiel, ou Debian 13 (17).
+- **Toujours en UTF8.** Le modèle Debian de Proxmox a `LANG=C` : sans précision, PostgreSQL crée une base `SQL_ASCII` où « é » ne
+  retrouve pas « É ». Créer chaque base avec `-T template0 -E UTF8 --locale=fr_FR.UTF-8`, et contrôler les accents avant de dire ✅.
+  Correctif essayé : [`recipelog-correctif-accents.patch`](recipelog-correctif-accents.patch).
 - Migrations, puis comparaison avec la source : recettes, ingrédients, dossiers, catégories, cahiers, listes de courses, fichiers. Les
   nombres de la source se lisent **dans l'archive** (restaurée avant migration), pas dans l'instance, qui a pu bouger entre-temps.
 - La base provisoire ne prend le nom définitif qu'une fois tout égal. Un écart arrête tout et affiche les deux nombres.

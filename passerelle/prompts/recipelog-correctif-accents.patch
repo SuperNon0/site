@@ -1,0 +1,60 @@
+--- a/deploy/hub/installer.sh
++++ b/deploy/hub/installer.sh
+@@ -22,6 +22,7 @@
+ APP_USER="recipelog"
+ DB="recipelog"
+ PROVISOIRE="recipelog_import"
++LANGUE="fr_FR.UTF-8"               # langue de la base : accents, majuscules et tri
+ ETAT="/var/lib/recipelog-hub"
+ FAIT="${ETAT}/installe"            # écrit tout à la fin : le site est installé et vérifié
+ COPIE="${ETAT}/copie"              # date et nombres de la copie en place
+@@ -36,6 +37,9 @@
+ fail() { echo "❌ $*" >&2; exit 1; }
+ as_app() { runuser -u "${APP_USER}" -- bash -c "cd ${APP_DIR} && $1"; }
+ sql() { runuser -u postgres -- psql -XqtA -v ON_ERROR_STOP=1 -d "$1" -c "$2"; }     # sql <base> <requête>
++# Le modèle Debian de Proxmox est en LANG=C : sans ces options, la base serait en SQL_ASCII (« é » ne trouve pas « É »).
++creer_base() { runuser -u postgres -- createdb -O "${APP_USER}" -T template0 -E UTF8 --locale="${LANGUE}" "$1"; }
++accents_ok() { [ "$(sql "$1" "SELECT current_setting('server_encoding') = 'UTF8' AND 'é' ILIKE 'É' AND upper('é') = 'É'")" = t ]; }
+ base_existe() { [ "$(sql postgres "SELECT count(*) FROM pg_database WHERE datname='$1'")" = 1 ]; }
+ 
+ # « 12 37 8 … » : un nombre par table de TABLES. Échoue si une seule ne se compte pas.
+@@ -67,8 +71,11 @@
+   export DEBIAN_FRONTEND=noninteractive
+   # APT garde le code d'erreur même quand il se tait : une panne d'Internet arrête ici.
+   apt-get -o APT::Update::Error-Mode=any update -qq || fail "Les paquets Debian ne se téléchargent pas (Internet ?)."
+-  apt-get install -y -qq ca-certificates curl git gnupg xz-utils rsync chromium ffmpeg poppler-utils fonts-dejavu-core >/dev/null \
++  apt-get install -y -qq ca-certificates curl git gnupg xz-utils rsync chromium ffmpeg poppler-utils fonts-dejavu-core locales >/dev/null \
+     || fail "Les paquets n'ont pas pu être installés (Internet ? place ?)."
++  if ! locale -a | grep -qix 'fr_FR\.utf-\?8'; then
++    localedef -i fr_FR -f UTF-8 "${LANGUE}" || fail "La langue ${LANGUE} n'a pas pu être préparée."
++  fi
+   # PostgreSQL 16 ou plus : l'ancien site a une base PostgreSQL 16 (Debian 12 n'a que la 15).
+   if [ "${VERSION_CODENAME}" = "bookworm" ]; then
+     if [ ! -f /etc/apt/sources.list.d/pgdg.list ]; then
+@@ -159,7 +166,7 @@
+   fi
+   # Les extensions (pg_trgm, unaccent) sont créées par l'import ou les migrations au nom de « recipelog » : c'est lui
+   # qui doit les posséder pour pouvoir remettre une sauvegarde (hub/verifier-base.sh).
+-  base_existe "${DB}" || runuser -u postgres -- createdb -O "${APP_USER}" "${DB}" || fail "La base n'a pas pu être créée."
++  base_existe "${DB}" || creer_base "${DB}" || fail "La base n'a pas pu être créée."
+ }
+ 
+ # ------------------------------------------------------------ le site
+@@ -191,7 +198,8 @@
+ 
+   # Base provisoire, refaite à chaque essai (c'est la nôtre, personne d'autre ne l'utilise).
+   runuser -u postgres -- dropdb --if-exists --force "${PROVISOIRE}" 2>/dev/null || fail "L'ancienne base provisoire ne s'enlève pas."
+-  runuser -u postgres -- createdb -O "${APP_USER}" "${PROVISOIRE}" || fail "La base provisoire n'a pas pu être créée."
++  creer_base "${PROVISOIRE}" || fail "La base provisoire n'a pas pu être créée."
++  accents_ok "${PROVISOIRE}" || fail "La base provisoire gère mal les accents : rien n'a été importé."
+   runuser -u postgres -- pg_restore --no-owner --no-privileges --no-comments --role="${APP_USER}" --exit-on-error -d "${PROVISOIRE}" "${T}/base.dump" \
+     || fail "La base de l'archive n'a pas pu être importée (place ? archive ?). Seule la base provisoire est touchée."
+   avant="$(compter "${PROVISOIRE}")" || fail "Les données de l'archive ne se comptent pas."
+@@ -276,6 +284,7 @@
+   # Quelqu'un qui se fait passer pour la Passerelle doit être refusé.
+   code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H 'X-Authentik-Email: intrus@exemple.fr' -H 'X-Passerelle-Cle: fausse-cle-0123456789' http://127.0.0.1:3000/)"
+   [ "${code}" = 401 ] || { echo "Un visiteur sans clé n'est pas refusé (réponse ${code} au lieu de 401)." >&2; return 1; }
++  accents_ok "${DB}" || { echo "La base gère mal les accents (langue du conteneur)." >&2; return 1; }
+   nombres="$(compter "${DB}")" || { echo "La base ne se lit pas." >&2; return 1; }
+   if [ -n "${NOMBRES}" ] && [ "${NOMBRES}" != "${nombres}" ]; then        # une copie vient d'être mise en service
+     echo "Le site contient $(en_clair "${nombres}"), au lieu de $(en_clair "${NOMBRES}")." >&2; return 1
