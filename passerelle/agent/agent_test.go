@@ -347,6 +347,28 @@ func TestDepotCloneAvecUneSeuleBranche(t *testing.T) {
 	}
 }
 
+// Deux sites dans le même dépôt, mis à jour en même temps : le second attend que git soit libre au lieu de rater.
+func TestMiseAJourAttendLeVerrouDeGit(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	_, travail, site := depot(t, srv.URL)
+	publier(t, travail, "1.1", "true")
+	cfg := &Config{Dossier: site, Branche: "main"}
+	verrou := filepath.Join(site, ".git", "index.lock")
+	ecrire(t, verrou, "")
+	attenteVerrou = 1500 * time.Millisecond
+	defer func() { attenteVerrou = time.Minute }()
+	if r, err := mettreAJour(context.Background(), journalMuet{}, cfg, 10); err == nil {
+		t.Fatalf("un verrou qui ne part jamais doit finir par se dire : %+v", r)
+	}
+	attenteVerrou = 20 * time.Second
+	go func() { time.Sleep(1200 * time.Millisecond); os.Remove(verrou) }()
+	j := &journalTest{}
+	if r, err := mettreAJour(context.Background(), j, cfg, 10); err != nil || r.Version != "1.1" {
+		t.Fatalf("%+v %v", r, err)
+	}
+}
+
 func TestMiseAJourQuiNeDemarrePasRevientEnArriere(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
 	defer srv.Close()

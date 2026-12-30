@@ -17,8 +17,29 @@ import (
 
 var dureeSante = 120 * time.Second
 
+// attenteVerrou : deux sites peuvent partager le même dépôt (les deux sites d'essai). Mis à jour en même temps, le second
+// trouvait le verrou du premier et ratait (29/12/2026) : il attend son tour.
+var attenteVerrou = time.Minute
+
 func git(ctx context.Context, j Journal, dossier, utilisateur string, args ...string) (string, error) {
-	return lancer(ctx, j, dossier, utilisateur, 5*time.Minute, "git", args...)
+	fin := time.Now().Add(attenteVerrou)
+	for {
+		s, err := lancer(ctx, nil, dossier, utilisateur, 5*time.Minute, "git", args...)
+		if err != nil && verrouGit(s) && time.Now().Before(fin) {
+			select {
+			case <-time.After(time.Second):
+				continue
+			case <-ctx.Done():
+			}
+		}
+		noterSortie(j, s)
+		return s, err
+	}
+}
+
+// verrouGit : un autre git travaille dans ce dépôt (« index.lock », ou une branche qu'il est en train d'écrire).
+func verrouGit(sortie string) bool {
+	return strings.Contains(sortie, ".lock': File exists") || strings.Contains(sortie, "cannot lock ref")
 }
 
 func commitActuel(ctx context.Context, dossier, utilisateur string) (string, error) {

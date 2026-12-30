@@ -184,7 +184,7 @@ Modèle : `modeles/appli/static/commun.js` (`nouvelleVersion`).
 ### 13. Aide « ? » (A6)
 Vu dans BotPanel et RecipeLog. Bouton `<button class="q" data-t="Titre" data-d="Explication">?</button>`
 (Encre) : bulle sur ordinateur, feuille qui monte du bas sur téléphone, fermée seulement par
-sa croix ou en retouchant le « ? ». Chaque nouvelle fonction a son « ? ».
+sa croix, en retouchant le « ? », ou avec la fiche où elle est. Chaque nouvelle fonction a son « ? ».
 
 ### 14. Fenêtres (A7)
 Vu dans les 6 sites. Jamais `alert()`, `confirm()`, `prompt()` : `Encre.confirmer`,
