@@ -20,7 +20,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   https://claude.ai/artifact/22jzhYoyaRL414jBkuUvrh)
 - **30/12/2026, Noë : CookLog (l'appli du robot Monsieur Cuisine), RecipeLog et le hub marchent ensemble**, « un peu comme un seul
   projet », comme FuelLog et Multi-outils avec le hub : même allure, suivi du robot, messages sur Discord. Ses notifications passent par
-  BotPanel ; Home Assistant montre le robot, mais ne prévient pas à sa place. Explication donnée au projet :
+  RecipeLog, puis le hub, puis BotPanel (réglées dans la partie CookLog de RecipeLog, aucune clé BotPanel sur le robot) ; Home Assistant montre le robot, mais ne prévient pas à sa place. Explication donnée au projet :
   `prompts/cooklog-principe-du-hub.md`. Noë a donné **carte blanche** pour la suite. Choix de Claude : le suivi du robot se fait **dans RecipeLog**
   (la liaison existe déjà), pas dans un site CookLog à part ; une mise à jour du robot s'accepte toujours sur le robot.
 

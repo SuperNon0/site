@@ -66,21 +66,16 @@ Règles de Noë, valables pour tous ses projets :
 - salon « urgences » : seulement ce que Noë doit aller voir tout de suite. « Alertes » : un problème, ou quelque chose qu'il attend.
   « Passif » : comme un journal.
 
-**Le détail (évènements, textes, nouveaux essais, réponses, fiches) est déjà écrit :**
-[`cooklog-alertes-telephone.md`](https://github.com/SuperNon0/site/blob/claude/project-thread-9g8ctp/passerelle/prompts/cooklog-alertes-telephone.md).
-Il décrit le chemin qui marche sans rien construire : le robot appelle BotPanel avec sa propre clé. C'est le chemin pour commencer.
+**Le chemin choisi par Noë (30/12, 19 h 32) : robot → RecipeLog → hub → BotPanel.** Les réglages des alertes (lesquelles, allumées ou non, « Envoyer un
+essai ») sont dans la partie CookLog des Paramètres de RecipeLog. Le robot n'a **aucune clé BotPanel** : il garde sa clé `clk_…` de RecipeLog et
+signale seulement ce qui se passe (§7). RecipeLog envoie avec `kit.notification(…)` et le hub garde le message 24 h si BotPanel est arrêté.
 
-Quand RecipeLog sera dans le hub, les alertes pourront passer par lui. Voici ce qui change alors :
+Les évènements, les textes et le nombre d'alertes sont décrits dans
+[`cooklog-alertes-telephone.md`](https://github.com/SuperNon0/site/blob/claude/project-thread-9g8ctp/passerelle/prompts/cooklog-alertes-telephone.md). Sa
+partie « clé BotPanel sur le robot » ne sert plus. Dans BotPanel, les noms commencent par celui du site : `recipelog_cooklog_fin`, et non `cooklog_fin` (le hub
+l'exige) ; le robot n'en sait rien.
 
-| | Directement (possible tout de suite) | Par RecipeLog (ensuite) |
-|---|---|---|
-| Adresse | `botpanel.super-nono.cc/api/notify` | `<site RecipeLog>/api/cooklog/v1/evenements` (à créer, voir §7) |
-| Clé | une clé BotPanel saisie sur le robot | la clé `clk_…` que le robot a déjà |
-| Nom | `cooklog_fin` | `recipelog_cooklog_fin` : le hub oblige un site à commencer par son nom. RecipeLog l'ajoute, le robot n'en sait rien |
-| BotPanel arrêté | l'appli réessaie | le hub garde le message et le renvoie, 24 h au plus |
-
-Prépare donc **une seule classe d'envoi**, avec l'évènement (`fin`, `minuteur`, `temperature`, `arret`) d'un côté et le chemin de l'autre. Un seul
-chemin à la fois, sinon Noë est prévenu deux fois.
+Côté CookLog, une seule classe d'envoi. Elle ne retarde jamais la machine, et le son du robot prévient toujours, même sans Internet.
 
 ## 5. Home Assistant
 
@@ -89,7 +84,7 @@ automatisations (« la cuisson finit, allume la cuisine »). Vu le 30/12 : Home 
 `cooklog`, donc ce n'est pas branché chez Noë. À régler avec lui sur le robot : Réglages → Home Assistant.
 
 Si Noë veut une alerte de plus faite par Home Assistant, elle passe aussi par BotPanel (Home Assistant y est déjà relié), et seulement pour
-un évènement que le robot n'envoie pas. Fin de cuisson, minuteur, température et arrêt partent toujours du robot.
+un évènement que le robot n'envoie pas. Fin de cuisson, minuteur, température et arrêt passent toujours par RecipeLog.
 
 ## 6. Ce que CookLog reprend du hub
 
