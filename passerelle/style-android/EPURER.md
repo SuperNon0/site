@@ -1,7 +1,7 @@
 # Épurer CookLog sans rien enlever
 
-Idées du Hub, 30/12/2026, d'après les captures de `claude/style-encre` (`0e3a3a6`). Pas d'idée ici pour la page Programmes ni
-ses images : le projet CookLog s'en occupe. **Une règle : ce qu'on cache reste à un geste, et rien de ce qui touche à la
+Idées du Hub, 30/12/2026, d'après les captures de `claude/style-encre` (`0e3a3a6`). Pour la page Programmes et ses images :
+[`programmes/PISTES.md`](programmes/PISTES.md). **Une règle : ce qu'on cache reste à un geste, et rien de ce qui touche à la
 sécurité ne se cache** (arrêt, couvercle ouvert, bol chaud, eau minimum, durées à vérifier).
 
 ## D'abord : ce qui se voit partout
