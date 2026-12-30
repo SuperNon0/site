@@ -1,7 +1,7 @@
 # Page Programmes : trois pistes
 
-30/12/2026. Noë n'aime pas la première version en images (CookLog, `claude/style-encre`, `2a757a0`), sans avoir dit pourquoi. **Maquettes, pas du
-code d'appli. Attendre son choix avant de coder.** Tout comparer : `comparaison.png` ; chaque piste existe en sombre et en clair.
+30/12/2026. Noë n'aime pas la première version en images (CookLog, `claude/style-encre`, `2a757a0`), sans avoir dit pourquoi. Maquettes, pas du
+code d'appli. **Choix de Noë le 30/12 : la piste 2, avec une petite animation, et « Tout voir » qui ouvre la piste 1.** Tout comparer : `comparaison.png` ; chaque piste existe en sombre et en clair.
 
 ## Ce qui ne va pas, à notre avis
 
