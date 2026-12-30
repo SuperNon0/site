@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.44.3",
+    "date": "2026-12-30",
+    "titre": "La barre du bas vraiment transparente",
+    "resume": "Sur téléphone, on voit nettement la page passer derrière la barre du bas, sur le hub et tous les sites.",
+    "ajouts": [],
+    "corrections": [
+      "La barre du bas restait presque pleine sur une page sombre (vu sur FuelLog) : elle est maintenant deux fois plus transparente et bien moins floue"
+    ]
+  },
+  {
     "version": "1.44.2",
     "date": "2026-12-29",
     "titre": "La barre du bas laisse voir la page",

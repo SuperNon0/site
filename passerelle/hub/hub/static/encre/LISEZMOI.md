@@ -328,7 +328,7 @@ La recette de l'effet (déjà dans `encre.css`, montrée ici pour comprendre) :
   height: var(--tab-h);                                  /* 62 px */
   border: 1px solid var(--line2); border-radius: 26px;
   box-shadow: var(--sh-tab);
-  /* fond : verre teinté de la couleur choisie (1.7), à 56 % depuis le 29/12, écrit une seule fois dans encre.css */
+  /* fond : verre teinté de la couleur choisie (1.7), à 26 % depuis le 30/12, écrit une seule fois dans encre.css */
 }
 .tab.on { color: var(--accent); }                        /* onglet actif */
 .tab.on .ti { background: var(--acc-dim); }              /* + pilule teintée derrière l'icône */
