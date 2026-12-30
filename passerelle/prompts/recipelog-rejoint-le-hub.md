@@ -198,7 +198,7 @@ propose de passer par Claude. La personne vérifie toujours avant d'enregistrer,
 
 **Mes données.** `kit.donnees(exporter, importer)` : tout, pas seulement les recettes. L'import montre d'abord ce qu'il va remplacer.
 
-**Versions.** Trois nombres, dans `nouveautes.json` à la racine (`[{"version", "date", "titre", "resume", "ajouts", "corrections"}]`, la plus
+**Versions.** Trois nombres, dans `nouveautes.json` à la racine (`[{"version", "date", "titre", "points", "corrections"}]`, la plus
 récente d'abord), reprises de `changelog.ts`. Propose **3.4.0** à Noë pour ce passage. Chaque envoi fait monter la version :
 +0.1.0 pour une nouveauté, +0.0.1 pour une correction.
 
