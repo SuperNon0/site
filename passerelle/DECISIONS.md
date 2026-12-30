@@ -18,6 +18,10 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 - Façon « Odoo » : des modules communs qui produisent des données et se parlent (comptes du site, registre de
   données, événements), pour qu'un futur site spécialisé se branche dessus. (9/12, cahier :
   https://claude.ai/artifact/22jzhYoyaRL414jBkuUvrh)
+- **30/12/2026, Noë : son RecipeLog à lui (l'instance `noe`) entre dans le hub, comme les autres sites, avec toutes ses
+  recettes.** Seulement cette instance : la plateforme RecipeLog et ses clients restent à part (remplace, pour elle seule, le
+  « pas dans le hub » du 24/12). Le travail se fait dans le projet RecipeLog avec `prompts/recipelog-rejoint-le-hub.md`.
+  Choix de Claude, à confirmer par Noë : adresse `recipelog.super-nono.cc`, un LXC à part, l'IA par le hub (`kit.ia`).
 
 ## Interface et style
 
@@ -274,8 +278,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   chez **Anthropic** (« on reste sur Anthropic », après comparaison avec une IA locale, Google et les IA chinoises) et
   **c'est le hub qui reçoit les demandes de tous les sites** : une seule clé, dans Paramètres → Intelligence artificielle.
   Choix de Claude, faciles à changer : modèle Claude Haiku 5.5 (le moins cher), plafond de 5 $ par mois. Un site n'a
-  jamais la clé et garde toujours une façon de faire à la main. Le développement reste avec Claude Code. RecipeLog
-  n'est pas concerné. Hub 1.39.0, kits 1.4.0, `modules/ia/LISEZMOI.md`.
+  jamais la clé et garde toujours une façon de faire à la main. Le développement reste avec Claude Code. La plateforme
+  RecipeLog n'est pas concernée. Hub 1.39.0, kits 1.4.0, `modules/ia/LISEZMOI.md`.
 
 ## Consoles
 
