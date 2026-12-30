@@ -170,9 +170,8 @@
     C.tache.reprendre();   // une mise à jour suivie avant le rechargement : sa pastille revient
     Veille.demarrer();
     C.tirer(() => new Promise(() => location.reload()));      // le rond tourne jusqu'à la nouvelle page
-    if ("serviceWorker" in navigator && location.protocol === "https:") {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
+    C.horsLigne.enregistrer();
+    C.horsLigne.demarrer();   // une copie montrée sans réseau : le dire
     const zone = document.querySelector("[data-commun-parametres]");
     let k = null;
     try {
@@ -186,6 +185,7 @@
     C.pied(k);        // bas de la barre : la personne, Paramètres, Aide, Se déconnecter
     if (!k) return;
     C.contrat = k;
+    C.horsLigne.regler(k).catch(() => {});
     document.documentElement.dataset.communSite = (k.site && k.site.id) || "";
     const mt = k.maintenance || {};
     if (mt.actif && (k.modules.maintenance || {}).actif !== false) {

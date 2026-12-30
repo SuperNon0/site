@@ -23,5 +23,5 @@ sans numéro) s'affiche « 1 changement », jamais « version X » quand X est d
 
 Depuis le 28/12/2026 : l'onglet Paramètres d'un site branché commence par l'interrupteur « Changer de page sans attendre »
 (`PUT /api/panel/sites/<id>/pages {actif}`, éteint au départ, rangé dans `site_modules`, module `apparence`, option
-`pages_sans_attendre` ; fonctionnement : `modules/commun/LISEZMOI.md`). « Disque libre » a son anneau à trois couleurs : corail
+`pages_sans_attendre`). Dessous, « Ouvrir sans réseau » (`PUT …/hors-ligne`, option `hors_ligne`, 29/12/2026 ; fonctionnement : `modules/commun/LISEZMOI.md`). « Disque libre » a son anneau à trois couleurs : corail
 sous le seuil d'alerte du disque, orange jusqu'à 15 points au-dessus.

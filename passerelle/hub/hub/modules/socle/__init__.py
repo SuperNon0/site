@@ -3,6 +3,8 @@ pages d'erreur, déconnexion). Propre au hub : les sites ont le même rôle dans
 
 from __future__ import annotations
 
+import time
+
 from flask import Blueprint, Response, abort, current_app, redirect, render_template, request
 
 from ... import marque
@@ -99,7 +101,10 @@ def e404(_e):
 
 @bp.get("/deconnexion")
 def deconnexion():
-    return redirect("/outpost.goauthentik.io/sign_out")
+    r = redirect("/outpost.goauthentik.io/sign_out")
+    # Les sites qui s'ouvrent sans réseau gardent une page sur l'appareil : ce cookie du domaine leur dit de l'effacer.
+    r.set_cookie("cm-sortie", str(int(time.time() * 1000)), max_age=34560000, domain=cfg().DOMAINE, secure=True, samesite="Lax")
+    return r
 
 
 @bp.get("/admin")
