@@ -241,6 +241,9 @@ et télécharge le paquet, avec contrôle de son empreinte. Le site doit répond
 
 ## 9. Le conteneur et le passage
 
+**Noë veut une seule commande dans le Shell de Proxmox (30/12/2026).** Ce que le script doit garantir, et les essais à livrer :
+[`recipelog-installation-une-commande.md`](recipelog-installation-une-commande.md). En cas de différence, c'est ce texte-là qui compte.
+
 Écris `deploy/hub/installer.sh`, lancé une seule fois en root dans un **LXC neuf** (Debian 12 ou 13, nesting, 2 cœurs, 4 Go de mémoire,
 16 Go de disque, adresse IP fixe). Il installe Node 22.18+, PostgreSQL, Chromium, ffmpeg et yt-dlp, clone le dépôt dans `/opt/recipelog`
 (branche en paramètre), crée la base et le compte, écrit le `.env`, importe l'archive, démarre et vérifie. Le code

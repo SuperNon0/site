@@ -22,6 +22,8 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   recettes.** Seulement cette instance : la plateforme RecipeLog et ses clients restent à part (remplace, pour elle seule, le
   « pas dans le hub » du 24/12). Le travail se fait dans le projet RecipeLog avec `prompts/recipelog-rejoint-le-hub.md`.
   Choix de Claude, à confirmer par Noë : adresse `recipelog.super-nono.cc`, un LXC à part, l'IA par le hub (`kit.ia`).
+  Noë veut l'installer **en une seule commande** dans le Shell de Proxmox, vérifiée avant par le Hub : exigences dans
+  `prompts/recipelog-installation-une-commande.md`.
 
 ## Interface et style
 
