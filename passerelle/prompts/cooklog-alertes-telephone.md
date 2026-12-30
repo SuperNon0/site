@@ -10,7 +10,7 @@ Les sites passent par le hub, qui les donne à BotPanel. Home Assistant et Proxm
 
 Pour CookLog : oui, passez par ce service existant. Le relais du hub ne convient pas en l'état, il est réservé aux sites
 qui ont l'agent du panel. Le plus simple est que le robot ait sa propre clé BotPanel, comme Home Assistant.
-Rien à construire côté hub ni BotPanel. **Choix posé à Noë, à attendre avant de brancher.**
+Rien à construire côté hub ni BotPanel. **C'est la solution retenue pour commencer (30/12) ; elle pourra changer plus tard.**
 Jamais de Discord en direct, ni d'autre service.
 
 **Si CookLog a plus tard son site dans le hub** (demande de Noë du 30/12, plan à part), les alertes pourront passer par ce site, puis
@@ -80,7 +80,7 @@ L'alerte ne part pas : ni BotPanel ni le hub ne la gardent pour le robot, c'est 
 
 ## 5. Les notifications à créer dans BotPanel
 
-L'appli n'en crée jamais. Après l'accord de Noë, le projet BotPanel les crée à partir de ces fiches ; Noë peut aussi les coller lui-même
+L'appli n'en crée jamais. Le projet BotPanel les crée à partir de ces fiches ; Noë peut aussi les coller lui-même
 (BotPanel → Notifications → Coller une config, une par une). Salons et importance sont notre proposition, modifiable dans BotPanel.
 « important » mentionne Noë dans Discord, pour que ça sonne même si le salon est en sourdine.
 
