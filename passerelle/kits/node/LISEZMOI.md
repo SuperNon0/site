@@ -1,4 +1,4 @@
-# Kit Node (Express)
+# Kit Node (Express, ou `node:http` nu)
 
 `passerelle-kit.ts` donne à un site Node **exactement** ce que le kit Python donne à un site Flask : mêmes
 adresses (ARCHITECTURE.md §7), même HTML, même comportement. La liste de cas commune `kits/cas.json` passe sur
@@ -55,7 +55,8 @@ Le kit se branche **avant** les routes du site (garde : personne vérifiée, `X-
 
 - Node 22.18 ou plus (le TypeScript se lance tel quel : `node app.ts`). Avec Next.js ou tsx, rien à faire.
 - `passerelle-auth.ts` à côté (kit d'identification et MCP, `hub/hub/static/kit/` ; ici un lien).
-- Express 4 ou 5, fourni par le site. Aucune autre dépendance.
+- Express 4 ou 5, fourni par le site, **ou rien** : `appHttp()` le remplace pour un serveur `node:http` nu
+  (1.6.0, [`docs/site-node-sans-express.md`](../../docs/site-node-sans-express.md)). Aucune autre dépendance.
 
 Exemple complet : `site-essai/node/app.ts`. Les deux fichiers se téléchargent aussi depuis le hub :
 `https://<domaine>/kit/node/passerelle-kit.ts` et `https://<domaine>/kit/node/passerelle-auth.ts`.

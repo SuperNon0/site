@@ -624,3 +624,14 @@ def test_kit_node_ne_perd_rien(tmp_path):
     r = subprocess.run(["node", "--no-warnings", str(Path(__file__).with_name("ne_rien_perdre.mjs")), str(tmp_path)],
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and "tout est bon" in r.stdout, r.stdout + r.stderr
+
+
+def test_kit_node_sans_express(tmp_path):
+    """Un site node:http nu, avec une partie ouverte qui n'atteint jamais le kit (tests/sans_express.mjs)."""
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("node absent")
+    r = subprocess.run(["node", "--no-warnings", str(Path(__file__).with_name("sans_express.mjs")), str(tmp_path)],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "tout est bon" in r.stdout, r.stdout + r.stderr

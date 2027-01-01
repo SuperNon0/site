@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.47.0",
+    "date": "2027-01-01",
+    "titre": "Le kit commun marche aussi pour Jeux",
+    "resume": "Un site écrit sans Express, comme Jeux, peut maintenant avoir la barre, l'IA, les notifications et Claude comme les autres.",
+    "ajouts": [
+      "Kit Node 1.6.0 : il marche avec ou sans Express, sans rien installer de plus",
+      "Une partie ouverte sans connexion, comme la page des joueurs, reste complètement à part du kit"
+    ],
+    "corrections": []
+  },
+  {
     "version": "1.46.0",
     "date": "2027-01-01",
     "titre": "Le panel dit tout de suite ce qui ne va pas",
