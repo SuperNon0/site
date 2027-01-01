@@ -305,6 +305,17 @@ textarea.input { resize: vertical; line-height: 1.45; }
   width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line2); color: var(--soft); display: inline-grid; place-items: center;
   font: 600 calc(10.5px * var(--tt))/1 var(--f-mono); flex: none; background: var(--surface); vertical-align: middle; text-transform: none; letter-spacing: 0;
 }
+/* Au doigt, la zone qui répond est plus grande que le dessin (un « ? » de 18 px se rate sur iPhone) ; rien ne bouge à l'écran. */
+@media (pointer: coarse) {
+  .q { position: relative; }
+  .q::after, .btn.sm::before, .btn.xs::before, .seg button::after, .sw::before { content: ""; position: absolute; }
+  .q::after { inset: -10px -13px; }
+  .btn.sm::before { inset: -5px -1px; }
+  .btn.xs::before { inset: -8px -2px; }
+  .seg button { position: relative; }
+  .seg button::after { inset: -5px 0; }
+  .sw::before { inset: -8px -3px; }
+}
 .q:hover, .q[aria-expanded="true"] { background: var(--accent); color: var(--ink); border-color: var(--accent); }
 .bulle {
   position: fixed; z-index: 110; max-width: min(340px, calc(100vw - 24px)); background: var(--pop); border: 1px solid var(--line2); border-radius: 14px;

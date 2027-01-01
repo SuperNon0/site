@@ -11,11 +11,11 @@
   {% if s.lien %}<a class="btn sm" href="{{ s.lien }}" target="_blank" rel="noopener">{{ ic("external", "s16") }}Ouvrir</a>{% endif %}
 </div>
 <div class="pn-fiche" data-site="{{ s.id }}" data-nom="{{ s.nom }}" data-agent="{{ s.agent }}" data-genre="{{ s.genre }}" data-maint="{{ 1 if s.maintenance.actif else 0 }}">
-<nav class="chips pn-onglets" role="tablist" aria-label="Rubriques">
-  {% for id, titre in rubriques %}<a class="chip" role="tab" href="#{{ id }}" data-pn-onglet="{{ id }}">{{ titre }}</a>{% endfor %}
+<nav class="chips pn-onglets" aria-label="Rubriques">
+  {% for id, titre in rubriques %}<a class="chip" href="#{{ id }}" data-onglet data-pn-onglet="{{ id }}">{{ titre }}</a>{% endfor %}
 </nav>
 
-<section class="pn-panneau" data-panneau="resume" role="tabpanel">
+<section class="pn-panneau" data-panneau="resume">
   <div id="pn-etat" data-pn-rafraichir="/api/panel/sites/{{ s.id }}/resume">{% include "panel/_etat.html" %}</div>
   {% if verif and verif.problemes %}
   <h2 class="sec-t pn-h2">À corriger <button type="button" class="q" data-t="À corriger" data-d="Le hub vérifie chaque site tout seul. Seul ce qui ne va pas s'affiche ici, et ça disparaît dans l'heure une fois corrigé. Vérifié le {{ verif.le|date_fr(heure=true) }}." aria-label="Aide">?</button></h2>
@@ -46,14 +46,14 @@
   {% endif %}
 </section>
 
-{% if s.genre != "logiciel" %}<section class="pn-panneau" data-panneau="parametres" role="tabpanel" hidden>
+{% if s.genre != "logiciel" %}<section class="pn-panneau" data-panneau="parametres" hidden>
   {% if s.id == 0 %}
   <div class="carte"><div class="vide">{{ ic("gear") }}<b>Les Paramètres de la Passerelle</b><span>Ce sont ceux du hub lui-même.</span><a class="btn sm" href="/parametres">{{ ic("gear", "s16") }}Ouvrir les Paramètres</a></div></div>
   {% else %}
   {% if s.agent != "absent" %}
   <div class="carte pn-pad pn-titre-onglet">
-    <label class="reg-l"><span class="tx"><b>Changer de page sans attendre <button type="button" class="q" data-t="Changer de page sans attendre" data-d="Comme dans une appli : la barre reste en place et seul le contenu change. Allume-le un site à la fois. Une page qui ne s'y prête pas se recharge en entier, comme avant. Si quelque chose ne va plus sur ce site, éteins-le ici : tout redevient comme avant en quelques secondes." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-pn-option="pages"{{ ' checked' if sans_attendre }}></label>
-    <label class="reg-l"><span class="tx"><b>Ouvrir sans réseau <button type="button" class="q" data-t="Ouvrir sans réseau" data-d="L'appareil garde la dernière page d'accueil de ce site, avec ce qu'elle montrait. Sans réseau, elle s'ouvre avec un bandeau « Pas de réseau », et la vraie page revient toute seule avec le réseau. Seul l'accueil est gardé. La copie s'efface quand on se déconnecte ou qu'on change de compte. À éviter pour un site ouvert sur l'appareil de quelqu'un d'autre." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" data-pn-option="hors-ligne"{{ ' checked' if hors_ligne }}></label>
+    <div class="reg-l"><span class="tx"><b><label for="pn-opt-pages">Changer de page sans attendre</label> <button type="button" class="q" data-t="Changer de page sans attendre" data-d="Comme dans une appli : la barre reste en place et seul le contenu change. Allume-le un site à la fois. Une page qui ne s'y prête pas se recharge en entier, comme avant. Si quelque chose ne va plus sur ce site, éteins-le ici : tout redevient comme avant en quelques secondes." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" id="pn-opt-pages" data-pn-option="pages"{{ ' checked' if sans_attendre }}></div>
+    <div class="reg-l"><span class="tx"><b><label for="pn-opt-reseau">Ouvrir sans réseau</label> <button type="button" class="q" data-t="Ouvrir sans réseau" data-d="L'appareil garde la dernière page d'accueil de ce site, avec ce qu'elle montrait. Sans réseau, elle s'ouvre avec un bandeau « Pas de réseau », et la vraie page revient toute seule avec le réseau. Seul l'accueil est gardé. La copie s'efface quand on se déconnecte ou qu'on change de compte. À éviter pour un site ouvert sur l'appareil de quelqu'un d'autre." aria-label="Aide">?</button></b></span><input type="checkbox" class="sw" id="pn-opt-reseau" data-pn-option="hors-ligne"{{ ' checked' if hors_ligne }}></div>
   </div>
   {% endif %}
   <div class="lbl-mono pn-titre-onglet">Paramètres du site <button type="button" class="q" data-t="Paramètres du site" data-d="Les Paramètres du site, tels qu'il les montre (sans ce qui est personnel : apparence, compte). Ce que tu changes ici part dans le site." aria-label="Aide">?</button></div>
@@ -61,7 +61,7 @@
   {% endif %}
 </section>{% endif %}
 
-<section class="pn-panneau" data-panneau="journal" role="tabpanel" hidden>
+<section class="pn-panneau" data-panneau="journal" hidden>
   <div class="ligne pn-ligne-bts">
     <div class="lbl-mono" style="margin: 0; flex: 1">Journal <button type="button" class="q" data-t="Journal" data-d="Ce que le panel a demandé à ce site. Touche une ligne pour voir son déroulé." aria-label="Aide">?</button></div>
     {% if s.genre != "logiciel" %}<button type="button" class="btn" data-pn-action="journal_service"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("list", "s18") }}Journal du service</button>{% endif %}
@@ -77,7 +77,7 @@
   {% else %}<div class="carte" style="margin-top: 12px"><div class="vide">{{ ic("clock") }}<b>Rien pour l'instant</b><span>Les mises à jour et redémarrages s'afficheront ici.</span></div></div>{% endif %}
 </section>
 
-{% if s.genre != "logiciel" %}<section class="pn-panneau" data-panneau="acces" role="tabpanel" hidden>
+{% if s.genre != "logiciel" %}<section class="pn-panneau" data-panneau="acces" hidden>
   {% if site %}
   <div class="carte pn-pad" data-ac-site="{{ s.id }}">
     <div class="lbl-mono">Qui peut l'ouvrir <button type="button" class="q" data-t="Qui peut l'ouvrir" data-d="« Moi seul » : seuls les administrateurs (toi) l'ouvrent. « Moi et ces personnes » : coche les personnes avec qui tu le partages (10 au plus). Les autres personnes se gèrent dans Personnes." aria-label="Aide">?</button></div>
@@ -97,11 +97,11 @@
   {% endif %}
 </section>{% endif %}
 
-{% if s.genre != "logiciel" %}<section class="pn-panneau" data-panneau="proxmox" role="tabpanel" hidden>
+{% if s.genre != "logiciel" %}<section class="pn-panneau" data-panneau="proxmox" hidden>
   {% include "proxmox/_fiche.html" %}
 </section>{% endif %}
 
-<section class="pn-panneau" data-panneau="cle" role="tabpanel" hidden>
+<section class="pn-panneau" data-panneau="cle" hidden>
   {% include "panel/_cle.html" %}
 </section>
 </div>

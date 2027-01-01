@@ -134,6 +134,12 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   droits ; `no-store` partout) ; l'apparition en cascade ne joue plus qu'à l'ouverture du hub. Page Sites : le dernier
   état connu tout de suite, avec l'heure du relevé, puis mise à jour en arrière-plan. Mode d'emploi pour un module :
   `hub/hub/modules/socle/LISEZMOI.md`. Hub 1.33.0.
+- **1/1/2027, Noë : les 16 corrections de la critique du panel** (les 4 importantes et les 12 suivantes ; rapport :
+  https://claude.ai/artifact/FVL6QgKx6u13nXGzmBi8XR). Règles à garder : le panel dit d'abord s'il y a un problème (ligne du
+  haut), les pannes passent devant avec leur raison et « Redémarrer » ; une carte qui va bien reste courte ; ce qui explique
+  un état s'écrit sur la carte, jamais dans un texte au passage de la souris (invisible sur iPhone) ; une page qui ne reçoit
+  plus de nouvelles du hub le dit ; pas de bouton quand il n'y a rien à faire ; dans un réglage, le « ? » est à côté du
+  `<label>`, jamais dedans. Les 14 finitions ne sont pas demandées. Hub 1.46.0.
 
 ## Versions
 

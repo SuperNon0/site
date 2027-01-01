@@ -80,7 +80,7 @@ def resume(site_id: int) -> dict | None:
     m = etat_maintenance(site_id)
     r = {**info, "maintenance": m, "agent": "absent", "etat_agent": {}, "maj": {}, "maj_ratee": None, "sauvegardes": [],
          "en_ligne": None, "detail": "", "ms": None, "depuis": "", "ordre": None, "version": "", "date": "",
-         "disque": None, "disque_bas": False, "lent_depuis": "", "habituel": None, "releve": "", "releve_vieux": False, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
+         "disque": None, "disque_bas": False, "a_jour": False, "lent_depuis": "", "habituel": None, "releve": "", "releve_vieux": False, "derniere": None, "commande": "", "genre": info.get("genre", "site"), "problemes": 0}
     if site_id != PASSERELLE:
         from ..verification import problemes_du_site
         r["problemes"] = len((problemes_du_site(site_id) or {}).get("problemes") or [])
@@ -102,6 +102,7 @@ def resume(site_id: int) -> dict | None:
         r["disque_bas"] = isinstance(r["disque"], (int, float)) and r["disque"] < limite
         r["disque_seuils"] = f"{limite} {limite + 15}"       # l'anneau : corail quand l'alerte part, orange un peu avant
         r["maj"], r["maj_ratee"] = nouveautes_de(a), recherche_ratee(a)
+        r["a_jour"] = deja_a_jour(a) and not r["maj_ratee"]
         r["sauvegardes"] = lire_json(a["sauvegardes"], [])
         r["derniere"] = r["sauvegardes"][0] if r["sauvegardes"] else e.get("derniere_sauvegarde")
         r["precedente"] = bool(e.get("precedente"))
@@ -123,6 +124,38 @@ def resume(site_id: int) -> dict | None:
         except Exception:  # noqa: BLE001
             pass
     return r
+
+
+def rang(r: dict) -> int:
+    """L'ordre des cartes : 0 en panne, 1 à surveiller, 2 quelque chose à installer ou en cours, 3 tout va bien.
+    En maintenance, une panne est voulue : elle ne passe pas devant."""
+    if r["en_ligne"] is False and not r["maintenance"]["actif"]:
+        return 0
+    if (r["agent"] == "deconnecte" and r["genre"] != "logiciel") or (r["lent_depuis"] and r["en_ligne"]) \
+            or r["disque_bas"] or r["problemes"]:
+        return 1
+    return 2 if r["maj"].get("nombre") or r["ordre"] or r["maintenance"]["actif"] else 3
+
+
+def les_cartes() -> dict:
+    """Le panel : les cartes, les problèmes d'abord, et le résumé du haut."""
+    cartes = [r for r in (resume(i) for i in ids_sites()) if r]
+    for r in cartes:
+        r["rang"] = rang(r)
+    cartes.sort(key=lambda r: r["rang"])        # tri stable : à rang égal, l'ordre habituel
+    releves = [r["releve"] for r in cartes if r["en_ligne"] is not None]
+    return {"cartes": cartes, "bilan": {
+        "pannes": [r for r in cartes if r["rang"] == 0], "surveiller": [r for r in cartes if r["rang"] == 1],
+        "maj": [r for r in cartes if r["maj"].get("nombre")], "maintenance": [r for r in cartes if r["maintenance"]["actif"]],
+        # Pas encore relevé : on ne dit pas « tout va bien » sans le savoir.
+        "inconnus": [r for r in cartes if r["id"] != PASSERELLE and r["genre"] != "logiciel" and r["en_ligne"] is None],
+        "releve": min(releves) if releves else ""}}
+
+
+def les_majs() -> list[dict]:
+    lignes = [r for r in (resume(i) for i in ids_sites()) if r]
+    lignes.sort(key=lambda r: (not r["maj"].get("nombre"), r["id"] != 0))   # ce qui attend d'abord
+    return lignes
 
 
 def modules_site(site_id: int) -> dict:
@@ -177,8 +210,7 @@ def tableau():
     from ..agents import chercher_si_ancien
     chercher_si_ancien()
     surveillance.rafraichir(current_app._get_current_object())      # en arrière-plan : la page montre le dernier relevé
-    cartes = [r for r in (resume(i) for i in ids_sites()) if r]
-    return render_template("panel/tableau.html", cartes=cartes, page="panel", rubrique="panel")
+    return render_template("panel/tableau.html", **les_cartes(), page="panel", rubrique="panel")
 
 
 @bp.get("/panel/mises-a-jour")
@@ -188,9 +220,13 @@ def mises_a_jour():
     La même page s'ouvre telle quelle dans le logiciel."""
     from ..agents import chercher_si_ancien
     chercher_si_ancien()
-    lignes = [r for r in (resume(i) for i in ids_sites()) if r]
-    lignes.sort(key=lambda r: (not r["maj"].get("nombre"), r["id"] != 0))   # ce qui attend d'abord
-    return render_template("panel/mises_a_jour.html", lignes=lignes, page="panel", rubrique="panel")
+    return render_template("panel/mises_a_jour.html", lignes=les_majs(), page="panel", rubrique="panel")
+
+
+@bp.get("/api/panel/mises-a-jour")
+@admin
+def api_mises_a_jour():
+    return _morceau(render_template("panel/_majs.html", lignes=les_majs()))
 
 
 def _morceau(html: str):
@@ -206,8 +242,7 @@ def _morceau(html: str):
 @admin
 def api_cartes():
     surveillance.rafraichir(current_app._get_current_object())
-    cartes = [r for r in (resume(i) for i in ids_sites()) if r]
-    return _morceau(render_template("panel/_cartes.html", cartes=cartes))
+    return _morceau(render_template("panel/_cartes.html", **les_cartes()))
 
 
 @bp.get("/panel/sites/<int:site_id>")

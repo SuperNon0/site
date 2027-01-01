@@ -8,7 +8,7 @@
   <div class="tuile"><div class="k">{{ ic("download", "s16") }}Nouvelle version</div><div class="v">{{ s.maj.version if s.maj.nombre else "—" }}</div><div class="s">{% if s.maj.nombre %}prête à installer{% else %}à jour{% endif %}</div></div>
 </div>
 <div class="pn-bts pn-bts-fiche">
-  <button type="button" class="btn{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s18") }}Mettre à jour</button>
+  {% if s.maj.nombre %}<button type="button" class="btn{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s18") }}Mettre à jour</button>{% endif %}
   <a class="btn" href="/panel/nouveautes?site={{ s.id }}">{{ ic("sparkle", "s18") }}Quoi de neuf</a>
   <a class="btn" href="/panel/erreurs?site={{ s.id }}">{{ ic("alert", "s18") }}Erreurs</a>
   <button type="button" class="q" data-t="Le logiciel PC" data-d="L'agent tourne avec le logiciel. « Mettre à jour » demande au logiciel de lancer sa propre mise à jour : il redémarre tout seul. Quand le PC est éteint, ce n'est pas une panne : aucune alerte." aria-label="Aide">?</button>

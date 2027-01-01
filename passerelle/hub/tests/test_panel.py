@@ -36,7 +36,7 @@ def test_carte_avec_agent(client, adm, site):  # noqa: F811
     bat(client, jeton, etat={"version": "2.4", "commit_date": "2026-12-08T10:00:00+01:00", "disque_libre_pct": 42.5,
                              "modules": ["parametres", "identite"], "precedente": True})
     html = client.get("/api/panel/cartes", headers=adm).get_json()["html"]
-    assert "2.4" in html and "42 %" in html and 'data-pn-action="mettre_a_jour"' in html
+    assert "2.4" in html and "42 %" not in html and 'data-pn-action="mettre_a_jour"' in html
     fiche = client.get(f"/panel/sites/{site}", headers=adm).get_data(as_text=True)
     assert 'data-pn-module' not in fiche and "Régénérer" in fiche and "Sauvegarder" not in html
 
@@ -364,11 +364,11 @@ def test_changement_sans_nouvelle_version(app, client, adm, site):  # noqa: F811
     bat(client, jeton, etat={"version": "31.1.0"})
     _maj(app, site, nombre=1, version="31.1.0", commits=["Kit commun 1.2.1 (venu du hub)"])
     html = client.get("/api/panel/cartes", headers=adm).get_json()["html"]
-    assert "1 changement sur GitHub" in html and "version 31.1.0" not in html
+    assert "Mise à jour prête · 1 changement<" in html and "prête · 31.1.0" not in html
     page = client.get("/panel/mises-a-jour", headers=adm).get_data(as_text=True)
     assert "1 changement</span>" in page
     _maj(app, site, nombre=1, version="31.2.0", commits=["Neuf"])
-    assert "version 31.2.0" in client.get("/api/panel/cartes", headers=adm).get_json()["html"]
+    assert "Mise à jour prête · 31.2.0" in client.get("/api/panel/cartes", headers=adm).get_json()["html"]
 
 
 def test_tout_mettre_a_jour_laisse_ceux_qui_sont_a_jour(app, client, adm, site):  # noqa: F811
@@ -403,3 +403,80 @@ def test_adresses_n_attend_pas_authentik(client, adm, membre, site, monkeypatch)
             return {1: True}
     monkeypatch.setattr(M, "synchro", Sy)
     assert isinstance(client.get("/api/sites/etat", headers=adm).get_json()["actifs"], list)
+
+
+# ------------------------------------------------------------------ critique du 1/1/2027
+def _cartes(client, adm):
+    return client.get("/api/panel/cartes", headers=adm).get_json()["html"]
+
+
+def _releve(app, sid, etat="ok", detail="", **plus):
+    with app.app_context():
+        db = _db(app)
+        db.execute("INSERT OR REPLACE INTO surveillance (site_id, etat, detail, depuis, releve_le, ms, lent_depuis, habituel) "
+                   "VALUES (?, ?, ?, datetime('now', '-1 hour'), datetime('now'), ?, ?, ?)",
+                   (sid, etat, detail, plus.get("ms", 40), plus.get("lent", ""), plus.get("habituel")))
+        db.commit()
+
+
+def test_les_pannes_d_abord_avec_la_raison(app, client, adm, site):  # noqa: F811
+    with app.app_context():
+        db = _db(app)
+        autre = db.execute("INSERT INTO sites (nom, sous_domaine, cible, type) VALUES ('Alpha', 'alpha', 'http://192.168.0.51:1', 'protege')").lastrowid
+        db.commit()
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"version": "1.0.0", "disque_libre_pct": 60})
+    _maj(app, site, nombre=0)
+    html = _cartes(client, adm)
+    assert "Tout va bien" not in html and "pas encore vérifiés" in html       # jamais relevé : on ne sait pas
+    _releve(app, site)
+    _releve(app, autre)
+    html = _cartes(client, adm)
+    assert "Tout va bien" in html and html.index('data-nom="Alpha"') < html.index('data-nom="Essai"')
+    assert "data-pn-tout" not in html and "À jour" in html and 'data-pn-action="mettre_a_jour"' not in html
+    # En panne : la carte passe devant, dit pourquoi, et propose de redémarrer.
+    _releve(app, site, "panne", "Ne répond plus (délai dépassé)")
+    html = _cartes(client, adm)
+    assert "Essai est en panne" in html and "Tout va bien" not in html
+    assert html.index('data-nom="Essai"') < html.index('data-nom="Passerelle"') < html.index('data-nom="Alpha"')
+    assert "<li>Ne répond plus (délai dépassé), depuis " in html and 'data-pn-action="redemarrer"' in html
+    fiche = client.get(f"/panel/sites/{site}", headers=adm).text
+    assert "Que faire ?" in fiche and 'data-pn-action="journal_service"' in fiche
+    # En maintenance, la panne est voulue : la carte ne passe plus devant.
+    client.put(f"/api/panel/sites/{site}/maintenance", json={"actif": True, "minutes": 60, "message": "Travaux"}, headers={**adm, **X})
+    html = _cartes(client, adm)
+    assert "est en panne" not in html and "Essai est en maintenance" in html and "« Travaux » jusqu'à" in html
+    assert "Terminer la maintenance" in html
+
+
+def test_a_surveiller_disque_et_lenteur(app, client, adm, site):  # noqa: F811
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"version": "1.0.0", "disque_libre_pct": 9})
+    _releve(app, site, ms=1210, lent="2027-01-01 10:00:00", habituel=180)
+    html = _cartes(client, adm)
+    assert "Essai est à surveiller" in html and "Disque presque plein : 9 % de libre" in html
+    assert "Répond en 1210 ms au lieu de 180" in html
+    assert "Disque presque plein" in client.get(f"/panel/sites/{site}", headers=adm).text
+
+
+def test_mises_a_jour_se_rafraichit_seule(app, client, adm, membre, site):  # noqa: F811
+    jeton = brancher(client, adm, site)
+    bat(client, jeton, etat={"version": "1.0.0"})
+    page = client.get("/panel/mises-a-jour", headers=adm).text
+    assert 'data-pn-rafraichir="/api/panel/mises-a-jour"' in page and "Pas vérifié" in page
+    _maj(app, site, nombre=2, version="1.1.0", commits=["a", "b"])
+    r = client.get("/api/panel/mises-a-jour", headers=adm).get_json()
+    assert "1.1.0" in r["html"] and "Tout mettre à jour (1)" in r["html"]
+    assert client.get(f"/api/panel/mises-a-jour?vu={r['vu']}", headers=adm).get_json().get("pareil")
+    assert client.get("/api/panel/mises-a-jour", headers=membre).status_code == 403
+
+
+def test_le_nom_d_un_reglage_allume_son_interrupteur():
+    """Un « ? » placé avant la case dans un <label> lui volait le clic : le texte ouvrait l'aide (1/1/2027)."""
+    from pathlib import Path
+    racine = Path(__file__).resolve().parents[2]
+    fautifs = [f"{f.name}:{n}" for d in ("hub/hub", "kits", "site-essai", "charte/modeles") for f in (racine / d).rglob("*")
+               if f.suffix in (".html", ".js") and "node_modules" not in f.parts
+               for n, l in enumerate(f.read_text(encoding="utf-8").split("\n"), 1)
+               for bloc in re.findall(r"<label\b.*?</label>", l) if re.search(r'class="q".*<input', bloc)]
+    assert not fautifs, fautifs
