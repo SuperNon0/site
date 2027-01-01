@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.46.0",
+    "date": "2027-01-01",
+    "titre": "Le panel dit tout de suite ce qui ne va pas",
+    "resume": "Un résumé en haut, les pannes en premier avec leur raison, et des cartes bien plus courtes quand tout va bien.",
+    "ajouts": [
+      "Panel : une ligne en haut dit « Tout va bien », ou quel site est en panne, à surveiller ou en maintenance",
+      "Les sites en panne passent en premier, avec la raison, depuis quand, et un bouton « Redémarrer »",
+      "Une carte qui va bien est courte : nom, état, version. Le temps de réponse et le disque s'affichent seulement quand ils posent problème",
+      "Si le hub ne répond plus, la page le dit et grise les états au lieu de continuer à afficher « En ligne »",
+      "La fiche d'un site prévient quand son disque est presque plein, et dit quoi faire en cas de panne",
+      "La maintenance se met dans le menu « ⋯ » ou sur la fiche",
+      "L'onglet « Mises à jour » se rafraîchit tout seul"
+    ],
+    "corrections": [
+      "Toucher le nom d'un réglage l'allume : avant, ça ouvrait l'aide (Paramètres de tous les sites et fiche d'un site)",
+      "« À jour » remplace le bouton « Mettre à jour » quand il n'y a rien à installer",
+      "« Tout mettre à jour » dans la recherche ouvre bien la question",
+      "Si le « Quoi de neuf » ne se charge pas, le panel le dit et propose de réessayer",
+      "Sur iPhone, les « ? », les petits boutons et les interrupteurs se touchent plus facilement, sur tous les sites",
+      "Au clavier, on reste dans la fenêtre ouverte"
+    ]
+  },
+  {
     "version": "1.44.3",
     "date": "2026-12-30",
     "titre": "La barre du bas vraiment transparente",

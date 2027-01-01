@@ -1,2 +1,15 @@
-{% from "panel/_carte.html" import carte with context %}
-{% for s in cartes %}{{ carte(s) }}{% endfor %}
+{% from "_macros.html" import ic %}
+{% from "panel/_carte.html" import carte, bouton_tout with context %}
+{% macro partie(liste, ton, icone, un, plusieurs, lien="") -%}
+{% set href = lien or ("/panel/sites/" ~ liste[0].id if liste|length == 1) %}
+<{{ "a" if href else "span" }} class="pn-b {{ ton }}"{% if href %} href="{{ href }}"{% endif %}>{{ ic(icone, "s18") }}<span>{{ (liste[0].nom ~ " " ~ un) if liste|length == 1 else (liste|length ~ " " ~ plusieurs) }}</span></{{ "a" if href else "span" }}>
+{%- endmacro %}
+<div class="pn-bilan"><div class="pn-bilan-tx">
+  {% if bilan.pannes %}{{ partie(bilan.pannes, "err", "alert", "est en panne", "sites en panne") }}{% endif %}
+  {% if bilan.surveiller %}{{ partie(bilan.surveiller, "warn", "hourglass", "est à surveiller", "à surveiller") }}{% endif %}
+  {% if not bilan.pannes and not bilan.surveiller and not bilan.inconnus %}<span class="pn-b">{{ ic("check", "s18") }}<span>Tout va bien</span></span>{% endif %}
+  {% if bilan.maintenance %}{{ partie(bilan.maintenance, "calme", "wrench", "est en maintenance", "en maintenance") }}{% endif %}
+  {% if bilan.inconnus %}{{ partie(bilan.inconnus, "calme", "clock", "n'est pas encore vérifié", "pas encore vérifiés") }}{% endif %}
+  {% if bilan.releve %}<small>Vérifié <time>{{ bilan.releve|heure_fr }}</time></small>{% endif %}
+</div>{% if bilan.maj %}{{ bouton_tout(bilan.maj|length) }}{% endif %}</div>
+<div class="pn-grille anim">{% for s in cartes %}{{ carte(s) }}{% endfor %}</div>

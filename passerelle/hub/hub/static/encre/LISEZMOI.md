@@ -137,7 +137,8 @@ les respecte tous.
     pas tout seul quand on touche un champ.
 28. **Contraste d'au moins 4,5:1** entre chaque texte et son fond (vérifié sur
     les jetons : 5,67 au plus bas en sombre, 4,78 en clair, avec les 5 couleurs).
-29. **Facile à toucher** : boutons de 44 px de haut, barre d'onglets de 62 px.
+29. **Facile à toucher** : boutons de 44 px de haut, barre d'onglets de 62 px. Au doigt, les petits (« ? », `btn sm`, `btn xs`,
+    `seg`, `sw`) ont une zone sensible plus grande que leur dessin (1/1/2027).
 30. **Tout en français.**
 
 ### Pour le code

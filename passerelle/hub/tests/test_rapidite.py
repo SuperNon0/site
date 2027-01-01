@@ -182,7 +182,7 @@ def test_carte_dit_l_heure_du_releve(app, client, adm, site):  # noqa: F811
         get_db().execute("INSERT INTO surveillance (site_id, etat, releve_le, ms) VALUES (?, 'ok', '2026-12-08T10:00:00+00:00', 12)", (site,))
         get_db().commit()
     html = client.get("/api/panel/cartes", headers=adm).get_json()["html"]
-    assert re.search(r"Relevé : <time>8 déc\. .*à 11 h 00</time>", html)
+    assert re.search(r"Vérifié <time>8 déc\. .*à 11 h 00</time>", html)
     with app.app_context():       # agent muet : ce que montre la carte date de son dernier battement
         get_db().execute("UPDATE agents SET connecte = 0, vu_le = '2026-12-07 09:30:00'")
         get_db().commit()
