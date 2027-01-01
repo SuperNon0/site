@@ -31,9 +31,17 @@ CREATE TABLE IF NOT EXISTS demandes (
     decide_par    TEXT,
     decide_le     TEXT,
     ip            TEXT NOT NULL DEFAULT '',
-    cree_le       TEXT NOT NULL DEFAULT (datetime('now'))
+    cree_le       TEXT NOT NULL DEFAULT (datetime('now')),
+    sites         TEXT               -- les sites à partager (liste JSON) ; NULL : pas encore choisis
 );
 """
+
+
+def migrer(db) -> None:
+    if "sites" not in {r[1] for r in db.execute("PRAGMA table_info(demandes)")}:
+        db.execute("ALTER TABLE demandes ADD COLUMN sites TEXT")
+        # Les personnes acceptées avant : leurs sites sont déjà réglés dans Personnes, on ne les redemande pas.
+        db.execute("UPDATE demandes SET sites = '[]' WHERE statut IN ('acceptee', 'inscrite')")
 
 
 def en_attente() -> int:
@@ -48,7 +56,7 @@ CONTRAT = Contrat(
              pastille="demandes")],
     raccourcis=lambda v: [{"titre": "Demandes d'accès", "sous": "Accepter ou refuser", "icone": "mail",
                            "mots": "inscription", "href": "/admin/demandes"}] if v.admin else [],
-    schema=SCHEMA,
+    schema=SCHEMA, migrer=migrer,
     # Les demandes acceptées dont le compte existe : vu en arrière-plan, la page n'attend plus Authentik (22/12/2026).
     demarrer=lambda app: tache_unique(app, "demandes", 60, lambda _app: D.rafraichir_inscrites()),
 )
@@ -118,6 +126,8 @@ def botpanel_decision():
     if not demande_id or action not in ("accepter", "refuser"):
         return jsonify({"ok": False, "message": "❌ Demande ou action inconnue (data : action + id)."}), 400
     res = D.accepter(demande_id, par) if action == "accepter" else D.refuser(demande_id, par)
+    if res.ok and action == "accepter" and demande_id in {d["id"] for d in D.sans_sites()}:
+        res.message += " Choisis ses sites dans le hub, page Demandes."
     prefixe = "✅ " if res.ok else "❌ "
     return jsonify({"ok": res.ok, "message": prefixe + res.message})
 
@@ -130,7 +140,22 @@ def liste():
     compte: dict[str, int] = {}
     for d in toutes:
         compte[d["statut"]] = compte.get(d["statut"], 0) + 1
-    return render_template("demandes/admin.html", demandes=toutes, compte=compte, page="demandes")
+    partageables = D.partageables()
+    noms = {s["id"]: s["nom"] for s in partageables}
+    a_choisir = {d["id"] for d in D.sans_sites()}
+    return render_template("demandes/admin.html", demandes=toutes, compte=compte, page="demandes", partageables=partageables,
+                           a_choisir=a_choisir, sites_de={d["id"]: [noms[i] for i in D.sites_de(d) if i in noms] for d in toutes})
+
+
+@bp.put("/api/demandes/<int:demande_id>/sites")
+@admin
+def api_sites(demande_id):
+    """Les sites à partager avec une personne acceptée : {sites: [id, …]} (liste vide : aucun, c'est voulu)."""
+    sites = (request.get_json(silent=True) or {}).get("sites")
+    if not D.sites_valides(sites):
+        return json_err("Liste de sites invalide.", 422)
+    res = D.choisir_sites(demande_id, sites, qui())
+    return jsonify({"ok": res.ok, "message": res.message}), (200 if res.ok else 400)
 
 
 @bp.post("/api/demandes/<int:demande_id>/<action>")
@@ -139,5 +164,8 @@ def api_action(demande_id, action):
     fonctions = {"accepter": D.accepter, "refuser": D.refuser, "renvoyer": D.renvoyer, "oublier": D.oublier}
     if action not in fonctions:
         abort(404)
-    res = fonctions[action](demande_id, qui())
+    sites = (request.get_json(silent=True) or {}).get("sites")
+    if sites is not None and (action != "accepter" or not D.sites_valides(sites)):
+        return json_err("Liste de sites invalide.", 422)
+    res = D.accepter(demande_id, qui(), sites) if action == "accepter" else fonctions[action](demande_id, qui())
     return jsonify({"ok": res.ok, "message": res.message, "lien": res.lien}), (200 if res.ok else 400)

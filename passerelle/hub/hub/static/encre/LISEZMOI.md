@@ -139,6 +139,9 @@ les respecte tous.
     les jetons : 5,67 au plus bas en sombre, 4,78 en clair, avec les 5 couleurs).
 29. **Facile à toucher** : boutons de 44 px de haut, barre d'onglets de 62 px. Au doigt, les petits (« ? », `btn sm`, `btn xs`,
     `seg`, `sw`) ont une zone sensible plus grande que leur dessin (1/1/2027).
+    Une feuille se tire par sa poignée, son titre ou son contenu (tout en haut) ; `data-sans-glisse` sur un élément qui garde le doigt.
+    Un `sw` se glisse. `li-long` : une ligne qui montre tout son texte. Survol : toujours dans `@media (hover: hover)`.
+    `data-sans-recherche` : un contenu que la recherche des Paramètres ignore.
 30. **Tout en français.**
 
 ### Pour le code

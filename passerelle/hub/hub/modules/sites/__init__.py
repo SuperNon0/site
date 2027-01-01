@@ -121,7 +121,7 @@ def modifier(site_id):
     if not ligne:
         abort(404)
     return render_template("sites/formulaire.html", site=Site.depuis_ligne(ligne), site_id=site_id, icones=ICONES,
-                           sans_agent=bool(ligne["sans_agent"]), categories=_categories(), page="sites",
+                           sans_agent=bool(ligne["sans_agent"]), categories=_categories(), page="sites", rubrique="panel",
                            logo=logo_site(ligne))
 
 

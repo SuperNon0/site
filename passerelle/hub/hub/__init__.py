@@ -85,6 +85,16 @@ def _instant(valeur):
     return d.astimezone(ZoneInfo(os.environ.get("TZ") or "Europe/Paris"))
 
 
+def jour_fr(valeur, maintenant=None) -> str:
+    """Le jour seul, heure de Paris : « Aujourd'hui », « Hier », sinon « 26 nov. 2026 »."""
+    d = _instant(valeur)
+    if d is None:
+        return str(valeur)
+    from datetime import datetime
+    ecart = ((maintenant or datetime.now(d.tzinfo)).astimezone(d.tzinfo).date() - d.date()).days
+    return {0: "Aujourd'hui", 1: "Hier"}.get(ecart) or f"{d.day} {MOIS[d.month - 1]} {d.year}"
+
+
 def heure_fr(valeur, maintenant=None) -> str:
     """« 2026-12-10T14:41:59+00:00 » → « aujourd'hui à 15 h 41 » (hier, ou « 8 déc. à 15 h 41 »), heure de Paris."""
     d = _instant(valeur)

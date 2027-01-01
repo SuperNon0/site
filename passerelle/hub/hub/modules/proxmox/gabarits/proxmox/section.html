@@ -13,7 +13,7 @@ pveum acl modify /vms --tokens 'hub@pve!panel' --roles PasserelleHub" aria-label
   <label class="lbl" for="f-px-empreinte">Empreinte du certificat <button type="button" class="q" data-t="Empreinte du certificat" data-d="Proxmox a un certificat fait maison. Le hub retient son empreinte et refuse de parler à un autre serveur. Compare-la avec celle affichée dans Proxmox → ton nœud → Système → Certificats.">?</button></label>
   <div class="ligne"><input class="input" id="f-px-empreinte" name="empreinte" value="{{ ctx.empreinte }}" placeholder="AB:CD:…" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex: 1; min-width: 0">
     <button type="button" class="btn" data-px-empreinte>{{ ic("shield", "s18") }}Lire l'empreinte</button></div>
-  <p class="hub-err" hidden></p>
+  <p class="hub-err" role="alert" hidden></p>
   <div class="ligne"><button type="submit" class="btn pri">{{ ic("check", "s18") }}Enregistrer</button>
     <button type="button" class="btn" data-px-tester>{{ ic("signal", "s18") }}Tester</button></div>
 </form>

@@ -1,4 +1,4 @@
-/* Bouton « Relever » de la page Quoi de neuf : relève tout de suite, puis recharge. */
+/* Bouton « Actualiser » de la page Quoi de neuf : relève tout de suite, puis recharge. */
 Hub.pret(() => {
   if (document.body.dataset.page !== "nouveautes") return;
   Hub.ecouter(document, "click", async (e) => {

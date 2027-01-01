@@ -210,15 +210,15 @@ def page():
     site = request.args.get("site", type=int)
     type_ = request.args.get("type", "")
     sql, args = "SELECT * FROM alertes WHERE 1=1", []
-    if site:
+    if site is not None:
         sql += " AND site_id = ?"
         args.append(site)
     if type_ in TYPES:
         sql += " AND type = ?"
         args.append(type_)
     lignes = get_db().execute(sql + " ORDER BY id DESC LIMIT 300", args).fetchall()
-    sites = get_db().execute("SELECT DISTINCT site_id, site FROM alertes WHERE site_id IS NOT NULL ORDER BY site").fetchall()
-    return render_template("alertes/page.html", lignes=lignes, types=TYPES, noms={**ANCIENS, **TYPES}, sites=sites, site=site, type_=type_,
+    sites = get_db().execute("SELECT site_id, MAX(site) AS site FROM alertes WHERE site_id IS NOT NULL GROUP BY site_id ORDER BY site").fetchall()
+    return render_template("alertes/page.html", lignes=lignes, types=TYPES, noms={**ANCIENS, **TYPES}, sites=[(s["site_id"], s["site"]) for s in sites], site=site, type_=type_, retenue=RETENUE,
                            page="alertes", rubrique="journal")
 
 

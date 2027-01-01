@@ -4,6 +4,7 @@ Hub.pret(() => {
   if (!zone || !window.Commun || !Commun.claude) return;
   Commun.claude(zone, {
     lien: zone.dataset.lien,
+    etat: JSON.parse(zone.dataset.etat || "null"),
     capacites: JSON.parse(zone.dataset.capacites || "[]"),
     deconnecter: async () => (await Hub.api("POST", "/api/panel/mcp/deconnecter")).message,
   });

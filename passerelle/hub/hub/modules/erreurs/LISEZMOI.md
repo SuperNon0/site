@@ -19,3 +19,6 @@ autres erreurs, Journal). `SECRET` cache ce qui ressemble à un mot de passe, un
 Commun : non (panel).
 
 Menu : une seule entrée « Journal », avec trois onglets (Actions `/admin/journal`, Alertes `/panel/alertes`, Erreurs `/panel/erreurs`) dessinés par la macro `soeurs` de `_macros.html`.
+
+`PHRASES` (1/1/2027) : les erreurs courantes dites en français simple dans la liste ; le message d'origine reste dans le détail et dans
+« Corriger avec Claude ». Une erreur inconnue garde son message.

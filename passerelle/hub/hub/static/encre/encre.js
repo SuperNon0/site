@@ -404,6 +404,9 @@
     const retirer = () => {
       if (ferme) return;
       ferme = true;
+      const partie = el.classList.contains("partie");           // déjà sortie de l'écran avec le doigt
+      if (partie) { voile.remove(); el.remove(); }
+      voile.style.cssText = el.style.transition = el.style.transform = "";
       voile.classList.add("sort");
       el.style.animation = "";
       el.classList.add("sort");
@@ -418,7 +421,7 @@
       get ferme() { return ferme; },
     };
     el.addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) f.fermer(); });
-    glisserPourFermer(el, () => f.fermer());
+    glisserPourFermer(el, voile, () => f.fermer());
     garderLeFocus(el);
     setTimeout(() => {
       const cible = el.querySelector("[autofocus]") || (ecranLarge() ? el.querySelector("input:not([type=checkbox]), textarea") : null);
@@ -440,38 +443,143 @@
     });
   }
 
-  /* Tirer la feuille vers le bas (par sa poignée ou son titre) la referme : elle suit le doigt, résiste vers le haut,
-     revient comme un ressort, et part si on la lance (1.7). */
-  function glisserPourFermer(el, fermer) {
-    let y0 = null, dy = 0, t0 = 0;
-    const poser = () => { el.style.transform = `translateY(${dy}px)`; };
-    el.addEventListener("pointerdown", (e) => {
-      if (ecranLarge() || !e.target.closest(".grab, .feuille-t")) return;
-      if (e.target.closest("button")) return;
-      y0 = e.clientY; dy = 0; t0 = e.timeStamp;
-      el.setPointerCapture(e.pointerId);
-      el.style.animation = "none";
-      el.style.transition = "none";
-    });
-    el.addEventListener("pointermove", (e) => {
-      if (y0 === null) return;
-      const d = e.clientY - y0;
-      dy = d > 0 ? d : -Math.sqrt(-d) * 2;
-      poser();
-    });
-    const fin = (e) => {
-      if (y0 === null) return;
-      y0 = null;
-      const vite = dy / Math.max(1, e.timeStamp - t0);
-      el.style.animation = "";
-      // Fermée : elle part de là où est le doigt (la position reste posée, « descend » la continue).
-      if (e.type === "pointerup" && (dy > 90 || (vite > 0.5 && dy > 24))) { el.classList.add("tiree"); fermer(); return; }
-      el.style.animation = "none";
-      el.style.transition = "transform .5s var(--an-ressort, var(--ease))";
-      el.style.transform = "";
+  /* Tirer la feuille vers le bas la referme : par sa poignée, son titre, ou son contenu quand il est tout en haut.
+     Elle suit le doigt, résiste vers le haut, revient comme un ressort. Lâchée assez bas, ou lancée vers le bas, elle
+     part à la vitesse du doigt ; relancée vers le haut, elle reste. On peut la rattraper pendant qu'elle part (1.8). */
+  const RESISTE = "input, textarea, select, [contenteditable], [data-sans-glisse]";     // ces éléments gardent le doigt
+  function glisserPourFermer(el, voile, fermer) {
+    let g = null, depart = 0;
+    const ouEst = () => { const m = new DOMMatrixReadOnly(getComputedStyle(el).transform); return m.m42 || 0; };
+    const poser = (y) => {
+      el.style.transform = `translateY(${y}px)`;
+      voile.style.opacity = String(Math.max(0, Math.min(1, 1 - y / el.offsetHeight)));
     };
-    el.addEventListener("pointerup", fin);
-    el.addEventListener("pointercancel", fin);
+    const prendre = (y, t) => {
+      const la = ouEst();                          // là où elle est vraiment à l'écran, même en plein mouvement
+      clearTimeout(depart);
+      depart = 0;
+      for (const x of [el, voile]) { x.style.animation = "none"; x.style.transition = "none"; }
+      g = { base: y - la, dy: la, y, t, v: 0 };
+      poser(la);
+    };
+    const suivre = (y, t) => {
+      const d = y - g.base;
+      if (y !== g.y) { g.v = (y - g.y) / Math.max(t - g.t, 8); g.y = y; g.t = t; }
+      g.dy = d > 0 ? d : -Math.sqrt(-d) * 2;
+      poser(g.dy);
+    };
+    const lacher = (t, annule) => {
+      const { dy } = g, h = el.offsetHeight, v = annule || t - g.t > 50 ? 0 : g.v;      // le doigt s'est arrêté : pas de vitesse
+      g = null;
+      if (!annule && v > -0.2 && dy > 0 && (dy > Math.min(h * 0.4, 220) || v > 0.5)) {
+        const ms = Math.round(Math.max(140, Math.min(360, (2.25 * (h - dy)) / Math.max(v, 0.1))));
+        el.style.transition = `transform ${ms}ms cubic-bezier(.32, .72, 0, 1)`;
+        voile.style.transition = `opacity ${ms}ms linear`;
+        el.style.transform = `translateY(${h + 20}px)`;
+        voile.style.opacity = "0";
+        depart = setTimeout(() => { el.classList.add("partie"); fermer(); }, ms);
+        return;
+      }
+      el.style.transition = "transform .5s var(--an-ressort, var(--ease))";
+      voile.style.transition = "opacity .25s";
+      el.style.transform = "";
+      voile.style.opacity = "";
+    };
+    const poignee = (e) => e.target.closest(".grab, .feuille-t") && !e.target.closest("button");
+
+    // Souris, stylet : par la poignée ou le titre.
+    el.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch" || e.button || ecranLarge() || !poignee(e)) return;
+      el.setPointerCapture(e.pointerId);
+      prendre(e.clientY, e.timeStamp);
+    });
+    el.addEventListener("pointermove", (e) => { if (g && e.pointerType !== "touch") suivre(e.clientY, e.timeStamp); });
+    for (const n of ["pointerup", "pointercancel"]) {
+      el.addEventListener(n, (e) => { if (g && e.pointerType !== "touch") lacher(e.timeStamp, n === "pointercancel"); });
+    }
+
+    // Doigt : de partout. Le premier mouvement décide entre tirer la feuille et faire défiler son contenu.
+    let doigt = null;
+    const enHaut = (x) => { for (; x && x !== el.parentElement; x = x.parentElement) if (x.scrollTop > 0) return false; return true; };
+    el.addEventListener("touchstart", (e) => {
+      if (e.touches.length > 1) { if (g) lacher(e.timeStamp, true); doigt = null; return; }
+      const p = e.touches[0];
+      doigt = null;
+      if (ecranLarge()) return;
+      if (poignee(e) || depart) { prendre(p.clientY, e.timeStamp); doigt = { pris: true }; return; }
+      if (e.target.closest(RESISTE) || !enHaut(e.target)) return;
+      doigt = { x: p.clientX, y: p.clientY };
+    }, { passive: true });
+    el.addEventListener("touchmove", (e) => {
+      if (!doigt) return;
+      const p = e.touches[0];
+      if (!doigt.pris) {
+        const dx = p.clientX - doigt.x, dy = p.clientY - doigt.y;
+        if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+        if (dy <= Math.abs(dx) || !e.cancelable) { doigt = null; return; }       // il fait défiler, ou va de côté
+        doigt.pris = true;
+        prendre(p.clientY, e.timeStamp);
+      }
+      if (e.cancelable) e.preventDefault();
+      suivre(p.clientY, e.timeStamp);
+    }, { passive: false });
+    for (const n of ["touchend", "touchcancel"]) {
+      el.addEventListener(n, (e) => {
+        if (doigt && doigt.pris && g) { if (n === "touchend" && g.dy > 4 && e.cancelable) e.preventDefault(); lacher(e.timeStamp, n === "touchcancel"); }
+        doigt = null;
+      });
+    }
+  }
+
+  /* L'interrupteur se glisse du doigt (1.8) : le bouton suit, et au lâcher il va du côté le plus proche, ou de celui où
+     on le lance. Un simple toucher le change comme avant. */
+  function glisserInterrupteurs() {
+    let g = null, avale = null;
+    const COURSE = 12;                              // tenu, le bouton fait 32 de large : de 3 à 15 px
+    const place = (x) => Math.max(0, Math.min(COURSE, x));
+    const finir = (annule, t) => {
+      const { el, x, v } = g, vite = t - g.t > 50 ? 0 : v, tire = g.tire;
+      g = null;
+      if (!tire) return;
+      el.classList.remove("tire", "tire-on");
+      el.style.removeProperty("--sw-x");
+      if (annule) return;
+      avale = el;                                   // le « clic » qui suit le lâcher ne le rebascule pas
+      setTimeout(() => { if (avale === el) avale = null; }, 350);
+      const on = Math.abs(vite) > 0.3 ? vite > 0 : x > COURSE / 2;
+      if (on === el.checked) return;
+      el.checked = on;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    document.addEventListener("pointerdown", (e) => {
+      avale = null;
+      const el = e.target.closest && e.target.closest("input.sw");
+      if (!el || el.disabled || e.button) return;
+      g = { el, id: e.pointerId, x0: e.clientX, base: el.checked ? COURSE : 0, x: el.checked ? COURSE : 0, v: 0, t: e.timeStamp, cx: e.clientX, tire: false };
+    });
+    document.addEventListener("pointermove", (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      if (!g.tire) {
+        if (Math.abs(e.clientX - g.x0) < 4) return;
+        g.tire = true;
+        g.x0 = e.clientX;
+        g.el.classList.add("tire");
+        try { g.el.setPointerCapture(g.id); } catch (x) { /* déjà lâché */ }
+      }
+      if (e.clientX !== g.cx) { g.v = (e.clientX - g.cx) / Math.max(e.timeStamp - g.t, 8); g.cx = e.clientX; g.t = e.timeStamp; }
+      g.x = place(g.base + e.clientX - g.x0);
+      g.el.style.setProperty("--sw-x", `${3 + g.x}px`);
+      g.el.classList.toggle("tire-on", g.x > COURSE / 2);
+    });
+    document.addEventListener("pointerup", (e) => { if (g && e.pointerId === g.id) finir(false, e.timeStamp); });
+    document.addEventListener("pointercancel", (e) => { if (g && e.pointerId === g.id) finir(true, e.timeStamp); });
+    document.addEventListener("click", (e) => {
+      if (!avale || !(e.target === avale || e.target.contains(avale))) return;
+      avale = null;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
   }
 
   /* Confirmation intégrée : jamais de confirm() du navigateur (il grise
@@ -1047,13 +1155,41 @@
       // Recherche dans les paramètres : filtre les lignes de la liste.
       const champ = $("[data-encre-parametres-filtre]", reg);
       if (champ) champ.addEventListener("input", () => {
-        const q = champ.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-        $$(".reg-liste .li", reg).forEach((li) => {
-          const t = li.textContent.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-          li.hidden = !!q && !t.includes(q);
-        });
+        this.filtrer(reg, champ.value);
       });
       this.installation(reg);
+    },
+
+    /* La recherche des paramètres : le nom de chaque rubrique, mais aussi ce qu'il y a dedans (réglages, bulles « ? »).
+       Hors recherche : [data-sans-recherche] et les listes qui parlent de tout (nouveautés). */
+    filtrer(reg, texte) {
+      const mots = sansAccents(texte).split(/\s+/).filter(Boolean), liste = $(".reg-liste", reg);
+      const dedans = (id) => {
+        const p = $$(".reg-panneau", reg).find((x) => x.dataset.panneau === id);
+        if (!p) return "";
+        const c = p.cloneNode(true);
+        $$("[data-sans-recherche], .cm-nouv, script, svg", c).forEach((x) => x.remove());
+        const bulles = $$(".q", c).map((b) => { const q = BULLES[b.dataset.q] || {}; return `${b.dataset.t || q.t || ""} ${b.dataset.d || q.d || ""}`; });
+        return `${c.textContent} ${bulles.join(" ")}`;
+      };
+      const lignes = $$(".li", liste);
+      let n = 0;
+      lignes.forEach((li) => {
+        const t = mots.length ? sansAccents(`${li.textContent} ${li.dataset.reg ? dedans(li.dataset.reg) : ""}`) : "";
+        li.hidden = !mots.every((m) => t.includes(m));
+        if (!li.hidden) n += 1;
+      });
+      [...liste.children].forEach((g) => { const l = $$(".li", g); if (l.length) g.hidden = l.every((li) => li.hidden); });
+      let vide = $("[data-reg-vide]", liste);
+      if (!vide) {
+        vide = document.createElement("div");
+        vide.className = "vide";
+        vide.dataset.regVide = "";
+        vide.setAttribute("role", "status");
+        vide.innerHTML = `${ic("search")}<b>Aucun réglage trouvé</b><span>Essaie un autre mot.</span>`;
+        liste.append(vide);
+      }
+      vide.hidden = n > 0;
     },
 
     installation(racine = document) {
@@ -1091,6 +1227,8 @@
   function demarrer() {
     if (Encre._demarre) return;
     Encre._demarre = true;
+    document.addEventListener("touchstart", () => {}, { passive: true });     // sans ça, l'iPhone n'affiche pas « appuyé » (:active)
+    glisserInterrupteurs();
     Couches.init();
     Apparence.prefs = Apparence.lire();
     Apparence.appliquer();

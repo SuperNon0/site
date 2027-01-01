@@ -1,6 +1,6 @@
 {% from "_macros.html" import ic %}
 <div class="sec-h mc-h"><h2 class="sec-t">Disques du serveur <button type="button" class="q" data-t="Disques du serveur" data-d="Lus une fois par jour dans Proxmox. Tu es prévenu si un disque se dit en mauvais état, note de nouvelles erreurs, ou n'a plus que 20, 10 puis 5 % de vie.{% if ds.lu_le %} Dernière lecture : {{ ds.lu_le|heure_fr }}.{% endif %}" aria-label="Aide">?</button></h2>
-  {% if ds.etat != "droit" %}<button type="button" class="btn sm gh" data-mc-relever>{{ ic("refresh", "s16") }}Relever</button>{% endif %}</div>
+  {% if ds.etat != "droit" %}<button type="button" class="btn sm gh" data-mc-relever>{{ ic("refresh", "s16") }}Actualiser</button>{% endif %}</div>
 {% if ds.etat == "droit" %}
 <div class="carte"><div class="vide">{{ ic("lock") }}<b>Il manque un droit au hub</b><span>Donne-lui la lecture des disques, une seule fois, dans Proxmox.</span>
   <div class="ligne"><button type="button" class="btn pri sm" data-mc-copier="{{ ds.commandes }}">{{ ic("copy", "s16") }}Copier les 3 lignes</button>
@@ -19,5 +19,5 @@
 {% elif ds.etat %}
 <div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>{{ ds.etat }}</span></div>
 {% else %}
-<div class="carte"><div class="vide">{{ ic("layers") }}<b>{{ "Aucun disque trouvé" if ds.lu_le else "Pas encore lus" }}</b><span>{% if not ds.lu_le %}Première lecture dans l'heure, ou maintenant avec « Relever ».{% else %}Proxmox n'annonce aucun disque.{% endif %}</span></div></div>
+<div class="carte"><div class="vide">{{ ic("layers") }}<b>{{ "Aucun disque trouvé" if ds.lu_le else "Pas encore lus" }}</b><span>{% if not ds.lu_le %}Première lecture dans l'heure, ou maintenant avec « Actualiser ».{% else %}Proxmox n'annonce aucun disque.{% endif %}</span></div></div>
 {% endif %}

@@ -24,7 +24,7 @@ from flask import Response, jsonify, request
 from ...authentik import AuthentikErreur
 from ...db import get_db, journaliser
 from ...identite import admin, visiteur
-from ...outils import cfg
+from ...outils import cfg, lire_json
 from .. import Contrat, Section, blueprint
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "static" / "kit"))
@@ -314,6 +314,46 @@ def _traiter(m: dict) -> dict | None:
     return {"jsonrpc": "2.0", "id": id_, "error": {"code": -32601, "message": f"Méthode inconnue : {methode}"}}
 
 
+# ------------------------------------------------------------------ connecté ou pas ?
+# La dernière visite de Claude : { generation, quand }. Une autre génération que l'actuelle : déconnecté depuis.
+VU_MIN = 60      # secondes entre deux écritures
+
+
+def _fichier_vu() -> Path:
+    return Path(cfg().DATA_DIR) / "mcp-vu.json"
+
+
+def _noter_vu() -> None:
+    f, g = _fichier_vu(), pa.generation()
+    try:
+        d = _lire_vu()
+        if d.get("generation") == g and time.time() - float(d.get("quand") or 0) < VU_MIN:
+            return
+        f.write_text(json.dumps({"generation": g, "quand": int(time.time())}), encoding="utf-8")
+    except OSError as exc:          # disque plein : Claude marche quand même
+        log.warning("Visite de Claude pas notée : %s", exc)
+
+
+def _lire_vu() -> dict:
+    try:
+        return lire_json(_fichier_vu().read_text(encoding="utf-8"), {})
+    except OSError:
+        return {}
+
+
+def etat() -> dict:
+    """{connecte: True, False ou None (jamais vu depuis que le hub le note), vu: la dernière visite, lisible}."""
+    from datetime import datetime, timezone
+
+    from ... import date_fr
+    d = _lire_vu()
+    if not d.get("generation"):
+        return {"connecte": None, "vu": ""}
+    quand = d.get("quand")
+    return {"connecte": d["generation"] == pa.generation(),
+            "vu": date_fr(datetime.fromtimestamp(quand, timezone.utc).isoformat(), heure=True) if quand else ""}
+
+
 # ------------------------------------------------------------------ adresses
 @bp.route("/api/mcp", methods=["GET", "POST", "DELETE", "OPTIONS"])
 def mcp():
@@ -323,6 +363,7 @@ def mcp():
     u = pa.verifier_jeton_mcp(_base(), request.headers.get("Authorization", ""))
     if u is None or not u.admin:
         return _flask(pa.refus_mcp(_base(), bool(request.headers.get("Authorization"))))
+    _noter_vu()
     from flask import g
     from ...identite import Visiteur
     g.visiteur = Visiteur(email=u.email, nom=u.nom, username=u.email, groupes=u.groupes, admin=True)
@@ -382,13 +423,17 @@ def jeton():
 @admin
 def deconnecter():
     _preparer()
+    d = _lire_vu()
+    if not d:                       # jamais vu : la page doit quand même dire « pas connecté »
+        _fichier_vu().write_text(json.dumps({"generation": pa.generation(), "quand": 0}), encoding="utf-8")
     n = pa.tout_deconnecter()
     journaliser(visiteur().email, "a déconnecté Claude du hub")
     return jsonify({"ok": True, "generation": n, "message": "Claude est déconnecté du hub."})
 
 
 def _contexte() -> dict:
-    return {"lien": _base() + "/api/mcp", "capacites": CAPACITES}
+    _preparer()
+    return {"lien": _base() + "/api/mcp", "capacites": CAPACITES, "etat": etat()}
 
 
 CONTRAT = Contrat(

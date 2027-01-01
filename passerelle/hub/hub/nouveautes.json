@@ -1,5 +1,38 @@
 [
   {
+    "version": "1.48.0",
+    "date": "2027-01-01",
+    "titre": "Tout le hub plus clair, et des gestes comme sur iPhone",
+    "resume": "Les 30 points de la relecture du reste du hub : accueil, demandes, alertes, journal, paramètres, et tout ce qui se touche.",
+    "ajouts": [
+      "Accepter quelqu'un : tu choisis en même temps les sites à partager, ils s'ouvrent dès que son compte est créé",
+      "La recherche des Paramètres trouve aussi ce qu'il y a dans chaque rubrique, et dit quand il n'y a rien (tous les sites)",
+      "Journal rangé par jour, avec « Toi », « Claude » ou « Le hub », une icône et un filtre",
+      "Alertes : deux menus pour filtrer, le message en entier, une lune pour celles qui attendent le matin",
+      "Erreurs : les plus courantes sont dites en français simple, le message d'origine reste dans le détail",
+      "Accueil : l'état, les demandes et les mises à jour tiennent dans un seul bloc ; une étoile pour choisir tes préférés",
+      "Paramètres → Claude : dit si Claude est connecté, et sa dernière visite",
+      "Mise à jour : un bouton « Vérifier » quand tout est à jour",
+      "Une fenêtre du bas se ferme aussi en tirant son contenu, part à la vitesse du doigt et se rattrape en route (tous les sites)",
+      "Les interrupteurs se glissent du doigt (tous les sites)",
+      "Les lignes répondent dès que le doigt se pose (tous les sites)",
+      "« Mes sites » : l'icône lâchée glisse jusqu'à sa place"
+    ],
+    "corrections": [
+      "Demandes : l'adresse et le message se lisent en entier sur téléphone",
+      "Nouveau site : tout ce qui manque est signalé d'un coup, et on arrive sur le premier champ à corriger",
+      "Quitter un formulaire pas enregistré pose la question, aussi sur iPhone",
+      "La ligne « Mise à jour prête » de l'accueil ouvre les mises à jour",
+      "Quelqu'un qui n'a encore aucun site partagé comprend pourquoi sa page est vide",
+      "Personnes : « Débloquer » ne paraît plus éteint",
+      "Version et nouveautés : les 5 dernières, le reste sur demande (tous les sites)",
+      "Supprimer un site est tout en bas de sa page, loin de « Enregistrer »",
+      "« Actualiser » partout, à la place de « Relever »",
+      "Plus de couleur de survol qui reste après un toucher (tous les sites)",
+      "Boutons rouges plus lisibles en sombre ; erreurs des formulaires lues par les lecteurs d'écran"
+    ]
+  },
+  {
     "version": "1.46.0",
     "date": "2027-01-01",
     "titre": "Le panel dit tout de suite ce qui ne va pas",

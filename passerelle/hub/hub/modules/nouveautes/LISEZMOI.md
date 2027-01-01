@@ -4,7 +4,7 @@ Page `/panel/nouveautes` : les nouveautés de tous les sites et du hub, la plus 
 site. « Nouveau » = arrivé depuis ta dernière visite de la page (gardé par personne, table
 `nouveautes_visites`).
 
-- Relevé toutes les 30 minutes (et bouton « Relever ») : le fichier du hub (`hub/hub/nouveautes.json`, site 0)
+- Relevé toutes les 30 minutes (et bouton « Actualiser ») : le fichier du hub (`hub/hub/nouveautes.json`, site 0)
   et `GET /api/commun/nouveautes` de chaque site branché (kit, adresse locale + jeton du site).
 - Format accepté (charte) : `version`, `date`, `titre`, `resume`, et `points` ou `ajouts` + `corrections`.
 - Chaque nouveauté n'est gardée qu'une fois (site, version, titre).

@@ -13,3 +13,10 @@ Une demande acceptée passe en « inscrite » quand le compte existe : vérifié
 
 Admins : page `/admin/demandes`, `POST /api/demandes/<id>/<accepter|refuser|renvoyer|oublier>`.
 Table `demandes`. `en_attente()` donne la pastille du menu. Code métier : `logique.py`. Propre au hub.
+
+## Les sites de la personne (1/1/2027)
+
+Accepter ouvre la liste des sites à partager : `POST …/accepter {sites: [id]}`, gardés dans la colonne `sites`. `rafraichir_inscrites`
+les ouvre (`acces.ajouter`) quand le compte existe, sans rien enlever. `sites` à NULL = pas encore choisis (acceptée depuis
+Discord) : la page et l'accueil le demandent, `PUT /api/demandes/<id>/sites`. Régler ses sites dans Personnes ou dans la fiche
+d'un site vaut choix (`deja_choisis`). Les sites ouverts à tous ne sont pas proposés.

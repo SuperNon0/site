@@ -36,3 +36,7 @@ nouvelle version est servie et se met à jour tout seul : `maj_agent` ne sert qu
 - Paramètres → Administration → Claude (MCP) : le lien à copier, les trois étapes, « Déconnecter Claude ».
 
 Commun : oui (même section « Claude (MCP) » que dans les sites).
+
+Connecté ou pas (1/1/2027) : chaque appel accepté note l'heure et la génération dans `data/hub/mcp-vu.json` (une fois par minute au
+plus). Même génération que maintenant = connecté ; autre = déconnecté depuis ; pas de fichier = pas encore vu. Donné à
+`Commun.claude` par `etat` ; un site qui ne le donne pas garde les deux boutons.

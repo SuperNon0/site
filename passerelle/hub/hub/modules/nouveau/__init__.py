@@ -394,7 +394,7 @@ def page():
     from ...sites import Site
     from ..sites import _categories
     return render_template("sites/formulaire.html", site=Site(), site_id=None, icones=ICONES, sans_agent=False,
-                           categories=_categories(), page="sites", langages=LANGAGES, branche=branche_suivie(),
+                           categories=_categories(), page="sites", rubrique="panel", langages=LANGAGES, branche=branche_suivie(),
                            logo=normaliser_logo(None, ""))
 
 
@@ -406,7 +406,7 @@ def page_logiciel():
     deja = get_db().execute("SELECT id FROM sites WHERE type = 'logiciel'").fetchone()
     if deja:
         return redirect(f"/panel/sites/{deja['id']}")
-    return render_template("nouveau/page.html", page="nouveau", domaine=cfg().DOMAINE, icones=["wrench"] + [i for i in ICONES if i != "wrench"],
+    return render_template("nouveau/page.html", page="nouveau", rubrique="parametres", domaine=cfg().DOMAINE, icones=["wrench"] + [i for i in ICONES if i != "wrench"],
                            logo=normaliser_logo({"symbole": "carres"}, "M"))
 
 
@@ -434,17 +434,24 @@ def creer(d: dict, essai: bool = False) -> tuple[dict, int]:
     """Un site avec agent, de bout en bout. Sert à la page et à Claude (mcp/gerer.py). essai : vérifie sans rien écrire."""
     p, erreurs = lire(d)
     if not RE_SOUS_DOMAINE.match(p["sous_domaine"]):
-        erreurs.pop("dossier", None)       # le dossier par défaut vient du sous-domaine : une erreur suffit
-    if erreurs:
-        return {"ok": False, "message": "Il manque quelque chose dans le formulaire.", "erreurs": erreurs}, 422
+        # Remplis tout seuls à partir du sous-domaine : une erreur sur lui suffit.
+        for k in ("dossier", "service", "utilisateur"):
+            if not str(d.get(k) or "").strip():
+                erreurs.pop(k, None)
     from ..sites import enregistrer
     # « Moi seul » d'abord (les admins) ; les personnes cochées sont ajoutées juste après (page Personnes, même code).
-    corps, code = enregistrer({**{k: d.get(k) for k in ("nom", "description", "sous_domaine", "cible", "icone",
-                                                        "categorie", "ordre", "logo", "seulement_proteges",
-                                                        "chemins_proteges")},
-                               "acces": "admins", "groupes": "",
-                               "chemins_publics": d["chemins_publics"] if "chemins_publics" in d else CHEMINS_PUBLICS_DEFAUT,
-                               "type": "protege"}, essai=essai)
+    site = {**{k: d.get(k) for k in ("nom", "description", "sous_domaine", "cible", "icone", "categorie", "ordre", "logo",
+                                     "seulement_proteges", "chemins_proteges")},
+            "acces": "admins", "groupes": "",
+            "chemins_publics": d["chemins_publics"] if "chemins_publics" in d else CHEMINS_PUBLICS_DEFAUT,
+            "type": "protege"}
+    # Tout ce qui manque est signalé d'un coup : le site (nom, adresse…) et son code (1/1/2027).
+    corps, code = enregistrer(site, essai=True)
+    erreurs = {**(corps.get("erreurs") or {}), **erreurs}
+    if erreurs:
+        return {"ok": False, "message": "Il manque quelque chose dans le formulaire.", "erreurs": erreurs}, 422
+    if code == 200 and not essai:
+        corps, code = enregistrer(site)
     if code != 200 or essai:
         return corps, code
     site_id = corps["id"]

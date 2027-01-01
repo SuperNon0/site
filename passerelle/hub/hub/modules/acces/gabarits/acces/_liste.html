@@ -18,7 +18,7 @@
     {% if not p.admin %}
     <div class="ac-p-b">
       <button type="button" class="btn sm" data-ac-sites>{{ ic("layers", "s16") }}Sites</button>
-      <button type="button" class="btn sm gh" data-ac-bloquer="{{ 'non' if p.actif else 'oui' }}">{{ ic("lock" if p.actif else "undo", "s16") }}{{ "Bloquer" if p.actif else "Débloquer" }}</button>
+      <button type="button" class="btn sm{{ ' gh' if p.actif }}" data-ac-bloquer="{{ 'non' if p.actif else 'oui' }}">{{ ic("lock" if p.actif else "undo", "s16") }}{{ "Bloquer" if p.actif else "Débloquer" }}</button>
     </div>
     {% endif %}
   </article>
