@@ -137,7 +137,8 @@ les respecte tous.
     pas tout seul quand on touche un champ.
 28. **Contraste d'au moins 4,5:1** entre chaque texte et son fond (vérifié sur
     les jetons : 5,67 au plus bas en sombre, 4,78 en clair, avec les 5 couleurs).
-29. **Facile à toucher** : boutons de 44 px de haut, barre d'onglets de 62 px.
+29. **Facile à toucher** : boutons de 44 px de haut, barre d'onglets de 62 px. Au doigt, les petits (« ? », `btn sm`, `btn xs`,
+    `seg`, `sw`) ont une zone sensible plus grande que leur dessin (1/1/2027).
 30. **Tout en français.**
 
 ### Pour le code
@@ -328,7 +329,7 @@ La recette de l'effet (déjà dans `encre.css`, montrée ici pour comprendre) :
   height: var(--tab-h);                                  /* 62 px */
   border: 1px solid var(--line2); border-radius: 26px;
   box-shadow: var(--sh-tab);
-  /* fond : verre teinté de la couleur choisie (1.7), écrit une seule fois dans encre.css */
+  /* fond : verre teinté de la couleur choisie (1.7), à 26 % depuis le 30/12, écrit une seule fois dans encre.css */
 }
 .tab.on { color: var(--accent); }                        /* onglet actif */
 .tab.on .ti { background: var(--acc-dim); }              /* + pilule teintée derrière l'icône */
@@ -561,7 +562,7 @@ puis `Encre.Couches.fermer(c)`.
 - **Bulle « ? »** (`<button type="button" class="q" data-t="Titre" data-d="Texte"
   data-ex="Exemple">?</button>`) : sur ordinateur, une bulle sous le bouton qui
   suit la page quand elle défile ; sur téléphone, une feuille qui monte du bas.
-  Elle ne se ferme que par sa croix ou en retouchant le « ? » (ouvrir un autre
+  Elle part avec son bouton (fiche refermée, onglet changé). Sinon elle ne se ferme que par sa croix ou en retouchant le « ? » (ouvrir un autre
   « ? » la ferme).
 - **Saisie pas enregistrée** : `Encre.saisie.suivre(form, { enregistrer: async () => … })`
   sur toute page qui modifie quelque chose. La barre `.barre-enreg` (dans le

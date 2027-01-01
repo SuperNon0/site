@@ -1,75 +1,69 @@
 {% from "_macros.html" import ic %}
+{# L'agent ne se montre que quand il y a quelque chose à en dire : « tout va bien » n'a pas besoin de mot technique. #}
 {% macro etat_agent(s) -%}
-{% if s.genre == "logiciel" and s.agent == "connecte" %}<span class="hub-etat ok" title="Le logiciel tourne sur le PC (agent {{ s.version_agent }})">{{ ic("zap", "s16") }}<span>Allumé</span></span>
-{% elif s.genre == "logiciel" and s.agent == "deconnecte" %}<span class="hub-etat" title="Le PC ou le logiciel est éteint : ce n'est pas une panne">{{ ic("clock", "s16") }}<span>Éteint depuis {{ s.vu_le|date_fr(True) }}</span></span>
-{% elif s.agent == "connecte" %}<span class="hub-etat ok" title="L'agent répond (version {{ s.version_agent }})">{{ ic("plug", "s16") }}<span>Agent</span></span>
-{% elif s.agent == "deconnecte" %}<span class="hub-etat err" title="Plus de nouvelles depuis {{ s.vu_le|date_fr(True) }}">{{ ic("plug", "s16") }}<span>Déconnecté</span></span>
-{% elif s.agent == "attente" %}<span class="hub-etat" title="Commande pas encore collée dans le LXC">{{ ic("clock", "s16") }}<span>En attente</span></span>
+{% if s.genre == "logiciel" and s.agent == "connecte" %}<span class="hub-etat ok">{{ ic("zap", "s16") }}<span>Allumé</span></span>
+{% elif s.genre == "logiciel" and s.agent == "deconnecte" %}<span class="hub-etat">{{ ic("clock", "s16") }}<span>Éteint depuis {{ s.vu_le|date_fr(True) }}</span></span>
+{% elif s.agent == "deconnecte" %}<span class="hub-etat err">{{ ic("plug", "s16") }}<span>Agent déconnecté</span></span>
+{% elif s.agent == "attente" %}<span class="hub-etat">{{ ic("clock", "s16") }}<span>En attente</span></span>
 {% elif s.agent == "revoque" %}<span class="hub-etat err">{{ ic("lock", "s16") }}<span>Révoqué</span></span>
-{% elif s.sans_agent %}<span class="hub-etat">{{ ic("shield", "s16") }}<span>Protégé</span></span>
-{% else %}<span class="hub-etat">{{ ic("plug", "s16") }}<span>Sans agent</span></span>{% endif %}
+{% elif s.sans_agent %}<span class="hub-etat">{{ ic("shield", "s16") }}<span>Protégé</span></span>{% endif %}
 {%- endmacro %}
 {% macro etat_ligne(s) -%}
-{% if s.maintenance.actif %}<span class="hub-etat pn-maint" title="{{ s.maintenance.message }}">{{ ic("wrench", "s16") }}<span>Maintenance</span></span>{% endif %}
-{% if s.en_ligne is true %}<span class="hub-etat ok" title="Répond bien">{{ ic("signal", "s16") }}<span>En ligne</span></span>
-{% elif s.en_ligne is false %}<span class="hub-etat err" title="{{ s.detail }}">{{ ic("alert", "s16") }}<span>En panne</span></span>{% endif %}
-{% if s.lent_depuis and s.en_ligne %}<span class="hub-etat warn" title="Bien plus lent que d'habitude{% if s.habituel %} ({{ s.habituel }} ms){% endif %}">{{ ic("hourglass", "s16") }}<span>Lent</span></span>{% endif %}
-{% if s.problemes %}<a class="hub-etat warn pn-pb" href="/panel/sites/{{ s.id }}" title="Voir ce qui ne va pas">{{ ic("alert", "s16") }}<span>{{ s.problemes }} problème{{ 's' if s.problemes > 1 }}</span></a>{% endif %}
+{% if s.maintenance.actif %}<span class="hub-etat pn-maint">{{ ic("wrench", "s16") }}<span>Maintenance</span></span>{% endif %}
+{% if s.en_ligne is true %}<span class="hub-etat ok">{{ ic("signal", "s16") }}<span>En ligne</span></span>
+{% elif s.en_ligne is false %}<span class="hub-etat err">{{ ic("alert", "s16") }}<span>En panne</span></span>{% endif %}
+{% if s.lent_depuis and s.en_ligne %}<span class="hub-etat warn">{{ ic("hourglass", "s16") }}<span>Lent</span></span>{% endif %}
+{% if s.problemes %}<a class="hub-etat warn pn-pb" href="/panel/sites/{{ s.id }}">{{ ic("alert", "s16") }}<span>{{ s.problemes }} problème{{ 's' if s.problemes > 1 }}</span></a>{% endif %}
 {%- endmacro %}
-{% macro releve(s) -%}
-{% if s.releve %}<p class="pn-releve{{ ' vieux' if s.releve_vieux }}">{{ "Dernier état connu" if s.releve_vieux else "Relevé" }} : <time>{{ s.releve|heure_fr }}</time></p>{% endif %}
+{# Ce qui ne va pas, en toutes lettres : sur téléphone, un texte au passage de la souris ne se lit jamais. #}
+{% macro causes(s) -%}
+{% set lent = s.lent_depuis and s.en_ligne %}
+{% if s.en_ligne is false or lent or s.disque_bas or s.maintenance.actif or (s.agent == "deconnecte" and s.genre != "logiciel") %}
+<ul class="pn-causes">
+  {% if s.maintenance.actif %}<li>« {{ s.maintenance.message }} »{% if s.maintenance.fin %} jusqu'à <time>{{ s.maintenance.fin|heure_fr }}</time>{% endif %}</li>{% endif %}
+  {% if s.en_ligne is false %}<li>{{ s.detail or "Ne répond plus" }}{% if s.depuis %}, depuis <time>{{ s.depuis|heure_fr }}</time>{% endif %}</li>{% endif %}
+  {% if lent %}<li>{% if s.ms is not none %}Répond en {{ s.ms }} ms{% if s.habituel %} au lieu de {{ s.habituel }}{% endif %}{% else %}Plus lent que d'habitude{% endif %}</li>{% endif %}
+  {% if s.disque_bas %}<li>Disque presque plein : {{ s.disque|round|int }} % de libre</li>{% endif %}
+  {% if s.agent == "deconnecte" and s.genre != "logiciel" %}<li>Dernier état connu : <time>{{ s.vu_le|heure_fr }}</time></li>{% endif %}
+</ul>
+{% endif %}
 {%- endmacro %}
-{% macro carte_logiciel(s) -%}
-  {% if s.agent in ("absent", "revoque", "attente") %}
-  <p class="pn-vide">{% if s.agent == "attente" %}Ligne prête : colle-la dans PowerShell sur le PC (onglet Clé).{% else %}L'agent n'est pas branché sur le PC.{% endif %}</p>
-  <div class="pn-bts"><a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("key" if s.agent == "attente" else "plug", "s16") }}{% if s.agent == "attente" %}Voir la ligne{% else %}Brancher l'agent{% endif %}</a></div>
-  {% else %}
-  <dl class="pn-infos">
-    <div><dt>Version</dt><dd>{{ s.version or "?" }}</dd></div>
-    <div><dt>Nouvelle version</dt><dd>{{ s.maj.version if s.maj.nombre else "—" }}</dd></div>
-  </dl>
-  {% if s.maj.nombre %}<p class="pn-maj">{{ ic("sparkle", "s16") }}Version {{ s.maj.version }} prête</p>{% endif %}
-  {% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}…</p>{% endif %}
-  <div class="pn-bts">
-    <button type="button" class="btn sm{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s16") }}Mettre à jour</button>
-    <a class="btn sm" href="/panel/nouveautes?site={{ s.id }}">{{ ic("sparkle", "s16") }}Quoi de neuf</a>
-    <a class="btn sm" href="/panel/erreurs?site={{ s.id }}">{{ ic("alert", "s16") }}Erreurs</a>
-  </div>
-  {% endif %}
+{% macro texte_maj(s) -%}Mise à jour prête · {{ s.maj.version or (s.maj.nombre ~ " changement" ~ ("s" if s.maj.nombre > 1 else "")) }}{%- endmacro %}
+{% macro bouton_tout(n) -%}
+<button type="button" class="btn pri" data-pn-tout="mettre_a_jour">{{ ic("download", "s18") }}<span>Tout mettre à jour ({{ n }})</span></button>
 {%- endmacro %}
 {% macro carte(s) -%}
-<article class="carte pn-carte{{ ' panne' if s.en_ligne is false }}{{ ' maint' if s.maintenance.actif }}" data-site="{{ s.id }}" data-nom="{{ s.nom }}"
-  data-agent="{{ s.agent }}" data-genre="{{ s.genre }}" data-maint="{{ 1 if s.maintenance.actif else 0 }}" data-precedente="{{ 1 if s.precedente else 0 }}">
+{% set gere = s.agent in ("connecte", "deconnecte") %}
+{% set panne = s.en_ligne is false and not s.maintenance.actif %}
+<article class="carte pn-carte{{ ' panne' if panne }}{{ ' maint' if s.maintenance.actif }}" data-site="{{ s.id }}" data-nom="{{ s.nom }}"
+  data-agent="{{ s.agent }}" data-genre="{{ s.genre }}" data-maint="{{ 1 if s.maintenance.actif else 0 }}" data-precedente="{{ 1 if s.precedente else 0 }}" data-ajour="{{ 1 if s.a_jour else 0 }}">
   <div class="pn-tete">
     {% if s.logo %}<span class="li-ic logo-ic">{{ logo_svg(s.logo) | safe }}</span>{% else %}<span class="li-ic acc">{{ ic(s.icone) }}</span>{% endif %}
     <a class="pn-nom" href="/panel/sites/{{ s.id }}">{{ s.nom }}<small>{% if s.id == 0 %}La passerelle (ce hub){% elif s.genre == "logiciel" %}Logiciel sur le PC{% else %}{{ s.sous_domaine }}.{{ domaine }}{% endif %}</small></a>
-    {% if s.agent in ("connecte", "deconnecte") and s.genre != "logiciel" %}<button type="button" class="ib" data-pn-menu aria-label="Plus d'actions pour {{ s.nom }}">{{ ic("dots", "s18") }}</button>{% endif %}
+    <button type="button" class="ib" data-pn-menu aria-haspopup="true" aria-label="Plus d'actions pour {{ s.nom }}">{{ ic("dots", "s18") }}</button>
   </div>
-  <div class="pn-etats">{{ etat_agent(s) }}{{ etat_ligne(s) }}</div>
-  {{ releve(s) }}
-  {% if s.genre == "logiciel" %}{{ carte_logiciel(s) }}
-  {% elif s.sans_agent and s.agent == "absent" %}
-  <p class="pn-vide">Sans agent <button type="button" class="q" data-t="Sans agent" data-d="Ce site est protégé par la connexion, sans agent : le panel le surveille, mais ne le met pas à jour." aria-label="Aide">?</button></p>
-  <div class="pn-bts"><a class="btn sm gh" href="/admin/sites/{{ s.id }}">{{ ic("edit", "s16") }}Modifier</a></div>
-  {% elif s.agent == "absent" or s.agent == "revoque" %}
-  <div class="pn-sans"><p class="pn-vide">Agent pas branché <button type="button" class="q" data-t="Agent pas branché" data-d="Tant que l'agent n'est pas branché, le panel ne peut pas gérer ce site (mises à jour, redémarrage, maintenance)." aria-label="Aide">?</button></p>
-  <a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("plug", "s16") }}Brancher l'agent</a></div>
-  {% elif s.agent == "attente" %}
-  <p class="pn-vide">Commande prête <button type="button" class="q" data-t="Commande prête" data-d="Colle-la en root dans le LXC du site : elle est dans l'onglet Clé de sa fiche." aria-label="Aide">?</button></p>
-  <div class="pn-bts"><a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("key", "s16") }}Voir la commande</a></div>
-  {% else %}
-  <dl class="pn-infos">
-    <div><dt>Version</dt><dd>{{ s.version or "?" }}{% if s.date %}<small>{{ s.date|date_fr }}</small>{% endif %}</dd></div>
-    <div><dt>Réponse</dt><dd>{% if s.ms is not none %}{{ s.ms }} ms{% elif s.id == 0 %}—{% else %}?{% endif %}</dd></div>
-    <div><dt>Disque libre</dt><dd{% if s.disque_bas %} class="err"{% endif %}>{% if s.disque is not none %}{{ s.disque|round|int }} %{% else %}?{% endif %}</dd></div>
-  </dl>
-  {% if s.maj.nombre %}<p class="pn-maj">{{ ic("sparkle", "s16") }}{{ s.maj.nombre }} changement{{ 's' if s.maj.nombre > 1 }} sur GitHub{% if s.maj.version %} · version {{ s.maj.version }}{% endif %}</p>{% endif %}
-  {% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}…</p>{% endif %}
+  <div class="pn-etats">{{ etat_ligne(s) }}{{ etat_agent(s) }}{% if s.a_jour and not s.ordre %}<span class="hub-etat">{{ ic("check", "s16") }}<span>À jour</span></span>{% endif %}{% if gere and s.version %}<span class="pn-v">{{ s.version }}</span>{% endif %}
+    {%- if s.sans_agent and not gere %}<button type="button" class="q" data-t="Sans agent" data-d="Ce site est protégé par la connexion, sans agent : le panel le surveille, mais ne le met pas à jour." aria-label="Aide">?</button>{% endif %}</div>
+  {{ causes(s) }}
+  {% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}…</p>
+  {% elif gere %}
+  {% set redemarrer = panne and s.agent == "connecte" and s.id != 0 %}
+  {% set montrer_maj = s.maj.nombre or (not s.a_jour and s.genre != "logiciel") %}
+  {% if redemarrer or montrer_maj or s.maintenance.actif %}
   <div class="pn-bts">
-    {% if s.id == 0 %}<a class="btn sm{{ ' pri' if s.maj.nombre }}" href="/parametres#maj">{{ ic("download", "s16") }}Mettre à jour</a>
-    {% else %}<button type="button" class="btn sm{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s16") }}Mettre à jour</button>{% endif %}
-    {% if s.id != 0 %}<label class="pn-sw" title="Maintenance"><input type="checkbox" class="sw" data-pn-maintenance{{ ' checked' if s.maintenance.actif }}><span>Maintenance</span></label>{% endif %}
+    {% if redemarrer %}<button type="button" class="btn sm pri" data-pn-action="redemarrer">{{ ic("rotate", "s16") }}Redémarrer</button>{% endif %}
+    {% if s.maintenance.actif and s.id != 0 %}<button type="button" class="btn sm" data-pn-maintenance="0">{{ ic("check", "s16") }}Terminer la maintenance</button>{% endif %}
+    {% if s.maj.nombre and not redemarrer %}<p class="pn-maj">{{ ic("sparkle", "s16") }}{{ texte_maj(s) }}</p>{% endif %}
+    {% if montrer_maj %}{% if s.id == 0 %}<a class="btn sm" href="/parametres#maj">{{ ic("download", "s16") }}Mettre à jour</a>
+    {% else %}<button type="button" class="btn sm" data-pn-action="mettre_a_jour"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s16") }}Mettre à jour</button>{% endif %}{% endif %}
   </div>
+  {% endif %}
+  {% elif s.agent == "attente" %}
+  <div class="pn-sans"><p class="pn-vide">{{ "Ligne prête" if s.genre == "logiciel" else "Commande prête" }} <button type="button" class="q" data-t="Prête à coller" data-d="{% if s.genre == 'logiciel' %}Colle-la dans PowerShell, sur le PC : elle est dans l'onglet Clé de sa fiche.{% else %}Colle-la en root dans le LXC du site : elle est dans l'onglet Clé de sa fiche.{% endif %}" aria-label="Aide">?</button></p>
+  <a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("key", "s16") }}{{ "Voir la ligne" if s.genre == "logiciel" else "Voir la commande" }}</a></div>
+  {% elif not s.sans_agent %}
+  <div class="pn-sans"><p class="pn-vide">Agent pas branché <button type="button" class="q" data-t="Agent pas branché" data-d="{% if s.genre == 'logiciel' %}Tant que l'agent n'est pas branché sur le PC, le panel ne peut pas mettre à jour ce logiciel.{% else %}Tant que l'agent n'est pas branché, le panel ne peut pas gérer ce site (mises à jour, redémarrage, maintenance).{% endif %}" aria-label="Aide">?</button></p>
+  <a class="btn sm" href="/panel/sites/{{ s.id }}#cle">{{ ic("plug", "s16") }}Brancher l'agent</a></div>
   {% endif %}
 </article>
 {%- endmacro %}

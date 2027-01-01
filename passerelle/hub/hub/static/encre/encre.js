@@ -419,11 +419,25 @@
     };
     el.addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) f.fermer(); });
     glisserPourFermer(el, () => f.fermer());
+    garderLeFocus(el);
     setTimeout(() => {
       const cible = el.querySelector("[autofocus]") || (ecranLarge() ? el.querySelector("input:not([type=checkbox]), textarea") : null);
       (cible || el).focus({ preventScroll: true });
     }, 60);
     return f;
+  }
+
+  /* Au clavier, Tab tourne dans la fenêtre ouverte : on ne se retrouve plus sur la page cachée derrière. */
+  function garderLeFocus(el) {
+    el.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey) return;
+      const l = $$('a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])', el)
+        .filter((x) => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length);
+      if (!l.length) { e.preventDefault(); return; }
+      const a = document.activeElement, premier = l[0], dernier = l[l.length - 1];
+      if (e.shiftKey && (a === premier || a === el)) { e.preventDefault(); dernier.focus(); }
+      else if (!e.shiftKey && a === dernier) { e.preventDefault(); premier.focus(); }
+    });
   }
 
   /* Tirer la feuille vers le bas (par sa poignée ou son titre) la referme : elle suit le doigt, résiste vers le haut,
@@ -565,11 +579,12 @@
       if (b) lancer(Number(b.dataset.i), p.fermer);
     });
     el.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const bas = e.key === "ArrowDown" || (e.key === "Tab" && !e.shiftKey);
+      if (!bas && e.key !== "ArrowUp" && e.key !== "Tab") return;
       e.preventDefault();
       const bts = $$(".mi", el);
       const i = bts.indexOf(document.activeElement);
-      bts[(i + (e.key === "ArrowDown" ? 1 : -1) + bts.length) % bts.length].focus();
+      bts[(i + (bas ? 1 : -1) + bts.length) % bts.length].focus();
     });
     setTimeout(() => { const b = el.querySelector(".mi"); if (b) b.focus({ preventScroll: true }); }, 0);
     return p;
@@ -665,14 +680,18 @@
      ou data-q="cle" avec Encre.bulles.cle = {t, d, pre, k, ex} (data-pre et data-k marchent aussi en attributs).
      Charte A6 : sur ordinateur, une bulle sous le « ? » qui suit la page quand
      elle défile ; sur téléphone, une feuille qui monte du bas. Elle ne se ferme
-     que par sa croix ou en retouchant le « ? » (ouvrir un autre « ? » la ferme). */
+     que par sa croix ou en retouchant le « ? » (ouvrir un autre « ? » la ferme),
+     ou quand le « ? » n'est plus là (fiche refermée, onglet changé, liste redessinée). */
   const BULLES = {};
   let bulleOuverte = null;
+  // Prévenu quand le « ? » est retiré de la page ou caché : sa taille devient nulle, même sans défilement.
+  const suiviBulle = typeof ResizeObserver === "function" ? new ResizeObserver(() => placerBulle()) : null;
   function fermerBulle() {
     if (!bulleOuverte) return;
     const b = bulleOuverte;
     bulleOuverte = null;
     b.q.setAttribute("aria-expanded", "false");
+    if (suiviBulle) suiviBulle.disconnect();
     if (b.feuille) b.feuille.fermer(); else b.el.remove();
   }
   function contenuBulle(info) {
@@ -683,6 +702,7 @@
   function placerBulle() {
     if (!bulleOuverte || bulleOuverte.feuille) return;
     const { el, q } = bulleOuverte;
+    if (!q.getClientRects().length) { fermerBulle(); return; }      // plus dans la page, ou caché
     const r = q.getBoundingClientRect();
     const w = el.offsetWidth, ht = el.offsetHeight;
     const x = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
@@ -715,6 +735,7 @@
     document.body.append(el);
     bulleOuverte = { el, q };
     placerBulle();
+    if (suiviBulle) suiviBulle.observe(q);
   }
 
   /* ========================================= saisie pas enregistrée (A11) */
@@ -1092,7 +1113,7 @@
       if (q) { e.preventDefault(); ouvrirBulle(q); return; }
       // Onglets et sections d'une même page (#…) : on change l'adresse SANS ajouter d'étape à l'historique.
       // Ainsi le bouton retour du navigateur ramène à la page d'avant, pas d'onglet en onglet (Noë, 17/12/2026).
-      const onglet = e.target.closest('a[role="tab"][href^="#"], a[data-reg][href^="#"]');
+      const onglet = e.target.closest('a[role="tab"][href^="#"], a[data-onglet][href^="#"], a[data-reg][href^="#"]');
       if (onglet && !Couches.ouvertes && !e.defaultPrevented && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
         e.preventDefault();
         const cible = onglet.getAttribute("href");

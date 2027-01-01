@@ -305,6 +305,17 @@ textarea.input { resize: vertical; line-height: 1.45; }
   width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line2); color: var(--soft); display: inline-grid; place-items: center;
   font: 600 calc(10.5px * var(--tt))/1 var(--f-mono); flex: none; background: var(--surface); vertical-align: middle; text-transform: none; letter-spacing: 0;
 }
+/* Au doigt, la zone qui répond est plus grande que le dessin (un « ? » de 18 px se rate sur iPhone) ; rien ne bouge à l'écran. */
+@media (pointer: coarse) {
+  .q { position: relative; }
+  .q::after, .btn.sm::before, .btn.xs::before, .seg button::after, .sw::before { content: ""; position: absolute; }
+  .q::after { inset: -10px -13px; }
+  .btn.sm::before { inset: -5px -1px; }
+  .btn.xs::before { inset: -8px -2px; }
+  .seg button { position: relative; }
+  .seg button::after { inset: -5px 0; }
+  .sw::before { inset: -8px -3px; }
+}
 .q:hover, .q[aria-expanded="true"] { background: var(--accent); color: var(--ink); border-color: var(--accent); }
 .bulle {
   position: fixed; z-index: 110; max-width: min(340px, calc(100vw - 24px)); background: var(--pop); border: 1px solid var(--line2); border-radius: 14px;
@@ -510,16 +521,23 @@ a.qt:hover { text-decoration: none; color: var(--text); }
 
 /* Encre 1.7 (Noë, 26/12/2026) : le VERRE TEINTÉ. Un verre foncé de la couleur choisie, avec des reflets sombres.
    Seulement pour la barre du bas et les petites choses tenues au doigt ; jamais pour un menu (Noë, 27/12/2026), une
-   carte, une page ou une fenêtre, et jamais écrit dans un site. Le même dessin pour un bloc à part : .an-verre (anim.css).
+   carte, une page ou une fenêtre, et jamais écrit dans un site. Le même dessin, moins transparent, pour un bloc à part : .an-verre (anim.css).
+   La barre laisse vraiment voir la page qui passe derrière (Noë, 29 et 30/12/2026) ; ses noms sont donc en couleur de texte,
+   avec un halo du fond de la page, pour rester lisibles.
    Fond plein en contraste renforcé, si l'appareil demande moins de transparence, ou sur un vieux navigateur. */
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (color: light-dark(#000, #fff)) {
   .tabbar {
     --v-fond: light-dark(color-mix(in srgb, var(--accent) 11%, var(--card)), color-mix(in srgb, var(--accent) 21%, var(--bg)));
     --v-nuit: light-dark(color-mix(in srgb, var(--accent) 22%, transparent), rgba(3, 5, 12, .5));
-    isolation: isolate; border-color: transparent; background: color-mix(in srgb, var(--v-fond) 80%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
+    isolation: isolate; border-color: transparent; background: color-mix(in srgb, var(--v-fond) 26%, transparent);
+    -webkit-backdrop-filter: blur(3px) saturate(1.3); backdrop-filter: blur(3px) saturate(1.3);
   }
-  .tabbar::before { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: inherit; pointer-events: none;
+  .tabbar .tab { text-shadow: 0 0 5px var(--bg), 0 0 2px var(--bg); }
+  .tabbar .tab:not(.on) { color: var(--text); }
+  .tabbar .tab svg { filter: drop-shadow(0 0 2px var(--bg)); }
+  .tabbar .hub-pastille { text-shadow: none; }
+  .tabbar .tab.on::before { background: color-mix(in srgb, color-mix(in srgb, var(--accent) 22%, var(--v-fond)) 62%, transparent); }
+  .tabbar::before { content: ""; position: absolute; inset: 0; z-index: -2; opacity: .4; border-radius: inherit; pointer-events: none;
     background: linear-gradient(112deg, light-dark(color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent) 24%, transparent)), transparent 34%, var(--v-nuit) 66%, transparent 96%); }
   .tabbar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), inset 1px 1.5px 1px -.5px color-mix(in srgb, var(--accent) 75%, transparent), inset 0 -9px 14px -9px var(--v-nuit); }

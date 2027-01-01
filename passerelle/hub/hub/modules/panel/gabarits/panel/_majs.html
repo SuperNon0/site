@@ -1,0 +1,20 @@
+{% from "_macros.html" import ic %}
+{% from "panel/_carte.html" import bouton_tout with context %}
+{% set n = lignes|selectattr("maj.nombre")|list|length %}
+{% if n %}<div class="pn-bilan"><div class="pn-bilan-tx"><span class="pn-b maj">{{ ic("sparkle", "s18") }}<span>{{ n }} à installer</span></span></div>{{ bouton_tout(n) }}</div>{% endif %}
+<div class="liste-r pn-majs">
+  {% for s in lignes %}
+  <div class="li{{ ' pn-neuf' if s.maj.nombre and not s.ordre }}" data-site="{{ s.id }}" data-nom="{{ s.nom }}" data-agent="{{ s.agent }}" data-genre="{{ s.genre }}">
+    {% if s.logo %}<span class="li-ic logo-ic">{{ logo_svg(s.logo) | safe }}</span>{% else %}<span class="li-ic{{ ' acc' if s.maj.nombre }}">{{ ic(s.icone or "compass") }}</span>{% endif %}
+    <a class="tx" href="/panel/sites/{{ s.id }}">{{ s.nom }}<small>{% if s.id == 0 %}Le hub{% elif s.genre == "logiciel" %}Logiciel sur le PC{% if s.agent == "deconnecte" %} · éteint{% endif %}{% else %}Site{% endif %}{% if s.version %} · version {{ s.version }}{% endif %}</small></a>
+    {% if s.ordre %}<span class="statut">{{ s.ordre.libelle }}…</span>
+    {% elif s.maj.nombre %}<span class="badge">{{ ic("sparkle", "s16") }}{{ s.maj.version or (s.maj.nombre ~ " changement" ~ ("s" if s.maj.nombre > 1 else "")) }}</span>
+      {% if s.id == 0 %}<a class="btn sm pri" href="/parametres#maj">{{ ic("download", "s16") }}Mettre à jour</a>
+      {% else %}<button type="button" class="btn sm pri" data-pn-action="mettre_a_jour"{% if s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s16") }}Mettre à jour</button>{% endif %}
+    {% elif s.a_jour %}<span class="statut ok">À jour</span>
+    {% elif s.agent in ("connecte", "deconnecte") %}<span class="statut">Pas vérifié</span>
+    {% elif s.agent == "attente" %}<span class="statut">En attente</span>
+    {% else %}<span class="statut">Sans agent</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>

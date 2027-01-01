@@ -43,12 +43,7 @@ func lancer(ctx context.Context, j Journal, dossier, utilisateur string, duree t
 	cmd.WaitDelay = 10 * time.Second
 	err := cmd.Run()
 	texte := strings.TrimSpace(sortie.String())
-	if j != nil && texte != "" {
-		if len(texte) > 4000 {
-			texte = "…" + strings.ToValidUTF8(texte[len(texte)-4000:], "") // jamais un « é » coupé en deux
-		}
-		j.Ecrire("%s", texte)
-	}
+	noterSortie(j, texte)
 	if err != nil && ctx.Err() == context.DeadlineExceeded {
 		return texte, fmt.Errorf("%s : trop long (plus de %s)", nom, duree)
 	}
@@ -56,6 +51,17 @@ func lancer(ctx context.Context, j Journal, dossier, utilisateur string, duree t
 		return texte, fmt.Errorf("%s a échoué : %w", nom, err)
 	}
 	return texte, nil
+}
+
+// noterSortie : la fin de ce qu'une commande a écrit, dans le journal de l'action.
+func noterSortie(j Journal, texte string) {
+	if j == nil || texte == "" {
+		return
+	}
+	if len(texte) > 4000 {
+		texte = "…" + strings.ToValidUTF8(texte[len(texte)-4000:], "") // jamais un « é » coupé en deux
+	}
+	j.Ecrire("%s", texte)
 }
 
 // dureeCommande : une installation peut être longue sur une machine chargée. 20 minutes ne suffisaient pas : une

@@ -1,12 +1,79 @@
 [
   {
-    "version": "1.45.0",
-    "date": "2026-12-29",
+    "version": "1.47.0",
+    "date": "2027-01-01",
     "titre": "Le kit commun marche aussi pour Jeux",
     "resume": "Un site écrit sans Express, comme Jeux, peut maintenant avoir la barre, l'IA, les notifications et Claude comme les autres.",
     "ajouts": [
       "Kit Node 1.6.0 : il marche avec ou sans Express, sans rien installer de plus",
       "Une partie ouverte sans connexion, comme la page des joueurs, reste complètement à part du kit"
+    ],
+    "corrections": []
+  },
+  {
+    "version": "1.46.0",
+    "date": "2027-01-01",
+    "titre": "Le panel dit tout de suite ce qui ne va pas",
+    "resume": "Un résumé en haut, les pannes en premier avec leur raison, et des cartes bien plus courtes quand tout va bien.",
+    "ajouts": [
+      "Panel : une ligne en haut dit « Tout va bien », ou quel site est en panne, à surveiller ou en maintenance",
+      "Les sites en panne passent en premier, avec la raison, depuis quand, et un bouton « Redémarrer »",
+      "Une carte qui va bien est courte : nom, état, version. Le temps de réponse et le disque s'affichent seulement quand ils posent problème",
+      "Si le hub ne répond plus, la page le dit et grise les états au lieu de continuer à afficher « En ligne »",
+      "La fiche d'un site prévient quand son disque est presque plein, et dit quoi faire en cas de panne",
+      "La maintenance se met dans le menu « ⋯ » ou sur la fiche",
+      "L'onglet « Mises à jour » se rafraîchit tout seul"
+    ],
+    "corrections": [
+      "Toucher le nom d'un réglage l'allume : avant, ça ouvrait l'aide (Paramètres de tous les sites et fiche d'un site)",
+      "« À jour » remplace le bouton « Mettre à jour » quand il n'y a rien à installer",
+      "« Tout mettre à jour » dans la recherche ouvre bien la question",
+      "Si le « Quoi de neuf » ne se charge pas, le panel le dit et propose de réessayer",
+      "Sur iPhone, les « ? », les petits boutons et les interrupteurs se touchent plus facilement, sur tous les sites",
+      "Au clavier, on reste dans la fenêtre ouverte"
+    ]
+  },
+  {
+    "version": "1.44.3",
+    "date": "2026-12-30",
+    "titre": "La barre du bas vraiment transparente",
+    "resume": "Sur téléphone, on voit nettement la page passer derrière la barre du bas, sur le hub et tous les sites.",
+    "ajouts": [],
+    "corrections": [
+      "La barre du bas restait presque pleine sur une page sombre (vu sur FuelLog) : elle est maintenant deux fois plus transparente et bien moins floue"
+    ]
+  },
+  {
+    "version": "1.44.2",
+    "date": "2026-12-29",
+    "titre": "La barre du bas laisse voir la page",
+    "resume": "Sur téléphone, la barre du bas est plus transparente, sur le hub et tous les sites.",
+    "ajouts": [],
+    "corrections": [
+      "La barre du bas est plus transparente et moins floue : on voit mieux ce qui passe derrière",
+      "Les noms et les icônes de la barre sont plus contrastés, pour rester lisibles par-dessus la page"
+    ]
+  },
+  {
+    "version": "1.44.1",
+    "date": "2026-12-29",
+    "titre": "Plus de bulle d'aide oubliée à l'écran",
+    "resume": "Sur ordinateur, une bulle « ? » se ferme avec la fiche où elle était. Deux petites corrections, pour tous les sites.",
+    "ajouts": [],
+    "corrections": [
+      "Sur ordinateur, une bulle « ? » restait seule à l'écran quand on refermait la fiche où elle était (vu sur Ciné)",
+      "Mettre à jour Essai et Essai Node en même temps faisait rater l'un des deux : le second attend maintenant son tour"
+    ]
+  },
+  {
+    "version": "1.44.0",
+    "date": "2026-12-29",
+    "titre": "Ouvrir un site sans réseau",
+    "resume": "Un site peut s'ouvrir même sans réseau, avec sa dernière page d'accueil. À allumer site par site.",
+    "ajouts": [
+      "Fiche d'un site → Paramètres : l'interrupteur « Ouvrir sans réseau », éteint au départ",
+      "Sans réseau, ou s'il ne répond pas en 8 secondes, le site montre sa dernière page d'accueil et le dit. La vraie page revient toute seule avec le réseau",
+      "La page gardée s'efface quand on se déconnecte ou qu'on change de compte"
     ],
     "corrections": []
   },

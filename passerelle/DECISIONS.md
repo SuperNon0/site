@@ -21,6 +21,17 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 ## Interface et style
 
+- **30/12/2026, Noë : la barre du bas nettement plus transparente**, pour vraiment voir la page qui passe derrière. Un premier
+  réglage (29/12, 56 %) se voyait à peine sur FuelLog en sombre. Maintenant : fond à 26 %, flou de 3 px, reflets allégés ; noms et
+  icônes en couleur de texte, avec un halo, pour rester lisibles. Réglé une seule fois dans `encre.css`. Hub 1.44.3.
+- **30/12/2026, constat : le haut des sites est flou dans « Mes sites » sur iPhone.** Ce flou est ajouté par l'iPhone (iOS 26 et
+  suivants) aux applis de l'écran d'accueil, avec `apple-mobile-web-app-status-bar-style: black-translucent` ; rien dans nos fichiers
+  ne le fait. Piste : retirer ce réglage et poser une bande pleine en haut, puis remettre l'icône. Pas fait, à décider avec Noë.
+- **29/12/2026, Noë : OUI à « Ouvrir sans réseau »** (idée du projet FuelLog) : un site s'ouvre même sans réseau, avec sa dernière
+  page d'accueil gardée sur l'appareil. Réglable site par site : fiche du site → Paramètres, **éteint au départ**. Fait par le hub
+  seul, rien à changer dans les sites ni dans les kits. La page gardée contient les données de la personne : elle s'efface à la
+  déconnexion (ici ou sur un autre site), au changement de compte, et quand la connexion a expiré. Seul l'accueil est gardé.
+  Hub 1.44.0, détails : `hub/hub/modules/commun/LISEZMOI.md`.
 - **28/12/2026, Noë (page d'idées du hub) : OUI à « Changer de page sans attendre »**, comme dans une appli, sur tous les sites :
   la barre reste, seul le contenu change. Un site à la fois, réglable site par site : fiche du site → Paramètres, **éteint au
   départ**. Fait par le hub seul, sans rien changer dans les sites ni dans les kits ; un seul moteur pour le hub et les sites.
@@ -123,6 +134,12 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   droits ; `no-store` partout) ; l'apparition en cascade ne joue plus qu'à l'ouverture du hub. Page Sites : le dernier
   état connu tout de suite, avec l'heure du relevé, puis mise à jour en arrière-plan. Mode d'emploi pour un module :
   `hub/hub/modules/socle/LISEZMOI.md`. Hub 1.33.0.
+- **1/1/2027, Noë : les 16 corrections de la critique du panel** (les 4 importantes et les 12 suivantes ; rapport :
+  https://claude.ai/artifact/FVL6QgKx6u13nXGzmBi8XR). Règles à garder : le panel dit d'abord s'il y a un problème (ligne du
+  haut), les pannes passent devant avec leur raison et « Redémarrer » ; une carte qui va bien reste courte ; ce qui explique
+  un état s'écrit sur la carte, jamais dans un texte au passage de la souris (invisible sur iPhone) ; une page qui ne reçoit
+  plus de nouvelles du hub le dit ; pas de bouton quand il n'y a rien à faire ; dans un réglage, le « ? » est à côté du
+  `<label>`, jamais dedans. Les 14 finitions ne sont pas demandées. Hub 1.46.0.
 
 ## Versions
 
@@ -134,7 +151,7 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
 
 - **29/12/2026 : un site Node sans Express peut prendre le kit commun** (demande du projet Jeux, envoi autorisé par Noë). `appHttp()`
   remplace Express, même comportement. Une partie ouverte sans connexion (`/jouer`) est déclarée à part et n'atteint jamais le
-  kit. Kits 1.6.0, hub 1.45.0, mode d'emploi : `docs/site-node-sans-express.md`.
+  kit. Kits 1.6.0, hub 1.47.0, mode d'emploi : `docs/site-node-sans-express.md`.
 - **24/12/2026, Noë : pas de « bibliothèque de modules »** pour le moment. Son idée reste des modules qu'on ajoute et qui
   communiquent entre eux, surtout pour un nouveau projet ; ce qui est déjà prêt pour un nouveau site (barre, style,
   Claude, BotPanel) lui suffit. Ne pas la reproposer.

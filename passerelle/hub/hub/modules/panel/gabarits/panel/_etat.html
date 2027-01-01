@@ -6,7 +6,11 @@
 <div class="bandeau-c pn-bandeau">{{ ic("wrench", "s18") }}<span>En maintenance{% if s.maintenance.fin %} jusqu'au {{ s.maintenance.fin|date_fr(True) }}{% endif %} : « {{ s.maintenance.message }} ». Aucune alerte de panne pendant ce temps.</span></div>
 {% endif %}
 {% if s.en_ligne is false %}
-<div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<span>En panne depuis le {{ s.depuis|date_fr(True) }} : {{ s.detail }}</span></div>
+<div class="bandeau-c hub-bandeau-err">{{ ic("alert", "s18") }}<div class="pn-corps">En panne depuis {{ s.depuis|heure_fr }} : {{ s.detail }} <button type="button" class="q" data-t="Que faire ?" data-d="1. Redémarre le site : ça suffit souvent, et il n'est coupé que quelques secondes. 2. S'il ne revient pas, ouvre le journal du service : la dernière erreur y est écrite. 3. Si ça date d'une mise à jour, reviens à la version précédente." aria-label="Aide">?</button>
+  {% if s.agent == "connecte" and not s.ordre %}<div class="ligne"><button type="button" class="btn sm pri" data-pn-action="redemarrer">{{ ic("rotate", "s16") }}Redémarrer</button><button type="button" class="btn sm" data-pn-action="journal_service">{{ ic("list", "s16") }}Journal du service</button></div>{% endif %}</div></div>
+{% endif %}
+{% if s.disque_bas %}
+<div class="bandeau-c pn-bandeau">{{ ic("layers", "s18") }}<span>Disque presque plein : {{ s.disque|round|int }} % de libre. <button type="button" class="q" data-t="Disque presque plein" data-d="Un disque plein peut arrêter le site et faire rater ses mises à jour. Libère de la place dans sa machine, ou agrandis son disque dans Proxmox." aria-label="Aide">?</button></span></div>
 {% endif %}
 {% if s.lent_depuis and s.en_ligne %}
 <div class="bandeau-c pn-bandeau">{{ ic("hourglass", "s18") }}<span>Lent depuis {{ s.lent_depuis|heure_fr }} : {{ s.ms if s.ms is not none else "?" }} ms{% if s.habituel %} au lieu de {{ s.habituel }} ms d'habitude{% endif %}.</span></div>
@@ -16,23 +20,24 @@
 {% endif %}
 {% if s.ordre %}<p class="pn-ordre" data-pn-ordre="{{ s.ordre.id }}"><span class="pn-roue" aria-hidden="true"></span>{{ s.ordre.libelle }} {{ "en cours" if s.ordre.etat != "attente" else "demandée" }}… <button type="button" class="btn xs" data-pn-suivre="{{ s.ordre.id }}">Suivre</button></p>{% endif %}
 {% if s.agent in ("connecte", "deconnecte") %}
+<div class="pn-bts pn-bts-fiche">
+  {% set panne = s.en_ligne is false and s.agent == "connecte" and not s.ordre %}
+  {% if not s.a_jour %}{% if s.id == 0 %}<a class="btn{{ ' pri' if s.maj.nombre }}" href="/parametres#maj">{{ ic("download", "s18") }}Mettre à jour</a>
+  {% else %}<button type="button" class="btn{{ ' pri' if s.maj.nombre and not panne }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s18") }}Mettre à jour</button>{% endif %}{% endif %}
+  {% if s.id == 0 %}<a class="btn" href="/parametres#reparer">{{ ic("wrench", "s18") }}Réparer</a>{% endif %}
+  {% if not panne %}<button type="button" class="btn" data-pn-action="redemarrer"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("rotate", "s18") }}Redémarrer</button>{% endif %}
+  {% if s.id != 0 %}{% if s.precedente %}<button type="button" class="btn" data-pn-action="revenir"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("undo", "s18") }}Revenir à la version précédente</button>{% endif %}
+  <button type="button" class="btn" data-pn-maintenance="{{ 0 if s.maintenance.actif else 1 }}">{{ ic("wrench", "s18") }}{{ "Terminer la maintenance" if s.maintenance.actif else "Mettre en maintenance…" }}</button>{% endif %}
+</div>
 <div class="tuiles pn-tuiles">
   <div class="tuile"><div class="k">{{ ic("sparkle", "s16") }}Version</div><div class="v">{{ s.version or "?" }}</div><div class="s">{% if s.date %}du {{ s.date|date_fr }}{% else %}&nbsp;{% endif %}</div></div>
   <div class="tuile"><div class="k">{{ ic("zap", "s16") }}Réponse</div><div class="v">{% if s.ms is not none %}{{ s.ms }}<small>ms</small>{% else %}—{% endif %}</div><div class="s">dernier relevé</div></div>
-  <div class="tuile"><div class="k">{{ ic("layers", "s16") }}Disque libre</div><div class="v">{% if s.disque is not none %}{{ s.disque|round|int }}<small>%</small>{% else %}?{% endif %}</div><div class="s">dans le LXC</div>{% if s.disque is not none %}<div class="pn-anneau" data-anim="anneau" data-v="{{ s.disque|round|int }}" data-seuils="{{ s.disque_seuils }}"></div>{% endif %}</div>
-  <div class="tuile"><div class="k">{{ ic("download", "s16") }}GitHub</div><div class="v">{{ "?" if s.maj_ratee and not s.maj.nombre else s.maj.nombre or 0 }}</div><div class="s">{% if s.maj.nombre %}changement{{ 's' if s.maj.nombre > 1 }} à installer{% elif s.maj_ratee %}pas vérifié{% else %}à jour{% endif %}</div></div>
+  <div class="tuile"><div class="k">{{ ic("layers", "s16") }}Disque libre</div><div class="v">{% if s.disque is not none %}{{ s.disque|round|int }}<small>%</small>{% else %}?{% endif %}</div><div class="s">sur sa machine</div>{% if s.disque is not none %}<div class="pn-anneau" data-anim="anneau" data-v="{{ s.disque|round|int }}" data-seuils="{{ s.disque_seuils }}"></div>{% endif %}</div>
+  <div class="tuile"><div class="k">{{ ic("download", "s16") }}Mise à jour</div><div class="v">{% if s.maj.nombre %}{{ s.maj.version or s.maj.nombre }}{% elif s.a_jour %}À jour{% else %}?{% endif %}</div><div class="s">{% if s.maj.nombre and s.maj.version %}prête à installer{% elif s.maj.nombre %}changement{{ 's' if s.maj.nombre > 1 }} à installer{% elif s.a_jour %}rien à installer{% elif s.maj_ratee %}pas vérifié{% else %}pas encore vérifié{% endif %}</div></div>
 </div>
 {% if s.maj.commits %}
 <details class="pn-commits"><summary>Ce qui change ({{ s.maj.commits|length }})</summary><ul>{% for c in s.maj.commits[:20] %}<li>{{ c }}</li>{% endfor %}</ul></details>
 {% endif %}
-<div class="pn-bts pn-bts-fiche">
-  {% if s.id == 0 %}<a class="btn{{ ' pri' if s.maj.nombre }}" href="/parametres#maj">{{ ic("download", "s18") }}Mettre à jour</a>
-  <a class="btn" href="/parametres#reparer">{{ ic("wrench", "s18") }}Réparer</a>
-  {% else %}<button type="button" class="btn{{ ' pri' if s.maj.nombre }}" data-pn-action="mettre_a_jour"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("download", "s18") }}Mettre à jour</button>{% endif %}
-  <button type="button" class="btn" data-pn-action="redemarrer"{% if s.ordre or s.agent != "connecte" %} disabled{% endif %}>{{ ic("rotate", "s18") }}Redémarrer</button>
-  {% if s.id != 0 %}<button type="button" class="btn" data-pn-action="revenir"{% if s.ordre or s.agent != "connecte" or not s.precedente %} disabled title="Aucune version précédente gardée"{% endif %}>{{ ic("undo", "s18") }}Revenir à la version précédente</button>{% endif %}
-  {% if s.id != 0 %}<label class="pn-sw"><input type="checkbox" class="sw" data-pn-maintenance{{ ' checked' if s.maintenance.actif }}{% if s.agent == "absent" %} disabled{% endif %}><span>Maintenance</span></label>{% endif %}
-</div>
 {% else %}
 <div class="carte"><div class="vide">{{ ic("plug") }}<b>{% if s.agent == "attente" %}En attente de l'agent{% else %}Agent pas branché{% endif %}</b><span>{% if s.agent == "attente" %}Colle la commande de l'onglet Clé en root dans le LXC du site.{% else %}Branche l'agent pour mettre à jour et redémarrer ce site d'ici.{% endif %}</span><a class="btn pri sm" href="#cle">{{ ic("key", "s16") }}Onglet Clé</a></div></div>
 {% endif %}
