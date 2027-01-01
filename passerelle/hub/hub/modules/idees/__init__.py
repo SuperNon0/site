@@ -1,7 +1,7 @@
 """Idées regroupées (3.7) : le fichier d'idées de chaque site (docs/IDEES.md, ou celui que nomme son
 passerelle.json) et celui du hub, rangés par site, avec « Copier pour Claude ».
 
-L'agent lit le fichier (action lire_idees) : toutes les 6 heures, et sur le bouton « Relever ».
+L'agent lit le fichier (action lire_idees) : toutes les 6 heures, et sur le bouton « Actualiser ».
 Pour ajouter une idée, Noë continue de la dire à Claude dans le projet du site.
 """
 
@@ -114,6 +114,7 @@ def page():
         nombre = sum(1 for x in texte.splitlines() if re.match(r"\s*([-*+]|\d+[.)])\s+\S", x))
         blocs.append({"site_id": l["site_id"], "site": nom, "texte": texte, "html": en_html(texte), "le": l["le"], "nombre": nombre,
                       "claude": f"Idées notées pour le site « {nom} » (fichier IDEES.md) :\n\n{texte}\n"})
+    blocs.sort(key=lambda b: not b["texte"])        # les sites qui ont des idées d'abord (le premier est ouvert)
     return render_template("idees/page.html", blocs=blocs, page="idees")
 
 

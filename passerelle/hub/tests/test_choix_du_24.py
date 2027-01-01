@@ -45,13 +45,13 @@ def _releve(db, sid, etat="ok", **k):  # noqa: F811
 # ------------------------------------------------------------------ accueil
 def test_tout_va_bien(client, adm, membre, site, db):  # noqa: F811
     page = lambda h=adm: client.get("/", headers=h).get_data(as_text=True)  # noqa: E731
-    assert "acc-etat" not in page()                       # rien de surveillé : rien d'affirmé
+    assert "acc-etats" not in page()                       # rien de surveillé : rien d'affirmé
     _releve(db, site)
     assert "Tout va bien, 1 site en ligne" in page()
-    assert "acc-etat" not in page(membre)                 # l'état des sites, c'est pour Noë
+    assert "acc-etats" not in page(membre)                 # l'état des sites, c'est pour Noë
     _releve(db, site, "panne")
     html = page()
-    assert "Essai ne répond plus depuis" in html and f'class="acc-etat err" href="/panel/sites/{site}"' in html
+    assert "Essai ne répond plus depuis" in html and f'class="acc-l err" href="/panel/sites/{site}"' in html
     _releve(db, site, lent_depuis="2026-12-24T01:00:00+00:00")
     assert "Essai est lent depuis" in page()
     _releve(db, site, releve_le="2026-12-20T01:00:00+00:00")

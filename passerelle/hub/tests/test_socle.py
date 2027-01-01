@@ -97,7 +97,7 @@ def test_sites_crud(client, adm, faux_authentik):
     r = client.delete(f"/api/sites/{sid}", headers={**adm, **X})
     assert r.status_code == 200
     assert [a[0] for a in faux_authentik] == ["creer", "modifier", "supprimer"]
-    assert "a supprimé le site" in client.get("/admin/journal", headers=adm).get_data(as_text=True)
+    assert "Supprimé le site" in client.get("/admin/journal", headers=adm).get_data(as_text=True)
 
 
 def test_maj_api(client, adm, membre):

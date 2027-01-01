@@ -10,7 +10,8 @@
     Commun.maj(zone, {
       lire: "/api/maj",
       nom: "Passerelle",
-      agir: (action) => api("POST", action === "revenir" ? "/api/maj/revenir" : "/api/maj/lancer"),
+      chercher: true,
+      agir: (action) => api("POST", { revenir: "/api/maj/revenir", chercher_maj: "/api/maj/verifier" }[action] || "/api/maj/lancer"),
     });
   });
 })();

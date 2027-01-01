@@ -208,7 +208,7 @@ const serveur = http.createServer(async (q, r) => {
     await p.click("#vers-plante"); await titre("Plante"); assert.equal(await sur(), false);
   });
 
-  essai("module, page qui demande « Quitter ? », saisie en cours : vrai chargement", async ({ p, sur, titre }) => {
+  essai("module, page qui demande « Quitter ? » : vrai chargement ; saisie en cours : question dans la page", async ({ p, sur, titre }) => {
     await p.click("#vers-module"); await titre("Module"); assert.equal(await sur(), false);
     await p.goto(base + "/"); await quand(p, () => window.Commun && Commun.pages.actif); await p.evaluate(() => { window.temoin = 1; });
     await p.click("#vers-quitter"); await titre("Quitter"); assert.ok(await sur()); await p.waitForTimeout(100);
@@ -217,8 +217,11 @@ const serveur = http.createServer(async (q, r) => {
     await quand(p, () => window.Commun && Commun.pages.actif);
     await p.evaluate(() => { window.temoin = 1; const f = document.createElement("form"); f.innerHTML = "<input id=saisie>"; document.querySelector(".page").append(f); Encre.saisie.suivre(f, {}); });
     await p.fill("#saisie", "à garder");
+    // Saisie en cours : la question se pose dans la page (l'iPhone n'affiche pas celle du navigateur).
     const questions = []; p.on("dialog", (d) => { questions.push(d.type()); d.accept(); });
-    await p.click('.side a[data-page="liste"]'); await titre("Liste"); assert.deepEqual(questions, ["beforeunload"]); assert.equal(await sur(), false);
+    await p.click('.side a[data-page="liste"]'); await p.click(".feuille [data-non]"); await p.waitForTimeout(400); await titre("Accueil");
+    assert.equal(await p.inputValue("#saisie"), "à garder");
+    await p.click('.side a[data-page="liste"]'); await p.click(".feuille [data-oui]"); await titre("Liste"); assert.deepEqual(questions, []); assert.equal(await sur(), true);
   });
 
   essai("un site qui gère lui-même ses adresses garde son Retour", async ({ p, sur, titre }) => {

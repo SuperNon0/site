@@ -6,7 +6,7 @@
     <label class="lbl" for="f-dossier">Dossier du logiciel sur le PC <button type="button" class="q" data-t="Le dossier du logiciel" data-d="Le dossier où le logiciel est installé, celui qui contient son passerelle.json. %LOCALAPPDATA% marche aussi.">?</button></label>
     <input class="input" id="f-dossier" name="dossier" value="{{ s.dossier or '%LOCALAPPDATA%\\Programs\\MultiOutils\\resources' }}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
     <input type="hidden" name="branche" value=""><input type="hidden" name="instance" value="">
-    <p class="hub-err" hidden></p>
+    <p class="hub-err" role="alert" hidden></p>
     <div class="ligne"><button type="submit" class="btn pri">{{ ic("plug", "s18") }}Préparer la ligne</button></div>
   </form>
 </div>
@@ -20,7 +20,7 @@
     <input class="input" id="f-branche" name="branche" placeholder="main" value="{{ '' if s.id == 0 else 'main' }}" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label class="lbl" for="f-instance">Deuxième site dans ce LXC ? (sinon laisser vide) <button type="button" class="q" data-t="Deux sites dans un LXC" data-d="Si ce LXC a déjà l'agent d'un autre site (comme le site d'essai Python et Node), donne un petit nom à ce second agent, par exemple essai-node. Il aura sa configuration et son service à lui.">?</button></label>
     <input class="input" id="f-instance" name="instance" placeholder="essai-node" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="[a-z0-9][a-z0-9-]{0,29}">
-    <p class="hub-err" hidden></p>
+    <p class="hub-err" role="alert" hidden></p>
     <div class="ligne"><button type="submit" class="btn pri">{{ ic("plug", "s18") }}Préparer la commande</button></div>
   </form>
 </div>

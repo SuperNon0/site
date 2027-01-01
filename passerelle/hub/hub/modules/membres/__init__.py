@@ -16,10 +16,10 @@ bp = blueprint("membres", __name__)
 CONTRAT = Contrat(
     id="membres", titre="Membres", js=True,
     description="Les comptes (lus dans Authentik) ; bloquer ou débloquer quelqu'un.",
-    nav=[Nav("Utilisateurs et groupes", lambda: cfg().lien_admin_authentik, "shield", "", admin=True, ordre=10, zone="outils", externe=True,
-             sous="Authentik : utilisateurs, groupes, applications")],
+    nav=[Nav("Authentik", lambda: cfg().lien_admin_authentik, "shield", "", admin=True, ordre=10, zone="outils", externe=True,
+             sous="Réglages avancés de la connexion")],
     raccourcis=lambda v: [
-        {"titre": "Authentik", "sous": "Utilisateurs, groupes", "icone": "shield", "href": cfg().lien_admin_authentik},
+        {"titre": "Authentik", "sous": "Réglages avancés de la connexion", "icone": "shield", "mots": "utilisateurs groupes", "href": cfg().lien_admin_authentik},
     ] if v.admin else [],
 )
 

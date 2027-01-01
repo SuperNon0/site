@@ -9,6 +9,8 @@
     if (!form) return;
     const id = form.dataset.siteId;
     const type = form.elements.type;
+    if (Encre.saisie) Encre.saisie.suivre(form);              // quitter sans enregistrer : on demande d'abord
+    const change = () => form.dispatchEvent(new Event("change"));
 
     const majType = () => {
       $$(".hub-type [data-type]", form).forEach((b) => {
@@ -18,7 +20,7 @@
       });
       $$("[data-pour]", form).forEach((el) => { el.hidden = !el.dataset.pour.split(" ").includes(type.value); });
     };
-    $$(".hub-type [data-type]", form).forEach((b) => b.addEventListener("click", () => { type.value = b.dataset.type; majType(); }));
+    $$(".hub-type [data-type]", form).forEach((b) => b.addEventListener("click", () => { type.value = b.dataset.type; majType(); change(); }));
     const seul = $("#f-seulement_proteges", form), blocProt = $("#bloc-proteges", form);
     seul?.addEventListener("change", () => { blocProt.hidden = !seul.checked; if (seul.checked) $("#f-chemins_proteges", form).focus(); });
     const demande = new URLSearchParams(location.search).get("type");
@@ -35,6 +37,7 @@
       $$("[data-v]", seg).forEach((b) => b.addEventListener("click", () => {
         $$("[data-v]", seg).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
         champ.value = b.dataset.v;
+        change();
         if (seg.dataset.choix === "qui") {
           $("[data-si-qui]", form).hidden = b.dataset.v !== "personnes";
           if (b.dataset.v === "personnes" && !personnesLues) { personnesLues = true; Hub.personnes(zonePersonnes); }
@@ -108,6 +111,7 @@
           }
           if (!id && personnes.length) corps.personnes = personnes;
           const r = await api(id ? "PUT" : "POST", id ? `/api/sites/${id}` : "/api/sites", corps);
+          if (Encre.saisie) Encre.saisie.propre(form);
           apres(r.message);
           Hub.aller("/admin/sites");
         } catch (err) {
@@ -124,6 +128,7 @@
     const ok = await Encre.confirmer(`« ${nom} » disparaît de la page d'accueil et d'Authentik. Le site lui-même (son LXC) n'est pas touché.`,
       { ok: "Supprimer", danger: true, titre: "Supprimer ce site ?" });
     if (!ok) return;
+    if (Encre.saisie) Encre.saisie.forms.clear();
     try {
       const r = await api("DELETE", `/api/sites/${id}`);
       if (versListe) { apres(r.message); Hub.aller("/admin/sites"); return; }

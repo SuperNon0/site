@@ -24,12 +24,12 @@
       <div class="hub-champ" data-champ="sous_domaine">
         <label class="lbl" for="f-sous_domaine">Sous-domaine <button type="button" class="q" data-t="Sous-domaine" data-d="L'adresse publique du site. Lettres minuscules, chiffres et tirets." aria-label="Aide">?</button></label>
         <div class="hub-suffixe"><input class="input" id="f-sous_domaine" name="sous_domaine" value="{{ site.sous_domaine if site.type == 'protege' }}" placeholder="recettes" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><span>.{{ domaine }}</span></div>
-        <p class="hub-err" hidden></p>
+        <p class="hub-err" role="alert" hidden></p>
       </div>
       <div class="hub-champ" data-champ="cible">
         <label class="lbl" for="f-cible">Adresse du site sur ton réseau (IP:port) <button type="button" class="q" data-t="Adresse du site sur ton réseau (IP:port)" data-d="Là où le LXC du site écoute. Ajoute https:// devant si le site ne parle qu'en https." aria-label="Aide">?</button></label>
         <div class="hub-suffixe bouton"><input class="input" id="f-cible" name="cible" value="{{ site.cible }}" placeholder="192.168.1.20:8080" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button type="button" class="btn sm" id="tester-cible">{{ ic("signal", "s16") }}Tester</button></div>
-        <p class="hub-err" hidden></p>
+        <p class="hub-err" role="alert" hidden></p>
         <p class="statut" id="statut-cible" hidden></p>
       </div>
     </div>
@@ -63,19 +63,19 @@
       </div>
       <input type="hidden" name="qui" value="seul">
       <div class="ac-personnes" data-si-qui="personnes" hidden><p class="muted petit">Chargement…</p></div>
-      <p class="hub-err" hidden></p>
+      <p class="hub-err" role="alert" hidden></p>
     </div>
     {% endif %}
     <div class="hub-champ" data-champ="chemins_publics">
       <label class="lbl" for="f-chemins_publics">Chemins ouverts sans connexion <button type="button" class="q" aria-label="Explication" data-t="Chemins ouverts sans connexion" data-d="Pour les appels de machines (Home Assistant, Claude, Proxmox…) qui ne peuvent pas se connecter. Exemple : /api/notify ouvre /api/notify et tout ce qui est dessous. Laisse vide si le site n'en a pas besoin. Un chemin par ligne : il ouvre aussi tout ce qui est dessous, sauf s'il finit par « $ ». Par défaut, les mêmes pour tous les sites : /api/notify, le MCP avec sa connexion Claude (/api/mcp, son inscription, son jeton et ses deux fiches /.well-known), et /mcp, l'ancienne adresse MCP des sites pas encore mis à niveau. Toujours ouverts en plus, sans rien écrire : le manifeste et les icônes (/manifest.webmanifest, /apple-touch-icon.png, /favicon.ico, /icones/…), pour que le raccourci sur l'écran d'accueil prenne l'icône du site.">?</button></label>
       <textarea class="input mono" id="f-chemins_publics" name="chemins_publics" rows="6" placeholder="/api/notify&#10;/api/mcp$" spellcheck="false">{{ site.ouverts }}</textarea>
-      <p class="hub-err" hidden></p>
+      <p class="hub-err" role="alert" hidden></p>
     </div>
     <div class="reg-l"><div class="tx"><b>Protéger seulement certains chemins <button type="button" class="q" data-t="Protéger seulement certains chemins" data-d="Pour une appli qui a déjà son propre mot de passe (Vaultwarden, Proxmox…) : tout le site s'ouvre sans la connexion de la passerelle, sauf les chemins indiqués (par exemple la page d'administration)." aria-label="Aide">?</button></b></div><input type="checkbox" class="sw" name="seulement_proteges" id="f-seulement_proteges" {{ 'checked' if site.proteges }} aria-label="Protéger seulement certains chemins"></div>
     <div class="hub-champ" data-champ="chemins_proteges" id="bloc-proteges" {{ '' if site.proteges else 'hidden' }}>
       <label class="lbl" for="f-chemins_proteges">Chemins protégés par la connexion <button type="button" class="q" data-t="Chemins protégés par la connexion" data-d="Un chemin par ligne : il protège aussi tout ce qui est dessous (/admin protège /admin/diagnostics). Tout le reste du site est ouvert à tous : n'utilise cette option que pour une appli qui demande déjà son propre mot de passe. Les chemins ouverts ci-dessus ne servent plus dans ce mode." aria-label="Aide">?</button></label>
       <textarea class="input mono" id="f-chemins_proteges" name="chemins_proteges" rows="3" placeholder="/admin" spellcheck="false">{{ site.proteges }}</textarea>
-      <p class="hub-err" hidden></p>
+      <p class="hub-err" role="alert" hidden></p>
     </div>
   </section>
 
@@ -88,7 +88,7 @@
         {% for cle, lg in langages.items() %}<button type="button" role="radio" data-v="{{ cle }}" class="{{ 'on' if loop.first }}">{{ lg.titre }}</button>{% endfor %}
       </div>
       <input type="hidden" name="langage" value="{{ langages|first }}">
-      <p class="hub-err" hidden></p>
+      <p class="hub-err" role="alert" hidden></p>
     </div>
     <div class="hub-champ">
       <span class="lbl">Le code du site <button type="button" class="q" data-t="Le code du site" data-d="Change seulement le début du prompt : créer le site, ou mettre à niveau celui qui existe." aria-label="Aide">?</button></span>
@@ -116,8 +116,13 @@
   </section>
   {% endif %}
 
+  {% if site_id %}
+  <section class="carte hub-bloc">
+    <div class="reg-l"><div class="tx"><b>Supprimer ce site <button type="button" class="q" data-t="Supprimer ce site" data-d="Il disparaît de la page d'accueil et d'Authentik. Le site lui-même (son LXC) n'est pas touché." aria-label="Aide">?</button></b></div><button type="button" class="btn sm dn" id="supprimer-site" data-nom="{{ site.nom }}">{{ ic("trash", "s16") }}Supprimer</button></div>
+  </section>
+  {% endif %}
+
   <div class="hub-actions">
-    {% if site_id %}<button type="button" class="btn dn" id="supprimer-site" data-nom="{{ site.nom }}">{{ ic("trash", "s18") }}Supprimer</button>{% endif %}
     <span class="esp"></span>
     <a class="btn gh" href="/admin/sites">Annuler</a>
     <button type="submit" class="btn pri">{{ ic("check", "s18") }}{{ "Enregistrer" if site_id else "Créer le site" }}</button>

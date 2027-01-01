@@ -3,6 +3,7 @@
 Hub.pret(() => {
   const form = Hub.$("#form-logiciel");
   if (!form) return;
+  if (Encre.saisie) Encre.saisie.suivre(form);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const corps = { genre: "logiciel" };

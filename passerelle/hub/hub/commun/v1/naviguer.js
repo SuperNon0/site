@@ -143,11 +143,23 @@
     }
 
     const saisie = () => !!((E.saisie && E.saisie.modifiee()) || (o.retenir && o.retenir()));
+    /* Une saisie pas enregistrée : on demande dans la page (l'iPhone n'affiche pas la question du navigateur). */
+    const modifiee = () => !!(E.saisie && E.saisie.modifiee());
+    let question = false;
+    async function quitter() {
+      if (question) return false;
+      question = true;
+      $$("#toasts .toast").forEach((t) => t.remove());      // un message encore là couvrirait la question
+      const oui = await E.confirmer("Ce que tu as changé n'est pas enregistré.", { titre: "Quitter la page ?", ok: "Quitter", danger: true });
+      question = false;
+      if (oui) E.saisie.forms.clear();
+      return oui;
+    }
     function aller(adresse, effet = "approche") {
       let u;
       if (E.Couches.ouvertes) { E.Couches.fermerTout().then(() => aller(adresse, effet)); return; }
       try { u = new URL(adresse, location.href); } catch (e) { return; }
-      // Une saisie pas enregistrée : chargement normal, le navigateur demande s'il faut quitter.
+      if (modifiee()) { quitter().then((oui) => { if (oui) aller(adresse, effet); }); return; }
       if (!possible(u) || saisie()) { location.href = u.href; return; }
       if (cle(u) === courante && !voyage) {
         if (u.hash) { location.hash = u.hash; return; }
@@ -171,7 +183,9 @@
       const a = e.target.closest && e.target.closest("a[href]");
       if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download") || a.hasAttribute("data-recharger")) return;
       const u = new URL(a.href, location.href);
-      if (!possible(u) || saisie() || (cle(u) === courante && u.hash)) return;     // #… : la page s'en occupe
+      if (cle(u) === courante && u.hash) return;                                    // #… : la page s'en occupe
+      if (modifiee() && /^https?:$/.test(u.protocol)) { e.preventDefault(); quitter().then((oui) => { if (oui) aller(u.href); }); return; }
+      if (!possible(u) || saisie()) return;
       e.preventDefault();
       aller(u.href, A() && A().effetDe ? A().effetDe(a) : undefined);
     });
@@ -184,11 +198,11 @@
         if (e.state && e.state.p) { id = e.state.p; etape = e.state.i || 0; }
         return;
       }
-      if (saisie() && !confirm("Ce que tu as changé n'est pas enregistré. Quitter la page ?")) {
+      if (modifiee()) {                     // on reste d'abord, puis on repart en arrière si la réponse est oui
         history.pushState({ n: 0, p: id, i: etape }, "", courante);
+        quitter().then((oui) => { if (oui) history.back(); });
         return;
       }
-      if (E.saisie && E.saisie.modifiee()) E.saisie.forms.clear();
       if (!possible(u)) { location.reload(); return; }
       changer(u, "retour", e.state);
     });

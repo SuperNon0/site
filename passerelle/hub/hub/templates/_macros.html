@@ -11,6 +11,11 @@
   {%- endfor %}
 </nav>
 {%- endmacro %}
+{# Un filtre : menu déroulant qui recharge la page (hub.js, [data-filtres]). options = [(valeur, nom)] #}
+{% macro filtre(cle, nom, tout, options, choisi="") -%}
+<select class="input" name="{{ cle }}" aria-label="{{ nom }}"><option value="">{{ tout }}</option>
+  {%- for v, n in options %}<option value="{{ v }}"{% if v|string == choisi|string %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+{%- endmacro %}
 {% macro ic(nom, classe="") -%}
 <svg class="i{{ ' ' ~ classe if classe }}" aria-hidden="true"><use href="#i-{{ nom }}"/></svg>
 {%- endmacro %}
@@ -24,6 +29,6 @@
   {% else %}
   <input class="input" id="f-{{ id }}" name="{{ id }}" type="{{ type }}" value="{{ valeur }}" placeholder="{{ placeholder }}" {% if requis %}required{% endif %} {{ attrs|safe }}>
   {% endif %}
-  <p class="hub-err" {% if not erreur %}hidden{% endif %}>{{ erreur }}</p>
+  <p class="hub-err" role="alert" {% if not erreur %}hidden{% endif %}>{{ erreur }}</p>
 </div>
 {%- endmacro %}

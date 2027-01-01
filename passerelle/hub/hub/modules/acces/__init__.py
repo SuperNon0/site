@@ -54,9 +54,9 @@ def _mode(s, groupes: list[str]) -> str:
     return "ancien"
 
 
-def _lire() -> dict:
+def _lire(client=None) -> dict:
     """Sites et personnes, tels qu'Authentik les voit."""
-    c, client = cfg(), ak()
+    c, client = cfg(), client or ak()
     users = client.liste("/core/users/", type="internal", include_groups="true", ordering="name")
     personnes = []
     for u in users:
@@ -87,7 +87,7 @@ def _site(site_id: int):
     return get_db().execute("SELECT * FROM sites WHERE id = ? AND type = 'protege'", (site_id,)).fetchone()
 
 
-def appliquer(site_id: int, pks: list[int], client=None) -> str:
+def appliquer(site_id: int, pks: list[int], client=None, par: str = "") -> str:
     """Pose l'accès d'un site : personne de cochée = « Moi seul » ; sinon « Moi et ces personnes ». Rend une phrase."""
     from ..sites import synchro
     client = client or ak()
@@ -118,8 +118,18 @@ def appliquer(site_id: int, pks: list[int], client=None) -> str:
                (s.acces, s.groupes, prov, slug, site_id))
     db.commit()
     texte = f"moi et {len(pks)} personne{'s' if len(pks) > 1 else ''}" if pks else "moi seul"
-    journaliser(qui(), f"accès de {ligne['nom']} : {texte}")
+    journaliser(par or qui(), f"accès de {ligne['nom']} : {texte}")
     return f"« {ligne['nom']} » : {texte}. Authentik l'applique dans la minute."
+
+
+def ajouter(pk: int, sites: list[int], client) -> None:
+    """Ouvre ces sites à une personne sans rien changer pour les autres (demande acceptée). Un site déjà ouvert à tous,
+    ou qui n'existe plus, est laissé."""
+    connus = {s["id"]: s for s in _lire(client)["sites"]}
+    for i in sites:
+        s = connus.get(i)
+        if s and not s["tout_le_monde"] and pk not in s["invites"]:
+            appliquer(i, sorted({*s["invites"], pk}), client, par="panel")      # lancé aussi sans personne connectée
 
 
 @bp.get("/panel/acces")
@@ -167,6 +177,9 @@ def api_site(site_id):
         return json_err("Liste de personnes invalide.", 422)
     try:
         message = appliquer(site_id, pks)
+        from ..demandes.logique import deja_choisis, sans_sites
+        if pks and sans_sites():                 # une personne acceptée dont on attendait les sites : c'est fait
+            deja_choisis([p["email"] for p in _lire()["personnes"] if p["pk"] in pks])
     except LookupError as exc:
         return json_err(str(exc), 404)
     except ValueError as exc:
@@ -206,6 +219,8 @@ def api_personne(pk):
     except AuthentikErreur as exc:
         return json_err(str(exc), 502)
     from ..comptes import rafraichir_sans_erreur
+    from ..demandes.logique import deja_choisis
     rafraichir_sans_erreur()
+    deja_choisis([p["email"]])
     return jsonify({"ok": True, "message": f"{p['nom']} : {len(voulus)} site{'s' if len(voulus) > 1 else ''}."
                     if changes else "Rien n'a changé."})

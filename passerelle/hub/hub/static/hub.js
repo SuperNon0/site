@@ -158,12 +158,16 @@
     $$(".hub-champ[data-champ]", form).forEach((c) => {
       const m = liste[c.dataset.champ];
       c.classList.toggle("erreur", !!m);
-      const p = $(".hub-err", c);
-      if (p) { p.hidden = !m; p.textContent = m || ""; }
+      const p = $(".hub-err", c), champ = $(".input", c);
+      if (p) { p.hidden = !m; p.textContent = m || ""; p.id = p.id || `err-${c.dataset.champ}`; }
+      if (!champ || !p) return;
+      if (m) { champ.setAttribute("aria-invalid", "true"); champ.setAttribute("aria-describedby", p.id); }      // dit aussi à voix haute
+      else { champ.removeAttribute("aria-invalid"); champ.removeAttribute("aria-describedby"); }
     });
-    const premier = Object.keys(liste)[0];
+    // Le premier de la PAGE, de haut en bas, pas celui que le serveur a écrit en premier.
+    const zone = $$(".hub-champ[data-champ]", form).find((c) => liste[c.dataset.champ]);
+    const premier = zone ? zone.dataset.champ : Object.keys(liste)[0];
     if (!premier) return;
-    const zone = $(`[data-champ="${premier}"]`, form);
     if (zone && zone.closest("details")) zone.closest("details").open = true;
     const champ = form.elements[premier];
     if (champ && champ.focus) champ.focus();
@@ -176,6 +180,7 @@
     ["message", "prompt", "commande", "passerelle_json"].forEach((k) => { $(`[data-ns="${k}"]`, res).textContent = r[k]; });
     $("[data-ns=fiche]", res).href = `/panel/sites/${r.id}`;
     $$("[data-ns-copier]", res).forEach((b) => { b.onclick = () => Encre.copier(r[b.dataset.nsCopier], b); });
+    if (Encre.saisie) Encre.saisie.propre(form);
     form.hidden = true;
     res.hidden = false;
     Encre.toast(r.message);
@@ -297,6 +302,18 @@
   function page() {
     recherche();
     toastEnAttente();
+    // Un champ qu'on corrige n'est plus en rouge.
+    $$("form .hub-champ[data-champ]").forEach((c) => c.addEventListener("input", () => {
+      if (!c.classList.contains("erreur")) return;
+      c.classList.remove("erreur");
+      const p = $(".hub-err", c);
+      if (p) p.hidden = true;
+      $$("[aria-invalid]", c).forEach((x) => x.removeAttribute("aria-invalid"));
+    }));
+    $$("[data-filtres] select").forEach((s) => s.addEventListener("change", () => {
+      const q = new URLSearchParams([...new FormData(s.form)].filter(([, v]) => v)).toString();
+      Hub.aller(location.pathname + (q ? `?${q}` : ""));
+    }));
     filtre($("#filtre-sites"), $$(".hub-site"), "nom", $("#filtre-vide"), $$("[data-groupe]"));
     $$("[data-copier]").forEach((b) => b.addEventListener("click", () => {
       Encre.copier(b.dataset.copier, b);

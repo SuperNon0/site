@@ -2,7 +2,7 @@
 {% if ctx.lignes %}
 <div class="liste-r">
   {% for l in ctx.lignes %}
-  <div class="li"><span class="li-ic">{{ ic("clock") }}</span><span class="tx">{{ l.qui }} {{ l.quoi }}<small>{{ l.quand|date_fr(heure=true) }}</small></span></div>
+  <div class="li li-long"><span class="li-ic">{{ ic(l.icone) }}</span><span class="tx">{{ l.quoi }}<small>{{ l.qui }} · {{ l.quand|date_fr(heure=true) }}</small></span></div>
   {% endfor %}
 </div>
 {% else %}

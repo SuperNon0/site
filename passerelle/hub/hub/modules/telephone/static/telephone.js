@@ -462,6 +462,7 @@
       else if (!e.target.closest("[data-masquer]")) commencer(e, a);
     });
     function commencer(e, a) {
+      if (poserTout) poserTout();
       porte = a;
       const r = a.getBoundingClientRect();
       dx = depart.x - r.left; dy = depart.y - r.top;
@@ -495,18 +496,28 @@
         $("#grille").append(porte);
       }
     });
+    /* Lâchée, l'icône vole jusqu'à sa place. Reprise pendant le vol, elle est déjà posée. */
+    let poserTout = null;
+    function poser(a, f) {
+      if (!f) { a.classList.remove("porte"); return; }
+      const r = a.getBoundingClientRect(), calme = window.Anim && Anim.reduit();
+      const vol = f.animate([{ transform: f.style.transform }, { transform: `translate3d(${r.left}px, ${r.top}px, 0) scale(1)` }],
+        { duration: calme ? 1 : 260, easing: "cubic-bezier(.32, .72, 0, 1)", fill: "forwards" });
+      const fini = () => { if (poserTout === fini) poserTout = null; vol.cancel(); f.remove(); a.classList.remove("porte"); };
+      poserTout = fini;
+      vol.finished.then(fini, () => {});
+    }
     const lacher = (e) => {
       clearTimeout(appui);
       const etait = depart;
       depart = null;
       if (porte) {
-        porte.classList.remove("porte");
-        fantome?.remove();
         $("#dock").classList.remove("cible");
         if ($("#dock").children.length > 5) $("#grille").prepend(porte);
-        porte = null; fantome = null;
         lireOrdre();
         ajuster();
+        poser(porte, fantome);
+        porte = null; fantome = null;
         if (aBouge) return;
       }
       if (!etait || e.type === "pointercancel") return;

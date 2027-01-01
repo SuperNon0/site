@@ -140,6 +140,14 @@ leur dossier (`charte/`, `panel/ARCHITECTURE.md`, `kits/`, `hub/hub/static/encre
   un état s'écrit sur la carte, jamais dans un texte au passage de la souris (invisible sur iPhone) ; une page qui ne reçoit
   plus de nouvelles du hub le dit ; pas de bouton quand il n'y a rien à faire ; dans un réglage, le « ? » est à côté du
   `<label>`, jamais dedans. Les 14 finitions ne sont pas demandées. Hub 1.46.0.
+- **1/1/2027, Noë : « Tout, les 30 points »** de la critique du reste du hub (rapport :
+  https://claude.ai/artifact/RQFJ7jcnjsU36kX5cTjnpH ; il a ajouté les skills `apple-design` et `gestures` pour les gestes). Hub 1.48.0. À retenir :
+  - **accepter une personne demande quels sites partager** (un site est à Noë seul par défaut : sans ça, elle arrivait sur une page vide).
+    Le choix est gardé avec la demande et posé quand le compte existe ; accepté depuis Discord, le hub le redemande ;
+  - un filtre de plus de 5 choix est un menu déroulant, pas une rangée de pastilles ; le mot est « Actualiser », jamais « Relever » ;
+  - la question « Quitter la page ? » se pose dans la page (l'iPhone n'affiche pas celle du navigateur) ;
+  - gestes : ce qui se glisse suit le doigt sans retard, part à sa vitesse, et se rattrape en route ; survol seulement à la souris
+    (`@media (hover: hover)`), « appuyé » visible dès que le doigt se pose.
 
 ## Versions
 

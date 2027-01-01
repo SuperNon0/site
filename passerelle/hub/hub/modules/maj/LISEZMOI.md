@@ -23,3 +23,6 @@ La recherche de l'agent rend aussi `notes` : les entrées de `nouveautes.json` p
 et 24 Ko au plus, car le hub refuse un battement de plus de 64 Ko). `dispo.notes` les donne à l'interface commune :
 `Commun.notes` les dessine, `Commun.lireAvant` les montre avant « Mettre à jour » (hub, panel, chaque site).
 `GET /api/panel/tout` : la même chose pour « Tout mettre à jour ». Vieil agent ou fichier illisible : titres des changements.
+
+« Vérifier » (1/1/2027) : rien à installer, le bouton cherche (`chercher_maj`) et « Mettre à jour quand même » passe dans « ⋯ ». Hub et
+fiche d'un site seulement (`chercher: true`) : le kit d'un site n'accepte pas cette action, et la recherche se fait déjà seule.

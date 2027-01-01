@@ -181,6 +181,36 @@ def erreur_du_hub(e):
 
 
 # ------------------------------------------------------------------ page
+# Les erreurs courantes dites simplement ; le message d'origine reste dans le détail. Le premier qui correspond gagne.
+PHRASES = [(re.compile(m, re.I), p) for m, p in (
+    (r"database is locked|SQLITE_BUSY", "La base de données était occupée"),
+    (r"database disk image is malformed", "La base de données est abîmée"),
+    (r"no such (table|column)", "Il manque quelque chose dans la base de données"),
+    (r"UNIQUE constraint|IntegrityError", "Cet élément existe déjà"),
+    (r"No space left|ENOSPC|disk is full", "Le disque est plein"),
+    (r"Permission denied|EACCES|EPERM|PermissionError", "Le site n'a pas le droit d'ouvrir un fichier"),
+    (r"out of memory|MemoryError|ENOMEM", "Il n'y a plus assez de mémoire"),
+    (r"EADDRINUSE|Address already in use", "Le site est déjà lancé, son adresse est prise"),
+    (r"certificate|\bSSL|\bTLS", "La connexion sécurisée avec un autre service a échoué"),
+    (r"ENOTFOUND|EAI_AGAIN|getaddrinfo|Name or service not known|name resolution", "Un autre service est introuvable sur le réseau"),
+    (r"timed? ?out|ETIMEDOUT|TimeoutError|AbortError", "Un autre service a mis trop de temps à répondre"),
+    (r"ECONNREFUSED|ECONNRESET|Connection ?(refused|reset|error|aborted)|RemoteDisconnected|socket hang up|fetch failed|Max retries",
+     "Un autre service ne répond pas"),
+    (r"\b429\b|rate.?limit|too many requests", "Un autre service demande d'attendre un peu"),
+    (r"\b(401|403)\b|Unauthorized|Forbidden", "Un autre service a refusé l'accès"),
+    (r"JSONDecodeError|Unexpected token|in JSON|Expecting value", "Une réponse reçue est illisible"),
+    (r"ENOENT|No such file|FileNotFoundError", "Un fichier est introuvable"),
+    (r"TemplateNotFound|TemplateSyntaxError|UndefinedError", "Une page n'a pas pu s'afficher"),
+    (r"^(Uncaught )?(TypeError|KeyError|AttributeError|NameError|ReferenceError|IndexError|ValueError|RangeError|UnboundLocalError)\b"
+     r"|Cannot read propert|is not a function|is not defined", "Un bug dans le code du site"),
+)]
+
+
+def phrase(message: str) -> str:
+    """« OperationalError : database is locked » → « La base de données était occupée ». Vide : pas de phrase connue."""
+    return next((p for m, p in PHRASES if m.search(message or "")), "")
+
+
 # Ce qui ressemble à un secret ne part pas dans le message copié (jeton, mot de passe, clé, en-tête d'accès).
 SECRET = re.compile(r"""(?ix) ( \b(?:[\w-]*(?:password|passwd|mot_de_passe|secret|token|jeton|api[_-]?key)|(?:[\w-]*[_-])?cle|authorization|cookie|
                         x-passerelle-cle) ["']? \s*[:=]\s* ["']? (?:bearer\s+|basic\s+)? | \bbearer\s+ | ://[^/\s:@]+: )
@@ -250,7 +280,7 @@ def page():
     sites = [(r["site_id"], noms.get(r["site_id"], f"site {r['site_id']}"))
              for r in get_db().execute("SELECT DISTINCT site_id FROM erreurs ORDER BY site_id")]
     erreurs = [{**dict(e), "site": noms.get(e["site_id"], f"site {e['site_id']}"),
-                "claude": _texte_claude(e, noms.get(e["site_id"], "?"))} for e in lignes]
+                "phrase": phrase(e["message"]), "claude": _texte_claude(e, noms.get(e["site_id"], "?"))} for e in lignes]
     return render_template("erreurs/page.html", erreurs=erreurs, sites=sites, site=site, toutes=toutes, page="erreurs", rubrique="journal")
 
 

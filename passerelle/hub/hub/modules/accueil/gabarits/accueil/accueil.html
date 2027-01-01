@@ -5,18 +5,24 @@
 <div class="page-h">
   <h1 class="page-t">Bonjour {{ v.prenom }}</h1>
 </div>
-{% if general %}
-<a class="acc-etat {{ general.ton }}" href="{{ general.href }}">{{ ic("check" if general.ton == "ok" else "alert", "s18") }}<span>{{ general.texte }}</span>{{ ic("chev", "s18") }}</a>
-{% endif %}
-{% if v.admin and a_mettre_a_jour %}
-<a class="bandeau-c hub-bandeau" href="/panel">{{ ic("download", "s18") }}<span><b>Mise à jour prête</b> : {{ a_mettre_a_jour|join(", ") }}. Touche pour installer.</span>{{ ic("chev", "s18") }}</a>
-{% endif %}
-{% if v.admin and nb_demandes %}
-<a class="bandeau-c hub-bandeau" href="/admin/demandes">{{ ic("mail", "s18") }}<span><b>{{ nb_demandes }} demande{{ 's' if nb_demandes > 1 }} d'accès</b> en attente : touche pour répondre.</span>{{ ic("chev", "s18") }}</a>
+{# Tout ce qu'il y a à savoir, en un seul bloc : une ligne par chose, la plus grave en haut. #}
+{%- macro ligne(href, icone, texte, ton="") %}
+<a class="acc-l {{ ton }}" href="{{ href }}">{{ ic(icone, "s18") }}<span>{{ texte }}</span>{{ ic("chev", "s16") }}</a>
+{%- endmacro %}
+{% if general or a_mettre_a_jour or nb_demandes or a_partager %}
+<div class="acc-etats" role="status">
+  {% if general %}{{ ligne(general.href, "check" if general.ton == "ok" else "alert", general.texte, general.ton) }}{% endif %}
+  {% if v.admin and nb_demandes %}{{ ligne("/admin/demandes", "mail", "%d demande%s d'accès en attente"|format(nb_demandes, "s" if nb_demandes > 1 else ""), "acc") }}{% endif %}
+  {% if a_partager %}{{ ligne("/admin/demandes", "layers", "Choisis les sites de " ~ a_partager|join(" et "), "acc") }}{% endif %}
+  {% if v.admin and a_mettre_a_jour %}{{ ligne("/panel/mises-a-jour", "download", "Mise à jour prête : " ~ a_mettre_a_jour|join(", "), "acc") }}{% endif %}
+</div>
 {% endif %}
 
 {% if nb_sites %}
-<label class="champ hub-filtre">{{ ic("search", "s18") }}<input type="search" id="filtre-sites" placeholder="Filtrer les sites…" aria-label="Filtrer les sites" autocomplete="off"></label>
+<div class="acc-cherche">
+  <label class="champ hub-filtre">{{ ic("search", "s18") }}<input type="search" id="filtre-sites" placeholder="Filtrer les sites…" aria-label="Filtrer les sites" autocomplete="off"></label>
+  {% if not preferes and nb_sites > 4 %}<button type="button" class="ib acc-etoile" data-acc-choisir aria-label="Choisir mes préférés" title="Choisir mes préférés">{{ ic("star") }}</button>{% endif %}
+</div>
 {%- macro raccourci(s) %}
 <a class="acc-s" href="{{ s.lien }}" data-ouvrir="{{ s.id }}"><span class="li-ic logo-ic">{{ logo_svg(logo_de(s)) | safe }}{% set sa = sante.get(s.id) %}{% if sa and sa.etat == "panne" %}<i class="acc-panne" title="En panne"></i>{% endif %}</span><span class="nom">{{ s.nom }}</span></a>
 {%- endmacro %}
@@ -26,10 +32,9 @@
   <div class="acc-g">{% for s in preferes %}{{ raccourci(s) }}{% endfor %}</div>
   {% endif %}
   {% if recents %}
-  <div class="sec-h acc-h"><h2 class="sec-t">Derniers ouverts</h2>{% if not preferes %}<button type="button" class="btn sm gh" data-acc-choisir>{{ ic("star", "s16") }}Mes préférés</button>{% endif %}</div>
+  <div class="sec-h acc-h"><h2 class="sec-t">Derniers ouverts</h2></div>
   <div class="acc-g">{% for s in recents %}{{ raccourci(s) }}{% endfor %}</div>
   {% endif %}
-  {% if not preferes and not recents and nb_sites > 4 %}<button type="button" class="btn sm acc-premier" data-acc-choisir>{{ ic("star", "s16") }}Choisir mes préférés</button>{% endif %}
   {% if (preferes or recents) and groupes|length == 1 and not groupes[0][0] %}<div class="sec-h acc-h"><h2 class="sec-t">Tous les sites</h2></div>{% endif %}
 </div>
 <div class="anim" id="liste-sites">
@@ -53,12 +58,12 @@
 </div>
 {% else %}
 <div class="carte">
-  <div class="vide">{{ ic("compass") }}<b>Aucun site pour l'instant</b>
+  <div class="vide">{{ ic("compass") }}<b>{{ "Aucun site pour l'instant" if v.admin else "Ton compte est prêt" }}</b>
   {% if v.admin %}
     <span>Ajoute ton premier site : son nom, son sous-domaine et l'adresse de son LXC. Le hub s'occupe d'Authentik.</span>
     <a class="btn pri sm" href="/admin/sites/nouveau">{{ ic("plus", "s16") }}Ajouter un site</a>
   {% else %}
-    <span>Les sites apparaîtront ici dès qu'ils seront ajoutés.</span>
+    <span>Aucun site n'est encore partagé avec toi. Demande à la personne qui t'a invité : le site s'affichera ici.</span>
   {% endif %}
   </div>
 </div>

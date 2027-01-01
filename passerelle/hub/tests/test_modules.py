@@ -140,7 +140,7 @@ def test_version_et_nouveautes(client, adm):
 def test_journal_dans_parametres(client, adm, faux_authentik):
     client.post("/api/sites", json={"type": "lien", "nom": "Docs", "lien": "https://exemple.fr"}, headers={**adm, **X})
     page = client.get("/parametres", headers=adm).get_data(as_text=True)
-    assert "a ajouté le site Docs" in page
+    assert "Ajouté le site Docs" in page
 
 
 def test_pages_soeurs_a_onglets(client, adm):

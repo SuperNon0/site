@@ -9,6 +9,7 @@ Refuser = la demande reste en base, marquée refusée : la personne ne peut pas 
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import secrets
@@ -20,7 +21,7 @@ from ..alertes import alerter
 from ...configurer import SLUG_INVITATION
 from ...db import get_db, journaliser
 from ...mail import MailErreur, envoyer
-from ...outils import ak, cfg
+from ...outils import ak, cfg, lire_json
 
 log = logging.getLogger(__name__)
 
@@ -158,7 +159,68 @@ def _envoyer_invitation(demande, pk: str) -> Resultat:
                               f"({exc}). Envoie-lui ce lien toi-même : {lien}", lien)
 
 
-def accepter(demande_id: int, par: str) -> Resultat:
+# ------------------------------------------------------------------ les sites de la personne (1/1/2027)
+# Un site est à Noë seul par défaut : accepter quelqu'un ne lui ouvre rien. Le hub demande donc quels sites partager,
+# les garde avec la demande, et les ouvre dans Authentik dès que le compte existe.
+def partageables() -> list:
+    return get_db().execute("SELECT id, nom FROM sites WHERE type = 'protege' AND NOT (acces != 'admins' AND groupes = '') "
+                            "ORDER BY ordre, nom").fetchall()
+
+
+def sites_valides(sites) -> bool:
+    return isinstance(sites, list) and all(type(i) is int for i in sites) and set(sites) <= {s["id"] for s in partageables()}
+
+
+def sites_de(d) -> list[int]:
+    return [i for i in lire_json(d["sites"], []) if type(i) is int]
+
+
+def sans_sites() -> list:
+    """Les personnes acceptées (ici ou depuis Discord) dont les sites n'ont pas encore été choisis."""
+    return get_db().execute("SELECT * FROM demandes WHERE statut IN ('acceptee', 'inscrite') AND sites IS NULL "
+                            "ORDER BY decide_le DESC").fetchall()
+
+
+def deja_choisis(emails) -> None:
+    """Ses sites viennent d'être réglés dans Personnes ou la fiche d'un site : ne plus les demander."""
+    db = get_db()
+    db.executemany("UPDATE demandes SET sites = '[]' WHERE email = ? AND sites IS NULL", [(e.lower(),) for e in emails if e])
+    db.commit()
+
+
+def _partager(email: str, sites: list[int], client) -> bool:
+    """Ouvre ces sites à la personne, en plus de ceux qu'elle a déjà. Faux : son compte n'existe pas encore."""
+    from ..acces import ajouter
+    u = client.premier("/core/users/", email=email)
+    if not u:
+        return False
+    if sites:
+        ajouter(u["pk"], sites, client)
+    return True
+
+
+def choisir_sites(demande_id: int, sites: list[int], par: str) -> Resultat:
+    d = par_id(demande_id)
+    if not d or d["statut"] not in ("acceptee", "inscrite"):
+        return Resultat(False, "Cette demande n'est pas acceptée.")
+    n = len(set(sites))
+    if d["statut"] == "inscrite":
+        try:
+            if not _partager(d["email"], sites, ak()):
+                return Resultat(False, f"Le compte de {d['prenom']} n'existe plus.")
+        except (AuthentikErreur, LookupError, ValueError) as exc:
+            return Resultat(False, str(exc))
+    db = get_db()
+    db.execute("UPDATE demandes SET sites = ? WHERE id = ?", (json.dumps(sorted(set(sites))), d["id"]))
+    db.commit()
+    journaliser(par, f"sites de {d['prenom']} {d['nom']} : {n or 'aucun'}")
+    if not n:
+        return Resultat(True, f"Aucun site partagé avec {d['prenom']}.")
+    quand = "" if d["statut"] == "inscrite" else " dès que son compte sera créé"
+    return Resultat(True, f"{d['prenom']} pourra ouvrir {n} site{'s' if n > 1 else ''}{quand}.")
+
+
+def accepter(demande_id: int, par: str, sites: list[int] | None = None) -> Resultat:
     d = par_id(demande_id)
     if not d:
         return Resultat(False, "Cette demande n'existe plus.")
@@ -166,6 +228,9 @@ def accepter(demande_id: int, par: str) -> Resultat:
         return Resultat(True, f"La demande de {d['prenom']} est déjà acceptée.")
     if compte_existe(d["email"]):
         _marquer(d["id"], "inscrite", par)
+        if sites is not None:
+            res = choisir_sites(d["id"], sites, par)
+            return Resultat(res.ok, f"{d['prenom']} a déjà un compte. {res.message}")
         return Resultat(True, f"{d['prenom']} a déjà un compte.")
     try:
         pk, expire = _creer_invitation(d)
@@ -173,7 +238,8 @@ def accepter(demande_id: int, par: str) -> Resultat:
         return Resultat(False, f"Invitation impossible : {exc}")
     db = get_db()
     db.execute("UPDATE demandes SET statut='acceptee', invitation=?, invitation_expire=?, decide_par=?, "
-               "decide_le=datetime('now') WHERE id=?", (pk, expire, par, d["id"]))
+               "decide_le=datetime('now'), sites=? WHERE id=?",
+               (pk, expire, par, None if sites is None else json.dumps(sorted(set(sites))), d["id"]))
     db.commit()
     journaliser(par, f"a accepté {d['email']}")
     return _envoyer_invitation(par_id(d["id"]), pk)
@@ -235,7 +301,7 @@ def _marquer(demande_id: int, statut: str, par: str) -> None:
 def rafraichir_inscrites() -> None:
     """Passe en « inscrite » les demandes acceptées dont le compte existe maintenant."""
     db = get_db()
-    acceptees = db.execute("SELECT id, email, invitation FROM demandes WHERE statut='acceptee'").fetchall()
+    acceptees = db.execute("SELECT id, email, invitation, sites FROM demandes WHERE statut='acceptee'").fetchall()
     if not acceptees:
         return
     # Le réseau d'abord, l'écriture ensuite : jamais la base tenue ouverte pendant qu'Authentik répond.
@@ -243,7 +309,13 @@ def rafraichir_inscrites() -> None:
     try:
         client = ak()        # en arrière-plan, chaque minute
         for d in acceptees:
-            if client.premier("/core/users/", email=d["email"]):
+            try:
+                inscrite = _partager(d["email"], sites_de(d), client)      # ses sites s'ouvrent avec son compte
+            except (LookupError, ValueError) as exc:                      # site supprimé, trop de personnes : dit, pas bloquant
+                log.warning("Sites de %s pas partagés : %s", d["email"], exc)
+                journaliser("panel", f"sites pas tous partagés avec {d['email']} : {exc}")
+                inscrite = True
+            if inscrite:
                 _supprimer_invitation(d["invitation"])
                 faites.append((d["id"],))
     except AuthentikErreur:

@@ -95,7 +95,7 @@
     reglages: (valeurs) => C.api("PUT", `/api/panel/sites/${siteId}/commun/reglages`, { valeurs }),
     lire: (quoi) => C.api("GET", `/api/panel/sites/${siteId}/commun/${quoi}`),
     agirBotpanel: (quoi, corps) => C.api("POST", `/api/panel/sites/${siteId}/commun/botpanel/${quoi}`, corps),
-    maj: { lire: `/api/panel/sites/${siteId}/maj`, agir: (action) => C.api("POST", `/api/panel/sites/${siteId}/ordres`, { action }) },
+    maj: { lire: `/api/panel/sites/${siteId}/maj`, chercher: true, agir: (action) => C.api("POST", `/api/panel/sites/${siteId}/ordres`, { action }) },
     lienSite,
   });
 
@@ -249,8 +249,12 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
         + "2. Choisis « Ajouter un connecteur personnalisé ».\n3. Colle le lien, puis « Ajouter ».\n"
         + "4. Touche « Se connecter » à côté du nouveau connecteur.\n5. La page « Autoriser Claude ? » s'ouvre : réponds Autoriser." };
     const caps = o.capacites || [];
-    let h = `<div class="cm-cl-co">
-  <a class="btn pri" href="${CONNECTEURS_CLAUDE}" target="_blank" rel="noopener" data-cl-co>${ic("plug", "s18")}Se connecter à Claude</a>
+    // o.etat (le hub) : { connecte: true, false ou null (pas encore vu), vu: "1 janv. à 14 h 02" }. Sans lui (un site) : on ne sait pas.
+    const et = o.etat || null, branche = !!(et && et.connecte);
+    let h = "";
+    if (et) h += `<div class="reg-l cm-cl-etat"><span class="li-ic${branche ? " acc" : ""}">${ic(branche ? "check" : "plug")}</span><div class="tx"><b>${branche ? "Claude est connecté" : et.connecte === false ? "Claude n'est pas connecté" : "Claude pas encore vu"}</b>${et.vu ? `<span>Dernière visite : ${esc(et.vu)}</span>` : ""}</div></div>`;
+    h += `<div class="cm-cl-co">
+  <a class="btn pri" ${branche ? "hidden " : ""}href="${CONNECTEURS_CLAUDE}" target="_blank" rel="noopener" data-cl-co>${ic("plug", "s18")}Se connecter à Claude</a>
   <span class="cm-cl-lien"><span class="mono">${esc(lien)}</span><button type="button" class="ib" data-cl-copier aria-label="Copier le lien">${ic("copy", "s16")}</button></span>
   <button type="button" class="q" data-q="${id}-tuto" aria-label="Comment faire">?</button></div>`;
     for (const [g, titre, icone, aide] of GENRES_CLAUDE) {
@@ -260,7 +264,7 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
       h += `<div class="reg-g cm-bp-g">${titre} <button type="button" class="q" data-q="${id}-${g}" aria-label="Aide">?</button></div>
 <div class="liste-r">${l.map((c) => `<div class="li"><span class="li-ic${g === "supprimer" ? " err" : " acc"}">${ic(icone)}</span><span class="tx">${esc(c.titre)}</span></div>`).join("")}</div>`;
     }
-    if (o.deconnecter) h += `<div class="cm-actions cm-cl-deco"><button type="button" class="btn dn plein" data-cl-deco>${ic("logout", "s18")}Déconnecter Claude</button></div>`;
+    if (o.deconnecter && !(et && et.connecte === false)) h += `<div class="cm-actions cm-cl-deco"><button type="button" class="btn dn" data-cl-deco>${ic("logout", "s18")}Déconnecter Claude</button></div>`;
     el.innerHTML = h;
     const copier = async () => {
       try { await navigator.clipboard.writeText(lien); return true; } catch (e) { return false; }
@@ -276,7 +280,10 @@ ${imp && source.importer ? `<button type="button" class="btn sm gh" data-cm-impo
       const ok = await E().confirmer("Déconnecter Claude ?", { titre: "Claude (MCP)", ok: "Déconnecter", danger: true,
         detail: "Il faudra refaire « Se connecter » dans Claude." });
       if (!ok) return;
-      try { E().toast((await o.deconnecter()) || "Claude est déconnecté."); } catch (x) { E().toastErr(x); }
+      try {
+        E().toast((await o.deconnecter()) || "Claude est déconnecté.");
+        if (et) C.claude(el, { ...o, etat: { connecte: false, vu: et.vu } });
+      } catch (x) { E().toastErr(x); }
     });
   };
 
@@ -469,7 +476,8 @@ ${blocs}
       const d = await source.lire(quoi);
       if (quoi === "nouveautes") {
         const l = d.nouveautes || [];
-        el.innerHTML = l.length ? `<div class="cm-nouv">${l.slice(0, 20).map((n) => `<div class="cm-n"><div class="lbl-mono">${esc(n.version || "")}${n.date ? ` · ${esc(n.date)}` : ""}</div><b>${esc(n.titre || "")}</b>${n.resume ? `<p class="muted">${esc(n.resume)}</p>` : ""}${[...(n.points || []), ...(n.ajouts || [])].length ? `<ul>${[...(n.points || []), ...(n.ajouts || [])].map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}${(n.corrections || []).length ? `<p class="muted petit">Corrigé : ${n.corrections.map(esc).join(" · ")}</p>` : ""}</div>`).join("")}</div>`
+        const une = (n) => `<div class="cm-n"><div class="lbl-mono">${esc(n.version || "")}${n.date ? ` · ${esc(n.date)}` : ""}</div><b>${esc(n.titre || "")}</b>${n.resume ? `<p class="muted">${esc(n.resume)}</p>` : ""}${[...(n.points || []), ...(n.ajouts || [])].length ? `<ul>${[...(n.points || []), ...(n.ajouts || [])].map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}${(n.corrections || []).length ? `<p class="muted petit">Corrigé : ${n.corrections.map(esc).join(" · ")}</p>` : ""}</div>`;
+        el.innerHTML = l.length ? `<div class="cm-nouv">${l.slice(0, 5).map(une).join("")}${l.length > 5 ? `<details class="nouv-avant"><summary class="btn">${ic("clock", "s18")}Voir les plus anciennes</summary>${l.slice(5, 30).map(une).join("")}</details>` : ""}</div>`
           : `<div class="vide">${ic("sparkle")}<b>Rien de noté pour l'instant</b></div>`;
       } else {
         const l = d.erreurs || [];
@@ -544,8 +552,7 @@ ${blocs}
       if (secs[0]) { montrer(secs[0].id); reg.classList.remove("detail"); }
       const champ = reg.querySelector("[data-encre-parametres-filtre]");
       champ.addEventListener("input", () => {
-        const q = E().recherche && champ.value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-        E().$$(".reg-liste .li", reg).forEach((li) => { li.hidden = !!q && !li.textContent.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(q); });
+        E().parametres.filtrer(reg, champ.value);
       });
     } else {
       E().parametres.brancher(reg);
@@ -960,34 +967,54 @@ ${blocs}
     else if (m.etat === "echec") { etat = "La dernière a échoué"; ton = "err"; }
     else if (d.etat === "nouveau") { etat = `${d.nombre} nouveauté${d.nombre > 1 ? "s" : ""}`; ton = "ok"; }
     else if (d.etat === "a_jour") etat = "À jour";
+    else if (e.verification_demandee) etat = "Recherche en cours";
     else if (d.etat === "erreur") { etat = "Recherche impossible"; ton = "err"; }
     else etat = "Première vérification bientôt";
     const B = E().bulles;
     const id = `cm-maj-${String(src.lire).replace(/[^a-z0-9]/gi, "")}`;
     B[`${id}-v`] = { t: "Version en place", d: [v.id ? `Version ${v.id}` : "", v.date ? `du ${dateFr(v.date)}` : "", v.titre ? `(${v.titre})` : ""].filter(Boolean).join(" ") || "Inconnue" };
     const attend = d.etat === "nouveau" ? C.notes(d) : "";
+    const rien = !enCours && m.etat !== "echec" && d.etat !== "nouveau";       // rien à installer : « Vérifier », et « Mettre à jour » dans « ⋯ »
     B[`${id}-e`] = { t: etat, d: [d.etat === "erreur" ? `${d.message || ""} (${dateFr(d.verifie_le)}).` : d.verifie_le ? `Vérifié le ${dateFr(d.verifie_le)}. La recherche se fait toute seule toutes les 5 minutes.` : "La recherche se fait toute seule toutes les 5 minutes.",
       m.etat === "echec" && m.message ? `Dernier échec : ${m.message}` : "",
       e.service === false && e.mode !== "agent" ? "Lance une fois ./mettre-a-jour.sh dans le conteneur : ensuite tout se fait d'ici." : ""].filter(Boolean).join(" "),
       pre: "", k: "" };
     el.innerHTML = `<div class="reg-l"><div class="tx"><b>Version</b><span>${esc(v.id || "inconnue")}</span></div><button type="button" class="q" data-q="${id}-v" aria-label="Aide">?</button></div>
-<div class="reg-l"><div class="tx"><b>État</b><span>${esc(etat)}</span></div><span class="statut ${ton}">${ton === "ok" ? "Nouveau" : ton === "err" ? "!" : enCours ? "…" : "À jour"}</span><button type="button" class="q" data-q="${id}-e" aria-label="Aide">?</button></div>
+<div class="reg-l"><div class="tx"><b>État</b><span>${esc(etat)}</span></div>${ton ? `<span class="statut ${ton}">${ton === "ok" ? "Nouveau" : ton === "err" ? "!" : "…"}</span>` : ""}<button type="button" class="q" data-q="${id}-e" aria-label="Aide">?</button></div>
 ${attend && !enCours ? `<details class="cm-arrive"><summary>${ic("sparkle", "s18")}<span>Ce qui arrive</span>${ic("chev", "s18")}</summary>${attend}</details>` : ""}
-<div class="cm-actions"><button type="button" class="btn pri" data-maj-go ${e.service === false ? "disabled" : ""}>${ic(enCours ? "eye" : "download", "s18")}${enCours ? "Voir l'avancement" : "Mettre à jour"}</button><button type="button" class="ib" data-maj-plus aria-label="Plus">${ic("dots")}</button></div>`;
+<div class="cm-actions">${rien ? (src.chercher ? `<button type="button" class="btn" data-maj-cherche ${e.service === false ? "disabled" : ""}>${ic("refresh", "s18")}Vérifier</button>` : "")
+  : `<button type="button" class="btn pri" data-maj-go ${e.service === false ? "disabled" : ""}>${ic(enCours ? "eye" : "download", "s18")}${enCours ? "Voir l'avancement" : "Mettre à jour"}</button>`}<button type="button" class="ib" data-maj-plus aria-label="Plus">${ic("dots")}</button></div>`;
     const suivre = () => C.tache.suivre({ titre, url: src.lire, vu: enCours });
-    el.querySelector("[data-maj-go]").addEventListener("click", async (ev) => {
-      if (enCours) return suivre();
-      const bouton = ev.currentTarget;        // vidé par le navigateur après l'attente
+    const installer = async (bouton) => {
       if (!(await C.lireAvant({ titre: `Mettre à jour ${src.nom || "ce site"} ?`, contenu: attend,
         message: "Une sauvegarde est faite d'abord. Si le site ne redémarre pas, il revient tout seul à la version d'avant." }))) return;
       await E().occupe(bouton, async () => {
         try { await src.agir("mettre_a_jour"); C.tache.suivre({ titre, url: src.lire }); }
         catch (err) { E().toastErr(err); }
       });
-    });
+    };
+    const go = el.querySelector("[data-maj-go]"), cherche = el.querySelector("[data-maj-cherche]");
+    if (go) go.addEventListener("click", () => (enCours ? suivre() : installer(go)));
+    // Vérifier : l'agent cherche sur GitHub en quelques secondes ; la section se redessine avec sa réponse.
+    if (cherche) cherche.addEventListener("click", () => E().occupe(cherche, async () => {
+      try {
+        await src.agir("chercher_maj");
+        for (let i = 0; i < 15 && el.isConnected; i += 1) {
+          await new Promise((r) => { setTimeout(r, 1500); });
+          const n = await C.api("GET", src.lire), nd = n.dispo || {};
+          if (n.verification_demandee || (nd.verifie_le || "") === (d.verifie_le || "")) continue;
+          E().toast(nd.etat === "nouveau" ? "Il y a du nouveau." : nd.etat === "erreur" ? "La recherche n'a pas marché." : "Tout est à jour.");
+          await C.maj(el, src);
+          return;
+        }
+        if (el.isConnected) E().toast("La recherche prend du temps : regarde dans une minute.");
+      } catch (err) { E().toastErr(err); }
+    }));
     el.querySelector("[data-maj-plus]").addEventListener("click", (ev) => {
       const items = [];
       if (enCours) items.push({ texte: "Voir l'avancement", icone: "eye", action: suivre });
+      const plus = ev.currentTarget;
+      if (rien && e.service !== false) items.push({ texte: "Mettre à jour quand même", icone: "download", action: () => installer(plus) });
       items.push({ texte: "Revenir à la version d'avant", icone: "undo", action: async () => {
         if (!e.precedente) return E().toastErr(new Error("Aucune version d'avant gardée pour l'instant."));
         if (!(await E().confirmer("Le site redémarre pendant une minute.", { titre: "Revenir à la version d'avant ?", ok: "Revenir" }))) return;

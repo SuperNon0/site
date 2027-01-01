@@ -102,18 +102,20 @@ def accueil():
     sites = _visibles(v)
     groupes = [(cat, list(items)) for cat, items in groupby(sites, key=lambda s: s["categorie"])]
     sante = surveillance.etats(get_db()) if v.admin else {}
-    maj, general = [], None
+    maj, general, a_partager = [], None, []
     if v.admin:
         try:
             from ..agents import a_mettre_a_jour as _maj
             maj = _maj()
             general = etat_general(sante)
+            from ..demandes.logique import sans_sites
+            a_partager = [d["prenom"] for d in sans_sites()]
         except Exception:  # noqa: BLE001 — l'accueil s'affiche toujours
             from flask import current_app
             current_app.logger.exception("État des sites sur l'accueil")
     preferes, recents = preferes_et_recents(v.email, sites)
     return render_template("accueil/accueil.html", a_mettre_a_jour=maj, groupes=groupes, nb_sites=len(sites), est_admin=v.admin,
-                           page="accueil", sante=sante, general=general, preferes=preferes, recents=recents)
+                           page="accueil", sante=sante, general=general, a_partager=a_partager, preferes=preferes, recents=recents)
 
 
 @bp.put("/api/accueil/preferes")

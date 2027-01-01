@@ -5,7 +5,7 @@
 <div class="page-h">
   <h1 class="page-t">Journal <button type="button" class="q" data-t="Erreurs" data-d="Les dernières erreurs de tous tes sites et du hub, relevées toutes les minutes. Une erreur qui se répète n'apparaît qu'une fois, avec son nombre. « Corriger avec Claude » copie un message tout écrit (le site, sa version, l'erreur, ce qui s'est passé juste avant) : colle-le dans le projet du site." aria-label="Aide">?</button></h1>
   <span class="esp"></span>
-  <button type="button" class="btn sm gh" data-err-relever>{{ ic("refresh", "s16") }}Relever</button>
+  <button type="button" class="btn sm gh" data-err-relever>{{ ic("refresh", "s16") }}Actualiser</button>
   {% if erreurs and not toutes %}<button type="button" class="btn sm" data-err-tout{% if site is not none %} data-site="{{ site }}"{% endif %}>{{ ic("checks", "s16") }}Tout marquer comme vu</button>{% endif %}
 </div>
 {{ soeurs("journal", "erreurs") }}
@@ -18,9 +18,10 @@
 <div class="faq err-liste anim" style="margin-top: 14px">
   {% for e in erreurs %}
   <details data-err="{{ e.id }}"{% if e.vu %} class="err-vue"{% endif %}>
-    <summary><span class="li-ic{{ ' err' if not e.vu }}">{{ ic("alert") }}</span><span class="tx">{{ e.message }}<small>{{ e.site }}{% if e.chemin %} · {{ e.chemin }}{% endif %} · {{ e.derniere|date_fr(heure=true) }}</small></span>{% if e.nombre > 1 %}<span class="err-n" title="Vue {{ e.nombre }} fois">×{{ e.nombre }}</span>{% endif %}{{ ic("chev", "s18 chev") }}</summary>
+    <summary><span class="li-ic{{ ' err' if not e.vu }}">{{ ic("alert") }}</span><span class="tx">{{ e.phrase or e.message }}<small>{{ e.site }}{% if e.chemin %} · {{ e.chemin }}{% endif %} · {{ e.derniere|date_fr(heure=true) }}</small></span>{% if e.nombre > 1 %}<span class="err-n" title="Vue {{ e.nombre }} fois">×{{ e.nombre }}</span>{% endif %}{{ ic("chev", "s18 chev") }}</summary>
     <div class="rep">
       <p class="muted petit">Vue {{ e.nombre }} fois · première le {{ e.premiere|date_fr(heure=true) }} · version {{ e.version or "?" }}</p>
+      {% if e.phrase %}<p class="err-msg">{{ e.message }}</p>{% endif %}
       {% if e.detail %}<pre class="err-detail">{{ e.detail }}</pre>{% endif %}
       <div class="ligne err-bts">
         <button type="button" class="btn sm pri" data-copier="{{ e.claude }}" data-copie-dite="Message copié : colle-le dans le projet {{ e.site }}">{{ ic("chat", "s16") }}Corriger avec Claude</button>

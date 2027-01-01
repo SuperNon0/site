@@ -1,4 +1,4 @@
-/* Bouton « Relever » de la page Idées : demande le fichier à chaque site tout de suite, puis recharge. */
+/* Bouton « Actualiser » de la page Idées : demande le fichier à chaque site tout de suite, puis recharge. */
 Hub.pret(() => {
   if (document.body.dataset.page !== "idees") return;
   Hub.ecouter(document, "click", async (e) => {
